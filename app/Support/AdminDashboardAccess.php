@@ -2,14 +2,18 @@
 
 namespace App\Support;
 
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class AdminDashboardAccess
 {
+    public const SYSTEM_ADMIN_PERMISSION = 'manage system permissions';
+
     /**
      * Dashboard entry is permission-driven.
      *
@@ -29,10 +33,60 @@ final class AdminDashboardAccess
      */
     public static function isSuperAdmin(User $user): bool
     {
-        return $user->getAllPermissions()->contains(
-            fn ($permission): bool => $permission->guard_name === 'web'
-                && $permission->name === 'manage system permissions'
-        );
+        return $user->permissions()
+            ->where('guard_name', 'web')
+            ->where('name', self::SYSTEM_ADMIN_PERMISSION)
+            ->exists()
+            || $user->roles()
+                ->where('guard_name', 'web')
+                ->whereHas('permissions', fn ($query) => $query
+                    ->where('permissions.guard_name', 'web')
+                    ->where('permissions.name', self::SYSTEM_ADMIN_PERMISSION))
+                ->exists();
+    }
+
+    public static function lockSystemAdminCapability(): void
+    {
+        Permission::query()
+            ->where('guard_name', 'web')
+            ->where('name', self::SYSTEM_ADMIN_PERMISSION)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public static function assertActiveSystemAdministratorExists(string $field = 'permissions'): void
+    {
+        $exists = User::query()
+            ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->whereHas('roles.permissions', fn ($permissions) => $permissions
+                    ->where('permissions.guard_name', 'web')
+                    ->where('permissions.name', self::SYSTEM_ADMIN_PERMISSION))
+                    ->orWhereHas('permissions', fn ($permissions) => $permissions
+                        ->where('permissions.guard_name', 'web')
+                        ->where('permissions.name', self::SYSTEM_ADMIN_PERMISSION));
+            })
+            ->exists();
+
+        if (! $exists) {
+            throw ValidationException::withMessages([
+                $field => 'At least one active user must retain the manage system permissions capability.',
+            ]);
+        }
+    }
+
+    /**
+     * Resolve grantable permissions through the active-role Gate rules.
+     *
+     * @return array<int, int|string>
+     */
+    public static function permissionIdsUserCanGrant(User $user): array
+    {
+        return Permission::query()
+            ->where('guard_name', 'web')
+            ->get(['id', 'name'])
+            ->filter(fn (Permission $permission): bool => $user->can($permission->name))
+            ->modelKeys();
     }
 
     /**

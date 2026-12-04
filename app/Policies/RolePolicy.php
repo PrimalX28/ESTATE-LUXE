@@ -30,8 +30,11 @@ class RolePolicy
             return false;
         }
 
-        return AdminDashboardAccess::isSuperAdmin($user)
-            || array_diff($role->permissions->modelKeys(), $user->getAllPermissions()->modelKeys()) === [];
+        return $user->can('manage system permissions')
+            || array_diff(
+                $role->permissions->modelKeys(),
+                AdminDashboardAccess::permissionIdsUserCanGrant($user)
+            ) === [];
     }
 
     public function delete(User $user, Role $role): bool

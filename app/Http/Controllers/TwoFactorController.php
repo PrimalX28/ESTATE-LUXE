@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\TwoFactorCodeVerifier;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,10 +127,12 @@ class TwoFactorController extends Controller
     {
         $user = User::find(session('2fa:web:user:id'));
 
-        if (! $user?->two_factor_enabled) {
+        if (! $user?->is_active || ! $user->two_factor_enabled) {
             session()->forget('2fa:web:user:id');
 
-            return redirect()->route('login');
+            return redirect()->route('login')->withErrors([
+                'email' => trans('auth.failed'),
+            ]);
         }
 
         return view('auth.verify'); // create this Blade
@@ -145,31 +148,13 @@ class TwoFactorController extends Controller
         $sessionKey = $webVerification ? '2fa:web:user:id' : '2fa:user:id';
         $user = User::find(session($sessionKey));
 
-        if (! $user?->two_factor_enabled) {
+        if (! $user?->is_active || ! $user->two_factor_enabled) {
             session()->forget($sessionKey);
 
             return redirect()->route('login')->withErrors(['code' => 'Session expired, please login again.']);
         }
 
-        $google2fa = app('pragmarx.google2fa');
-
-        $isValid = preg_match('/^\d{6}$/', $request->code) === 1
-            ? $google2fa->verifyKey($user->google2fa_secret, $request->code)
-            : false;
-
-        if (! $isValid && is_array($user->two_factor_recovery_codes)) {
-            $remainingCodes = $user->two_factor_recovery_codes;
-
-            foreach ($remainingCodes as $index => $hashedCode) {
-                if (Hash::check(strtoupper($request->code), $hashedCode)) {
-                    $isValid = true;
-                    unset($remainingCodes[$index]);
-                    $user->two_factor_recovery_codes = array_values($remainingCodes);
-                    $user->save();
-                    break;
-                }
-            }
-        }
+        $isValid = app(TwoFactorCodeVerifier::class)->verify($user, $request->code);
 
         if (! $isValid) {
             return back()->withErrors(['code' => 'Invalid verification code.']); // <-- ERROR MESSAGE

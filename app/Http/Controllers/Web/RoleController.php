@@ -88,8 +88,11 @@ class RoleController extends Controller
             ->where('guard_name', 'web')
             ->orderBy('name');
 
-        if (! AdminDashboardAccess::isSuperAdmin($user)) {
-            $query->whereIn('id', $user->getAllPermissions()->modelKeys());
+        if (! $user->can('manage system permissions')) {
+            $query->whereIn(
+                'id',
+                AdminDashboardAccess::permissionIdsUserCanGrant($user)
+            );
         }
 
         return $query->get();

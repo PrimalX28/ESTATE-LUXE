@@ -7,8 +7,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ward extends BaseModel
 {
-    protected $fillable = ['township_id', 'source_id', 'name', 'name_local', 'slug', 'postal_code', 'latitude', 'longitude'];
+    protected $fillable = ['township_id', 'name'];
 
-    public function township(): BelongsTo { return $this->belongsTo(Township::class); }
-    public function streets(): HasMany { return $this->hasMany(Street::class); }
+    public function township(): BelongsTo
+    {
+        return $this->belongsTo(Township::class);
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(Address::class);
+    }
 }

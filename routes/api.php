@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\ClientProfileController;
 use App\Http\Controllers\Api\CommonTableController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\RoleController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -40,10 +39,13 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     Route::get('github', [OAuthController::class, 'redirectToGithub']);
 });
 
+Route::post('v1/two-factor/verify', [AuthenticatedSessionController::class, 'verifyApiTwoFactor'])
+    ->middleware('throttle:6,1');
+
 // --------------------------------------
 // 🔐 AUTH ROUTES (TOKEN REQUIRED)
 // --------------------------------------
-Route::middleware(['auth:api', 'acl'])->prefix('v1')->group(function () {
+Route::middleware(['auth:api', 'active.account', 'acl'])->prefix('v1')->group(function () {
 
     Route::get('verify-email', EmailVerificationPromptController::class);
 
@@ -59,16 +61,14 @@ Route::middleware(['auth:api', 'acl'])->prefix('v1')->group(function () {
 
     Route::post('two-factor/enable', [TwoFactorController::class, 'enable']);
     Route::post('two-factor/disable', [TwoFactorController::class, 'disable']);
-    Route::post('two-factor/verify', [TwoFactorController::class, 'verifyCode']);
 });
 
 // --------------------------------------
 // 📦 PROTECTED API MODULE ROUTES
 // --------------------------------------
-Route::middleware('auth:api')->prefix('v1')->group(function () {
+Route::middleware(['auth:api', 'active.account'])->prefix('v1')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'apiLogout']);
 
-    Route::apiResource('users', UserController::class);
     Route::get('organizations', [OrganizationController::class, 'index']);
     Route::get('organizations/{id}', [OrganizationController::class, 'show']);
     // Route::apiResource('organizations', OrganizationController::class);

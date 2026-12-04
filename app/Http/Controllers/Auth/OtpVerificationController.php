@@ -35,13 +35,12 @@ class OtpVerificationController extends Controller
         $token = $user->createToken('API Token')->accessToken;
 
         $role = $user->getRoleNames()->first();
-        $organization = $user->clientProfile?->organization;
 
         return new AuthResource(
             $user,
             $role,
             $token,
-            $organization
+            null
         );
     }
 }

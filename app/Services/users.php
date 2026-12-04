@@ -4,10 +4,15 @@ namespace App\Services;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserStatusHistory;
 use App\Repositories\UserRepository;
+use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Laravel\Passport\Passport;
 
 class users extends common
 {
@@ -20,6 +25,7 @@ class users extends common
     }
 
     // Role-specific logic, not CRUD
+
     public function assignRoleToUser($userId, $roleId)
     {
         $user = User::find($userId);
@@ -37,31 +43,96 @@ class users extends common
         return $this->userRepository->getByEmail($email);
     }
 
-    public function paginateForAdministration(array $filters): LengthAwarePaginator
+    public function paginateForAdministration(
+        array $filters,
+        bool $includeDetails = false
+    ): LengthAwarePaginator
     {
+        $columns = [
+            'id',
+            'name',
+            'email',
+            'email_verified_at',
+            'is_active',
+            'created_at',
+        ];
+
+        if ($includeDetails) {
+            $columns = [
+                ...$columns,
+                'phone',
+                'account_source',
+                'created_by',
+            ];
+        }
+
         $query = $this->userRepository->query()
-            ->select(['id', 'first_name', 'middle_name', 'last_name', 'email', 'email_verified_at', 'created_at'])
+            ->select($columns)
             ->with([
-                'roles' => fn ($roles) => $roles
-                    ->select(['roles.id', 'roles.name', 'roles.guard_name'])
-                    ->with(['permissions' => fn ($permissions) => $permissions->select('permissions.id')]),
-                'permissions' => fn ($permissions) => $permissions->select('permissions.id'),
+                'roles' => function ($roles) use ($includeDetails): void {
+                    if ($includeDetails) {
+                        $roles->where('roles.guard_name', 'web');
+                    }
+
+                    $roles->select(['roles.id', 'roles.name', 'roles.guard_name'])
+                        ->with([
+                            'permissions' => fn ($permissions) => $permissions
+                                ->select(
+                                    $includeDetails
+                                        ? ['permissions.id', 'permissions.name', 'permissions.guard_name']
+                                        : ['permissions.id']
+                                ),
+                        ]);
+                },
+                'permissions' => function ($permissions) use ($includeDetails): void {
+                    if ($includeDetails) {
+                        $permissions->where('permissions.guard_name', 'web');
+                    }
+
+                    $permissions->select(
+                        $includeDetails
+                            ? ['permissions.id', 'permissions.name', 'permissions.guard_name']
+                            : ['permissions.id']
+                    );
+                },
             ])
             ->withCount('roles');
 
+        if ($includeDetails) {
+            $query->with([
+                'createdBy:id,name',
+                'statusHistory.changedBy:id,name',
+                'media',
+            ]);
+        }
+
         if (! empty($filters['search'])) {
             $term = trim($filters['search']);
-            $query->where(function (Builder $query) use ($term): void {
-                $query->where('first_name', 'like', "%{$term}%")
-                    ->orWhere('middle_name', 'like', "%{$term}%")
-                    ->orWhere('last_name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%")
-                    ->orWhereHas('roles', fn (Builder $roles) => $roles->where('name', 'like', "%{$term}%"));
+
+            $query->where(function (Builder $query) use ($term, $includeDetails): void {
+                $query->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%");
+
+                if ($includeDetails) {
+                    $query->orWhere('phone', 'like', "%{$term}%");
+                }
+
+                $query->orWhereHas('roles', function (Builder $roles) use (
+                    $term,
+                    $includeDetails
+                ): void {
+                    if ($includeDetails) {
+                        $roles->where('roles.guard_name', 'web');
+                    }
+
+                    $roles->where('roles.name', 'like', "%{$term}%");
+                });
             });
         }
 
         if (! empty($filters['role'])) {
-            $query->whereHas('roles', fn (Builder $query) => $query->where('roles.id', $filters['role']));
+            $query->whereHas('roles', fn (Builder $query) => $query
+                ->where('roles.id', $filters['role']));
         }
 
         if (($filters['verified'] ?? null) === 'verified') {
@@ -70,33 +141,110 @@ class users extends common
             $query->whereNull('email_verified_at');
         }
 
+        if (($filters['status'] ?? null) === 'active') {
+            $query->where('is_active', true);
+        } elseif (($filters['status'] ?? null) === 'inactive') {
+            $query->where('is_active', false);
+        }
+
         $sort = $filters['sort'] ?? 'created_at';
         $direction = $filters['direction'] ?? 'desc';
 
         if ($sort === 'name') {
-            $query->orderBy('last_name', $direction)->orderBy('first_name', $direction);
-        } elseif (in_array($sort, ['email', 'email_verified_at', 'created_at', 'roles_count'], true)) {
+            $query->orderBy('name', $direction);
+        } elseif (in_array($sort, [
+            'email',
+            'email_verified_at',
+            'created_at',
+            'roles_count',
+        ], true)) {
             $query->orderBy($sort, $direction);
         } else {
             $query->latest();
         }
 
-        return $query->paginate(15)->withQueryString();
+        $perPage = (int) ($filters['per_page'] ?? 15);
+        if (! in_array($perPage, [8, 10, 15], true)) {
+            $perPage = 15;
+        }
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @return array{total: int, administrators: int, agents: int, customers: int, active: int, inactive: int}
+     */
+    public function administrationSummaryCounts(): array
+    {
+        $countUsersWithRole = static function (?string $roleName): int {
+            if ($roleName === null) {
+                return 0;
+            }
+
+            return User::query()
+                ->whereHas('roles', fn (Builder $roles) => $roles
+                    ->where('roles.guard_name', 'web')
+                    ->where('roles.name', $roleName))
+                ->distinct('users.id')
+                ->count('users.id');
+        };
+
+        $administrators = User::query()
+            ->whereHas('roles', fn (Builder $roles) => $roles
+                ->where('roles.guard_name', 'web')
+                ->whereHas('permissions', fn (Builder $permissions) => $permissions
+                    ->where('permissions.guard_name', 'web')
+                    ->where('permissions.name', AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION)))
+            ->distinct('users.id')
+            ->count('users.id');
+
+        return [
+            'total' => User::query()->count(),
+            'administrators' => $administrators,
+            'agents' => $countUsersWithRole(
+                Role::query()
+                    ->where('guard_name', 'web')
+                    ->where('name', 'Agent')
+                    ->value('name')
+            ),
+            'customers' => $countUsersWithRole(
+                Role::query()
+                    ->where('guard_name', 'web')
+                    ->where('name', CustomerRole::NAME)
+                    ->value('name')
+            ),
+            'active' => User::query()->where('is_active', true)->count(),
+            'inactive' => User::query()->where('is_active', false)->count(),
+        ];
     }
 
     public function loadForAdministration(User $user): User
     {
-        return $user->load(['roles.permissions', 'permissions']);
+        return $user->load([
+            'roles.permissions',
+            'permissions',
+            'createdBy',
+            'statusHistory.changedBy',
+        ]);
     }
 
     public function createForAdministration(array $data): User
     {
         return DB::transaction(function () use ($data): User {
             $roles = $data['roles'] ?? [];
+
             unset($data['roles'], $data['roles_present']);
 
+            $data['account_source'] = 'admin';
+
             $user = $this->userRepository->create($data);
-            $user->syncRoles($roles);
+
+            $roleModels = Role::query()
+                ->where('guard_name', 'web')
+                ->whereIn('id', $roles)
+                ->get();
+
+            $user->syncRoles($roleModels);
 
             return $user->load('roles');
         });
@@ -105,22 +253,160 @@ class users extends common
     public function updateForAdministration(User $user, array $data): User
     {
         return DB::transaction(function () use ($user, $data): User {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $user = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
             $roles = $data['roles'] ?? [];
+
             unset($data['roles'], $data['roles_present']);
 
             if (blank($data['password'] ?? null)) {
                 unset($data['password']);
             }
 
+            $roleModels = Role::query()
+                ->where('guard_name', 'web')
+                ->whereIn('id', $roles)
+                ->with('permissions')
+                ->get();
+
+            $hasDirectSystemPermission = $user->permissions()
+                ->where('name', 'manage system permissions')
+                ->where('guard_name', 'web')
+                ->exists();
+
+            $hasRoleSystemPermission = $roleModels->contains(
+                fn (Role $role) => $role->permissions->contains(
+                    fn ($permission) => $permission->name === 'manage system permissions'
+                        && $permission->guard_name === 'web'
+                )
+            );
+
+            $willRemainSuperAdmin = $hasDirectSystemPermission
+                || $hasRoleSystemPermission;
+
+            if (
+                $user->is_active
+                && AdminDashboardAccess::isSuperAdmin($user)
+                && ! $willRemainSuperAdmin
+            ) {
+                $anotherActiveSuperAdmin = User::query()
+                    ->where('is_active', true)
+                    ->where('id', '!=', $user->getKey())
+                    ->where(function (Builder $query): void {
+                        $query->whereHas(
+                            'roles.permissions',
+                            fn (Builder $permissions) => $permissions
+                                ->where('permissions.name', 'manage system permissions')
+                                ->where('permissions.guard_name', 'web')
+                        )->orWhereHas(
+                            'permissions',
+                            fn (Builder $permissions) => $permissions
+                                ->where('permissions.name', 'manage system permissions')
+                                ->where('permissions.guard_name', 'web')
+                        );
+                    })
+                    ->orderBy('users.id')
+                    ->lockForUpdate()
+                    ->first(['users.id']);
+
+                if (! $anotherActiveSuperAdmin) {
+                    throw ValidationException::withMessages([
+                        'roles' => 'The last active Super Admin cannot lose system permission access.',
+                    ]);
+                }
+            }
+
             $user->update($data);
-            $user->syncRoles($roles);
+            $user->syncRoles($roleModels);
 
             return $user->refresh()->load('roles');
         });
     }
 
-    public function deleteForAdministration(User $user): void
-    {
-        $user->delete();
+    public function changeStatusForAdministration(
+        User $user,
+        User $actor,
+        bool $isActive,
+        ?string $reason = null
+    ): User {
+        return DB::transaction(function () use (
+            $user,
+            $actor,
+            $isActive,
+            $reason
+        ): User {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $user = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
+            $oldStatus = (bool) $user->is_active;
+
+            if ($oldStatus === $isActive) {
+                return $user;
+            }
+
+            if (
+                ! $isActive
+                && AdminDashboardAccess::isSuperAdmin($user)
+            ) {
+                $activeSuperAdmins = User::query()
+                    ->where('is_active', true)
+                    ->where(function (Builder $query): void {
+                        $query->whereHas(
+                            'roles.permissions',
+                            fn (Builder $permissions) => $permissions
+                                ->where('permissions.name', 'manage system permissions')
+                                ->where('permissions.guard_name', 'web')
+                        )->orWhereHas(
+                            'permissions',
+                            fn (Builder $permissions) => $permissions
+                                ->where('permissions.name', 'manage system permissions')
+                                ->where('permissions.guard_name', 'web')
+                        );
+                    })
+                    ->orderBy('users.id')
+                    ->lockForUpdate()
+                    ->get(['users.id']);
+
+                if ($activeSuperAdmins->count() <= 1) {
+                    throw ValidationException::withMessages([
+                        'status' => 'The last active Super Admin cannot be deactivated.',
+                    ]);
+                }
+            }
+
+            $user->is_active = $isActive;
+            $user->save();
+
+            if (! $isActive) {
+                $tokens = $user->tokens();
+                $tokenIds = (clone $tokens)->select('id');
+                $refreshTokenModel = Passport::refreshToken();
+
+                $refreshTokenModel->newQuery()
+                    ->whereIn('access_token_id', $tokenIds)
+                    ->where('revoked', false)
+                    ->update(['revoked' => true]);
+
+                $tokens
+                    ->where('revoked', false)
+                    ->update(['revoked' => true]);
+            }
+
+            UserStatusHistory::query()->create([
+                'user_id' => $user->getKey(),
+                'changed_by' => $actor->getKey(),
+                'old_status' => $oldStatus,
+                'new_status' => $isActive,
+                'change_source' => 'admin',
+                'reason' => $reason,
+            ]);
+
+            return $user->refresh();
+        });
     }
 }

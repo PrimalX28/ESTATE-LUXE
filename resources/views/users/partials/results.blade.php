@@ -1,7 +1,8 @@
+
 <div class="surface-card overflow-hidden">
     @if ($users->count())
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[48rem] text-left">
+            <table class="w-full min-w-[58rem] text-left">
                 <thead>
                     <tr class="table-heading border-b border-slate-100">
                         @foreach (['name' => 'User', 'roles_count' => 'Role', 'email_verified_at' => 'Email status', 'created_at' => 'Joined'] as $field => $label)
@@ -16,6 +17,7 @@
                                 </button>
                             </th>
                         @endforeach
+                        <th scope="col" class="px-5 py-3.5 font-medium sm:px-6">Account status</th>
                         <th scope="col" class="px-5 py-3.5 text-right font-medium sm:px-6">Actions</th>
                     </tr>
                 </thead>
@@ -49,11 +51,43 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-500">{{ $user->created_at?->format('M j, Y') }}</td>
+                            <td class="px-5 py-3.5">
+                                @if ($user->is_active)
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                        Active
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                                        Inactive
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3.5 sm:px-6">
                                 <div class="flex justify-end gap-1">
                                     <a href="{{ route('role.users.show', ['user' => $user]) }}" class="icon-button" aria-label="View {{ $user->name }}"><x-icon name="arrow-up-right" class="h-4 w-4" /></a>
+
                                     @can('update', $user)
                                         <a href="{{ route('role.users.edit', ['user' => $user]) }}" class="icon-button" aria-label="Edit {{ $user->name }}"><x-icon name="pencil" class="h-4 w-4" /></a>
+                                    @endcan
+
+                                    @can($user->is_active ? 'deactivate' : 'activate', $user)
+                                        <form
+                                            method="POST"
+                                            action="{{ route($user->is_active ? 'role.users.deactivate' : 'role.users.activate', ['user' => $user]) }}"
+                                            onsubmit="return confirm('Are you sure you want to {{ $user->is_active ? 'deactivate' : 'activate' }} this account?')"
+                                        >
+                                            @csrf
+                                            <button
+                                                type="submit"
+                                                class="icon-button"
+                                                aria-label="{{ $user->is_active ? 'Deactivate' : 'Activate' }} {{ $user->name }}"
+                                                title="{{ $user->is_active ? 'Deactivate account' : 'Activate account' }}"
+                                            >
+                                                <x-icon :name="$user->is_active ? 'user-x' : 'user-check'" class="h-4 w-4" />
+                                            </button>
+                                        </form>
                                     @endcan
                                 </div>
                             </td>

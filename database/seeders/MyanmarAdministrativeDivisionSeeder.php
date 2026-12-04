@@ -46,79 +46,119 @@ class MyanmarAdministrativeDivisionSeeder extends Seeder
         }
 
         DB::transaction(function () use ($regions, $districts, $townships, $wards): void {
-            DB::table('countries')->updateOrInsert(
-                ['iso2' => 'MM'],
-                [
-                    'iso3' => 'MMR',
-                    'name' => 'Myanmar',
-                    'name_local' => 'မြန်မာ',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
-            );
+            $countryId = $this->ensureMyanmarCountry();
+            $stateIds = $this->importLevel('state_regions', $regions, 'country_id', $countryId);
+            $districtIds = $this->importLevel('districts', $districts, 'state_region_id', null, $stateIds);
+            $townshipIds = $this->importLevel('townships', $townships, 'district_id', null, $districtIds);
 
-            $countryId = DB::table('countries')->where('iso2', 'MM')->value('id');
-
-            $this->importLevel('states', $regions, 'country_id', $countryId);
-            $this->importLevel('districts', $districts, 'state_id');
-            $this->importLevel('townships', $townships, 'district_id');
-            $this->importLevel('wards', $wards, 'township_id');
+            $this->importLevel('wards', $wards, 'township_id', null, $townshipIds, false);
         });
     }
 
-    private function importLevel(string $table, array $records, string $parentColumn, ?int $fixedParentId = null): void
+    private function ensureMyanmarCountry(): int
     {
-        foreach (array_chunk($records, 500) as $chunk) {
-            $rows = [];
+        $countryId = DB::table('countries')
+            ->where('iso_code', 'MM')
+            ->value('id');
 
-            foreach ($chunk as $record) {
-                $parentId = $fixedParentId;
+        if (! $countryId) {
+            $countryId = DB::table('countries')
+                ->where('name', 'Myanmar')
+                ->value('id');
+        }
 
-                if ($fixedParentId === null) {
-                    $parentSourceId = $record['parent_id'] ?? null;
+        $values = [
+            'name' => 'Myanmar',
+            'iso_code' => 'MM',
+            'updated_at' => now(),
+        ];
 
-                    if (! $parentSourceId) {
-                        throw new RuntimeException("Missing parent_id for {$table} record {$record['id']}.");
-                    }
+        if ($countryId) {
+            DB::table('countries')->where('id', $countryId)->update($values);
 
-                    $parentTable = match ($table) {
-                        'districts' => 'states',
-                        'townships' => 'districts',
-                        'wards' => 'townships',
-                        default => throw new RuntimeException("Unsupported table {$table}."),
-                    };
+            return (int) $countryId;
+        }
 
-                    $parentId = DB::table($parentTable)->where('source_id', $parentSourceId)->value('id');
+        return (int) DB::table('countries')->insertGetId($values + [
+            'phone_code' => '+95',
+            'created_at' => now(),
+        ]);
+    }
 
-                    if (! $parentId) {
-                        throw new RuntimeException("Parent {$parentSourceId} not found for {$record['id']}.");
-                    }
+    private function importLevel(
+        string $table,
+        array $records,
+        string $parentColumn,
+        ?int $fixedParentId = null,
+        array $parentIds = [],
+        bool $returnSourceIds = true
+    ): array {
+        $rows = [];
+        $sourceRecords = [];
+
+        foreach ($records as $record) {
+            $parentId = $fixedParentId;
+
+            if ($parentId === null) {
+                $parentSourceId = $record['parent_id'] ?? null;
+
+                if (! $parentSourceId || ! isset($parentIds[$parentSourceId])) {
+                    throw new RuntimeException("Parent not found for {$table} record {$record['id']}.");
                 }
 
-                $row = [
-                    'source_id' => $record['id'],
-                    $parentColumn => $parentId,
-                    'name' => $record['name_en'] ?? $record['name_local'],
-                    'name_local' => $record['name_local'] ?? null,
-                    'slug' => $record['slug'] ?? null,
-                    'latitude' => $record['lat'] ?? null,
-                    'longitude' => $record['lon'] ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-
-                if ($table === 'wards') {
-                    $row['postal_code'] = isset($record['postal_code']) ? (string) $record['postal_code'] : null;
-                }
-
-                $rows[] = $row;
+                $parentId = $parentIds[$parentSourceId];
             }
 
-            DB::table($table)->upsert(
-                $rows,
-                ['source_id'],
-                array_values(array_diff(array_keys($rows[0]), ['source_id', 'created_at']))
-            );
+            $name = trim((string) ($record['name_en'] ?? ''));
+            if ($name === '') {
+                $name = trim((string) ($record['name_local'] ?? ''));
+            }
+
+            if ($name === '') {
+                throw new RuntimeException("Missing name for {$table} record {$record['id']}.");
+            }
+
+            $rows[] = [
+                $parentColumn => $parentId,
+                'name' => $name,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            $sourceRecords[] = [
+                'source_id' => (string) $record['id'],
+                'parent_id' => $parentId,
+                'name' => $name,
+            ];
         }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table($table)->upsert($chunk, [$parentColumn, 'name'], ['updated_at']);
+        }
+
+        if (! $returnSourceIds || $sourceRecords === []) {
+            return [];
+        }
+
+        $storedIds = [];
+        $parentIdsToLoad = array_values(array_unique(array_column($sourceRecords, 'parent_id')));
+
+        foreach (DB::table($table)
+            ->whereIn($parentColumn, $parentIdsToLoad)
+            ->get(['id', $parentColumn, 'name']) as $row) {
+            $key = hash('sha256', $row->{$parentColumn}."\0".$row->name);
+            $storedIds[$key] = (int) $row->id;
+        }
+
+        $sourceIds = [];
+        foreach ($sourceRecords as $record) {
+            $key = hash('sha256', $record['parent_id']."\0".$record['name']);
+            if (! isset($storedIds[$key])) {
+                throw new RuntimeException("Failed to resolve imported {$table} record {$record['source_id']}.");
+            }
+
+            $sourceIds[$record['source_id']] = $storedIds[$key];
+        }
+
+        return $sourceIds;
     }
 }

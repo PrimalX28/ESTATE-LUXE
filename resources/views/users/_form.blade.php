@@ -9,19 +9,9 @@
     <p class="mt-1 text-sm text-slate-500">Provide the user's name and sign-in email.</p>
     <div class="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
-            <label for="first_name" class="field-label">First name</label>
-            <input id="first_name" name="first_name" type="text" value="{{ old('first_name', $user->first_name ?? '') }}" class="input-control" required autocomplete="given-name">
-            <x-input-error :messages="$errors->get('first_name')" />
-        </div>
-        <div>
-            <label for="middle_name" class="field-label">Middle name <span class="font-normal text-slate-400">Optional</span></label>
-            <input id="middle_name" name="middle_name" type="text" value="{{ old('middle_name', $user->middle_name ?? '') }}" class="input-control" autocomplete="additional-name">
-            <x-input-error :messages="$errors->get('middle_name')" />
-        </div>
-        <div>
-            <label for="last_name" class="field-label">Last name</label>
-            <input id="last_name" name="last_name" type="text" value="{{ old('last_name', $user->last_name ?? '') }}" class="input-control" required autocomplete="family-name">
-            <x-input-error :messages="$errors->get('last_name')" />
+            <label for="name" class="field-label">Full name</label>
+            <input id="name" name="name" type="text" value="{{ old('name', $user->name ?? '') }}" class="input-control" required autocomplete="name">
+            <x-input-error :messages="$errors->get('name')" />
         </div>
         <div>
             <label for="email" class="field-label">Email address</label>

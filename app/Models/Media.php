@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Media extends BaseModel
 {
@@ -12,21 +12,41 @@ class Media extends BaseModel
 
     protected $table = 'media';
 
-    public $timestamps = false;
     protected $fillable = [
-        'url',
-        'original_filename',
-        'mime_type',
-        'size',
-        'uploaded_at',
         'mediable_type',
         'mediable_id',
+        'collection_name',
+        'disk',
+        'file_path',
+        'original_name',
+        'mime_type',
+        'file_size',
+        'alt_text',
+        'width',
+        'height',
+        'is_primary',
+        'sort_order',
+        'uploaded_by',
     ];
-    /**
-     * Polymorphic relationship
-     */
-    public function mediable()
+
+    protected function casts(): array
+    {
+        return [
+            'file_size' => 'integer',
+            'width' => 'integer',
+            'height' => 'integer',
+            'is_primary' => 'boolean',
+            'sort_order' => 'integer',
+        ];
+    }
+
+    public function mediable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
     }
 }

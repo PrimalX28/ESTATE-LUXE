@@ -4,19 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
-use App\Models\Address;
-use App\Models\Country;
-use App\Models\Ward;
-use App\Models\District;
-use App\Models\State;
-use App\Models\Township;
 use App\Support\AdminDashboardAccess;
 use App\Traits\HasMedia;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -42,41 +35,8 @@ class ProfileController extends Controller
 
         $user->loadMissing(['roles', 'media']);
 
-        $addresses = $user->addresses()
-            ->with(['country', 'state', 'district', 'township', 'ward'])
-            ->latest()
-            ->get();
-
-        $editingAddressId = $request->query('edit_address');
-
-        $address = $editingAddressId
-            ? $user->addresses()->findOrFail($editingAddressId)
-            : new Address();
-
-        $countryId = old('country_id', $address->country_id);
-        $stateId = old('state_id', $address->state_id);
-        $districtId = old('district_id', $address->district_id);
-        $townshipId = old('township_id', $address->township_id);
-
         return view('profile.edit', [
             'user' => $user,
-            'addresses' => $addresses,
-            'countries' => Country::query()->orderBy('name')->get(),
-            'locationOptions' => [
-                'state_id' => $countryId
-                    ? State::where('country_id', $countryId)->orderBy('name')->get()
-                    : collect(),
-                'district_id' => $stateId
-                    ? District::where('state_id', $stateId)->orderBy('name')->get()
-                    : collect(),
-                'township_id' => $districtId
-                    ? Township::where('district_id', $districtId)->orderBy('name')->get()
-                    : collect(),
-                'ward_id' => $townshipId
-                    ? Ward::where('township_id', $townshipId)->orderBy('name')->get()
-                    : collect(),
-            ],
-            'address' => $address,
             'roleDashboard' => $request->routeIs('role.profile'),
         ]);
     }
@@ -135,46 +95,41 @@ class ProfileController extends Controller
         return Redirect::to($this->profileUrl($roleSlug))->with('status', 'profile-image-removed');
     }
 
+    
+
     public function image(Request $request, User $user): StreamedResponse
     {
         $this->authorize('view', $user);
 
         $media = $user->profileImage();
-        if (! $media || ! Storage::disk('private')->exists($media->url)) {
+
+        if (! $media) {
             abort(404);
         }
 
-        return Storage::disk('private')->response(
-            $media->url,
-            $media->original_filename,
-            ['Cache-Control' => 'private, max-age=3600']
-        );
-    }
+        $disk = Storage::disk($media->disk);
 
-    /**
-     * Delete the user's account.
-     */
-    public function destroy(Request $request, ?string $roleSlug = null): RedirectResponse
-    {
-        if ($redirect = $this->legacyProfileRedirect($request)) {
-            return $redirect;
+        if (! $disk->exists($media->file_path)) {
+            abort(404);
         }
 
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
+        return response()->stream(function () use ($disk, $media): void {
+            $stream = $disk->readStream($media->file_path);
+
+            if ($stream === false) {
+                abort(404);
+            }
+
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $media->mime_type,
+            'Content-Disposition' => 'inline; filename="' . addslashes($media->original_name) . '"',
+            'Cache-Control' => 'private, max-age=3600',
         ]);
-
-        $user = $request->user();
-        $this->authorize('delete', $user);
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
     }
 
     private function profileUrl(?string $roleSlug): string

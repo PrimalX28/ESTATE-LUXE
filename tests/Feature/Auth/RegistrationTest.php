@@ -33,6 +33,8 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('home', absolute: false));
         Notification::assertSentTo(User::first(), VerifyEmail::class);
+        $this->assertSame('web', User::first()->account_source);
+        $this->assertTrue(User::first()->hasRole('Customer'));
     }
 
     public function test_public_registration_cannot_assign_roles_or_permissions(): void
@@ -52,7 +54,8 @@ class RegistrationTest extends TestCase
         $user = User::query()->where('email', 'member@example.com')->firstOrFail();
 
         $this->assertAuthenticatedAs($user);
-        $this->assertFalse($user->hasAnyRole());
+        $this->assertTrue($user->hasRole('Customer'));
+        $this->assertFalse($user->hasRole('super-admin'));
         $this->assertTrue($user->getAllPermissions()->isEmpty());
     }
 }

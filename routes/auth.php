@@ -66,7 +66,7 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 | Routes that only logged-in users can access
 */
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active.account'])->group(function () {
 
     // 🔐 Email verification
     Route::get('verify-email', EmailVerificationPromptController::class)->name('verification.notice');

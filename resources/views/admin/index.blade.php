@@ -12,7 +12,6 @@
                 <th>User</th>
                 <th>Roles</th>
                 <th>Permissions</th>
-                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -37,16 +36,6 @@
                         @endforeach
                     </ul>
                     <!--  @endforeach -->
-                </td>
-                <td>
-                    <!-- Check if the user is admin and if so, skip the delete button -->
-                    @if(!$user->hasRole('Admin')) <!-- Assuming "admin" role is assigned to the admin user -->
-                    <form action="{{ route('admin.deleteUser', $user->id) }}" method="POST" style="display:inline;" class="delete-form">
-                        @csrf
-                        @method('DELETE') <!-- This makes the form use the DELETE method -->
-                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                    </form>
-                    @endif
                 </td>
             </tr>
             @endforeach
@@ -94,25 +83,5 @@
         <button type="submit" class="btn btn-success" style="margin-top:10px">Assign Roles and Permissions</button>
     </form>
 </div>
-
-@section('scripts')
-<script type="text/javascript">
-    // Confirm deletion of user
-    document.querySelectorAll('.delete-form').forEach(function(form) {
-        form.addEventListener('submit', function(event) {
-            event.preventDefault(); // Prevent the form from being submitted immediately
-
-            // Show confirmation dialog
-            if (confirm("Are you sure you want to delete this user?")) {
-                // If confirmed, submit the form
-                form.submit();
-            } else {
-                // If canceled, do nothing
-                console.log("User deletion canceled.");
-            }
-        });
-    });
-</script>
-@endsection
 
 @endsection

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -23,6 +24,18 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+    }
+
+    public function test_saved_address_profile_feature_is_deferred(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('My addresses');
+
+        $this->assertFalse(Route::has('addresses.index'));
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -169,8 +182,7 @@ class ProfileTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'id' => $otherUser->id,
-            'first_name' => $otherUser->first_name,
-            'last_name' => $otherUser->last_name,
+            'name' => $otherUser->name,
         ]);
     }
 

@@ -21,7 +21,7 @@ return [
         'team_foreign_key' => 'team_id',
     ],
 
-    'register_permission_check_method' => true,
+    'register_permission_check_method' => false,
     'register_octane_reset_listener' => false,
     'events_enabled' => false,
     'teams' => false,

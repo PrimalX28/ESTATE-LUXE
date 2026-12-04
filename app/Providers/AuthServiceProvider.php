@@ -46,16 +46,6 @@ class AuthServiceProvider extends ServiceProvider
          * into the active role's dashboard.
          */
         Gate::before(function (User $user, string $ability): ?bool {
-            if (! request()->routeIs('role.*')) {
-                return null;
-            }
-
-            $activeRole = request()->attributes->get('activeRole');
-
-            if (! $activeRole instanceof Role) {
-                return null;
-            }
-
             $isWebPermission = Permission::query()
                 ->where('guard_name', 'web')
                 ->where('name', $ability)
@@ -65,8 +55,18 @@ class AuthServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return $activeRole->hasPermissionTo($ability, 'web')
-                || $user->hasDirectPermission($ability);
+            if (request()->routeIs('role.*')) {
+                $activeRole = request()->attributes->get('activeRole');
+
+                if (! $activeRole instanceof Role) {
+                    return false;
+                }
+
+                return $activeRole->hasPermissionTo($ability, 'web')
+                    || $user->hasDirectPermission($ability);
+            }
+
+            return $user->checkPermissionTo($ability, 'web') ?: null;
         });
 
         Gate::define('access-admin-dashboard', [AdminDashboardAccess::class, 'allows']);

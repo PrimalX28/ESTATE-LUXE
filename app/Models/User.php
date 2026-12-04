@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
@@ -18,69 +21,77 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected string $guard_name = 'web';
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
-        'first_name',
-        'middle_name',
-        'last_name',
         'name',
         'email',
         'password',
+        'email_verified_at',
+        'account_source',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
-        'google2fa_secret',
+        'two_factor_secret',
         'two_factor_recovery_codes',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'two_factor_enabled' => 'boolean',
+            'is_active' => 'boolean',
+            'two_factor_confirmed_at' => 'datetime',
             'two_factor_recovery_codes' => 'array',
         ];
     }
 
-    public function getNameAttribute()
+    public function getGoogle2faSecretAttribute(): ?string
     {
-        return trim(implode(' ', array_filter([
-            $this->first_name,
-            $this->middle_name,
-            $this->last_name,
-        ])));
+        return $this->attributes['two_factor_secret'] ?? null;
     }
 
-    public function setNameAttribute(string $name): void
+    public function setGoogle2faSecretAttribute(?string $secret): void
     {
-        [$firstName, $lastName] = array_pad(
-            preg_split('/\s+/', trim($name), 2) ?: [],
-            2,
-            ''
-        );
-
-        $this->attributes['first_name'] = $firstName;
-        $this->attributes['last_name'] = $lastName;
+        $this->attributes['two_factor_secret'] = $secret;
     }
 
-    public function clientProfiles()
+    public function getTwoFactorEnabledAttribute(): bool
+    {
+        return ! empty($this->attributes['two_factor_confirmed_at']);
+    }
+
+    public function setTwoFactorEnabledAttribute(bool $enabled): void
+    {
+        $this->attributes['two_factor_confirmed_at'] = $enabled ? now() : null;
+    }
+
+    // User Management relationships
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function createdUsers(): HasMany
+    {
+        return $this->hasMany(User::class, 'created_by');
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(UserStatusHistory::class)->latest('created_at');
+    }
+
+    public function statusChangesMade(): HasMany
+    {
+        return $this->hasMany(UserStatusHistory::class, 'changed_by');
+    }
+
+    // Existing relationships
+
+    public function clientProfiles(): HasMany
     {
         return $this->hasMany(ClientProfile::class);
     }
@@ -98,12 +109,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->clientProfile?->organization_id;
     }
 
-    public function media()
+    public function media(): MorphMany
     {
         return $this->morphMany(Media::class, 'mediable');
     }
 
-    public function clientProfile()
+    public function clientProfile(): HasOne
     {
         return $this->hasOne(ClientProfile::class);
     }
@@ -113,10 +124,5 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->relationLoaded('media')
             ? $this->getRelation('media')->first()
             : $this->media()->first();
-    }
-
-    public function addresses()
-    {
-        return $this->morphMany(\App\Models\Address::class, 'addressable');
     }
 }

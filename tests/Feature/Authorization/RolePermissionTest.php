@@ -5,7 +5,9 @@ namespace Tests\Feature\Authorization;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\users as UserManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -191,11 +193,11 @@ class RolePermissionTest extends TestCase
 
         $this->actingAs($manager)
             ->post($this->roleRoute('role.users.store', 'user-manager'), [
-                'first_name' => 'New',
-                'last_name' => 'Administrator',
+                'name' => 'New Administrator',
                 'email' => 'new-admin@example.test',
                 'password' => 'password-123',
                 'password_confirmation' => 'password-123',
+                'roles_present' => '1',
                 'roles' => [$elevatedRole->id],
             ])
             ->assertSessionHasErrors('roles');
@@ -220,12 +222,305 @@ class RolePermissionTest extends TestCase
             ->get($this->roleRoute('role.users.edit', 'user-manager', ['user' => $target]))
             ->assertForbidden();
         $this->put($this->roleRoute('role.users.update', 'user-manager', ['user' => $target]), [
-            'first_name' => $target->first_name,
-            'last_name' => $target->last_name,
+            'name' => $target->name,
             'email' => $target->email,
             'password' => '',
             'password_confirmation' => '',
+            'roles_present' => '1',
+            'roles' => [],
         ])->assertForbidden();
+    }
+
+    public function test_user_role_assignment_uses_the_active_role_and_switching_roles_allows_authorized_assignment(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $assignReports = Permission::create(['name' => 'reports.assign', 'guard_name' => 'web']);
+
+        $userManagerRole = Role::create(['name' => 'user-manager', 'guard_name' => 'web']);
+        $userManagerRole->givePermissionTo($manageUsers);
+        $elevatedManagerRole = Role::create(['name' => 'user-manager-plus', 'guard_name' => 'web']);
+        $elevatedManagerRole->givePermissionTo($manageUsers, $assignReports);
+        $elevatedAssignableRole = Role::create(['name' => 'report-operator', 'guard_name' => 'web']);
+        $elevatedAssignableRole->givePermissionTo($assignReports);
+
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->assignRole($userManagerRole, $elevatedManagerRole);
+
+        $response = $this->actingAs($manager)
+            ->withSession(['active_role_id' => $userManagerRole->id])
+            ->get($this->roleRoute('role.users.create', 'user-manager'))
+            ->assertOk();
+
+        $this->assertTrue(request()->routeIs('role.users.create'));
+        $this->assertSame(
+            $userManagerRole->id,
+            request()->attributes->get('activeRole')?->id
+        );
+        $this->assertFalse($manager->can('reports.assign'));
+        $response->assertDontSee('Report Operator');
+
+        $this->post($this->roleRoute('role.users.store', 'user-manager'), [
+            'name' => 'Restricted Operator',
+            'email' => 'restricted-operator@example.test',
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'roles_present' => '1',
+            'roles' => [$elevatedAssignableRole->id],
+        ])->assertSessionHasErrors('roles');
+
+        $this->assertDatabaseMissing('users', ['email' => 'restricted-operator@example.test']);
+
+        $this->post(route('active-role.update'), [
+            'role_id' => $elevatedManagerRole->id,
+        ])->assertRedirect('/user-manager-plus/dashboard');
+
+        $this->post($this->roleRoute('role.users.store', 'user-manager-plus'), [
+            'name' => 'Authorized Operator',
+            'email' => 'authorized-operator@example.test',
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'roles_present' => '1',
+            'roles' => [$elevatedAssignableRole->id],
+        ])->assertRedirect($this->roleRoute('role.users.index', 'user-manager-plus'))
+            ->assertSessionHasNoErrors();
+
+        $created = User::query()->where('email', 'authorized-operator@example.test')->firstOrFail();
+        $this->assertTrue($created->hasRole($elevatedAssignableRole));
+    }
+
+    public function test_manager_cannot_modify_a_higher_privilege_account_from_a_lower_active_role(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
+
+        $userManagerRole = Role::create(['name' => 'user-manager', 'guard_name' => 'web']);
+        $userManagerRole->givePermissionTo($manageUsers);
+        $higherManagerRole = Role::create(['name' => 'role-administrator', 'guard_name' => 'web']);
+        $higherManagerRole->givePermissionTo($manageRoles);
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->assignRole($userManagerRole, $higherManagerRole);
+
+        $higherPrivilegeUser = User::factory()->create(['is_active' => true]);
+        $higherPrivilegeUser->assignRole($higherManagerRole);
+
+        $this->actingAs($manager)
+            ->withSession(['active_role_id' => $userManagerRole->id])
+            ->get($this->roleRoute('role.users.edit', 'user-manager', [
+                'user' => $higherPrivilegeUser,
+            ]))
+            ->assertForbidden();
+
+        $this->put($this->roleRoute('role.users.update', 'user-manager', [
+            'user' => $higherPrivilegeUser,
+        ]), [
+            'name' => 'Changed Name',
+            'email' => $higherPrivilegeUser->email,
+            'password' => '',
+            'password_confirmation' => '',
+            'roles_present' => '1',
+            'roles' => [],
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $higherPrivilegeUser->id,
+            'name' => $higherPrivilegeUser->name,
+        ]);
+    }
+
+    public function test_direct_permissions_remain_available_in_the_active_role_context(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $directGrant = Permission::create(['name' => 'reports.assign', 'guard_name' => 'web']);
+        $staffRole = Role::create(['name' => 'staff', 'guard_name' => 'web']);
+        $assignableRole = Role::create(['name' => 'report-operator', 'guard_name' => 'web']);
+        $assignableRole->givePermissionTo($directGrant);
+
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->assignRole($staffRole);
+        $manager->givePermissionTo($manageUsers, $directGrant);
+
+        $this->actingAs($manager)
+            ->withSession(['active_role_id' => $staffRole->id])
+            ->post($this->roleRoute('role.users.store', 'staff'), [
+                'name' => 'Directly Authorized Operator',
+                'email' => 'directly-authorized@example.test',
+                'password' => 'password-123',
+                'password_confirmation' => 'password-123',
+                'roles_present' => '1',
+                'roles' => [$assignableRole->id],
+            ])
+            ->assertRedirect($this->roleRoute('role.users.index', 'staff'))
+            ->assertSessionHasNoErrors();
+
+        $created = User::query()->where('email', 'directly-authorized@example.test')->firstOrFail();
+        $this->assertTrue($created->hasRole($assignableRole));
+    }
+
+    public function test_role_management_super_admin_bypass_requires_system_permission_in_the_active_role(): void
+    {
+        $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
+        $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
+        $unheldPermission = Permission::create(['name' => 'content.publish', 'guard_name' => 'web']);
+
+        $roleManager = Role::create(['name' => 'role-manager', 'guard_name' => 'web']);
+        $roleManager->givePermissionTo($manageRoles);
+        $superAdminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $superAdminRole->givePermissionTo($manageRoles, $manageSystem);
+        $manager = User::factory()->create(['is_active' => true]);
+        $manager->assignRole($roleManager, $superAdminRole);
+
+        $this->actingAs($manager)
+            ->withSession(['active_role_id' => $roleManager->id])
+            ->post($this->roleRoute('role.roles.store', 'role-manager'), [
+                'name' => 'restricted-role',
+                'permissions' => [$unheldPermission->id],
+            ])
+            ->assertSessionHasErrors('permissions');
+
+        $this->assertDatabaseMissing('roles', [
+            'name' => 'restricted-role',
+            'guard_name' => 'web',
+        ]);
+
+        $this->post(route('active-role.update'), [
+            'role_id' => $superAdminRole->id,
+        ])->assertRedirect('/super-admin/dashboard');
+
+        $this->post($this->roleRoute('role.roles.store', 'super-admin'), [
+            'name' => 'authorized-role',
+            'permissions' => [$unheldPermission->id],
+        ])->assertRedirect($this->roleRoute('role.roles.index', 'super-admin'))
+            ->assertSessionHasNoErrors();
+
+        $createdRole = Role::query()->where('name', 'authorized-role')->firstOrFail();
+        $this->assertTrue($createdRole->hasPermissionTo($unheldPermission));
+    }
+
+    public function test_last_active_super_admin_cannot_be_deactivated(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
+        $superAdminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $superAdminRole->givePermissionTo($manageUsers, $manageSystem);
+        $superAdmin = User::factory()->create(['is_active' => true]);
+        $superAdmin->assignRole($superAdminRole);
+
+        try {
+            app(UserManagementService::class)
+                ->changeStatusForAdministration($superAdmin, User::factory()->create(), false);
+            $this->fail('The last active Super Admin should not be deactivated.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertTrue($superAdmin->fresh()->is_active);
+        $this->assertDatabaseCount('user_status_history', 0);
+    }
+
+    public function test_last_active_super_admin_capability_cannot_be_removed_or_role_deleted(): void
+    {
+        $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
+        $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($manageRoles, $manageSystem);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put($this->roleRoute('role.roles.update', 'super-admin', ['role' => $adminRole]), [
+                'name' => 'super-admin',
+                'permissions' => [$manageRoles->id],
+            ])
+            ->assertSessionHasErrors('permissions');
+
+        $this->assertTrue($adminRole->fresh()->hasPermissionTo($manageSystem));
+
+        $this->delete($this->roleRoute('role.roles.destroy', 'super-admin', ['role' => $adminRole]))
+            ->assertSessionHasErrors('role');
+
+        $this->assertDatabaseHas('roles', ['id' => $adminRole->id]);
+        $this->assertTrue($admin->fresh()->can('manage system permissions'));
+    }
+
+    public function test_role_capability_changes_are_allowed_when_another_active_direct_admin_remains(): void
+    {
+        $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
+        $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
+        $actorRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $actorRole->givePermissionTo($manageRoles);
+        $actor = User::factory()->create(['is_active' => true]);
+        $actor->assignRole($actorRole);
+        $actor->givePermissionTo($manageSystem);
+
+        $targetRole = Role::create(['name' => 'secondary-admin', 'guard_name' => 'web']);
+        $targetRole->givePermissionTo($manageSystem);
+        $target = User::factory()->create(['is_active' => true]);
+        $target->assignRole($targetRole);
+
+        $this->actingAs($actor)
+            ->withSession(['active_role_id' => $actorRole->id])
+            ->put($this->roleRoute('role.roles.update', 'super-admin', ['role' => $targetRole]), [
+                'name' => 'secondary-admin',
+                'permissions' => [],
+            ])
+            ->assertRedirect($this->roleRoute('role.roles.index', 'super-admin'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse($targetRole->fresh()->hasPermissionTo($manageSystem));
+        $this->assertFalse(
+            $target->fresh()->roles()
+                ->whereHas('permissions', fn ($query) => $query
+                    ->where('permissions.id', $manageSystem->id))
+                ->exists()
+        );
+        $this->assertTrue($actor->fresh()->hasDirectPermission($manageSystem));
+
+        $deletableRole = Role::create(['name' => 'additional-admin', 'guard_name' => 'web']);
+        $deletableRole->givePermissionTo($manageSystem);
+        $roleHolder = User::factory()->create(['is_active' => true]);
+        $roleHolder->assignRole($deletableRole);
+
+        $this->delete($this->roleRoute('role.roles.destroy', 'super-admin', ['role' => $deletableRole]))
+            ->assertRedirect($this->roleRoute('role.roles.index', 'super-admin'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('roles', ['id' => $deletableRole->id]);
+        $this->assertTrue($actor->fresh()->hasDirectPermission($manageSystem));
+    }
+
+    public function test_system_admin_permission_cannot_be_deleted_or_renamed_away(): void
+    {
+        $managePermissions = Permission::create(['name' => 'manage permissions', 'guard_name' => 'web']);
+        $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($managePermissions, $manageSystem);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete($this->roleRoute('role.permissions.destroy', 'super-admin', [
+                'permission' => $manageSystem,
+            ]))
+            ->assertSessionHasErrors('permissions');
+
+        $this->assertDatabaseHas('permissions', [
+            'id' => $manageSystem->id,
+            'name' => 'manage system permissions',
+        ]);
+
+        $this->put($this->roleRoute('role.permissions.update', 'super-admin', [
+            'permission' => $manageSystem,
+        ]), [
+            'name' => 'manage system administration',
+        ])->assertSessionHasErrors('permissions');
+
+        $this->assertDatabaseHas('permissions', [
+            'id' => $manageSystem->id,
+            'name' => 'manage system permissions',
+        ]);
+        $this->assertTrue($admin->fresh()->can('manage system permissions'));
     }
 
     public function test_permission_manager_cannot_rename_a_permission_to_an_administrative_capability(): void

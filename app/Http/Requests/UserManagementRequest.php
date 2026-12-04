@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Role;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -26,9 +27,8 @@ class UserManagementRequest extends FormRequest
         $user = $this->route('user');
 
         return [
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+
             'email' => [
                 'required',
                 'string',
@@ -37,14 +37,17 @@ class UserManagementRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user),
             ],
+
             'password' => [
                 $this->isMethod('post') ? 'required' : 'nullable',
                 'string',
                 'min:8',
                 'confirmed',
             ],
-            'roles_present' => ['sometimes', 'boolean'],
-            'roles' => ['sometimes', 'array'],
+
+            'roles_present' => ['required', 'accepted'],
+            'roles' => ['present', 'array'],
+
             'roles.*' => [
                 'integer',
                 'distinct',
@@ -65,15 +68,27 @@ class UserManagementRequest extends FormRequest
                 return;
             }
 
-            $allowedPermissionIds = $this->user()->getAllPermissions()->modelKeys();
+            $allowedPermissionIds = AdminDashboardAccess::permissionIdsUserCanGrant(
+                $this->user()
+            );
+
             $hasUnmanageablePermissions = Role::query()
+                ->where('guard_name', 'web')
                 ->with('permissions')
                 ->whereIn('id', $roleIds)
                 ->get()
-                ->contains(fn (Role $role) => array_diff($role->permissions->modelKeys(), $allowedPermissionIds) !== []);
+                ->contains(
+                    fn (Role $role) => array_diff(
+                        $role->permissions->modelKeys(),
+                        $allowedPermissionIds
+                    ) !== []
+                );
 
             if ($hasUnmanageablePermissions) {
-                $validator->errors()->add('roles', 'You cannot assign a role that grants permissions you do not have.');
+                $validator->errors()->add(
+                    'roles',
+                    'You cannot assign a role that grants permissions you do not have.'
+                );
             }
         });
     }

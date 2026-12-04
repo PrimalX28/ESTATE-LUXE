@@ -10,8 +10,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -64,6 +64,19 @@ class AuthenticatedSessionController extends Controller
         $credentials = $request->validated();
 
         return $this->authService->apiLogin($credentials, $request);
+    }
+
+    public function verifyApiTwoFactor(Request $request)
+    {
+        $validated = $request->validate([
+            'challenge_id' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
+            'code' => ['required', 'string', 'min:6', 'max:20'],
+        ]);
+
+        return $this->authService->verifyApiTwoFactorChallenge(
+            $validated['challenge_id'],
+            $validated['code']
+        );
     }
 
     public function apiLogout(Request $request)

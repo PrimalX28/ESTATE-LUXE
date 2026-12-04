@@ -42,11 +42,14 @@ class rolesRequest extends FormRequest
                 ->map(fn ($id) => (int) $id)
                 ->all();
 
-            if (AdminDashboardAccess::isSuperAdmin($this->user())) {
+            if ($this->user()->can('manage system permissions')) {
                 return;
             }
 
-            if (array_diff($requestedPermissionIds, $this->user()->getAllPermissions()->modelKeys()) !== []) {
+            if (array_diff(
+                $requestedPermissionIds,
+                AdminDashboardAccess::permissionIdsUserCanGrant($this->user())
+            ) !== []) {
                 $validator->errors()->add('permissions', 'You cannot grant permissions you do not have.');
             }
         });

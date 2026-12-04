@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -32,16 +32,23 @@ class permissionsRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $permission = $this->route('permission');
-            $oldNameIsSystemCapability = is_object($permission)
-                && $permission->name === 'manage system permissions';
-            $newNameIsSystemCapability = trim((string) $this->input('name'))
-                === 'manage system permissions';
+            $administrativeNames = collect([
+                is_object($permission) ? $permission->name : null,
+                trim((string) $this->input('name')),
+            ])
+                ->filter(fn ($name): bool => is_string($name)
+                    && Str::startsWith(Str::lower($name), 'manage '))
+                ->unique();
 
-            if (($oldNameIsSystemCapability || $newNameIsSystemCapability)
-                && ! AdminDashboardAccess::isSuperAdmin($this->user())) {
+            $hasUnauthorizedAdministrativeName = $administrativeNames->contains(
+                fn (string $name): bool => ! $this->user()->can($name)
+                    && ! $this->user()->can('manage system permissions')
+            );
+
+            if ($hasUnauthorizedAdministrativeName) {
                 $validator->errors()->add(
                     'name',
-                    'Only a system administrator can create, rename, or modify the system permission.'
+                    'You are not authorized to manage this administrative capability.'
                 );
             }
         });

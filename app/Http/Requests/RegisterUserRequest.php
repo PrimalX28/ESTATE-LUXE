@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class RegisterUserRequest extends FormRequest
 {
@@ -28,5 +29,20 @@ class RegisterUserRequest extends FormRequest
                 'max:2048',       // 2MB
             ],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $name = trim(implode(' ', array_filter([
+                $this->input('first_name'),
+                $this->input('middle_name'),
+                $this->input('last_name'),
+            ], static fn ($part): bool => is_string($part) && trim($part) !== '')));
+
+            if (mb_strlen($name) > 255) {
+                $validator->errors()->add('first_name', 'The combined name may not exceed 255 characters.');
+            }
+        });
     }
 }

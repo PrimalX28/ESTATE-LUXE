@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Repositories\permissionRepository;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class Permissions extends Common
 {
@@ -39,14 +41,40 @@ class Permissions extends Common
 
     public function updatePermission(Permission $permission, array $data): Permission
     {
-        $permission->update(['name' => $data['name']]);
+        return DB::transaction(function () use ($permission, $data): Permission {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $permission = Permission::query()
+                ->lockForUpdate()
+                ->findOrFail($permission->getKey());
+            $protectsSystemCapability = $permission->guard_name === 'web'
+                && $permission->name === AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION;
 
-        return $permission->refresh();
+            $permission->update(['name' => $data['name']]);
+
+            if ($protectsSystemCapability) {
+                AdminDashboardAccess::assertActiveSystemAdministratorExists();
+            }
+
+            return $permission->refresh();
+        });
     }
 
     public function deletePermission(Permission $permission): void
     {
-        $permission->delete();
+        DB::transaction(function () use ($permission): void {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $permission = Permission::query()
+                ->lockForUpdate()
+                ->findOrFail($permission->getKey());
+            $protectsSystemCapability = $permission->guard_name === 'web'
+                && $permission->name === AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION;
+
+            $permission->delete();
+
+            if ($protectsSystemCapability) {
+                AdminDashboardAccess::assertActiveSystemAdministratorExists();
+            }
+        });
     }
 
     public function assignPermissionToRole(int $roleId, int $permissionId): Role

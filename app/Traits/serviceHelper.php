@@ -23,6 +23,7 @@ trait serviceHelper
 
         return app($requestClass)->validated();
     }
+    
     protected function getResource(): string
     {
         $routeName = request()->route()->getName();

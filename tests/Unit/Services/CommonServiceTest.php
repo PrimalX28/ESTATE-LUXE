@@ -29,11 +29,10 @@ class CommonServiceTest extends TestCase
     public function test_create_user_through_service()
     {
         $user = $this->service->create([
-            'first_name' => 'Service',
-            'middle_name' => 'Test',
-            'last_name' => 'User',
+            'name' => 'Service Test User',
             'email' => 'service@example.com',
-            'password' => bcrypt('secret')
+            'password' => bcrypt('secret'),
+            'account_source' => 'test',
         ]);
 
         $this->assertInstanceOf(User::class, $user);
@@ -45,16 +44,14 @@ class CommonServiceTest extends TestCase
     public function test_update_user_through_service()
     {
         $user = User::factory()->create([
-            'first_name' => 'Old',
-            'middle_name' => 'M',
-            'last_name' => 'Name'
+            'name' => 'Old M Name',
         ]);
 
         $updated = $this->service->update($user->id, [
-            'first_name' => 'Updated'
+            'name' => 'Updated',
         ]);
 
-        $this->assertEquals('Updated', $updated->first_name);
+        $this->assertEquals('Updated', $updated->name);
     }
 
     public function test_delete_user_through_service()

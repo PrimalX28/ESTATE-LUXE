@@ -2,10 +2,16 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use App\Services\RegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Passport\Passport;
+use Laravel\Passport\PersonalAccessTokenFactory;
+use Laravel\Passport\PersonalAccessTokenResult;
+use Mockery;
 use Tests\TestCase;
 
 class ApiRegistrationSecurityTest extends TestCase
@@ -58,7 +64,41 @@ class ApiRegistrationSecurityTest extends TestCase
             ->verifyCode('member@example.test', $data['code']);
         $user = $registration['user'];
 
-        $this->assertFalse($user->hasAnyRole());
+        $this->assertSame('api', $user->account_source);
+        $this->assertTrue($user->hasRole('Customer'));
+        $this->assertFalse($user->hasRole('super-admin'));
         $this->assertTrue($user->getAllPermissions()->isEmpty());
+    }
+
+    public function test_api_otp_verification_succeeds_when_profile_tables_are_absent(): void
+    {
+        $this->assertFalse(Schema::hasTable('client_profiles'));
+        $this->assertFalse(Schema::hasTable('organizations'));
+
+        $user = User::factory()->create();
+        $service = Mockery::mock(RegistrationService::class);
+        $service->shouldReceive('verifyCode')
+            ->once()
+            ->with($user->email, '123456')
+            ->andReturn(['user' => $user]);
+        $this->app->instance(RegistrationService::class, $service);
+
+        $tokenFactory = Mockery::mock(PersonalAccessTokenFactory::class);
+        $tokenFactory->shouldReceive('make')
+            ->once()
+            ->andReturn(new PersonalAccessTokenResult(
+                'issued-test-token',
+                Passport::token()
+            ));
+        $this->app->instance(PersonalAccessTokenFactory::class, $tokenFactory);
+
+        $this->postJson('/api/auth/verify-email', [
+            'email' => $user->email,
+            'otp' => '123456',
+        ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.success', true)
+            ->assertJsonPath('data.token', 'issued-test-token')
+            ->assertJsonMissingPath('data.organization');
     }
 }

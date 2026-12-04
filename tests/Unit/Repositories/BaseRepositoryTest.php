@@ -22,11 +22,10 @@ class BaseRepositoryTest extends TestCase
     public function test_create_user()
     {
         $user = $this->repo->create([
-            'first_name' => 'Test',
-            'middle_name' => 'A',
-            'last_name' => 'User',
+            'name' => 'Test A User',
             'email' => 'test@example.com',
-            'password' => bcrypt('secret')
+            'password' => bcrypt('secret'),
+            'account_source' => 'test',
         ]);
 
         $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
@@ -45,31 +44,25 @@ class BaseRepositoryTest extends TestCase
     public function test_find_by_name()
     {
         $user = User::factory()->create([
-            'first_name' => 'Unique',
-            'middle_name' => 'Test',
-            'last_name' => 'Name'
+            'name' => 'Unique Test Name',
         ]);
 
-        $fullName = "{$user->first_name} {$user->middle_name} {$user->last_name}";
+        $found = $this->repo->findByName($user->name);
 
-        $found = $this->repo->findByName($fullName);
-
-        $this->assertEquals($fullName, $found->name);
+        $this->assertEquals($user->name, $found->name);
     }
 
     public function test_update()
     {
         $user = User::factory()->create([
-            'first_name' => 'Old',
-            'middle_name' => 'M',
-            'last_name' => 'Name'
+            'name' => 'Old M Name',
         ]);
 
         $updated = $this->repo->update($user->id, [
-            'first_name' => 'New'
+            'name' => 'New',
         ]);
 
-        $this->assertEquals('New', $updated->first_name);
+        $this->assertEquals('New', $updated->name);
     }
 
     public function test_delete()

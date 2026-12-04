@@ -41,11 +41,19 @@ abstract class Controller
     // --------------------
     public function createPage()
     {
-        $model = $this->service->getModelInstance();
+        $this->authorize('create', \App\Models\Property::class);
 
-        $this->authorize('create', $model::class);
+        return view($this->getBladePath(), [
+            'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
+                ->orderBy('name')
+                ->get(),
 
-        return view($this->getBladePath());
+            'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
+                ->get(),
+
+            'addressDropdown' => \App\Models\Address::orderBy('address_line')
+                ->get(),
+        ]);
     }
 
     // --------------------

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -75,11 +76,13 @@ class OAuthController extends Controller
         } else {
             // New user → register
             $user = User::create([
-                'name' => $providerUser->name ?? $providerUser->nickname,
+                'name' => $providerUser->name ?: ($providerUser->nickname ?: $providerUser->email),
                 'email' => $providerUser->email,
                 'password' => Hash::make(Str::random(40)),
                 'email_verified_at' => now(),
+                'account_source' => $provider,
             ]);
+            CustomerRole::assignTo($user);
 
             $action = 'register';
 

@@ -140,7 +140,8 @@ class AuthenticationTest extends TestCase
     public function test_api_two_factor_actions_are_not_redirected_to_role_web_routes(): void
     {
         $role = Role::create(['name' => 'api access', 'guard_name' => 'web']);
-        $user = User::factory()->create(['two_factor_enabled' => true]);
+        $user = User::factory()->create();
+        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
         $user->assignRole($role);
 
         $response = $this->actingAs($user, 'api')
@@ -179,10 +180,11 @@ class AuthenticationTest extends TestCase
 
     public function test_users_with_two_factor_enabled_must_verify_before_authentication(): void
     {
-        $user = User::factory()->create([
-            'two_factor_enabled' => true,
-            'google2fa_secret' => 'test-secret',
-        ]);
+        $user = User::factory()->create();
+        $user->forceFill([
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => 'test-secret',
+        ])->save();
 
         $this->post('/login', [
             'email' => $user->email,
@@ -197,10 +199,11 @@ class AuthenticationTest extends TestCase
 
     public function test_successful_two_factor_verification_completes_web_login(): void
     {
-        $user = User::factory()->create([
-            'two_factor_enabled' => true,
-            'google2fa_secret' => 'test-secret',
-        ]);
+        $user = User::factory()->create();
+        $user->forceFill([
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => 'test-secret',
+        ])->save();
         $google2fa = \Mockery::mock();
         $google2fa->shouldReceive('verifyKey')->once()->with('test-secret', '123456')->andReturnTrue();
         $this->app->instance('pragmarx.google2fa', $google2fa);
@@ -212,6 +215,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $response->assertSessionMissing('2fa:web:user:id');
         $this->assertArrayNotHasKey('google2fa_secret', $user->toArray());
+        $this->assertArrayNotHasKey('two_factor_secret', $user->toArray());
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
@@ -224,6 +228,89 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertGuest();
+    }
+
+    public function test_inactive_users_cannot_authenticate_through_web_login(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['is_active' => false])->save();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_inactive_user_cannot_complete_pending_web_two_factor_login(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill([
+            'is_active' => false,
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => 'test-secret',
+        ])->save();
+
+        $response = $this->withSession(['2fa:web:user:id' => $user->id])
+            ->post(route('twofactor.verify.post'), ['code' => '123456']);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionMissing('2fa:web:user:id');
+        $this->assertGuest();
+    }
+
+    public function test_inactive_user_cannot_view_pending_web_two_factor_form(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill([
+            'is_active' => false,
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => 'test-secret',
+        ])->save();
+
+        $response = $this->withSession(['2fa:web:user:id' => $user->id])
+            ->get(route('twofactor.verify'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionMissing('2fa:web:user:id');
+        $this->assertGuest();
+    }
+
+    public function test_inactive_user_cannot_login_through_api(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['is_active' => false])->save();
+
+        $this->postJson('/api/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertStatus(401)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Invalid credentials',
+            ]);
+    }
+
+    public function test_inactive_user_cannot_receive_api_two_factor_challenge(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill([
+            'is_active' => false,
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => 'test-secret',
+        ])->save();
+
+        $this->postJson('/api/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])
+            ->assertStatus(401)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Invalid credentials',
+            ])
+            ->assertJsonMissing(['two_factor' => true]);
     }
 
     public function test_users_can_logout(): void

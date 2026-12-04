@@ -15,6 +15,7 @@ services:
       - ../config:/var/www/html/backend/config
       - ../database:/var/www/html/backend/database
       - ../resources:/var/www/html/backend/resources
+      - ../tests:/var/www/html/backend/tests
       - ../storage:/var/www/html/backend/storage
       - ../bootstrap/app.php:/var/www/html/backend/bootstrap/app.php
       - ../bootstrap/providers.php:/var/www/html/backend/bootstrap/providers.php
@@ -33,12 +34,7 @@ services:
         condition: service_healthy
     networks:
       - laravel
-    command: >
-      sh -lc "
-        php artisan migrate --force &&
-        php artisan db:seed --force &&
-        exec php-fpm
-      "
+    command: ["php-fpm"]
 
   nginx:
     container_name: based_code-nginx
@@ -85,6 +81,20 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    networks:
+      - laravel
+
+  phpmyadmin:
+    image: phpmyadmin:5-apache
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    depends_on:
+      mysql:
+        condition: service_healthy
     networks:
       - laravel
 

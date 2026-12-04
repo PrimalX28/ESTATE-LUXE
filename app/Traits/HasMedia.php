@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 trait HasMedia
@@ -11,7 +12,7 @@ trait HasMedia
     /**
      * Save new media files.
      */
-    public function saveMedia($model, $mediaData)
+    public function saveMedia($model, $mediaData): void
     {
         $mediaData = is_array($mediaData) ? $mediaData : [$mediaData];
 
@@ -25,23 +26,31 @@ trait HasMedia
             $size = $file->getSize() ?? 0;
             $path = $file->store('uploads', 'private');
 
-            $model->media()->create([
-                'url' => $path,
-                'original_filename' => $originalName,
-                'mime_type' => $mimeType,
-                'size' => $size,
-                'uploaded_at' => now(),
-            ]);
+            try {
+                $model->media()->create([
+                    'file_path' => $path,
+                    'disk' => 'private',
+                    'original_name' => $originalName,
+                    'mime_type' => $mimeType,
+                    'file_size' => $size,
+                    'uploaded_by' => Auth::id(),
+                ]);
+            } catch (Throwable $exception) {
+                Storage::disk('private')->delete($path);
+                throw $exception;
+            }
         }
     }
 
     /**
-     * Update existing media (replace old file with new file)
+     * Replace existing media with a new file.
      */
-    public function updateMedia($model, UploadedFile $file)
+    public function updateMedia($model, UploadedFile $file): void
     {
         $mediaRecord = $model->media()->first();
-        $previousPath = $mediaRecord?->url;
+        $previousPath = $mediaRecord?->file_path;
+        $previousDisk = $mediaRecord?->disk;
+
         $originalName = $file->getClientOriginalName();
         $mimeType = $file->getMimeType() ?? 'application/octet-stream';
         $size = $file->getSize() ?? 0;
@@ -49,11 +58,12 @@ trait HasMedia
 
         try {
             $attributes = [
-                'url' => $path,
-                'original_filename' => $originalName,
+                'file_path' => $path,
+                'disk' => 'private',
+                'original_name' => $originalName,
                 'mime_type' => $mimeType,
-                'size' => $size,
-                'uploaded_at' => now(),
+                'file_size' => $size,
+                'uploaded_by' => Auth::id(),
             ];
 
             if ($mediaRecord) {
@@ -66,20 +76,21 @@ trait HasMedia
             throw $exception;
         }
 
-        if ($previousPath) {
-            Storage::disk('private')->delete($previousPath);
+        if ($previousPath && $previousDisk) {
+            Storage::disk($previousDisk)->delete($previousPath);
         }
+        
     }
 
     /**
-     * Delete all media related to a model
+     * Delete all media related to a model.
      */
-    public function deleteMedia($model)
+    public function deleteMedia($model): void
     {
         $mediaRecords = $model->media()->get();
 
         foreach ($mediaRecords as $media) {
-            Storage::disk('private')->delete($media->url);
+            Storage::disk($media->disk)->delete($media->file_path);
         }
 
         $model->media()->delete();

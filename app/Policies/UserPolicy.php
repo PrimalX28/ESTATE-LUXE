@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\User;
+use App\Support\AdminDashboardAccess;
 
 class UserPolicy
 {
@@ -24,20 +25,31 @@ class UserPolicy
     public function update(User $actor, User $user): bool
     {
         return $actor->is($user)
-            || ($actor->can('manage users') && $this->canManageAccessOf($actor, $user));
+            || (
+                $actor->can('manage users')
+                && $this->canManageAccessOf($actor, $user)
+            );
     }
 
-    public function delete(User $actor, User $user): bool
+    public function activate(User $actor, User $user): bool
     {
-        return $actor->is($user)
-            || ($actor->can('manage users') && $this->canManageAccessOf($actor, $user));
+        return $actor->can('manage users')
+            && ! $actor->is($user)
+            && $this->canManageAccessOf($actor, $user);
+    }
+
+    public function deactivate(User $actor, User $user): bool
+    {
+        return $actor->can('manage users')
+            && ! $actor->is($user)
+            && $this->canManageAccessOf($actor, $user);
     }
 
     private function canManageAccessOf(User $actor, User $user): bool
     {
         return array_diff(
             $user->getAllPermissions()->modelKeys(),
-            $actor->getAllPermissions()->modelKeys()
+            AdminDashboardAccess::permissionIdsUserCanGrant($actor)
         ) === [];
     }
 }

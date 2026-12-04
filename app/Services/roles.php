@@ -6,6 +6,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Repositories\roleRepository;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -84,15 +85,56 @@ class roles extends common
         });
     }
 
-    public function updateWithPermissions(Role $role, array $data): Role
+    public function updateWithPermissions(
+        Role $role,
+        array $data,
+        bool $preservePermissionsWhenOmitted = false
+    ): Role
     {
-        return DB::transaction(function () use ($role, $data) {
+        return DB::transaction(function () use (
+            $role,
+            $data,
+            $preservePermissionsWhenOmitted
+        ) {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $role = Role::query()->lockForUpdate()->findOrFail($role->getKey());
             $this->ensureWebGuard($role);
+            $hadSystemCapability = $role->permissions()
+                ->where('permissions.guard_name', 'web')
+                ->where('permissions.name', AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION)
+                ->exists();
+            $shouldSyncPermissions = array_key_exists('permissions', $data)
+                || ! $preservePermissionsWhenOmitted;
+            $permissions = $shouldSyncPermissions
+                ? $this->resolveWebPermissions($data['permissions'] ?? [])
+                : [];
+            $willHaveSystemCapability = ! $shouldSyncPermissions
+                ? $hadSystemCapability
+                : collect($permissions)->contains(
+                    fn (Permission $permission): bool => $permission->guard_name === 'web'
+                        && $permission->name === AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION
+                );
             $role->update(['name' => $data['name']]);
-            $role->syncPermissions($this->resolveWebPermissions($data['permissions'] ?? []));
+
+            if ($shouldSyncPermissions) {
+                $role->syncPermissions($permissions);
+            }
+
+            if ($hadSystemCapability && ! $willHaveSystemCapability) {
+                AdminDashboardAccess::assertActiveSystemAdministratorExists();
+            }
 
             return $role->refresh()->load('permissions');
         });
+    }
+
+    public function update(int $id, array $data): Role
+    {
+        return $this->updateWithPermissions(
+            Role::query()->findOrFail($id),
+            $data,
+            true
+        );
     }
 
     /**
@@ -151,8 +193,28 @@ class roles extends common
         }
     }
 
-    public function deleteRole(Role $role): void
+    public function deleteRole(Role $role): bool
     {
-        $role->delete();
+        return DB::transaction(function () use ($role): bool {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $role = Role::query()->lockForUpdate()->findOrFail($role->getKey());
+            $this->ensureWebGuard($role);
+            $providedSystemCapability = $role->permissions()
+                ->where('permissions.guard_name', 'web')
+                ->where('permissions.name', AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION)
+                ->exists();
+            $deleted = $role->delete();
+
+            if ($providedSystemCapability && $deleted) {
+                AdminDashboardAccess::assertActiveSystemAdministratorExists('role');
+            }
+
+            return $deleted;
+        });
+    }
+
+    public function delete(int $id): bool
+    {
+        return $this->deleteRole(Role::query()->findOrFail($id));
     }
 }

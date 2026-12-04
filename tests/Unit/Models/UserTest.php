@@ -38,12 +38,10 @@ class UserTest extends TestCase
     }
 
     /** @test */
-    public function it_returns_full_name_accessor()
+    public function it_stores_the_full_name_in_the_schema_name_column()
     {
         $user = User::factory()->create([
-            'first_name' => 'John',
-            'middle_name' => 'K',
-            'last_name' => 'Doe',
+            'name' => 'John K Doe',
         ]);
 
         $this->assertEquals('John K Doe', $user->name);

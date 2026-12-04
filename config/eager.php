@@ -74,5 +74,24 @@ return [
             'category:id,key,name',
         ],
     ],
+
+    App\Models\Property::class => [
+        'category' => ['label' => 'name'],
+        'owner' => ['label' => 'name'],
+        'address' => ['label' => 'address_line'],
+        'eager_load' => [
+            'category:id,name',
+            'owner:id,name',
+            'address:id,address_line',
+        ],
+    ],
+
+    App\Models\Address::class => [
+        'ward' => ['label' => 'name'],
+        'eager_load' => [
+            'ward:id,name',
+        ],
+    ],
+
     ],
 ];

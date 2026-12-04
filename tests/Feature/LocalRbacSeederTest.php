@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\CustomerRole;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\LocalRbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,7 +50,7 @@ class LocalRbacSeederTest extends TestCase
         $this->seed(LocalRbacSeeder::class);
 
         $this->assertSame(5, User::query()->count());
-        $this->assertSame(5, Role::query()->count());
+        $this->assertSame(6, Role::query()->count());
         $this->assertSame(5, Permission::query()->count());
 
         $this->assertTrue(
@@ -59,15 +60,33 @@ class LocalRbacSeederTest extends TestCase
         $this->assertTrue($member->fresh()->hasRole($extraRole));
     }
 
-    public function test_database_seeder_does_not_seed_outside_local_or_testing(): void
+    public function test_database_seeder_only_provisions_customer_outside_local_or_testing(): void
     {
         $this->app->detectEnvironment(fn () => 'production');
 
         $this->app->make(DatabaseSeeder::class)->run();
 
         $this->assertSame(0, User::query()->count());
-        $this->assertSame(0, Role::query()->count());
+        $this->assertSame(1, Role::query()->count());
         $this->assertSame(0, Permission::query()->count());
+    }
+
+    public function test_customer_role_creation_and_assignment_are_idempotent(): void
+    {
+        $user = User::factory()->create();
+
+        CustomerRole::assignTo($user);
+        CustomerRole::assignTo($user);
+
+        $role = Role::query()
+            ->where('name', CustomerRole::NAME)
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+
+        $this->assertSame(1, Role::query()->where('name', CustomerRole::NAME)->count());
+        $this->assertSame(1, $user->roles()->whereKey($role->id)->count());
+        $this->assertTrue($user->fresh()->hasRole($role));
+        $this->assertTrue($user->fresh()->getAllPermissions()->isEmpty());
     }
 
     public function test_local_seeder_preserves_existing_user_role_assignment_and_updates_super_admin_permissions(): void
@@ -144,8 +163,8 @@ class LocalRbacSeederTest extends TestCase
                 ['users.index', 'roles.index'],
             ],
             'member.rbac1331@gmail.com' => [
-                'home',
-                ['profile.edit'],
+                '/customer/dashboard',
+                [],
                 ['dashboard', 'users.index', 'roles.index', 'permissions.index'],
             ],
         ];
@@ -198,7 +217,7 @@ class LocalRbacSeederTest extends TestCase
                 ['manage permissions'],
             ],
             'member.rbac1331@gmail.com' => [
-                null,
+                'Customer',
                 [],
             ],
         ];

@@ -110,32 +110,6 @@ class ProfileController extends Controller
         );
     }
 
-    /**
-     * Delete the user's account.
-     */
-    public function destroy(Request $request, ?string $roleSlug = null): RedirectResponse
-    {
-        if ($redirect = $this->legacyProfileRedirect($request)) {
-            return $redirect;
-        }
-
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
-        $user = $request->user();
-        $this->authorize('delete', $user);
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
-    }
-
     private function profileUrl(?string $roleSlug): string
     {
         return $roleSlug

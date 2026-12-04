@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Permission;
 use App\Models\User;
-use App\Support\AdminDashboardAccess;
 
 class PermissionPolicy
 {
@@ -29,7 +28,7 @@ class PermissionPolicy
         return $permission->guard_name === 'web'
             && $user->can('manage permissions')
             && ($permission->name !== 'manage system permissions'
-                || AdminDashboardAccess::isSuperAdmin($user));
+                || $user->can('manage system permissions'));
     }
 
     public function delete(User $user, Permission $permission): bool

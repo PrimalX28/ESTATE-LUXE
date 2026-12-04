@@ -216,6 +216,21 @@ Login, registration, logout, email verification, password reset, password confir
 
 Profile viewing, updating, and deletion are authorized through `UserPolicy` and restricted to the authenticated user's own profile.
 
+## API Authentication
+
+API login is available at `POST /api/auth/login`. When 2FA is enabled, the response keeps its existing fields and adds a `challenge_id`; no Passport token is issued at this stage. The challenge expires after five minutes and permits up to five code attempts.
+
+Complete the challenge with `POST /api/v1/two-factor/verify`:
+
+```json
+{
+  "challenge_id": "<challenge_id from the login response>",
+  "code": "<authenticator code or recovery code>"
+}
+```
+
+This verification endpoint is public and rate-limited because the client does not yet have a Passport token. It consumes the challenge on successful verification, expiry, account deactivation, or attempt exhaustion. On success, the endpoint returns the existing authentication resource with the Passport token.
+
 ## Roles and Permissions
 
 Authorization uses **Spatie Laravel Permission v6**.

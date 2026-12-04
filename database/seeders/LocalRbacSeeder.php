@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\CustomerRole;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -40,6 +41,7 @@ class LocalRbacSeeder extends Seeder
         }
 
         $roleDefinitions = [
+            CustomerRole::NAME => [],
             'super-admin' => self::STARTER_PERMISSIONS,
             'user-administrator' => ['manage users'],
             'role-administrator' => ['manage roles'],
@@ -67,25 +69,27 @@ class LocalRbacSeeder extends Seeder
 
         // Keep the project's existing sample accounts and assignment rules.
         $accounts = [
-            ['admin.rbac1331@gmail.com', 'Local', 'Administrator', 'super-admin'],
-            ['users.rbac1331@gmail.com', 'User', 'Administrator', 'user-administrator'],
-            ['roles.rbac1331@gmail.com', 'Role', 'Administrator', 'role-administrator'],
-            ['permissions.rbac1331@gmail.com', 'Permission', 'Administrator', 'permission-administrator'],
-            ['member.rbac1331@gmail.com', 'Sample', 'Member', null],
+            ['admin.rbac1331@gmail.com', 'Local Administrator', 'super-admin'],
+            ['users.rbac1331@gmail.com', 'User Administrator', 'user-administrator'],
+            ['roles.rbac1331@gmail.com', 'Role Administrator', 'role-administrator'],
+            ['permissions.rbac1331@gmail.com', 'Permission Administrator', 'permission-administrator'],
+            ['member.rbac1331@gmail.com', 'Sample Member', 'Customer'],
         ];
 
-        foreach ($accounts as [$email, $firstName, $lastName, $roleName]) {
+        foreach ($accounts as [$email, $name, $roleName]) {
             $user = User::query()->firstOrCreate(
                 ['email' => $email],
                 [
-                    'first_name' => $firstName,
-                    'last_name' => $lastName,
+                    'name' => $name,
                     'password' => Hash::make(self::PASSWORD),
                     'email_verified_at' => now(),
+                    'account_source' => 'local',
                 ]
             );
 
-            if ($roleName !== null && $user->wasRecentlyCreated && $createdRoles[$roleName]) {
+            if ($roleName === CustomerRole::NAME) {
+                CustomerRole::assignTo($user);
+            } elseif ($roleName !== null && $user->wasRecentlyCreated) {
                 $user->assignRole($roles[$roleName]);
             }
         }

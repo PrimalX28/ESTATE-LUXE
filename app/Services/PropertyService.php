@@ -1,0 +1,342 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Models\Property;
+use App\Repositories\PropertyRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use App\Models\PropertyApprovalHistory;
+use Illuminate\Support\Facades\DB;
+use App\Models\PropertyAssignment;
+
+class PropertyService extends Common
+{
+    protected PropertyRepository $propertyRepository;
+
+    public function __construct(PropertyRepository $propertyRepository)
+    {
+        parent::__construct($propertyRepository);
+        $this->propertyRepository = $propertyRepository;
+    }
+
+    protected function isAdmin(User $user): bool
+    {
+        return $user->hasRole('super-admin');
+    }
+
+    public function getPaginatedProperties(array $filters = []): LengthAwarePaginator
+    {
+        return $this->propertyRepository->getPaginatedProperties($filters);
+    }
+
+    public function getBySlug(string $slug): ?Property
+    {
+        return $this->propertyRepository->getBySlug($slug);
+    }
+
+    public function getByPropertyCode(string $propertyCode): ?Property
+    {
+        return $this->propertyRepository->getByPropertyCode($propertyCode);
+    }
+
+    public function getApprovedProperties(): LengthAwarePaginator
+    {
+        return $this->propertyRepository->getApprovedProperties();
+    }
+
+
+    public function getAvailableAgents()
+    {
+        return User::role('Agent')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
+    public function assignAgent(int $propertyId, int $agentId): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || !$user->hasRole('super-admin')) {
+            abort(403, 'Only Super Admin can assign agents.');
+        }
+
+        return DB::transaction(function () use ($propertyId, $agentId, $user) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($propertyId);
+
+            $agent = User::role('Agent')->findOrFail($agentId);
+
+            $activeAssignment = PropertyAssignment::where('property_id', $propertyId)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeAssignment && $activeAssignment->agent_id === $agent->id) {
+                return $property;
+            }
+
+            if ($activeAssignment) {
+                $activeAssignment->update([
+                    'unassigned_at' => now(),
+                ]);
+            }
+
+            PropertyAssignment::create([
+                'property_id' => $property->id,
+                'agent_id' => $agent->id,
+                'assigned_by' => $user->id,
+                'assigned_at' => now(),
+            ]);
+
+            return $property->fresh();
+        });
+    }
+
+    public function unassignAgent(int $propertyId): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || !$user->hasRole('super-admin')) {
+            abort(403, 'Only Super Admin can unassign agents.');
+        }
+
+        return DB::transaction(function () use ($propertyId) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($propertyId);
+
+            $assignment = PropertyAssignment::where('property_id', $propertyId)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($assignment) {
+                $assignment->update([
+                    'unassigned_at' => now(),
+                ]);
+            }
+
+            return $property->fresh();
+        });
+    }
+
+
+    
+    public function create(array $data): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            throw new \Illuminate\Auth\AuthenticationException();
+        }
+
+        $isAdmin = $this->isAdmin($user);
+
+        $data['created_by'] = $user->id;
+
+        $data['property_code'] = 'PROP-' . now()->format('ymdHis')
+            . strtoupper(Str::random(4));
+
+        $data['slug'] = Str::slug($data['title'])
+            . '-' . strtolower(Str::random(6));
+
+        $data['approval_status'] = $isAdmin ? 'approved' : 'pending';
+        $data['reviewed_at'] = $isAdmin ? now() : null;
+        $data['rejection_reason'] = null;
+
+        return DB::transaction(function () use ($data, $user, $isAdmin) {
+            /** @var Property $property */
+            $property = parent::create($data);
+
+            if ($isAdmin) {
+                PropertyApprovalHistory::create([
+                    'property_id' => $property->id,
+                    'reviewed_by' => $user->id,
+                    'previous_status' => null,
+                    'new_status' => 'approved',
+                    'remarks' => 'Automatically approved on creation.',
+                ]);
+            }
+
+            return $property;
+        });
+    }
+
+
+
+    public function update(int $id, array $data): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User) {
+            throw new \Illuminate\Auth\AuthenticationException();
+        }
+
+        $property = $this->propertyRepository->findById($id);
+
+        $isAdmin = $this->isAdmin($user);
+
+        $significantFields = [
+            'category_id',
+            'owner_id',
+            'title',
+            'description',
+            'area',
+            'area_unit',
+            'bedrooms',
+            'bathrooms',
+            'garage_spaces',
+            'address_id',
+        ];
+
+        $requiresReapproval = false;
+
+        if (!$isAdmin && $property->approval_status === 'approved') {
+            foreach ($significantFields as $field) {
+                if (
+                    array_key_exists($field, $data)
+                    && $property->getAttribute($field) != $data[$field]
+                ) {
+                    $requiresReapproval = true;
+                    break;
+                }
+            }
+        }
+
+        // Prevent users from changing system-controlled fields.
+        unset(
+            $data['created_by'],
+            $data['property_code'],
+            $data['slug'],
+            $data['approval_status'],
+            $data['reviewed_at'],
+            $data['rejection_reason']
+        );
+
+        if ($requiresReapproval) {
+            $data['approval_status'] = 'pending';
+            $data['reviewed_at'] = null;
+            $data['rejection_reason'] = null;
+        }
+
+        /** @var Property $updatedProperty */
+        $updatedProperty = parent::update($id, $data);
+
+        return $updatedProperty;
+    }
+
+
+    public function approveProperty(int $id, ?string $remarks = null): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || !$this->isAdmin($user)) {
+            abort(403, 'Only Admin can approve properties.');
+        }
+
+        return DB::transaction(function () use ($id, $user, $remarks) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $previousStatus = $property->approval_status;
+
+            $property->update([
+                'approval_status' => 'approved',
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+
+            PropertyApprovalHistory::create([
+                'property_id' => $property->id,
+                'reviewed_by' => $user->id,
+                'previous_status' => $previousStatus,
+                'new_status' => 'approved',
+                'remarks' => $remarks,
+            ]);
+
+            return $property->fresh();
+        });
+    }
+
+    public function rejectProperty(int $id, string $reason): Property
+    {
+        $user = Auth::user();
+
+        if (!$user instanceof User || !$this->isAdmin($user)) {
+            abort(403, 'Only Admin can reject properties.');
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw new \InvalidArgumentException(
+                'A rejection reason is required.'
+            );
+        }
+
+        return DB::transaction(function () use ($id, $user, $reason) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $previousStatus = $property->approval_status;
+
+            $property->update([
+                'approval_status' => 'rejected',
+                'reviewed_at' => now(),
+                'rejection_reason' => $reason,
+            ]);
+
+            PropertyApprovalHistory::create([
+                'property_id' => $property->id,
+                'reviewed_by' => $user->id,
+                'previous_status' => $previousStatus,
+                'new_status' => 'rejected',
+                'remarks' => $reason,
+            ]);
+
+            return $property->fresh();
+        });
+    }
+
+    public function removeImage(int $id): void
+    {
+        $property = $this->propertyRepository->findById($id);
+
+        $this->deleteMedia($property);
+    }
+
+    public function delete(int $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            // Close the active assignment but preserve its history.
+            PropertyAssignment::where('property_id', $property->id)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->update([
+                    'unassigned_at' => now(),
+                ]);
+
+            // Soft-delete the property.
+            return (bool) $this->propertyRepository->delete($id);
+        });
+    }
+
+    
+
+
+}

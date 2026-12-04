@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\users as UserManagementService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,43 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Recent registrations');
     }
 
+    public function test_dashboard_property_visibility_uses_the_active_role_permission(): void
+    {
+        $manageSystem = Permission::create([
+            'name' => AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION,
+            'guard_name' => 'web',
+        ]);
+        $adminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($manageSystem);
+        $limitedRole = Role::create(['name' => 'limited-access', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($adminRole, $limitedRole);
+
+        $propertyQueries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$propertyQueries): void {
+            if (preg_match('/\bfrom\s+[`"]?properties[`"]?/i', $query->sql) === 1) {
+                $propertyQueries++;
+            }
+        });
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $limitedRole->id])
+            ->get(route('role.dashboard', ['roleSlug' => 'limited-access']))
+            ->assertOk()
+            ->assertViewHas('showRecentProperties', false)
+            ->assertViewHas('recentProperties', fn ($properties) => $properties->isEmpty())
+            ->assertDontSee('Recent Properties');
+
+        $this->assertSame(0, $propertyQueries);
+
+        $this->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.dashboard', ['roleSlug' => 'super-admin']))
+            ->assertOk()
+            ->assertViewHas('showRecentProperties', true);
+
+        $this->assertGreaterThan(0, $propertyQueries);
+    }
+
     public function test_user_management_requires_its_permission_and_assigns_roles(): void
     {
         $manager = $this->createUserManager();
@@ -79,9 +117,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($manager)
             ->post($this->roleRoute('role.users.store', 'user-manager'), [
-                'first_name' => 'Riley',
-                'middle_name' => '',
-                'last_name' => 'Taylor',
+                'name' => 'Riley Taylor',
                 'email' => 'riley@example.com',
                 'password' => 'password-123',
                 'password_confirmation' => 'password-123',
@@ -114,9 +150,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($manager)
             ->put($this->roleRoute('role.users.update', 'user-manager', ['user' => $user]), [
-                'first_name' => $user->first_name,
-                'middle_name' => $user->middle_name,
-                'last_name' => $user->last_name,
+                'name' => $user->name,
                 'email' => $user->email,
                 'password' => '',
                 'password_confirmation' => '',
@@ -126,6 +160,55 @@ class AdminDashboardTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame([], $user->fresh()->roles()->pluck('id')->all());
+    }
+
+    public function test_deactivating_a_user_revokes_access_and_refresh_tokens_only_on_status_change(): void
+    {
+        $actor = User::factory()->create();
+        $user = User::factory()->create();
+        $accessToken = $user->tokens()->create([
+            'id' => 'access-token-one',
+            'client_id' => 1,
+            'name' => 'test token',
+            'scopes' => [],
+            'revoked' => false,
+            'expires_at' => now()->addHour(),
+        ]);
+        $refreshToken = $accessToken->refreshToken()->create([
+            'id' => 'refresh-token-one',
+            'revoked' => false,
+            'expires_at' => now()->addDays(30),
+        ]);
+
+        $service = app(UserManagementService::class);
+        $service->changeStatusForAdministration($user, $actor, false);
+
+        $this->assertTrue($accessToken->fresh()->revoked);
+        $this->assertTrue($refreshToken->fresh()->revoked);
+        $this->assertDatabaseCount('user_status_history', 1);
+
+        $service->changeStatusForAdministration($user->fresh(), $actor, true);
+        $this->assertTrue($accessToken->fresh()->revoked);
+        $this->assertTrue($refreshToken->fresh()->revoked);
+
+        $newAccessToken = $user->tokens()->create([
+            'id' => 'access-token-two',
+            'client_id' => 1,
+            'name' => 'test token',
+            'scopes' => [],
+            'revoked' => false,
+            'expires_at' => now()->addHour(),
+        ]);
+        $newRefreshToken = $newAccessToken->refreshToken()->create([
+            'id' => 'refresh-token-two',
+            'revoked' => false,
+            'expires_at' => now()->addDays(30),
+        ]);
+
+        $service->changeStatusForAdministration($user->fresh(), $actor, true);
+        $this->assertFalse($newAccessToken->fresh()->revoked);
+        $this->assertFalse($newRefreshToken->fresh()->revoked);
+        $this->assertDatabaseCount('user_status_history', 2);
     }
 
     public function test_role_dashboard_requires_the_matching_assigned_role_and_selects_roles_explicitly(): void
@@ -236,20 +319,19 @@ class AdminDashboardTest extends TestCase
         $manager = $this->createUserManager();
         $role = Role::create(['name' => 'support-operator', 'guard_name' => 'web']);
         $matched = User::factory()->create([
-            'first_name' => 'Jordan',
-            'last_name' => 'Searchable',
+            'name' => 'Jordan Searchable',
             'email' => 'jordan.searchable@example.com',
             'email_verified_at' => now(),
         ]);
         $matched->assignRole($role);
         $alsoMatched = User::factory()->create([
-            'first_name' => 'Avery',
+            'name' => 'Avery Searchable',
             'email' => 'aaron.searchable@example.com',
             'email_verified_at' => now(),
         ]);
         $alsoMatched->assignRole($role);
         User::factory()->create([
-            'first_name' => 'Jordan',
+            'name' => 'Jordan Unverified',
             'email' => 'jordan.unverified@example.com',
             'email_verified_at' => null,
         ]);

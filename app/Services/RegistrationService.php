@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\CustomerRole;
 use Illuminate\Support\Facades\Hash;
 use App\Contracts\UserInterface;
 use App\Events\UserRegistered;
@@ -107,7 +108,9 @@ class RegistrationService extends Common
             'name' => $data['name'],
             'email' => $email,
             'password' => $data['password'],
+            'account_source' => 'web',
         ]);
+        CustomerRole::assignTo($user);
 
         // email_verified_at is deliberately set after OTP verification.
         $user->forceFill([
@@ -224,12 +227,16 @@ class RegistrationService extends Common
 
         // 1️⃣ Create user
         $user = $this->userRepository->create([
-            'first_name' => $data['first_name'],
-            'middle_name' => $data['middle_name'] ?? null,
-            'last_name' => $data['last_name'],
+            'name' => trim(implode(' ', array_filter([
+                $data['first_name'],
+                $data['middle_name'] ?? null,
+                $data['last_name'],
+            ], static fn ($part): bool => is_string($part) && trim($part) !== ''))),
             'email' => $data['email'],
             'password' => $data['password'],
+            'account_source' => 'api',
         ]);
+        CustomerRole::assignTo($user);
 
         // Handle image
         if (! empty($data['image'])) {

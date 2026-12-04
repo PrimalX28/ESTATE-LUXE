@@ -6,10 +6,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Country extends BaseModel
 {
-    protected $fillable = ['iso2', 'iso3', 'name', 'name_local'];
+    protected $fillable = ['name', 'iso_code', 'phone_code'];
+
+    public function stateRegions(): HasMany
+    {
+        return $this->hasMany(State::class);
+    }
 
     public function states(): HasMany
     {
-        return $this->hasMany(State::class);
+        return $this->stateRegions();
     }
 }
