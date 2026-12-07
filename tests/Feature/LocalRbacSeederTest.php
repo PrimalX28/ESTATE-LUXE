@@ -163,7 +163,7 @@ class LocalRbacSeederTest extends TestCase
                 ['users.index', 'roles.index'],
             ],
             'member.rbac1331@gmail.com' => [
-                '/customer/dashboard',
+                'home',
                 [],
                 ['dashboard', 'users.index', 'roles.index', 'permissions.index'],
             ],

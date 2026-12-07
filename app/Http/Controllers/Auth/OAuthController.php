@@ -135,6 +135,6 @@ class OAuthController extends Controller
         Auth::login($user);
         session()->regenerate();
 
-        return redirect()->to(AdminDashboardAccess::dashboardUrlFor($user));
+        return redirect()->to(AdminDashboardAccess::postLoginUrlFor($user));
     }
 }

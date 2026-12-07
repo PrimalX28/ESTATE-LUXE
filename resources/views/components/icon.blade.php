@@ -84,6 +84,30 @@
         @case('moon')
             <path d="M20.985 12.486A9 9 0 1 1 11.514 3.015a7 7 0 0 0 9.471 9.471Z"/>
             @break
+        @case('house')
+            <path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>
+            @break
+        @case('message-square')
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>
+            @break
+        @case('calendar-check')
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>
+            @break
+        @case('handshake')
+            <path d="m11 17 2 2a2 2 0 0 0 3-3l-1-1"/><path d="m14 14 2 2a2 2 0 0 0 3-3l-3-3"/><path d="m7 13 2 2a2 2 0 0 0 3-3l-1-1"/><path d="m10 10 2 2a2 2 0 0 0 3-3L12 6"/><path d="M3 7h4l2 2"/><path d="M21 7h-4l-2 2"/>
+            @break
+        @case('credit-card')
+            <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
+            @break
+        @case('file-text')
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/>
+            @break
+        @case('receipt')
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>
+            @break
+        @case('bell')
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+            @break
         @default
             <circle cx="12" cy="12" r="9"/>
     @endswitch

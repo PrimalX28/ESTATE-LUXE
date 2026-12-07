@@ -6,6 +6,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -47,6 +48,46 @@ class AuthenticationTest extends TestCase
             'email' => $user->email,
             'password' => 'password',
         ])->assertRedirect('/role-administrator/dashboard');
+    }
+
+    public function test_agents_without_web_permissions_are_redirected_to_the_agent_dashboard_after_login(): void
+    {
+        $role = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->assertSame(0, $role->permissions()->count());
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('role.dashboard', ['roleSlug' => 'agent']));
+    }
+
+    public function test_admins_without_web_permissions_are_redirected_to_their_role_specific_dashboard_after_login(): void
+    {
+        $role = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->assertSame(0, $role->permissions()->count());
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('role.dashboard', ['roleSlug' => 'admin']));
+    }
+
+    public function test_customers_are_redirected_to_the_public_homepage_after_login(): void
+    {
+        $role = CustomerRole::ensureExists();
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('home'));
     }
 
     public function test_two_factor_setup_generates_a_qr_code_with_the_configured_renderer(): void

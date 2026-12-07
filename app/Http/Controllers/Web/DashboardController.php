@@ -6,12 +6,22 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Property;
+use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class DashboardController
 {
+    public function __construct(
+        private readonly PropertyService $propertyService
+    ) {
+    }
+
     public function __invoke(): View|RedirectResponse
     {
 
@@ -20,6 +30,12 @@ class DashboardController
 
         if (request()->routeIs('dashboard')) {
             return redirect()->to(AdminDashboardAccess::dashboardUrlFor($user));
+        }
+
+        // The customer workspace has its own premium overview. Admin and
+        // Agent dashboards below keep their existing behaviour untouched.
+        if ($activeRole?->name === CustomerRole::NAME) {
+            return $this->customerDashboard($user, $activeRole);
         }
 
         $stats = [];
@@ -185,6 +201,184 @@ class DashboardController
                 : collect(),
             'stats' => $stats,
             'recentProperties' => $recentProperties,
+        ]);
+    }
+
+    /**
+     * Build the read-only data used by the customer overview. Every workflow
+     * query is scoped to the authenticated customer, and property discovery
+     * only includes approved properties that have an available listing.
+     */
+    private function customerDashboard(User $user, ?Role $activeRole): View
+    {
+        $userId = (int) $user->getKey();
+
+        $inquiryIds = DB::table('inquiries')->where('customer_id', $userId)->pluck('id');
+        $dealIds = $inquiryIds->isEmpty()
+            ? collect()
+            : DB::table('deals')->whereIn('inquiry_id', $inquiryIds)->pluck('id');
+        $invoiceIds = $dealIds->isEmpty()
+            ? collect()
+            : DB::table('invoices')->whereIn('deal_id', $dealIds)->pluck('id');
+
+        $summary = [
+            [
+                'label' => 'Total inquiries',
+                'value' => DB::table('inquiries')
+                    ->where('customer_id', $userId)
+                    ->count(),
+                'icon' => 'message-square',
+                'hint' => 'Inquiries submitted from your account',
+            ],
+        ];
+
+        // Discovery is policy-gated by the read-only customer catalog ability.
+        $canBrowseProperties = Gate::forUser($user)->allows('browseAvailable', Property::class);
+        $availablePropertiesCount = 0;
+        $featuredProperties = collect();
+
+        if ($canBrowseProperties) {
+            $catalog = $this->propertyService->getAvailableCatalog([], 6);
+            $availablePropertiesCount = $catalog->total();
+
+            $featuredProperties = collect($catalog->items())
+                ->map(function (Property $property): array {
+                    $listing = $property->listings->first(
+                        fn ($candidate): bool => strtolower((string) $candidate->listing_status) === 'available'
+                    );
+                    $purpose = strtolower((string) $listing?->purpose);
+
+                    return [
+                        'id' => $property->id,
+                        'title' => $property->title,
+                        'category' => $property->category?->name ?? 'Property',
+                        'location' => $property->address?->address_line ?? 'Location on request',
+                        'bedrooms' => $property->bedrooms,
+                        'bathrooms' => $property->bathrooms,
+                        'area' => $property->area,
+                        'area_unit' => $property->area_unit,
+                        'purpose_label' => $listing?->purpose
+                            ? (str_contains($purpose, 'rent') ? 'For rent' : 'For sale')
+                            : null,
+                        'price' => $listing?->price,
+                        'currency' => $listing?->currency ?? 'MMK',
+                    ];
+                });
+        }
+
+        $activities = collect();
+
+        foreach (DB::table('inquiries')->where('customer_id', $userId)->latest('created_at')->limit(5)->get() as $inquiry) {
+            $activities->push([
+                'icon' => 'message-square',
+                'title' => 'Inquiry submitted',
+                'description' => $inquiry->subject ?: 'Property inquiry',
+                'status' => $inquiry->status,
+                'at' => $inquiry->created_at,
+            ]);
+        }
+
+        if ($inquiryIds->isNotEmpty()) {
+            foreach (DB::table('appointments')->whereIn('inquiry_id', $inquiryIds)->latest('created_at')->limit(5)->get() as $appointment) {
+                $activities->push([
+                    'icon' => 'calendar-check',
+                    'title' => 'Appointment '.$appointment->status,
+                    'description' => $appointment->scheduled_at
+                        ? 'Viewing scheduled for '.Carbon::parse($appointment->scheduled_at)->format('M j, Y g:i A')
+                        : 'Property viewing request',
+                    'status' => $appointment->status,
+                    'at' => $appointment->updated_at ?? $appointment->created_at,
+                ]);
+            }
+
+            foreach (DB::table('deals')->whereIn('inquiry_id', $inquiryIds)->latest('created_at')->limit(5)->get() as $deal) {
+                $activities->push([
+                    'icon' => 'handshake',
+                    'title' => 'Deal '.$deal->status,
+                    'description' => 'Agreed amount '.($deal->currency ?: 'MMK').' '.number_format((float) $deal->agreed_amount),
+                    'status' => $deal->status,
+                    'at' => $deal->updated_at ?? $deal->created_at,
+                ]);
+            }
+        }
+
+        if ($dealIds->isNotEmpty()) {
+            foreach (DB::table('contracts')->whereIn('deal_id', $dealIds)->latest('created_at')->limit(5)->get() as $contract) {
+                $activities->push([
+                    'icon' => 'file-text',
+                    'title' => 'Contract '.$contract->status,
+                    'description' => 'Contract '.$contract->contract_number,
+                    'status' => $contract->status,
+                    'at' => $contract->updated_at ?? $contract->created_at,
+                ]);
+            }
+
+            foreach (DB::table('invoices')->whereIn('deal_id', $dealIds)->latest('created_at')->limit(5)->get() as $invoice) {
+                $activities->push([
+                    'icon' => 'receipt',
+                    'title' => 'Invoice '.$invoice->status,
+                    'description' => 'Invoice '.$invoice->invoice_number.' for '.($invoice->currency ?: 'MMK').' '.number_format((float) $invoice->total_amount),
+                    'status' => $invoice->status,
+                    'at' => $invoice->updated_at ?? $invoice->created_at,
+                ]);
+            }
+        }
+
+        if ($invoiceIds->isNotEmpty()) {
+            foreach (DB::table('payments')->whereIn('invoice_id', $invoiceIds)->latest('created_at')->limit(5)->get() as $payment) {
+                $activities->push([
+                    'icon' => 'credit-card',
+                    'title' => 'Payment '.$payment->status,
+                    'description' => 'Payment of '.number_format((float) $payment->amount).($payment->reference_number ? ' · Ref '.$payment->reference_number : ''),
+                    'status' => $payment->status,
+                    'at' => $payment->updated_at ?? $payment->created_at,
+                ]);
+            }
+        }
+
+        $activities = $activities
+            ->filter(fn (array $activity): bool => filled($activity['at']))
+            ->sortByDesc(fn (array $activity): string => (string) $activity['at'])
+            ->take(6)
+            ->values()
+            ->map(function (array $activity): array {
+                $activity['time'] = Carbon::parse($activity['at'])->diffForHumans();
+
+                return $activity;
+            });
+
+        $notifications = DB::table('notifications')
+            ->where('user_id', $userId)
+            ->latest('created_at')
+            ->limit(6)
+            ->get()
+            ->map(fn ($notification): array => [
+                'title' => $notification->title,
+                'message' => $notification->message,
+                'read' => $notification->read_at !== null,
+                'time' => $notification->created_at
+                    ? Carbon::parse($notification->created_at)->diffForHumans()
+                    : null,
+            ]);
+
+        $unreadNotifications = DB::table('notifications')
+            ->where('user_id', $userId)
+            ->whereNull('read_at')
+            ->count();
+
+        return view('customer-dashboard', [
+            'summary' => $summary,
+            'featuredProperties' => $featuredProperties,
+            'availablePropertiesCount' => $availablePropertiesCount,
+            'activities' => $activities,
+            'notifications' => $notifications,
+            'unreadNotifications' => $unreadNotifications,
+            'profileUrl' => AdminDashboardAccess::profileUrlFor($user),
+            'browsePropertiesUrl' => $activeRole
+                ? route('role.properties.index', [
+                    'roleSlug' => AdminDashboardAccess::slugFor($activeRole),
+                ])
+                : route('home'),
         ]);
     }
 }

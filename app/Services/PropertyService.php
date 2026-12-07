@@ -32,6 +32,23 @@ class PropertyService extends Common
         return $this->propertyRepository->getPaginatedProperties($filters);
     }
 
+    public function getPaginatedPropertiesByRole(
+        string $role,
+        array $filters = [],
+        int $perPage = 8
+    ): LengthAwarePaginator {
+        return $this->propertyRepository->getPaginatedPropertiesByRole(
+            $role,
+            $filters,
+            $perPage
+        );
+    }
+
+    public function getManagementStatisticsByRole(string $role): array
+    {
+        return $this->propertyRepository->getManagementStatisticsByRole($role);
+    }
+
     public function getBySlug(string $slug): ?Property
     {
         return $this->propertyRepository->getBySlug($slug);
@@ -45,6 +62,16 @@ class PropertyService extends Common
     public function getApprovedProperties(): LengthAwarePaginator
     {
         return $this->propertyRepository->getApprovedProperties();
+    }
+
+    public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
+    {
+        return $this->propertyRepository->getAvailableCatalog($filters, $perPage);
+    }
+
+    public function findAvailableProperty(int $id): ?Property
+    {
+        return $this->propertyRepository->findAvailableProperty($id);
     }
 
 

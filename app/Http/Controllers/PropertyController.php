@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Property;
+use App\Models\Role;
+use App\Models\PropertyCategory;
+use App\Models\User;
 use App\Services\PropertyService;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PropertyController extends Controller
 {
@@ -192,6 +198,149 @@ class PropertyController extends Controller
         return redirect()
             ->route('properties.edit', $id)
             ->with('success', 'Property image removed successfully.');
+    }
+
+    public function management(Request $request)
+    {
+        $this->authorize('viewAny', Property::class);
+
+        $activeRole = $request->attributes->get('activeRole');
+
+        if (! $activeRole instanceof Role) {
+            $activeRole = AdminDashboardAccess::activeRole($request->user());
+        }
+
+        $role = $activeRole?->name ?? 'guest';
+        $statistics = $this->service->getManagementStatisticsByRole($role);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'approval_status' => ['nullable', 'string', Rule::in([
+                'ALL',
+                'Approved',
+                'Pending Approval',
+                'Rejected',
+            ])],
+            'listing_status' => ['nullable', 'string', Rule::in([
+                'ALL',
+                'Available',
+                'Reserved',
+                'Sold',
+                'Rented',
+                'SOLD_OR_RENTED',
+            ])],
+            'category_id' => ['nullable', 'integer', 'exists:property_categories,id'],
+            'purpose' => ['nullable', 'string', 'max:30'],
+            'agent_id' => ['nullable', 'string', 'max:20'],
+            'per_page' => ['nullable', 'integer', Rule::in([8, 12, 20])],
+        ]);
+        $filters['per_page'] ??= 8;
+
+        $approvalStatus = $filters['approval_status'] ?? 'ALL';
+        if ($approvalStatus === 'Pending Approval') {
+            $filters['approval_status'] = 'pending';
+        } elseif ($approvalStatus !== 'ALL') {
+            $filters['approval_status'] = strtolower($approvalStatus);
+        }
+
+        $perPage = (int) $filters['per_page'];
+        $properties = $this->service->getPaginatedPropertiesByRole(
+            $role,
+            $filters,
+            $perPage
+        );
+
+        $properties->getCollection()->load([
+            'category:id,name',
+            'owner:id,name',
+            'address:id,address_line',
+            'creator:id,name',
+            'listings',
+            'approvalHistories.reviewer:id,name',
+            'media',
+        ]);
+
+        $propertyRecords = $properties->getCollection()->map(function (Property $property) {
+            $activeAssignment = $property->assignments->first();
+            $latestApprovalHistory = $property->approvalHistories->sortByDesc('id')->first();
+
+            $approvalStatus = match ($property->approval_status) {
+                'approved' => 'Approved',
+                'rejected' => 'Rejected',
+                default => 'Pending Approval',
+            };
+
+            $listings = $property->listings
+                ->map(fn ($listing) => [
+                    'id' => $listing->id,
+                    'purpose' => $listing->purpose,
+                    'price' => (float) $listing->price,
+                    'currency' => $listing->currency,
+                    'listing_status' => $listing->listing_status,
+                    'published_at' => $listing->published_at?->toDateTimeString(),
+                ])
+                ->values();
+
+            $auditTrail = $property->approvalHistories
+                ->sortByDesc('id')
+                ->map(fn ($history) => [
+                    'event' => $history->new_status
+                        ? 'Property ' . ucfirst($history->new_status)
+                        : 'Property Review',
+                    'actor' => $history->reviewer?->name ?? '',
+                    'time' => optional($history->created_at)->format('Y-m-d H:i'),
+                    'note' => $history->remarks,
+                ])
+                ->values();
+
+            return [
+                'id' => $property->id,
+                'code' => $property->property_code,
+                'title' => $property->title,
+                'address' => $property->address?->address_line ?? '',
+                'category' => $property->category?->name ?? '',
+                'listings' => $listings,
+                'beds' => $property->bedrooms,
+                'baths' => $property->bathrooms !== null
+                    ? (float) $property->bathrooms
+                    : null,
+                'sqft' => $property->area !== null
+                    ? (float) $property->area
+                    : null,
+                'area_unit' => $property->area_unit,
+                'owner' => $property->owner?->name ?? '',
+                'assigned_agent' => $activeAssignment?->agent?->name,
+                'approval_status' => $approvalStatus,
+                'submitted_by' => $property->creator?->name ?? '',
+                'approved_by' => $latestApprovalHistory?->reviewer?->name,
+                'updated_at' => optional($property->updated_at)->toDateTimeString(),
+                'thumbnail' => $property->media->isNotEmpty()
+                    ? route('properties.image', $property->id)
+                    : null,
+                'audit_trail' => $auditTrail,
+            ];
+        })->values();
+
+        return view('admin.property_management', [
+            'propertyRecords' => $propertyRecords,
+            'properties' => $properties,
+            'statistics' => $statistics,
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'approval_status' => $request->input('approval_status', 'ALL'),
+                'listing_status' => $filters['listing_status'] ?? 'ALL',
+                'category_id' => $filters['category_id'] ?? null,
+                'purpose' => $filters['purpose'] ?? 'ALL',
+                'agent_id' => $filters['agent_id'] ?? 'ALL',
+                'per_page' => $perPage,
+            ],
+            'categoryDropdown' => PropertyCategory::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'agentDropdown' => User::role('Agent')
+                ->orderBy('name')
+                ->get(['id', 'name']),
+        ]);
     }
 
 }

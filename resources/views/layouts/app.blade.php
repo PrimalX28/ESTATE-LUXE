@@ -16,6 +16,7 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="icon" type="image/png" href="{{ asset('rbac-logo.png') }}?v=1">
+    @stack('head')
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
     <div
@@ -24,13 +25,23 @@
         @keydown.escape.window="sidebarOpen = false; userMenuOpen = false"
         class="min-h-screen"
     >
+        @php
+            $isCustomerWorkspace = ($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME;
+        @endphp
+
         <a href="#main-content" class="sr-only z-50 rounded-md bg-white px-3 py-2 text-sm font-medium text-indigo-700 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-indigo-500">
             Skip to content
         </a>
-        @include('layouts.navigation')
 
-        <div class="min-h-screen transition-[padding] duration-200 lg:pl-64" :class="{ 'lg:pl-[5.5rem]': sidebarCollapsed }">
-            <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+        @if ($isCustomerWorkspace)
+            @include('layouts.customer-navigation')
+        @else
+            @include('layouts.navigation')
+        @endif
+
+        <div class="min-h-screen transition-[padding] duration-200 {{ $isCustomerWorkspace ? '' : 'lg:pl-64' }}"
+            @if (! $isCustomerWorkspace) :class="{ 'lg:pl-[5.5rem]': sidebarCollapsed }" @endif>
+            <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur {{ $isCustomerWorkspace ? 'hidden' : '' }}">
                 <div class="flex min-h-[4.5rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
                     <button
                         type="button"

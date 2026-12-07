@@ -56,7 +56,6 @@ abstract class Common
             $this->handleMedia($model, $media);
             $this->syncRelations($model, $relations);
 
-
             return $model;
         });
 

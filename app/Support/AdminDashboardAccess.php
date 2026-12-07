@@ -124,6 +124,21 @@ final class AdminDashboardAccess
             : route('home');
     }
 
+    /**
+     * Resolve the destination after a successful web login.
+     *
+     * Customers land on the public homepage; every other role keeps the
+     * existing role-dashboard behavior.
+     */
+    public static function postLoginUrlFor(User $user): string
+    {
+        if (self::activeRole($user)?->name === CustomerRole::NAME) {
+            return route('home');
+        }
+
+        return self::dashboardUrlFor($user);
+    }
+
     public static function profileUrlFor(User $user): string
     {
         $role = self::activeRole($user);

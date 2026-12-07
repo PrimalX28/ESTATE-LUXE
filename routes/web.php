@@ -3,6 +3,8 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\CustomerPropertyController;
+use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\MasterDataCategoryController;
 use App\Http\Controllers\Web\MasterDataItemController;
@@ -87,6 +89,34 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/user-management', [UserController::class, 'management'])
             ->middleware('can:manage users')
             ->name('user-management');
+
+        // New Property Management UI
+        Route::get('/property-management', [PropertyController::class, 'management'])
+            ->name('property-management');
+
+        // Read-only customer property catalog.
+        Route::prefix('properties')
+            ->name('properties.')
+            ->middleware('can:browseAvailable,'.\App\Models\Property::class)
+            ->group(function () {
+                Route::get('/', [CustomerPropertyController::class, 'index'])->name('index');
+                Route::get('/{property}', [CustomerPropertyController::class, 'show'])
+                    ->whereNumber('property')
+                    ->name('show');
+            });
+
+        // Read-only customer account areas.
+        Route::get('/favorites', [CustomerWorkspaceController::class, 'favorites'])
+            ->name('favorites.index');
+
+        Route::get('/inquiries', [CustomerWorkspaceController::class, 'inquiries'])
+            ->name('inquiries.index');
+
+        Route::get('/appointments', [CustomerWorkspaceController::class, 'appointments'])
+            ->name('appointments.index');
+
+        Route::get('/transactions', [CustomerWorkspaceController::class, 'transactions'])
+            ->name('transactions.index');
 
         Route::prefix('roles')
             ->name('roles.')

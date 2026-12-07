@@ -38,10 +38,16 @@
         @endif
         <p class="sidebar-label" :class="{ 'lg:hidden': sidebarCollapsed }">Workspace</p>
         <nav class="space-y-1" aria-label="Workspace">
-            @if (($activeRole ?? null) || auth()->user()->can('access-admin-dashboard'))
+            @if ((($activeRole ?? null) || auth()->user()->can('access-admin-dashboard')) && ($activeRole ?? null)?->name !== \App\Support\CustomerRole::NAME)
                 <a href="{{ ($activeRole ?? null) ? route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) : route('dashboard') }}" @click="sidebarOpen = false" @class(['sidebar-link', 'sidebar-link-active' => request()->routeIs('dashboard', 'role.dashboard')]) :title="sidebarCollapsed ? 'Dashboard' : null">
                     <x-icon name="layout-dashboard" class="h-[18px] w-[18px] shrink-0" />
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">Dashboard</span>
+                </a>
+            @endif
+            @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
+                <a href="{{ route('role.properties.index', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" @click="sidebarOpen = false" @class(['sidebar-link', 'sidebar-link-active' => request()->routeIs('role.properties.*')]) :title="sidebarCollapsed ? 'Browse Properties' : null">
+                    <x-icon name="house" class="h-[18px] w-[18px] shrink-0" />
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Browse Properties</span>
                 </a>
             @endif
             @can('viewAny', \App\Models\User::class)
