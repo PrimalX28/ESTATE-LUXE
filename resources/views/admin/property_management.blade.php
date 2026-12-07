@@ -88,12 +88,22 @@
   </head>
 
   <body class="bg-[#F8F9FA] text-[#0F172A] min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
-    <!-- Mobile Sidebar Backdrop -->
-    <div
-      id="mobileSidebarBackdrop"
-      onclick="toggleMobileSidebar(false)"
-      class="fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden transition-opacity"
-    ></div>
+    @php
+      $listingUpdateUrlTemplate = route('properties.listings.update', [
+        'propertyId' => '__PROPERTY_ID__',
+        'listingId' => '__LISTING_ID__',
+      ]);
+      $listingFormOldInput = [
+        'form' => old('_listingForm'),
+        'propertyId' => old('_listingPropertyId'),
+        'listingId' => old('_listingId'),
+        'purpose' => old('purpose'),
+        'price' => old('price'),
+        'currency' => old('currency'),
+        'listing_status' => old('listing_status'),
+        'published_at' => old('published_at'),
+      ];
+    @endphp
 
     <!-- Left Navigation Sidebar -->
     <x-admin.sidebar />
@@ -275,6 +285,22 @@
 
       <!-- Main Operational Content -->
       <main class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        @if (session('success'))
+          <div role="status" class="rounded-[4px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {{ session('success') }}
+          </div>
+        @endif
+
+        @if ($errors->any())
+          <div role="alert" class="rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <ul class="list-inside list-disc space-y-1">
+              @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+
         <!-- 5. Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -305,9 +331,8 @@
               <span>Refresh</span>
             </button>
 
-            <button
-              type="button"
-              onclick="openCreatePropertyModal()"
+            <a
+              href="{{ route('role.add-property') }}"
               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold tracking-wide transition-colors"
             >
               <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -315,7 +340,7 @@
                 <line x1="5" y1="12" x2="19" y2="12" stroke-linecap="round" />
               </svg>
               <span>+ Add Property</span>
-            </button>
+            </a>
           </div>
         </div>
 
@@ -735,7 +760,7 @@
             />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 gap-4">
             <div>
               <label for="propCategory" class="block font-semibold text-[#0F172A] mb-1">Property Category *</label>
               <select id="propCategory" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
@@ -745,27 +770,6 @@
                 <option value="Estate">Estate</option>
                 <option value="Commercial">Commercial</option>
               </select>
-            </div>
-
-            <div>
-              <label for="propPurpose" class="block font-semibold text-[#0F172A] mb-1">Listing Purpose *</label>
-              <select id="propPurpose" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
-                <option value="Sale">Sale</option>
-                <option value="Rental">Rental</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="propPrice" class="block font-semibold text-[#0F172A] mb-1">Price / Monthly Rate (USD) *</label>
-              <input
-                id="propPrice"
-                type="number"
-                min="1000"
-                step="100"
-                required
-                placeholder="14500000"
-                class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0F172A]"
-              />
             </div>
           </div>
 
@@ -784,7 +788,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="propOwner" class="block font-semibold text-[#0F172A] mb-1">Property Owner *</label>
               <input
@@ -808,15 +812,6 @@
               </select>
             </div>
 
-            <div>
-              <label for="propListingStatus" class="block font-semibold text-[#0F172A] mb-1">Listing Status</label>
-              <select id="propListingStatus" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
-                <option value="Available">Available</option>
-                <option value="Reserved">Reserved</option>
-                <option value="Sold">Sold</option>
-                <option value="Rented">Rented</option>
-              </select>
-            </div>
           </div>
 
           <!-- Footer Actions -->
@@ -834,6 +829,77 @@
               class="px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold transition-colors"
             >
               Save Property
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Create / Edit Property Listing -->
+    <div id="listingFormModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="listingFormTitle">
+      <div onclick="closeListingFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
+      <div class="relative bg-white rounded-[6px] border border-[#E2E8F0] max-w-lg w-full overflow-hidden z-10">
+        <div class="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F9FA] flex items-center justify-between">
+          <div>
+            <h3 id="listingFormTitle" class="font-heading text-base font-bold text-[#0F172A]">Add Property Listing</h3>
+            <p id="listingFormSubtitle" class="text-xs text-[#64748B] mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeListingFormModal()" class="p-1.5 rounded-[4px] text-slate-400 hover:text-[#0F172A]" aria-label="Close listing form">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="listingForm" method="POST" action="" onsubmit="submitListingForm(event)" class="p-6 space-y-4 text-xs">
+          @csrf
+          <input id="listingMethodField" type="hidden" name="_method" value="PUT" disabled />
+          <input type="hidden" name="_listingForm" value="1" />
+          <input id="listingPropertyIdField" type="hidden" name="_listingPropertyId" value="" />
+          <input id="listingIdField" type="hidden" name="_listingId" value="" />
+
+          <div>
+            <label for="listingPurposeField" class="block font-semibold text-[#0F172A] mb-1">Purpose *</label>
+            <select id="listingPurposeField" name="purpose" required class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+              <option value="sale">Sale</option>
+              <option value="rent">Rent</option>
+            </select>
+            <p id="listingPurposeNote" class="mt-1 text-[11px] text-[#64748B]"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="listingPriceField" class="block font-semibold text-[#0F172A] mb-1">Price *</label>
+              <input id="listingPriceField" name="price" type="number" min="0.01" max="9999999999999.99" step="0.01" required value="{{ old('price') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0F172A]" />
+            </div>
+            <div>
+              <label for="listingCurrencyField" class="block font-semibold text-[#0F172A] mb-1">Currency *</label>
+              <input id="listingCurrencyField" name="currency" type="text" maxlength="10" required value="{{ old('currency', 'MMK') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="listingStatusField" class="block font-semibold text-[#0F172A] mb-1">Listing Status *</label>
+              <select id="listingStatusField" name="listing_status" required class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+                <option value="available">Available</option>
+                <option value="reserved">Reserved</option>
+                <option value="sold">Sold</option>
+                <option value="rented">Rented</option>
+              </select>
+            </div>
+            <div>
+              <label for="listingPublishedAtField" class="block font-semibold text-[#0F172A] mb-1">Published At</label>
+              <input id="listingPublishedAtField" name="published_at" type="datetime-local" value="{{ old('published_at') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+            <button type="button" onclick="closeListingFormModal()" class="px-4 py-2 rounded-[4px] border border-[#E2E8F0] bg-white font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+              Cancel
+            </button>
+            <button id="listingSubmitButton" type="submit" class="px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold transition-colors">
+              Save Listing
             </button>
           </div>
         </form>
@@ -942,10 +1008,12 @@
         { id: "audit-logs", label: "Audit Logs", icon: "shield" },
       ];
 
-      // Server-provided property records. Mutations remain disabled until the
-      // existing backend routes are connected in a later integration step.
+      // Property records are server-provided; listing writes use the backend routes.
       let propertiesData = @json($propertyRecords);
       const propertyStatistics = @json($statistics);
+      const listingStoreUrlTemplate = @json(route('properties.listings.store', ['propertyId' => '__PROPERTY_ID__']));
+      const listingUpdateUrlTemplate = @json($listingUpdateUrlTemplate);
+      const listingFormOldInput = @json($listingFormOldInput);
 
       // Application State
       const state = {
@@ -1243,7 +1311,10 @@
               <td class="py-3 px-3 whitespace-nowrap tabular-nums">
                 ${listings.length
                   ? listings.map((listing) =>
-                      `<div class="font-semibold text-[#0F172A]">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>`
+                      `<div class="mb-1">
+                        <div class="text-[11px] text-[#64748B]">${formatListingPurpose(listing.purpose)}</div>
+                        <div class="font-semibold text-[#0F172A]">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
+                      </div>`
                     ).join("")
                   : `<div class="font-semibold text-[#0F172A]">No listing</div>`}
                 <div class="text-[11px] text-[#64748B] mt-0.5">${p.beds} bd · ${p.baths} ba</div>
@@ -1296,6 +1367,17 @@
                           class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-white text-slate-700 hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
                         >
                           Edit
+                        </button>`
+                      : ""
+                  }
+                  ${
+                    canEdit
+                      ? `<button
+                          type="button"
+                          onclick="openCreateListingModal(${p.id})"
+                          class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-white text-[#0F172A] hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
+                        >
+                          Add Listing
                         </button>`
                       : ""
                   }
@@ -1393,6 +1475,42 @@
               </div>
             </div>
           </div>
+
+          <!-- Property Listings -->
+          <section class="rounded-[6px] border border-[#E2E8F0] bg-white p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-xs font-semibold text-[#0F172A]">Property Listings</h3>
+              ${canEdit
+                ? `<button
+                    type="button"
+                    onclick="openCreateListingModal(${p.id})"
+                    class="px-2.5 py-1.5 rounded-[4px] border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50"
+                  >Add Listing</button>`
+                : ""}
+            </div>
+            <div class="mt-3 space-y-2">
+              ${listings.length
+                ? listings.map((listing) => `
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-semibold text-[#0F172A]">${formatListingPurpose(listing.purpose)}</span>
+                          ${renderListingStatusBadge(listing.listing_status)}
+                        </div>
+                        <div class="mt-1 text-xs font-medium text-[#0F172A] tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
+                      </div>
+                      ${canEdit
+                        ? `<button
+                            type="button"
+                            onclick="openEditListingModal(${p.id}, ${listing.id})"
+                            class="px-2.5 py-1.5 rounded-[4px] border border-[#E2E8F0] bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                          >Edit Listing</button>`
+                        : ""}
+                    </div>
+                  `).join("")
+                : `<p class="text-xs text-[#64748B]">No listings have been added to this property.</p>`}
+            </div>
+          </section>
 
           <!-- Key Specifications -->
           <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -1574,13 +1692,10 @@
         document.getElementById("propTitle").value = "";
         document.getElementById("propAddress").value = "";
         document.getElementById("propCategory").value = "Penthouse";
-        document.getElementById("propPurpose").value = "Sale";
-        document.getElementById("propPrice").value = "";
         document.getElementById("propBeds").value = "4";
         document.getElementById("propBaths").value = "4.5";
         document.getElementById("propSqft").value = "4500";
         document.getElementById("propOwner").value = "";
-        document.getElementById("propListingStatus").value = "Available";
 
         const agentSelect = document.getElementById("propAgent");
         const notice = document.getElementById("formPolicyNotice");
@@ -1609,23 +1724,11 @@
 
         document.getElementById("editPropertyId").value = p.id;
         document.getElementById("formModalTitle").textContent = `Edit ${p.code}`;
-        document.getElementById("formModalSubtitle").textContent = "Update property specifications and listing metadata.";
+        document.getElementById("formModalSubtitle").textContent = "Update property specifications.";
         document.getElementById("propCode").value = p.code;
         document.getElementById("propTitle").value = p.title;
         document.getElementById("propAddress").value = p.address;
         document.getElementById("propCategory").value = p.category;
-        const editListing = getPropertyListings(p)[0] || null;
-        if (editListing) {
-          document.getElementById("propPurpose").value =
-            formatListingPurpose(editListing.purpose);
-          document.getElementById("propPrice").value = editListing.price;
-          document.getElementById("propListingStatus").value =
-            formatListingStatus(editListing.listing_status);
-        } else {
-          document.getElementById("propPurpose").value = "Sale";
-          document.getElementById("propPrice").value = "";
-          document.getElementById("propListingStatus").value = "Available";
-        }
         document.getElementById("propBeds").value = p.beds;
         document.getElementById("propBaths").value = p.baths;
         document.getElementById("propSqft").value = p.sqft;
@@ -1653,6 +1756,152 @@
         modal.classList.remove("flex");
       }
 
+      function setListingPurposeOptions(property, currentPurpose) {
+        const purposeSelect = document.getElementById("listingPurposeField");
+        const existingPurposes = getPropertyListings(property)
+          .filter((listing) => String(listing.purpose).toLowerCase() !== currentPurpose)
+          .map((listing) => String(listing.purpose).toLowerCase());
+
+        Array.from(purposeSelect.options).forEach((option) => {
+          option.disabled = existingPurposes.includes(option.value);
+        });
+      }
+
+      function openCreateListingModal(propertyId) {
+        const property = propertiesData.find((item) => Number(item.id) === Number(propertyId));
+        if (!property || !Policy.canEdit(state.currentRole, property)) {
+          showToast("Policy denied: You do not have permission to manage listings for this property.", "warning");
+          return;
+        }
+
+        const form = document.getElementById("listingForm");
+        const methodField = document.getElementById("listingMethodField");
+        const purposeSelect = document.getElementById("listingPurposeField");
+        const submitButton = document.getElementById("listingSubmitButton");
+        const purposeNote = document.getElementById("listingPurposeNote");
+        const existingPurposes = getPropertyListings(property).map((listing) => String(listing.purpose).toLowerCase());
+
+        form.reset();
+        form.dataset.submitting = "false";
+        form.action = listingStoreUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(property.id)));
+        methodField.disabled = true;
+        methodField.value = "PUT";
+        document.getElementById("listingPropertyIdField").value = property.id;
+        document.getElementById("listingIdField").value = "";
+        document.getElementById("listingFormTitle").textContent = "Add Property Listing";
+        document.getElementById("listingFormSubtitle").textContent = `${property.code} · ${property.title}`;
+        document.getElementById("listingSubmitButton").textContent = "Create Listing";
+        setListingPurposeOptions(property, "");
+
+        const nextPurpose = ["sale", "rent"].find((purpose) => !existingPurposes.includes(purpose));
+        if (nextPurpose) {
+          purposeSelect.value = nextPurpose;
+          purposeNote.textContent = "";
+        } else {
+          purposeNote.textContent = "This property already has both sale and rent listings.";
+        }
+        submitButton.disabled = !nextPurpose;
+
+        showListingFormModal();
+      }
+
+      function openEditListingModal(propertyId, listingId) {
+        const property = propertiesData.find((item) => Number(item.id) === Number(propertyId));
+        const listing = property
+          ? getPropertyListings(property).find((item) => Number(item.id) === Number(listingId))
+          : null;
+
+        if (!property || !listing || !Policy.canEdit(state.currentRole, property)) {
+          showToast("Policy denied: The selected listing could not be managed.", "warning");
+          return;
+        }
+
+        const form = document.getElementById("listingForm");
+        const methodField = document.getElementById("listingMethodField");
+        const currentPurpose = String(listing.purpose).toLowerCase();
+
+        form.reset();
+        form.dataset.submitting = "false";
+        form.action = listingUpdateUrlTemplate
+          .replace("__PROPERTY_ID__", encodeURIComponent(String(property.id)))
+          .replace("__LISTING_ID__", encodeURIComponent(String(listing.id)));
+        methodField.disabled = false;
+        methodField.value = "PUT";
+        document.getElementById("listingPropertyIdField").value = property.id;
+        document.getElementById("listingIdField").value = listing.id;
+        document.getElementById("listingFormTitle").textContent = "Edit Property Listing";
+        document.getElementById("listingFormSubtitle").textContent = `${property.code} · ${property.title}`;
+        document.getElementById("listingPurposeField").value = currentPurpose;
+        document.getElementById("listingPriceField").value = listing.price;
+        document.getElementById("listingCurrencyField").value = listing.currency || "";
+        document.getElementById("listingStatusField").value = String(listing.listing_status).toLowerCase();
+        document.getElementById("listingPublishedAtField").value = listing.published_at
+          ? String(listing.published_at).replace(" ", "T").slice(0, 16)
+          : "";
+        document.getElementById("listingPurposeNote").textContent = "";
+        document.getElementById("listingSubmitButton").disabled = false;
+        document.getElementById("listingSubmitButton").textContent = "Save Changes";
+        setListingPurposeOptions(property, currentPurpose);
+
+        showListingFormModal();
+      }
+
+      function showListingFormModal() {
+        const modal = document.getElementById("listingFormModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeListingFormModal() {
+        const modal = document.getElementById("listingFormModal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function submitListingForm(event) {
+        const form = event.currentTarget;
+        if (form.dataset.submitting === "true") {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = "true";
+        const submitButton = document.getElementById("listingSubmitButton");
+        submitButton.disabled = true;
+        submitButton.textContent = "Saving...";
+      }
+
+      function restoreListingFormAfterValidation() {
+        if (String(listingFormOldInput.form) !== "1") return;
+
+        const propertyId = Number(listingFormOldInput.propertyId);
+        if (!Number.isInteger(propertyId) || propertyId <= 0) return;
+
+        const listingId = Number(listingFormOldInput.listingId);
+        if (Number.isInteger(listingId) && listingId > 0) {
+          openEditListingModal(propertyId, listingId);
+        } else {
+          openCreateListingModal(propertyId);
+        }
+
+        if (listingFormOldInput.purpose) {
+          document.getElementById("listingPurposeField").value = listingFormOldInput.purpose;
+        }
+        if (listingFormOldInput.price !== null && listingFormOldInput.price !== undefined) {
+          document.getElementById("listingPriceField").value = listingFormOldInput.price;
+        }
+        if (listingFormOldInput.currency) {
+          document.getElementById("listingCurrencyField").value = listingFormOldInput.currency;
+        }
+        if (listingFormOldInput.listing_status) {
+          document.getElementById("listingStatusField").value = listingFormOldInput.listing_status;
+        }
+        if (listingFormOldInput.published_at) {
+          document.getElementById("listingPublishedAtField").value =
+            String(listingFormOldInput.published_at).replace(" ", "T").slice(0, 16);
+        }
+      }
+
       function submitPropertyForm(e) {
         e.preventDefault();
         const editId = document.getElementById("editPropertyId").value;
@@ -1663,14 +1912,11 @@
           title: document.getElementById("propTitle").value.trim(),
           address: document.getElementById("propAddress").value.trim(),
           category: document.getElementById("propCategory").value,
-          purpose: document.getElementById("propPurpose").value,
-          price: Number(document.getElementById("propPrice").value),
           beds: Number(document.getElementById("propBeds").value),
           baths: Number(document.getElementById("propBaths").value),
           sqft: Number(document.getElementById("propSqft").value),
           owner: document.getElementById("propOwner").value.trim(),
           assigned_agent: document.getElementById("propAgent").value,
-          listing_status: document.getElementById("propListingStatus").value,
         };
 
         if (editId) {
@@ -1870,7 +2116,7 @@
       // Navigation, Popovers, Sidebar Collapse & Toast Utilities
       function toggleMobileSidebar(open) {
         const sidebar = document.getElementById("sidebar");
-        const backdrop = document.getElementById("mobileSidebarBackdrop");
+        const backdrop = document.getElementById("sidebar-backdrop");
         if (open) {
           sidebar.classList.remove("-translate-x-full");
           backdrop.classList.remove("hidden");
@@ -1879,6 +2125,8 @@
           backdrop.classList.add("hidden");
         }
       }
+      document.getElementById("close-sidebar").addEventListener("click", () => toggleMobileSidebar(false));
+      document.getElementById("sidebar-backdrop").addEventListener("click", () => toggleMobileSidebar(false));
 
       function togglePopover(id) {
         const target = document.getElementById(id);
@@ -1928,6 +2176,7 @@
         if (e.key === "Escape") {
           closeConfirmDialog();
           closePropertyFormModal();
+          closeListingFormModal();
           closePropertyDrawer();
         }
       });
@@ -1937,6 +2186,7 @@
         renderSidebar();
         updateMetrics();
         renderTable();
+        restoreListingFormAfterValidation();
       });
     </script>
   </body>

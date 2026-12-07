@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Property;
 use App\Services\PropertyService;
+use App\Services\users as UserAdministrationService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -15,11 +17,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-class DashboardController
+class DashboardController extends Controller
 {
     public function __construct(
-        private readonly PropertyService $propertyService
+        private readonly PropertyService $propertyService,
+        private readonly UserAdministrationService $userAdministrationService
     ) {
+        parent::__construct($propertyService);
     }
 
     public function __invoke(): View|RedirectResponse
@@ -38,24 +42,36 @@ class DashboardController
             return $this->customerDashboard($user, $activeRole);
         }
 
+        $isAdminDashboardRole = AdminDashboardAccess::isAdminDashboardRole($activeRole);
+        $userAdministrationSummary = $isAdminDashboardRole && $user->can('manage users')
+            ? $this->userAdministrationService->administrationSummaryCounts()
+            : null;
+
         $stats = [];
 
         // Existing Admin statistics
         if ($user->can('manage users')) {
-            $userCounts = User::query()
-                ->selectRaw('COUNT(*) AS total, SUM(CASE WHEN email_verified_at IS NOT NULL THEN 1 ELSE 0 END) AS verified')
-                ->first();
+            if ($userAdministrationSummary !== null) {
+                $totalUsers = $userAdministrationSummary['total'];
+                $verifiedUsers = User::query()->whereNotNull('email_verified_at')->count();
+            } else {
+                $userCounts = User::query()
+                    ->selectRaw('COUNT(*) AS total, SUM(CASE WHEN email_verified_at IS NOT NULL THEN 1 ELSE 0 END) AS verified')
+                    ->first();
+                $totalUsers = $userCounts->total;
+                $verifiedUsers = $userCounts->verified;
+            }
 
             $stats[] = [
                 'label' => 'Total users',
-                'value' => $userCounts->total,
+                'value' => $totalUsers,
                 'icon' => 'users-round',
                 'tone' => 'indigo',
             ];
 
             $stats[] = [
                 'label' => 'Verified accounts',
-                'value' => $userCounts->verified,
+                'value' => $verifiedUsers,
                 'icon' => 'check-circle',
                 'tone' => 'emerald',
             ];
@@ -80,12 +96,17 @@ class DashboardController
         }
 
         $canViewAdminProperties = $user->can(AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION);
+        $propertyStatistics = null;
+        if ($isAdminDashboardRole && $canViewAdminProperties && $activeRole instanceof Role) {
+            $propertyStatistics = $this->propertyService->getManagementStatisticsByRole($activeRole->name);
+        }
+
         $isActiveAgent = $activeRole?->name === 'Agent';
         $recentProperties = collect();
 
         // Admin: Recent Properties
         if ($canViewAdminProperties) {
-            $recentProperties = Property::query()
+            $propertyQuery = Property::query()
                 ->with([
                     'category:id,name',
                     'address:id,address_line',
@@ -103,18 +124,26 @@ class DashboardController
                             'mime_type'
                         )->latest();
                     },
-                ])
+                ]);
+            $propertyColumns = [
+                'id',
+                'title',
+                'property_code',
+                'approval_status',
+                'category_id',
+                'address_id',
+                'created_at',
+            ];
+
+            if ($isAdminDashboardRole) {
+                $propertyQuery->with('creator:id,name');
+                $propertyColumns[] = 'created_by';
+            }
+
+            $recentProperties = $propertyQuery
                 ->latest()
                 ->limit(5)
-                ->get([
-                    'id',
-                    'title',
-                    'property_code',
-                    'approval_status',
-                    'category_id',
-                    'address_id',
-                    'created_at',
-                ]);
+                ->get($propertyColumns);
         }
 
         // Agent Property statistics
@@ -191,7 +220,11 @@ class DashboardController
             }
         }
 
-        return view('dashboard', [
+        $dashboardView = $isAdminDashboardRole
+            ? 'admin.admin_dashboard'
+            : 'dashboard';
+
+        $viewData = [
             'canManageUsers' => $user->can('manage users'),
             'showRecentProperties' => $canViewAdminProperties || $isActiveAgent,
             'isActiveAgent' => $isActiveAgent,
@@ -201,7 +234,24 @@ class DashboardController
                 : collect(),
             'stats' => $stats,
             'recentProperties' => $recentProperties,
-        ]);
+        ];
+
+        if ($isAdminDashboardRole) {
+            $profileInitials = collect(explode(' ', trim($user->name)))
+                ->filter()
+                ->take(2)
+                ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+                ->implode('');
+
+            $viewData += [
+                'dashboardUser' => $user,
+                'profileInitials' => $profileInitials !== '' ? $profileInitials : '—',
+                'propertyStatistics' => $propertyStatistics,
+                'userAdministrationSummary' => $userAdministrationSummary,
+            ];
+        }
+
+        return view($dashboardView, $viewData);
     }
 
     /**

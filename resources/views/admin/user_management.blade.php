@@ -83,13 +83,6 @@
   <body
     class="bg-[#F8F9FA] text-[#0F172A] min-h-screen flex flex-col lg:flex-row overflow-x-hidden"
   >
-    <!-- Mobile Sidebar Backdrop -->
-    <div
-      id="mobileSidebarBackdrop"
-      onclick="toggleMobileSidebar(false)"
-      class="fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden transition-opacity"
-    ></div>
-
     {{-- Side Bar --}}
     <x-admin.sidebar />
 
@@ -1068,10 +1061,12 @@
     <script>
       function toggleMobileSidebar(open) {
         const sidebar = document.getElementById("sidebar");
-        const backdrop = document.getElementById("mobileSidebarBackdrop");
+        const backdrop = document.getElementById("sidebar-backdrop");
         sidebar.classList.toggle("-translate-x-full", !open);
         backdrop.classList.toggle("hidden", !open);
       }
+      document.getElementById("close-sidebar").addEventListener("click", () => toggleMobileSidebar(false));
+      document.getElementById("sidebar-backdrop").addEventListener("click", () => toggleMobileSidebar(false));
 
       function openUserDetailDrawer(userId) {
         const template = document.getElementById("userDetails" + userId);

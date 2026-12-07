@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Web;
 
 use App\Models\Property;
+use App\Models\PropertyCategory;
 use App\Services\PropertyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CustomerPropertyController
 {
@@ -16,19 +18,59 @@ class CustomerPropertyController
 
     public function index(Request $request, string $roleSlug): View
     {
+        $currencies = $this->propertyService->getAvailableCatalogCurrencies();
+        $requiresCurrency = $request->filled('min_price')
+            || $request->filled('max_price')
+            || in_array($request->input('sort'), ['price-asc', 'price-desc'], true);
+
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('property_categories', 'id')->where('is_active', true),
+            ],
+            'purpose' => ['nullable', Rule::in(['sale', 'rent'])],
+            'currency' => [
+                Rule::requiredIf($requiresCurrency),
+                'nullable',
+                'string',
+                'size:3',
+                Rule::in($currencies->all()),
+            ],
+            'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
+            'min_bedrooms' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'min_bathrooms' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'sort' => ['nullable', Rule::in(['newest', 'price-asc', 'price-desc'])],
         ]);
 
         $search = trim((string) ($validated['search'] ?? ''));
+        $filters = [
+            'search' => $search !== '' ? $search : null,
+            'category_id' => $validated['category_id'] ?? null,
+            'purpose' => $validated['purpose'] ?? null,
+            'currency' => $validated['currency'] ?? null,
+            'min_price' => $validated['min_price'] ?? null,
+            'max_price' => $validated['max_price'] ?? null,
+            'min_bedrooms' => $validated['min_bedrooms'] ?? null,
+            'min_bathrooms' => $validated['min_bathrooms'] ?? null,
+            'sort' => $validated['sort'] ?? 'newest',
+        ];
 
         $properties = $this->propertyService
-            ->getAvailableCatalog(['search' => $search !== '' ? $search : null], 9)
+            ->getAvailableCatalog($filters, 9)
             ->through(fn (Property $property): array => $this->present($property, $roleSlug));
 
         return view('customer.properties.index', [
             'properties' => $properties,
             'search' => $search,
+            'filters' => $filters,
+            'categories' => PropertyCategory::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'currencies' => $currencies,
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Contracts;
 
 use App\Models\Property;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface PropertyInterface extends BaseInterface
 {
@@ -19,6 +20,13 @@ interface PropertyInterface extends BaseInterface
      * Approved properties that have at least one available listing.
      */
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator;
+
+    /**
+     * Currencies currently used by approved properties with available listings.
+     *
+     * @return Collection<int, string>
+     */
+    public function getAvailableCatalogCurrencies(): Collection;
 
     /**
      * Find an approved property that has at least one available listing.

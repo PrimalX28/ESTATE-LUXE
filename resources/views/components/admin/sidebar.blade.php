@@ -1,387 +1,231 @@
-<!-- Left Sidebar Navigation -->
-    <aside
-        id="sidebar"
-        class="group/sidebar fixed lg:sticky top-0 left-0 z-50
-              h-screen w-64 lg:w-[72px] lg:hover:w-64
-              bg-[#0F172A] text-slate-300 flex flex-col
-              border-r border-slate-800
-              transform -translate-x-full lg:translate-x-0
-              transition-[width,transform] duration-300 ease-in-out
-              shrink-0 overflow-hidden"
-    >
-      <!-- Brand Header -->
-      <div
-          class="sidebar-brand h-16 px-6 flex items-center justify-between border-b border-slate-800/90 shrink-0"
-      >
-        <div class="flex items-center gap-3">
-          <!-- Architectural Geometric Emblem -->
-          <div
-            class="w-8 h-8 rounded border border-[#B49155]/60 bg-[#1E293B] flex items-center justify-center shrink-0"
-          >
-            <svg
-              class="w-4 h-4 text-[#B49155]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <path
-                d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <div class="sidebar-label leading-none">
-            <span class="block text-sm font-bold tracking-[0.18em] text-white"
-              >ESTATE LUXE</span
-            >
-            <span
-              class="block text-[10px] tracking-[0.14em] text-[#B49155] uppercase mt-1 font-medium"
-              >Executive Suite</span
-            >
-          </div>
-        </div>
-        <button
-          onclick="toggleMobileSidebar(false)"
-          class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-md"
-          aria-label="Close sidebar"
-        >
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-      </div>
+@props(['mode' => 'standalone'])
 
-      <!-- Navigation Links -->
-      <nav
-        class="flex-1 overflow-y-auto py-5 px-3 space-y-1"
-        aria-label="Admin Dashboard Navigation"
-      >
-        <div
-            class="sidebar-section-title px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
-        >
-          Administration
-        </div>
+@php
+    $isAppLayout = $mode === 'app';
+    $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
+    $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
+    $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
+@endphp
 
-        <!-- 1. Dashboard -->
-        <a
-          href="{{ route('role.dashboard') }}"
-            @class([
-                'sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors',
-                'text-white bg-[#1E293B] border border-slate-700/70' => request()->routeIs('role.dashboard'),
-                'text-slate-400 hover:text-white hover:bg-slate-800/50' => !request()->routeIs('role.dashboard'),
-            ])
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-          </svg>
-          <span class="sidebar-label">Dashboard</span>
-        </a>
+<div
+    id="sidebar-backdrop"
+    x-show="sidebarOpen"
+    x-transition.opacity
+    @click="sidebarOpen = false"
+    class="fixed inset-0 bg-[#0F172A]/50 z-30 hidden lg:hidden transition-opacity"
+    aria-hidden="true"
+></div>
 
-        <!-- 2. User Management (ACTIVE) -->
-        <a
-            href="{{ route('role.user-management') }}"
-            @if (request()->routeIs('role.user-management', 'role.users.*'))
-                aria-current="page"
-            @endif
-            @class([
-                'sidebar-nav-link relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors',
-                'text-white bg-[#1E293B] border border-slate-700/70' => request()->routeIs('role.user-management', 'role.users.*'),
-                'text-slate-400 hover:text-white hover:bg-slate-800/50' => !request()->routeIs('role.user-management', 'role.users.*'),
-            ])
-        >
-          <span
-            class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#B49155]"
-          ></span>
-          <svg
-            class="w-4 h-4 shrink-0 text-[#B49155]"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
-            />
-            <circle cx="9" cy="7" r="4" />
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-            />
-          </svg>
-          <span class="sidebar-label">User Management</span>
-        </a>
-
-        <div
-            class="sidebar-section-title px-3 pt-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
-        >
-          Portfolio & Operations
-        </div>
-
-
-        <!-- 3. Property Management -->
-        <a
-          href="{{ route('role.property-management') }}"
-            @if (request()->routeIs('properties.*', 'role.property-management'))
-                aria-current="page"
-            @endif
-            @class([
-                'sidebar-nav-link relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors',
-                'text-white bg-[#1E293B] border border-slate-700/70' => request()->routeIs('properties.*', 'role.property-management'),
-                'text-slate-400 hover:text-white hover:bg-slate-800/50' => !request()->routeIs('properties.*', 'role.property-management'),
-            ])
-        >
-            <span
-                class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#B49155]"
-            ></span>
-            <svg
-                @class([
-                    'w-4 h-4 shrink-0',
-                    'text-[#B49155]' => request()->routeIs('properties.*', 'role.property-management'),
-                    'text-slate-400' => !request()->routeIs('properties.*', 'role.property-management'),
-                ])
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"
-                />
-            </svg>
-            <span class="sidebar-label">Property Management</span>
-        </a>
-
-
-        <!-- 4. Property Categories -->
-        <span
-          aria-disabled="true"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-slate-400"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-            />
-            <line x1="7" y1="7" x2="7.01" y2="7" stroke-linecap="round" />
-          </svg>
-          <span class="sidebar-label">Property Categories</span>
-        </span>
-
-        <!-- 5. Property Assignments -->
-        <span
-          aria-disabled="true"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-slate-400"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
-            />
-            <circle cx="9" cy="7" r="4" />
-            <polyline
-              points="16 11 18 13 22 9"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span class="sidebar-label">Property Assignments</span>
-        </span>
-
-        <!-- 6. Customer Inquiries -->
-        <span
-          aria-disabled="true"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-slate-400"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-            />
-          </svg>
-          <span class="sidebar-label">Customer Inquiries</span>
-        </span>
-
-        <!-- 7. Appointments -->
-        <span
-          aria-disabled="true"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-slate-400"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          <span class="sidebar-label">Appointments</span>
-        </span>
-
-        <div
-            class="sidebar-section-title px-3 pt-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
-        >
-            Intelligence & System
-        </div>
-
-        <!-- 8. Reports / Analytics -->
-        <span
-          aria-disabled="true"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-slate-400"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <line x1="18" y1="20" x2="18" y2="10" stroke-linecap="round" />
-            <line x1="12" y1="20" x2="12" y2="4" stroke-linecap="round" />
-            <line x1="6" y1="20" x2="6" y2="14" stroke-linecap="round" />
-          </svg>
-          <span class="sidebar-label">Reports / Analytics</span>
-        </span>
-
-        <!-- 9. Settings -->
-        <a
-          href="{{ route('role.profile') }}"
-            @class([
-                'sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors',
-                'text-white bg-[#1E293B] border border-slate-700/70' => request()->routeIs('role.profile'),
-                'text-slate-400 hover:text-white hover:bg-slate-800/50' => !request()->routeIs('role.profile'),
-            ])
-        >
-          <svg
-            class="w-4 h-4 shrink-0 text-slate-400"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            viewBox="0 0 24 24"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-            />
-          </svg>
-          <span class="sidebar-label">Settings</span>
-        </a>
-      </nav>
-
-      <!-- Sidebar Footer Security Note -->
-      <div class="p-4 border-t border-slate-800/90 shrink-0">
-        <div class="sidebar-footer-content rounded-md bg-[#1E293B]/70 border border-slate-800 px-3 py-2.5 flex items-center gap-2.5">
-            <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
-            <div class="sidebar-footer-text min-w-0">
-                <p class="text-xs font-medium text-slate-200 truncate">RBAC Governance Active</p>
-                <p class="text-[11px] text-slate-400 truncate">Status changes recorded</p>
+<aside
+    id="sidebar"
+    @class([
+        'fixed inset-y-0 left-0 z-40 w-64 bg-[#0F172A] text-white transform -translate-x-full lg:translate-x-0 flex flex-col transition-transform duration-200 ease-in-out border-r border-[#1E293B] shrink-0',
+        'lg:static lg:inset-auto' => ! $isAppLayout,
+    ])
+    :class="{ 'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen, 'lg:w-[5.5rem]': sidebarCollapsed }"
+    aria-label="Admin sidebar navigation"
+>
+    <div class="h-16 flex items-center justify-between px-6 border-b border-[#1E293B] shrink-0">
+        <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
+                EL
             </div>
+            <div :class="{ 'lg:hidden': sidebarCollapsed }">
+                <span class="font-heading font-bold tracking-wider text-sm text-white block leading-none">ESTATE LUXE</span>
+                <span class="text-[10px] tracking-widest uppercase text-[#B49155] font-medium mt-1 block">Executive Suite</span>
+            </div>
+        </a>
+
+        <button
+            id="close-sidebar"
+            type="button"
+            @click="sidebarOpen = false"
+            class="lg:hidden text-slate-400 hover:text-white p-1 rounded focus:outline-none"
+            aria-label="Close Sidebar"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-5 px-3 space-y-6" aria-label="Admin Sidebar Navigation">
+        <div>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Overview</p>
+            <ul class="space-y-1">
+                <li>
+                    <a
+                        href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDashboardActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDashboardActive,
+                        ])
+                        @if ($isDashboardActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#B49155]' => $isDashboardActive,
+                            'text-slate-400' => ! $isDashboardActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Dashboard</span>
+                    </a>
+                </li>
+            </ul>
         </div>
-      </div>
-    </aside>
 
-<style>
-    /* Desktop: hide text when sidebar is collapsed */
-    @media (min-width: 1024px) {
-        #sidebar:not(:hover) .sidebar-label {
-            max-width: 0;
-            opacity: 0;
-            overflow: hidden;
-            white-space: nowrap;
-        }
+        <div>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Agency Management</p>
+            <ul class="space-y-1">
+                <li>
+                    <a
+                        href="{{ route('role.property-management') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isPropertyManagementActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isPropertyManagementActive,
+                        ])
+                        @if ($isPropertyManagementActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#B49155]' => $isPropertyManagementActive,
+                            'text-slate-400' => ! $isPropertyManagementActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Property Management</span>
+                    </a>
+                </li>
 
-        /* Center navigation icons when collapsed */
-        #sidebar:not(:hover) .sidebar-nav-link {
-            justify-content: center;
-            padding-left: 0;
-            padding-right: 0;
-        }
+                @can('manage users')
+                    <li>
+                        <a
+                            href="{{ route('role.user-management') }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                                'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isUserManagementActive,
+                                'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isUserManagementActive,
+                            ])
+                            @if ($isUserManagementActive) aria-current="page" @endif
+                        >
+                            <svg @class([
+                                'w-4 h-4 shrink-0',
+                                'text-[#B49155]' => $isUserManagementActive,
+                                'text-slate-400' => ! $isUserManagementActive,
+                            ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                            <span :class="{ 'lg:hidden': sidebarCollapsed }">User Management</span>
+                        </a>
+                    </li>
+                @endcan
 
-        /* Center the brand logo */
-        #sidebar:not(:hover) .sidebar-brand {
-            justify-content: center;
-            padding-left: 0;
-            padding-right: 0;
-        }
+                <li>
+                    <span class="nav-link flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                            </svg>
+                            <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiries</span>
+                        </span>
+                        <span class="text-xs font-medium bg-[#1E293B] text-slate-200 px-2 py-0.5 rounded-full border border-slate-700" :class="{ 'lg:hidden': sidebarCollapsed }">14</span>
+                    </span>
+                </li>
 
-        /* Hide section headings */
-        #sidebar:not(:hover) .sidebar-section-title {
-            opacity: 0;
-            height: 0;
-            padding: 0;
-            overflow: hidden;
-        }
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Appointments</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
 
-        /* Center the footer status indicator */
-        #sidebar:not(:hover) .sidebar-footer-content {
-            justify-content: center;
-        }
+        <div>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Transactions &amp; Finance</p>
+            <ul class="space-y-1">
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Deals</span>
+                    </span>
+                </li>
 
-        #sidebar:not(:hover) .sidebar-footer-text {
-            display: none;
-        }
-    }
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Contracts</span>
+                    </span>
+                </li>
 
-    .sidebar-label {
-        max-width: 200px;
-        opacity: 1;
-        transition: max-width 300ms ease, opacity 200ms ease;
-        white-space: nowrap;
-    }
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Invoices</span>
+                    </span>
+                </li>
 
-    .sidebar-section-title {
-        transition: opacity 200ms ease;
-    }
-</style>
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Payments</span>
+                    </span>
+                </li>
+
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Agent Commissions</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <div>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">System</p>
+            <ul class="space-y-1">
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Reports</span>
+                    </span>
+                </li>
+
+                <li>
+                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Settings</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="p-4 border-t border-[#1E293B] text-xs text-slate-400 shrink-0">
+        <p class="font-medium text-slate-300">ESTATE LUXE</p>
+        <p class="mt-0.5 text-slate-500">Agency Management Portal</p>
+    </div>
+</aside>

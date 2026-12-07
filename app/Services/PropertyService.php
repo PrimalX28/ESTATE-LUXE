@@ -2,15 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\User;
 use App\Models\Property;
+use App\Models\PropertyApprovalHistory;
+use App\Models\PropertyAssignment;
+use App\Models\User;
 use App\Repositories\PropertyRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
-use App\Models\PropertyApprovalHistory;
 use Illuminate\Support\Facades\DB;
-use App\Models\PropertyAssignment;
+use Illuminate\Support\Str;
 
 class PropertyService extends Common
 {
@@ -67,6 +68,14 @@ class PropertyService extends Common
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
         return $this->propertyRepository->getAvailableCatalog($filters, $perPage);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    public function getAvailableCatalogCurrencies(): Collection
+    {
+        return $this->propertyRepository->getAvailableCatalogCurrencies();
     }
 
     public function findAvailableProperty(int $id): ?Property

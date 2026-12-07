@@ -18,11 +18,18 @@
     <link rel="icon" type="image/png" href="{{ asset('rbac-logo.png') }}?v=1">
     @stack('head')
 </head>
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+@php
+    $isEstateLuxeAdmin = \App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null);
+@endphp
+<body @class([
+    'min-h-screen antialiased',
+    'bg-luxe-bg font-inter text-luxe-text' => $isEstateLuxeAdmin,
+    'bg-slate-50 font-sans text-slate-900' => ! $isEstateLuxeAdmin,
+])>
     <div
-        x-data="{ sidebarOpen: false, sidebarCollapsed: false, userMenuOpen: false }"
+        x-data="{ sidebarOpen: false, sidebarCollapsed: false, userMenuOpen: false, notificationsOpen: false }"
         x-init="sidebarCollapsed = localStorage.getItem('sidebar-collapsed') === 'true'"
-        @keydown.escape.window="sidebarOpen = false; userMenuOpen = false"
+        @keydown.escape.window="sidebarOpen = false; userMenuOpen = false; notificationsOpen = false"
         class="min-h-screen"
     >
         @php
@@ -41,12 +48,25 @@
 
         <div class="min-h-screen transition-[padding] duration-200 {{ $isCustomerWorkspace ? '' : 'lg:pl-64' }}"
             @if (! $isCustomerWorkspace) :class="{ 'lg:pl-[5.5rem]': sidebarCollapsed }" @endif>
-            <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur {{ $isCustomerWorkspace ? 'hidden' : '' }}">
-                <div class="flex min-h-[4.5rem] items-center gap-4 px-4 sm:px-6 lg:px-8">
+            <header @class([
+                'sticky top-0 z-30 border-b backdrop-blur',
+                'border-luxe-border bg-luxe-card/95' => $isEstateLuxeAdmin,
+                'border-slate-200/80 bg-white/90' => ! $isEstateLuxeAdmin,
+                'hidden' => $isCustomerWorkspace,
+            ])>
+                <div @class([
+                    'flex items-center gap-4 px-4 sm:px-6 lg:px-8',
+                    'min-h-16' => $isEstateLuxeAdmin,
+                    'min-h-[4.5rem]' => ! $isEstateLuxeAdmin,
+                ])>
                     <button
                         type="button"
                         @click="if (window.innerWidth < 1024) { sidebarOpen = !sidebarOpen } else { sidebarCollapsed = !sidebarCollapsed; localStorage.setItem('sidebar-collapsed', sidebarCollapsed) }"
-                        class="icon-button"
+                        @class([
+                            'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2',
+                            'text-luxe-muted hover:bg-luxe-bg hover:text-luxe-primary focus-visible:ring-luxe-border' => $isEstateLuxeAdmin,
+                            'icon-button' => ! $isEstateLuxeAdmin,
+                        ])
                         aria-label="Toggle navigation"
                         :aria-expanded="window.matchMedia('(min-width: 1024px)').matches ? !sidebarCollapsed : sidebarOpen"
                     >
@@ -54,33 +74,62 @@
                     </button>
 
                     <div class="min-w-0 flex-1">
-                        <nav aria-label="Breadcrumb" class="hidden text-xs font-medium text-slate-500 sm:block">
-                            @if ($activeRole ?? false)
-                                <a href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="hover:text-slate-800">{{ \Illuminate\Support\Str::headline($activeRole->name) }}</a>
-                            @elseif (auth()->user()->can('access-admin-dashboard'))
-                                <a href="{{ route('dashboard') }}" class="hover:text-slate-800">Admin workspace</a>
-                            @else
-                                <a href="{{ route('home') }}" class="hover:text-slate-800">Home</a>
-                            @endcan
-                            <span class="mx-1.5 text-slate-300">/</span>
-                            <span class="text-slate-700">@yield('title', 'Dashboard')</span>
-                        </nav>
+                        @unless ($isEstateLuxeAdmin)
+                            <nav aria-label="Breadcrumb" class="hidden text-xs font-medium text-slate-500 sm:block">
+                                @if ($activeRole ?? false)
+                                    <a href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="hover:text-slate-800">{{ \Illuminate\Support\Str::headline($activeRole->name) }}</a>
+                                @elseif (auth()->user()->can('access-admin-dashboard'))
+                                    <a href="{{ route('dashboard') }}" class="hover:text-slate-800">Admin workspace</a>
+                                @else
+                                    <a href="{{ route('home') }}" class="hover:text-slate-800">Home</a>
+                                @endcan
+                                <span class="mx-1.5 text-slate-300">/</span>
+                                <span class="text-slate-700">@yield('title', 'Dashboard')</span>
+                            </nav>
+                        @endunless
                         <div class="flex items-center gap-3">
                             @hasSection('title')
-                                <h1 class="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">@yield('title')</h1>
+                                <h1 @class([
+                                    'truncate text-base font-semibold tracking-tight sm:text-lg',
+                                    'text-luxe-primary' => $isEstateLuxeAdmin,
+                                    'text-slate-900' => ! $isEstateLuxeAdmin,
+                                ])>@yield('title')</h1>
                             @elseif(isset($header))
                                 <div class="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{{ $header }}</div>
                             @else
                                 <h1 class="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">Dashboard</h1>
                             @endif
+                            @if (! $isEstateLuxeAdmin)
                             @hasSection('description')
                                 <span class="hidden h-4 border-l border-slate-200 sm:block"></span>
                                 <p class="hidden truncate text-sm text-slate-500 md:block">@yield('description')</p>
                             @endif
+                            @endif
                         </div>
                     </div>
 
-                    <button type="button" class="icon-button" x-data="{ dark: document.documentElement.dataset.theme === 'dark' }"
+                    @if ($isEstateLuxeAdmin)
+                        <div class="relative">
+                            <button type="button" @click="notificationsOpen = !notificationsOpen; userMenuOpen = false" @click.outside="notificationsOpen = false"
+                                :aria-expanded="notificationsOpen" aria-label="Notifications"
+                                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-border">
+                                <x-icon name="bell" class="h-5 w-5" />
+                            </button>
+                            <div x-cloak x-show="notificationsOpen" x-transition.origin.top.right
+                                class="absolute right-0 z-30 mt-2 w-72 rounded-lg border border-luxe-border bg-luxe-card py-2 shadow-lg shadow-slate-900/5">
+                                <div class="border-b border-luxe-border px-4 py-2">
+                                    <span class="text-xs font-semibold text-luxe-primary">Notifications</span>
+                                </div>
+                                <p class="px-4 py-5 text-xs text-luxe-muted">Notifications are not available in this workspace.</p>
+                            </div>
+                        </div>
+                    @endif
+
+                    <button type="button" @class([
+                        'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2',
+                        'text-luxe-muted hover:bg-luxe-bg hover:text-luxe-primary focus-visible:ring-luxe-border' => $isEstateLuxeAdmin,
+                        'icon-button' => ! $isEstateLuxeAdmin,
+                    ]) x-data="{ dark: document.documentElement.dataset.theme === 'dark' }"
                         @click="dark = !dark; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('theme', dark ? 'dark' : 'light')"
                         :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'">
                         <x-icon name="sun" class="h-5 w-5" x-show="dark" />
@@ -90,27 +139,43 @@
                     <div class="relative">
                         <button
                             type="button"
-                            @click="userMenuOpen = !userMenuOpen"
+                            @click="userMenuOpen = !userMenuOpen; notificationsOpen = false"
                             @click.outside="userMenuOpen = false"
                             :aria-expanded="userMenuOpen"
                             aria-label="Open profile menu"
-                            class="flex items-center gap-2 rounded-lg p-1.5 text-left hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            @class([
+                                'flex items-center gap-2 rounded-lg p-1.5 text-left focus-visible:outline-none focus-visible:ring-2',
+                                'hover:bg-luxe-bg focus-visible:ring-luxe-border' => $isEstateLuxeAdmin,
+                                'hover:bg-slate-100 focus-visible:ring-indigo-500' => ! $isEstateLuxeAdmin,
+                            ])
                         >
                             @if (auth()->user()->profileImage())
                                 <img src="{{ route('profile.image', ['user' => auth()->user()]) }}" alt="" class="h-8 w-8 rounded-full object-cover ring-2 ring-white">
                             @else
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
+                                <span @class([
+                                    'flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold',
+                                    'border border-luxe-accent/40 bg-luxe-primary text-white' => $isEstateLuxeAdmin,
+                                    'bg-indigo-100 text-indigo-700' => ! $isEstateLuxeAdmin,
+                                ])>
                                     {{ strtoupper(substr(auth()->user()->name ?: auth()->user()->email, 0, 1)) }}
                                 </span>
                             @endif
                             <span class="hidden max-w-36 truncate text-sm font-medium text-slate-700 sm:block">{{ auth()->user()->name }}</span>
-                            <x-icon name="chevron-down" class="hidden h-4 w-4 text-slate-400 sm:block" />
+                            <x-icon name="chevron-down" @class([
+                                'hidden h-4 w-4 sm:block',
+                                'text-luxe-muted' => $isEstateLuxeAdmin,
+                                'text-slate-400' => ! $isEstateLuxeAdmin,
+                            ]) />
                         </button>
                         <div
                             x-cloak
                             x-show="userMenuOpen"
                             x-transition.origin.top.right
-                            class="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/5"
+                            @class([
+                                'absolute right-0 mt-2 w-52 rounded-xl border p-1.5 shadow-lg shadow-slate-900/5',
+                                'border-luxe-border bg-luxe-card' => $isEstateLuxeAdmin,
+                                'border-slate-200 bg-white' => ! $isEstateLuxeAdmin,
+                            ])
                         >
                             <div class="border-b border-slate-100 px-3 py-2">
                                 <p class="truncate text-sm font-medium text-slate-800">{{ auth()->user()->name }}</p>
@@ -130,7 +195,11 @@
                 </div>
             </header>
 
-            <main id="main-content" class="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <main id="main-content" @class([
+                'mx-auto w-full px-4 sm:px-6 lg:px-8',
+                'max-w-7xl py-4 sm:py-6 lg:py-8' => $isEstateLuxeAdmin,
+                'max-w-[1440px] py-6 sm:py-8' => ! $isEstateLuxeAdmin,
+            ])>
                 @if (session('success'))
                     <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                         <x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0" />

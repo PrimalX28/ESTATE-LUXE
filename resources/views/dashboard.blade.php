@@ -5,6 +5,187 @@
 @section('description', 'A permission-scoped overview of your administration workspace.')
 
 @section('content')
+@if (\App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null))
+    @push('head')
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    @endpush
+
+    <section class="space-y-6 font-inter">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <p class="text-sm text-luxe-muted">{{ now()->format('l, F j, Y') }}</p>
+                <h2 class="mt-1 font-heading text-xl font-bold tracking-tight text-luxe-primary sm:text-2xl">
+                    Welcome back, {{ explode(' ', auth()->user()->name)[0] }}
+                </h2>
+                <p class="mt-1 text-sm text-luxe-muted">Here's an overview of your agency's activities.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                @can('manage system permissions')
+                    <a href="{{ route('properties.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-luxe-primary px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-luxe-secondary">
+                        <x-icon name="plus" class="h-4 w-4 text-luxe-accent" />
+                        <span>Add Property</span>
+                    </a>
+                    <a href="{{ route('role.property-management') }}" class="inline-flex items-center gap-2 rounded-lg border border-luxe-border bg-luxe-card px-3.5 py-2 text-xs font-medium text-luxe-primary shadow-sm transition-colors hover:bg-luxe-bg">
+                        <x-icon name="house" class="h-4 w-4 text-luxe-muted" />
+                        <span>View Properties</span>
+                    </a>
+                @endcan
+
+                @can('manage users')
+                    <a href="{{ route('role.users.create') }}" class="inline-flex items-center gap-2 rounded-lg border border-luxe-border bg-luxe-card px-3.5 py-2 text-xs font-medium text-luxe-primary shadow-sm transition-colors hover:bg-luxe-bg">
+                        <x-icon name="users" class="h-4 w-4 text-luxe-muted" />
+                        <span>Add User</span>
+                    </a>
+                    <a href="{{ route('role.users.index') }}" class="inline-flex items-center gap-2 rounded-lg border border-luxe-border bg-luxe-card px-3.5 py-2 text-xs font-medium text-luxe-primary shadow-sm transition-colors hover:bg-luxe-bg">
+                        <span>View Users</span>
+                    </a>
+                @endcan
+            </div>
+        </div>
+
+        @if (count($stats))
+            <section aria-label="Agency Summary Metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+                @foreach ($stats as $stat)
+                    <article class="flex items-start justify-between rounded-lg border border-luxe-border bg-luxe-card p-5 shadow-sm">
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wider text-luxe-muted">{{ $stat['label'] }}</p>
+                            <p class="mt-2 font-heading text-2xl font-bold text-luxe-primary sm:text-3xl">{{ number_format($stat['value']) }}</p>
+                        </div>
+                        <span @class([
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary',
+                            'border-amber-200/70 bg-amber-50 text-luxe-accent' => $stat['tone'] === 'amber',
+                        ])>
+                            <x-icon :name="$stat['icon']" class="h-5 w-5" />
+                        </span>
+                    </article>
+                @endforeach
+            </section>
+        @endif
+
+        @if ($showRecentProperties)
+            <section class="overflow-hidden rounded-lg border border-luxe-border bg-luxe-card shadow-sm">
+                <div class="flex items-center justify-between border-b border-luxe-border px-5 py-4">
+                    <div>
+                        <h3 class="font-heading text-base font-semibold text-luxe-primary">Recent Property Submissions</h3>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Latest property listings submitted for administrative review.</p>
+                    </div>
+                    @can('manage system permissions')
+                        <a href="{{ route('role.property-management') }}" class="text-xs font-medium text-luxe-primary transition-colors hover:text-luxe-accent">View All &rarr;</a>
+                    @endcan
+                </div>
+
+                @if ($recentProperties->isNotEmpty())
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse text-left">
+                            <thead>
+                                <tr class="border-b border-luxe-border bg-luxe-bg text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
+                                    <th class="whitespace-nowrap px-5 py-3">Property Name</th>
+                                    <th class="whitespace-nowrap px-5 py-3">Property Type</th>
+                                    <th class="whitespace-nowrap px-5 py-3">Assigned Agent</th>
+                                    <th class="whitespace-nowrap px-5 py-3">Submission Date</th>
+                                    <th class="whitespace-nowrap px-5 py-3">Approval Status</th>
+                                    <th class="whitespace-nowrap px-5 py-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-luxe-border text-sm">
+                                @foreach ($recentProperties as $property)
+                                    <tr class="transition-colors hover:bg-luxe-bg/60">
+                                        <td class="whitespace-nowrap px-5 py-3.5 font-medium text-luxe-primary">{{ $property->title }}</td>
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-luxe-muted">{{ $property->category?->name ?? 'No category' }}</td>
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-luxe-text">{{ $property->assignments->firstWhere('unassigned_at', null)?->agent?->name ?? 'Unassigned' }}</td>
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-luxe-muted">{{ $property->created_at?->format('M d, Y') ?? '—' }}</td>
+                                        <td class="whitespace-nowrap px-5 py-3.5">
+                                            <span @class([
+                                                'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                                                'border-amber-200 bg-amber-50 text-amber-700' => $property->approval_status === 'pending',
+                                                'border-emerald-200 bg-emerald-50 text-emerald-700' => $property->approval_status === 'approved',
+                                                'border-rose-200 bg-rose-50 text-rose-700' => $property->approval_status === 'rejected',
+                                                'border-luxe-border bg-luxe-bg text-luxe-muted' => ! in_array($property->approval_status, ['pending', 'approved', 'rejected'], true),
+                                            ])>
+                                                {{ ucfirst($property->approval_status) }}
+                                            </span>
+                                        </td>
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="text-xs font-medium text-luxe-primary underline underline-offset-4 transition-colors hover:text-luxe-accent">View</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="px-6 py-12 text-center text-sm text-luxe-muted">No properties found.</div>
+                @endif
+            </section>
+        @endif
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section class="flex flex-col overflow-hidden rounded-lg border border-luxe-border bg-luxe-card shadow-sm">
+                <div class="border-b border-luxe-border px-5 py-4">
+                    <h3 class="font-heading text-base font-semibold text-luxe-primary">Recent Inquiries</h3>
+                    <p class="mt-0.5 text-xs text-luxe-muted">Latest customer property inquiries.</p>
+                </div>
+                <div class="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+                    <x-icon name="message-square" class="h-5 w-5 text-luxe-muted" />
+                    <h4 class="mt-3 text-sm font-medium text-luxe-primary">Inquiry data is unavailable</h4>
+                    <p class="mt-1.5 max-w-xs text-sm leading-6 text-luxe-muted">This dashboard does not currently receive inquiry records.</p>
+                </div>
+            </section>
+
+            <section class="flex flex-col overflow-hidden rounded-lg border border-luxe-border bg-luxe-card shadow-sm">
+                <div class="border-b border-luxe-border px-5 py-4">
+                    <h3 class="font-heading text-base font-semibold text-luxe-primary">Upcoming Appointments</h3>
+                    <p class="mt-0.5 text-xs text-luxe-muted">Scheduled property viewings and consultations.</p>
+                </div>
+                <div class="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+                    <x-icon name="calendar-check" class="h-5 w-5 text-luxe-muted" />
+                    <h4 class="mt-3 text-sm font-medium text-luxe-primary">Appointment data is unavailable</h4>
+                    <p class="mt-1.5 max-w-xs text-sm leading-6 text-luxe-muted">This dashboard does not currently receive appointment records.</p>
+                </div>
+            </section>
+
+            @if ($canManageUsers)
+                <section class="overflow-hidden rounded-lg border border-luxe-border bg-luxe-card shadow-sm">
+                    <div class="flex items-center justify-between border-b border-luxe-border px-5 py-4">
+                        <div>
+                            <h3 class="font-heading text-base font-semibold text-luxe-primary">Recent Registrations</h3>
+                            <p class="mt-0.5 text-xs text-luxe-muted">The latest accounts created in your workspace.</p>
+                        </div>
+                        <a href="{{ route('role.users.index') }}" class="text-xs font-medium text-luxe-primary transition-colors hover:text-luxe-accent">View All &rarr;</a>
+                    </div>
+
+                    @if ($recentUsers->isNotEmpty())
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="border-b border-luxe-border bg-luxe-bg text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
+                                        <th class="px-5 py-3">User</th>
+                                        <th class="px-5 py-3">Email</th>
+                                        <th class="whitespace-nowrap px-5 py-3 text-right">Registered</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-luxe-border text-sm">
+                                    @foreach ($recentUsers as $user)
+                                        <tr class="transition-colors hover:bg-luxe-bg/60">
+                                            <td class="whitespace-nowrap px-5 py-3.5 font-medium text-luxe-primary">{{ $user->name }}</td>
+                                            <td class="px-5 py-3.5 text-luxe-muted">{{ $user->email }}</td>
+                                            <td class="whitespace-nowrap px-5 py-3.5 text-right text-luxe-muted">{{ $user->created_at?->diffForHumans() }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div class="px-6 py-12 text-center text-sm text-luxe-muted">No registrations yet.</div>
+                    @endif
+                </section>
+            @endif
+        </div>
+    </section>
+@else
 <section aria-labelledby="welcome-heading">
 
     {{-- Welcome --}}
@@ -275,4 +456,5 @@
 
     </div>
 </section>
+@endif
 @endsection

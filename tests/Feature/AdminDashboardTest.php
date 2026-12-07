@@ -47,6 +47,57 @@ class AdminDashboardTest extends TestCase
             ->assertSee($registeredUser->email);
     }
 
+    public function test_estate_luxe_dashboard_design_is_limited_to_supported_admin_role_names(): void
+    {
+        $adminPermissions = collect([
+            'manage users',
+            'manage roles',
+            'manage permissions',
+            AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION,
+        ])->map(fn (string $name) => Permission::create([
+            'name' => $name,
+            'guard_name' => 'web',
+        ]));
+
+        foreach (['ADMIN', 'SUPER-ADMIN'] as $roleName) {
+            $role = new Role;
+            $role->name = $roleName;
+
+            $this->assertTrue(AdminDashboardAccess::isAdminDashboardRole($role));
+        }
+
+        foreach (['Admin', 'super-admin'] as $roleName) {
+            $adminRole = Role::create(['name' => $roleName, 'guard_name' => 'web']);
+            $adminRole->syncPermissions($adminPermissions);
+            $admin = User::factory()->create();
+            $admin->assignRole($adminRole);
+
+            $this->actingAs($admin)
+                ->get(route('role.dashboard', ['roleSlug' => AdminDashboardAccess::slugFor($adminRole)]))
+                ->assertOk()
+                ->assertViewIs('admin.admin_dashboard')
+                ->assertSee('Executive Suite')
+                ->assertSee('Recent Property Submissions')
+                ->assertSee('Recent Registrations')
+                ->assertSee('Notifications are not available in this workspace.');
+        }
+
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agentRole->givePermissionTo($adminPermissions->firstWhere('name', 'manage users'));
+        $agent = User::factory()->create();
+        $agent->assignRole($agentRole);
+
+        $this->actingAs($agent)
+            ->get(route('role.dashboard', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertViewIs('dashboard')
+            ->assertSee('My Properties')
+            ->assertSee('Recent Properties')
+            ->assertDontSee('Executive Suite')
+            ->assertDontSee('Recent Property Submissions')
+            ->assertDontSee('Notifications are not available in this workspace.');
+    }
+
     public function test_dashboard_only_shows_statistics_allowed_by_the_users_permissions(): void
     {
         $permission = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);

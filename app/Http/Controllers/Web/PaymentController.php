@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\paypals;
 use App\Services\stripes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-class PaymentController
+class PaymentController extends Controller
 {
     public function showPaymentForm()
     {

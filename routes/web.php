@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Web\AddressLocationController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\PropertyListingController;
 
 Route::view('/', 'home')->name('home');
 
@@ -93,6 +94,15 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         // New Property Management UI
         Route::get('/property-management', [PropertyController::class, 'management'])
             ->name('property-management');
+
+        Route::get('/add-property', function (Request $request) {
+            abort_unless(
+                AdminDashboardAccess::isAdminDashboardRole($request->attributes->get('activeRole')),
+                403
+            );
+
+            return view('admin.admin_add_property_page');
+        })->name('add-property');
 
         // Read-only customer property catalog.
         Route::prefix('properties')
@@ -209,6 +219,12 @@ Route::middleware(['auth', 'active.account', 'share.active.role'])
 
         Route::delete('/{id}', [PropertyController::class, 'destroy'])
             ->name('destroy');
+
+        Route::post('/{propertyId}/listings', [PropertyListingController::class, 'store'])
+            ->name('listings.store');
+
+        Route::put('/{propertyId}/listings/{listingId}', [PropertyListingController::class, 'update'])
+            ->name('listings.update');
 
         // Admin Approval Workflow
         Route::post('/{id}/approve', [PropertyController::class, 'approve'])

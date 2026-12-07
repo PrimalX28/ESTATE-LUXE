@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Controllers\Controller;
 use App\Models\Favorite;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -9,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-class CustomerWorkspaceController
+class CustomerWorkspaceController extends Controller
 {
     public function favorites(Request $request, string $roleSlug): View
     {

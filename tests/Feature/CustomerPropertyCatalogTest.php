@@ -18,7 +18,6 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -86,6 +85,129 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('Approved Available With Two Listings')
             ->assertSee('Approved Uppercase Available Villa')
             ->assertDontSee('Approved Without Any Listing');
+    }
+
+    public function test_catalog_renders_database_values_and_shared_homepage_navigation(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty([
+            'title' => 'Database Catalog Residence',
+            'area' => 2450.5,
+            'area_unit' => 'sqm',
+            'bedrooms' => 4,
+            'bathrooms' => 2.5,
+        ], [
+            ['purpose' => 'sale', 'price' => 987654, 'currency' => 'EUR'],
+        ]);
+        $property->address()->update(['address_line' => '18 Riverside Avenue']);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('Database Catalog Residence')
+            ->assertSee($property->category()->value('name'))
+            ->assertSee('18 Riverside Avenue')
+            ->assertSee('EUR 987,654')
+            ->assertSee('2,450.5 sqm')
+            ->assertSee(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), false)
+            ->assertSee('id="mainHeader"', false)
+            ->assertSee('id="mobileMenuToggle"', false)
+            ->assertDontSee('The Obsidian Glass Villa');
+
+        $this->actingAs($customer)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('id="mainHeader"', false)
+            ->assertSee('id="mobileMenuToggle"', false);
+    }
+
+    public function test_catalog_applies_category_listing_price_and_specification_filters(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $matching = $this->createProperty([
+            'title' => 'Filtered Rental Residence',
+            'bedrooms' => 4,
+            'bathrooms' => 3,
+        ], [
+            ['purpose' => 'rent', 'price' => 450000, 'currency' => 'MMK'],
+        ]);
+        $this->createProperty([
+            'title' => 'Filtered Sale Residence',
+            'category_id' => $matching->category_id,
+            'bedrooms' => 5,
+            'bathrooms' => 4,
+        ], [
+            ['purpose' => 'sale', 'price' => 900000, 'currency' => 'MMK'],
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'category_id' => $matching->category_id,
+                'purpose' => 'rent',
+                'currency' => 'MMK',
+                'min_price' => 400000,
+                'max_price' => 500000,
+                'min_bedrooms' => 4,
+                'min_bathrooms' => 3,
+            ]))
+            ->assertOk()
+            ->assertSee('Filtered Rental Residence')
+            ->assertDontSee('Filtered Sale Residence')
+            ->assertSee('name="min_price"', false);
+    }
+
+    public function test_catalog_uses_database_pagination_and_keeps_query_filters(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+
+        for ($index = 1; $index <= 10; $index++) {
+            $this->createProperty([
+                'title' => 'Paginated Residence '.$index,
+            ]);
+        }
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'search' => 'Paginated Residence',
+                'page' => 2,
+            ]))
+            ->assertOk()
+            ->assertSee('Showing 10–10')
+            ->assertSee('Paginated Residence')
+            ->assertSee('search=Paginated');
+    }
+
+    public function test_catalog_can_sort_listings_by_price_in_the_selected_currency(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $lowerPriced = $this->createProperty([
+            'title' => 'Lower Priced Residence',
+        ], [
+            ['purpose' => 'sale', 'price' => 200000, 'currency' => 'MMK'],
+        ]);
+        $this->createProperty([
+            'title' => 'Higher Priced Residence',
+            'category_id' => $lowerPriced->category_id,
+        ], [
+            ['purpose' => 'sale', 'price' => 900000, 'currency' => 'MMK'],
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'currency' => 'MMK',
+                'sort' => 'price-asc',
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Lower Priced Residence',
+                'Higher Priced Residence',
+            ]);
     }
 
     public function test_catalog_excludes_pending_and_rejected_properties(): void

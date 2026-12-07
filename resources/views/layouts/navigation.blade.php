@@ -1,24 +1,52 @@
+@php($isEstateLuxeAdmin = \App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null))
+
+@if ($isEstateLuxeAdmin)
+    <x-admin.sidebar mode="app" />
+@else
 <div
     x-cloak
     x-show="sidebarOpen"
     x-transition.opacity
     @click="sidebarOpen = false"
-    class="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"
+    @class([
+        'fixed inset-0 z-40 lg:hidden',
+        'bg-luxe-primary/50' => $isEstateLuxeAdmin,
+        'bg-slate-950/40' => ! $isEstateLuxeAdmin,
+    ])
     aria-hidden="true"
 ></div>
 
 <aside
-    class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-800 bg-slate-950 text-slate-300 transition-[width,transform] duration-200 lg:translate-x-0"
+    @class([
+        'fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r text-slate-300 transition-[width,transform] duration-200 lg:translate-x-0',
+        'admin-sidebar' => $isEstateLuxeAdmin,
+        'border-luxe-secondary bg-luxe-primary' => $isEstateLuxeAdmin,
+        'border-slate-800 bg-slate-950' => ! $isEstateLuxeAdmin,
+    ])
     :class="{ 'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen, 'lg:w-[5.5rem]': sidebarCollapsed }"
     aria-label="Main navigation"
 >
-    <div class="flex h-[4.5rem] items-center gap-3 border-b border-slate-800 px-5">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500 text-white">
-            <x-icon name="layers" class="h-[18px] w-[18px]" />
-        </span>
-        <span class="truncate text-sm font-semibold tracking-wide text-white" :class="{ 'lg:hidden': sidebarCollapsed }">
-            {{ config('app.name', 'Workspace') }}
-        </span>
+    <div @class([
+        'flex h-16 items-center gap-3 border-b px-5',
+        'border-luxe-secondary' => $isEstateLuxeAdmin,
+        'h-[4.5rem] border-slate-800' => ! $isEstateLuxeAdmin,
+    ])>
+        @if ($isEstateLuxeAdmin)
+            <a href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="flex min-w-0 items-center gap-3">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-luxe-accent/50 bg-luxe-secondary font-heading text-sm font-bold text-luxe-accent">EL</span>
+                <span class="min-w-0" :class="{ 'lg:hidden': sidebarCollapsed }">
+                    <span class="block truncate font-heading text-sm font-bold leading-none tracking-wider text-white">ESTATE LUXE</span>
+                    <span class="mt-1 block text-[10px] font-medium uppercase tracking-widest text-luxe-accent">Executive Suite</span>
+                </span>
+            </a>
+        @else
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500 text-white">
+                <x-icon name="layers" class="h-[18px] w-[18px]" />
+            </span>
+            <span class="truncate text-sm font-semibold tracking-wide text-white" :class="{ 'lg:hidden': sidebarCollapsed }">
+                {{ config('app.name', 'Workspace') }}
+            </span>
+        @endif
     </div>
 
     <div class="flex-1 overflow-y-auto px-3 py-5">
@@ -26,7 +54,11 @@
             <label for="active-role-switcher" class="sidebar-label">Active role</label>
             <form method="POST" action="{{ route('active-role.update') }}" class="mb-5">
                 @csrf
-                <select id="active-role-switcher" name="role_id" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                <select id="active-role-switcher" name="role_id" @class([
+                    'w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2',
+                    'border-luxe-secondary bg-luxe-secondary text-slate-200 focus:border-luxe-accent focus:ring-luxe-accent/40' => $isEstateLuxeAdmin,
+                    'border-slate-700 bg-slate-900 text-slate-200 focus:border-indigo-400 focus:ring-indigo-400/40' => ! $isEstateLuxeAdmin,
+                ])
                     aria-label="Switch active role" onchange="this.form.submit()">
                     @foreach ($availableRoles as $role)
                         <option value="{{ $role->id }}" @selected(($activeRole ?? null)?->id === $role->id)>
@@ -36,12 +68,38 @@
                 </select>
             </form>
         @endif
-        <p class="sidebar-label" :class="{ 'lg:hidden': sidebarCollapsed }">Workspace</p>
+        <p class="sidebar-label" :class="{ 'lg:hidden': sidebarCollapsed }">{{ $isEstateLuxeAdmin ? 'Overview' : 'Workspace' }}</p>
         <nav class="space-y-1" aria-label="Workspace">
             @if ((($activeRole ?? null) || auth()->user()->can('access-admin-dashboard')) && ($activeRole ?? null)?->name !== \App\Support\CustomerRole::NAME)
-                <a href="{{ ($activeRole ?? null) ? route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) : route('dashboard') }}" @click="sidebarOpen = false" @class(['sidebar-link', 'sidebar-link-active' => request()->routeIs('dashboard', 'role.dashboard')]) :title="sidebarCollapsed ? 'Dashboard' : null">
-                    <x-icon name="layout-dashboard" class="h-[18px] w-[18px] shrink-0" />
+                <a href="{{ ($activeRole ?? null) ? route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) : route('dashboard') }}" @click="sidebarOpen = false" @class([
+                    'relative flex min-h-[2.5rem] items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2',
+                    'border border-luxe-accent/40 bg-luxe-secondary text-white focus-visible:ring-luxe-accent' => $isEstateLuxeAdmin && request()->routeIs('dashboard', 'role.dashboard'),
+                    'text-slate-300 hover:bg-luxe-secondary/70 hover:text-white focus-visible:ring-luxe-accent' => $isEstateLuxeAdmin && ! request()->routeIs('dashboard', 'role.dashboard'),
+                    'sidebar-link' => ! $isEstateLuxeAdmin,
+                    'sidebar-link-active' => ! $isEstateLuxeAdmin && request()->routeIs('dashboard', 'role.dashboard'),
+                ]) :title="sidebarCollapsed ? 'Dashboard' : null">
+                    @if ($isEstateLuxeAdmin && request()->routeIs('dashboard', 'role.dashboard'))
+                        <span class="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r bg-luxe-accent"></span>
+                    @endif
+                    <x-icon name="layout-dashboard" @class([
+                        'h-[18px] w-[18px] shrink-0',
+                        'text-luxe-accent' => $isEstateLuxeAdmin && request()->routeIs('dashboard', 'role.dashboard'),
+                        'text-slate-400' => ! $isEstateLuxeAdmin || ! request()->routeIs('dashboard', 'role.dashboard'),
+                    ]) />
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">Dashboard</span>
+                </a>
+            @endif
+            @if ($isEstateLuxeAdmin)
+                <p class="sidebar-label mt-5" :class="{ 'lg:hidden': sidebarCollapsed }">Agency Management</p>
+            @endif
+            @if ($isEstateLuxeAdmin && auth()->user()->can('manage system permissions'))
+                <a href="{{ route('role.property-management') }}" @click="sidebarOpen = false" @class([
+                    'flex min-h-[2.5rem] items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2',
+                    'border border-luxe-accent/40 bg-luxe-secondary text-white focus-visible:ring-luxe-accent' => request()->routeIs('role.property-management'),
+                    'text-slate-300 hover:bg-luxe-secondary/70 hover:text-white focus-visible:ring-luxe-accent' => ! request()->routeIs('role.property-management'),
+                ])>
+                    <x-icon name="house" class="h-[18px] w-[18px] shrink-0 text-slate-400" />
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Property Management</span>
                 </a>
             @endif
             @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
@@ -71,7 +129,7 @@
         </nav>
 
         @can('manage master data')
-            <p class="sidebar-label mt-8" :class="{ 'lg:hidden': sidebarCollapsed }">Master Data</p>
+            <p class="sidebar-label mt-8" :class="{ 'lg:hidden': sidebarCollapsed }">{{ $isEstateLuxeAdmin ? 'System' : 'Master Data' }}</p>
             <nav class="space-y-1" aria-label="Master Data">
                 <a href="{{ route('master-data-categories.index') }}" @click="sidebarOpen = false" @class(['sidebar-link', 'sidebar-link-active' => request()->routeIs('master-data-categories.*')]) :title="sidebarCollapsed ? 'Master Data Categories' : null">
                     <x-icon name="folder-tree" class="h-[18px] w-[18px] shrink-0" />
@@ -109,3 +167,4 @@
         </div>
     </div>
 </aside>
+@endif

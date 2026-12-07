@@ -5,8 +5,9 @@ namespace App\Repositories;
 use App\Contracts\PropertyInterface;
 use App\Models\Property;
 use App\Models\PropertyListing;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class PropertyRepository extends BaseRepository implements PropertyInterface
@@ -69,7 +70,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
-        $query = $this->availableCatalogQuery();
+        $query = $this->availableCatalogQuery($filters);
 
         if (!empty($filters['search'])) {
             $search = trim((string) $filters['search']);
@@ -87,7 +88,47 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             $query->where('category_id', (int) $filters['category_id']);
         }
 
+        if (!empty($filters['min_bedrooms'])) {
+            $query->where('bedrooms', '>=', (int) $filters['min_bedrooms']);
+        }
+
+        if (!empty($filters['min_bathrooms'])) {
+            $query->where('bathrooms', '>=', (float) $filters['min_bathrooms']);
+        }
+
+        if (in_array($filters['sort'] ?? 'newest', ['price-asc', 'price-desc'], true)) {
+            $priceQuery = PropertyListing::query()
+                ->select('price')
+                ->whereColumn('property_id', $this->model->getQualifiedKeyName());
+            $this->applyAvailableListingFilters($priceQuery, $filters);
+            $priceQuery->orderBy('price')->limit(1);
+
+            $direction = $filters['sort'] === 'price-asc' ? 'asc' : 'desc';
+
+            return $query
+                ->orderBy($priceQuery, $direction)
+                ->orderByDesc($this->model->getQualifiedCreatedAtColumn())
+                ->paginate($perPage)
+                ->withQueryString();
+        }
+
         return $query->latest()->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    public function getAvailableCatalogCurrencies(): Collection
+    {
+        return PropertyListing::query()
+            ->whereRaw('LOWER(listing_status) = ?', ['available'])
+            ->whereHas('property', function (Builder $propertyQuery): void {
+                $propertyQuery->where('approval_status', 'approved');
+            })
+            ->whereNotNull('currency')
+            ->distinct()
+            ->orderBy('currency')
+            ->pluck('currency');
     }
 
     public function findAvailableProperty(int $id): ?Property
@@ -102,25 +143,62 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
      * Shared customer-facing scope: approved properties only, with at least
      * one listing whose status is "available" (case-insensitive).
      */
-    private function availableCatalogQuery(): Builder
+    private function availableCatalogQuery(array $filters = []): Builder
     {
         $query = $this->model->newQuery();
         $this->applyDefaultSelects($query);
 
-        return $query
+        $query
             ->where('approval_status', 'approved')
             ->whereHas('listings', function (Builder $listingQuery): void {
                 $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
-            })
-            ->with([
-                'category:id,name',
-                'address:id,address_line',
-                'listings' => function ($listingQuery): void {
-                    $listingQuery
-                        ->whereRaw('LOWER(listing_status) = ?', ['available'])
-                        ->orderBy('price');
-                },
-            ]);
+            });
+
+        if (
+            !empty($filters['purpose'])
+            || !empty($filters['currency'])
+            || (isset($filters['min_price']) && $filters['min_price'] !== '')
+            || (isset($filters['max_price']) && $filters['max_price'] !== '')
+        ) {
+            $query->whereHas('listings', function (Builder $listingQuery) use ($filters): void {
+                $this->applyAvailableListingFilters($listingQuery, $filters);
+            });
+        }
+
+        return $query->with([
+            'category:id,name',
+            'address:id,address_line',
+            'listings' => function (Builder $listingQuery) use ($filters): void {
+                $this->applyAvailableListingFilters($listingQuery, $filters);
+                $listingQuery->orderBy('price');
+            },
+        ]);
+    }
+
+    /**
+     * Apply only customer-visible listing criteria to available listings.
+     *
+     * @param array<string, mixed> $filters
+     */
+    private function applyAvailableListingFilters(Builder $query, array $filters): void
+    {
+        $query->whereRaw('LOWER(listing_status) = ?', ['available']);
+
+        if (!empty($filters['purpose'])) {
+            $query->whereRaw('LOWER(purpose) = ?', [strtolower((string) $filters['purpose'])]);
+        }
+
+        if (!empty($filters['currency'])) {
+            $query->where('currency', $filters['currency']);
+        }
+
+        if (isset($filters['min_price']) && $filters['min_price'] !== '') {
+            $query->where('price', '>=', $filters['min_price']);
+        }
+
+        if (isset($filters['max_price']) && $filters['max_price'] !== '') {
+            $query->where('price', '<=', $filters['max_price']);
+        }
     }
 
     public function getPaginatedPropertiesByRole(

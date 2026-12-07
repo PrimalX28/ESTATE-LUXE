@@ -27,6 +27,11 @@ final class AdminDashboardAccess
             ->contains(fn ($permission): bool => $permission->guard_name === 'web');
     }
 
+    public static function isAdminDashboardRole(?Role $role): bool
+    {
+        return in_array(Str::lower($role?->name ?? ''), ['admin', 'super-admin'], true);
+    }
+
     /**
      * A stable system capability, not a role-name check and not a list of
      * every module permission currently registered in the database.

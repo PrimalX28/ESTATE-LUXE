@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -34,6 +35,18 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $user->loadMissing(['roles', 'media']);
+
+        $activeRole = AdminDashboardAccess::activeRole($user);
+
+        if ($request->routeIs('role.profile') && AdminDashboardAccess::isAdminDashboardRole($activeRole)) {
+            $profileInitials = collect(preg_split('/\s+/', trim($user->name)) ?: [])
+                ->filter()
+                ->take(2)
+                ->map(fn (string $part): string => Str::upper(Str::substr($part, 0, 1)))
+                ->implode('') ?: '—';
+
+            return view('admin.admin_profile', compact('user', 'activeRole', 'profileInitials'));
+        }
 
         return view('profile.edit', [
             'user' => $user,
