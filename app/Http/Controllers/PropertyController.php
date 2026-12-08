@@ -67,6 +67,27 @@ class PropertyController extends Controller
         ]);
     }
 
+    public function adminAddPropertyPage(Request $request)
+    {
+        abort_unless(
+            $request->user()?->hasRole('Admin'),
+            403
+        );
+
+        return view('admin.admin_add_property_page', [
+            'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
+                ->orderBy('name')
+                ->pluck('name', 'id'),
+
+            'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
+                ->pluck('name', 'id'),
+
+            'addressDropdown' => \App\Models\Address::whereNotNull('ward_id')
+                ->orderBy('address_line')
+                ->pluck('address_line', 'id'),
+        ]);
+    }
+
 
     public function editPage($id = null)
     {
@@ -100,7 +121,7 @@ class PropertyController extends Controller
     {
         abort_unless(
             \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('super-admin'),
+            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
             403
         );
 
@@ -122,7 +143,7 @@ class PropertyController extends Controller
     {
         abort_unless(
             \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('super-admin'),
+            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
             403
         );
 
@@ -141,7 +162,7 @@ class PropertyController extends Controller
     {
         abort_unless(
             \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('super-admin'),
+            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
             403
         );
 
@@ -184,7 +205,13 @@ class PropertyController extends Controller
     {
         $this->authorize('create', \App\Models\Property::class);
 
-        return parent::store($request);
+        $response = parent::store($request);
+
+        if (! $this->isApiRequest() && $response instanceof RedirectResponse) {
+            $response->setTargetUrl(route('role.property-management'));
+        }
+
+        return $response;
     }
 
     public function removeImage(int $id): RedirectResponse

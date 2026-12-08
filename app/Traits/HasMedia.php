@@ -43,6 +43,91 @@ trait HasMedia
     }
 
     /**
+     * @param array<int, UploadedFile> $mediaFiles
+     * @return array<int, string>
+     */
+    protected function saveMediaBatch($model, array $mediaFiles, int $primaryIndex): array
+    {
+        $mediaFiles = array_values($mediaFiles);
+
+        if ($mediaFiles === [] || $primaryIndex < 0 || $primaryIndex >= count($mediaFiles)) {
+            throw new \InvalidArgumentException('The primary image index must reference an uploaded image.');
+        }
+
+        $storedPaths = [];
+
+        try {
+            foreach ($mediaFiles as $sortOrder => $file) {
+                if (! $file instanceof UploadedFile) {
+                    throw new \InvalidArgumentException('Every property image must be an uploaded file.');
+                }
+
+                $path = $file->store('uploads', 'private');
+                if (! is_string($path) || $path === '') {
+                    throw new \RuntimeException('Unable to store an uploaded property image.');
+                }
+
+                $storedPaths[] = $path;
+
+                $model->media()->create([
+                    'file_path' => $path,
+                    'disk' => 'private',
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
+                    'file_size' => $file->getSize() ?? 0,
+                    'uploaded_by' => Auth::id(),
+                    'is_primary' => $sortOrder === $primaryIndex,
+                    'sort_order' => $sortOrder,
+                ]);
+            }
+        } catch (Throwable $exception) {
+            try {
+                $this->deleteStoredMediaFiles($storedPaths);
+            } catch (Throwable $cleanupException) {
+                throw new \RuntimeException(
+                    'Property image persistence failed: ' . $exception->getMessage()
+                    . '; file cleanup failed: ' . $cleanupException->getMessage(),
+                    0,
+                    $cleanupException
+                );
+            }
+
+            throw $exception;
+        }
+
+        return $storedPaths;
+    }
+
+    /**
+     * @param array<int, string> $paths
+     */
+    protected function deleteStoredMediaFiles(array $paths): void
+    {
+        $disk = Storage::disk('private');
+        $failedPaths = [];
+        $cleanupException = null;
+
+        foreach ($paths as $path) {
+            try {
+                if ($disk->exists($path) && ! $disk->delete($path)) {
+                    $failedPaths[] = $path;
+                }
+            } catch (Throwable $exception) {
+                $failedPaths[] = $path;
+                $cleanupException ??= $exception;
+            }
+        }
+
+        if ($failedPaths !== []) {
+            throw new \RuntimeException(
+                'Unable to clean up property image files: ' . implode(', ', $failedPaths),
+                0,
+                $cleanupException
+            );
+        }
+    }
+
+    /**
      * Replace existing media with a new file.
      */
     public function updateMedia($model, UploadedFile $file): void

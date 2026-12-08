@@ -8,10 +8,13 @@ use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\PropertyRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PropertyService extends Common
 {
@@ -25,7 +28,7 @@ class PropertyService extends Common
 
     protected function isAdmin(User $user): bool
     {
-        return $user->hasRole('super-admin');
+        return $user->hasRole('Admin');
     }
 
     public function getPaginatedProperties(array $filters = []): LengthAwarePaginator
@@ -95,8 +98,8 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$user->hasRole('super-admin')) {
-            abort(403, 'Only Super Admin can assign agents.');
+        if (!$user instanceof User || !$user->hasRole('Admin')) {
+            abort(403, 'Only Admin can assign agents.');
         }
 
         return DB::transaction(function () use ($propertyId, $agentId, $user) {
@@ -137,8 +140,8 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$user->hasRole('super-admin')) {
-            abort(403, 'Only Super Admin can unassign agents.');
+        if (!$user instanceof User || !$user->hasRole('Admin')) {
+            abort(403, 'Only Admin can unassign agents.');
         }
 
         return DB::transaction(function () use ($propertyId) {
@@ -172,6 +175,59 @@ class PropertyService extends Common
             throw new \Illuminate\Auth\AuthenticationException();
         }
 
+        $listingData = Arr::only($data, [
+            'purpose',
+            'price',
+            'currency',
+            'listing_status',
+        ]);
+        unset(
+            $data['purpose'],
+            $data['price'],
+            $data['currency'],
+            $data['listing_status']
+        );
+
+        $images = Arr::pull($data, 'images', []);
+        $images ??= [];
+        $primaryImageIndex = Arr::pull($data, 'primary_image_index');
+
+        if (! is_array($images)) {
+            throw ValidationException::withMessages([
+                'images' => 'The images field must be an array.',
+            ]);
+        }
+
+        if ($images !== [] && isset($data['image'])) {
+            throw ValidationException::withMessages([
+                'image' => 'Submit either image or images, not both.',
+            ]);
+        }
+
+        if ($images === [] && $primaryImageIndex !== null) {
+            throw ValidationException::withMessages([
+                'primary_image_index' => 'A primary image can only be selected when images are uploaded.',
+            ]);
+        }
+
+        if ($primaryImageIndex !== null) {
+            $isIntegerIndex = is_int($primaryImageIndex)
+                || (is_string($primaryImageIndex) && ctype_digit($primaryImageIndex));
+            $normalizedPrimaryIndex = $isIntegerIndex ? (int) $primaryImageIndex : -1;
+
+            if (
+                ! $isIntegerIndex
+                || $normalizedPrimaryIndex < 0
+                || $normalizedPrimaryIndex >= count($images)
+            ) {
+                throw ValidationException::withMessages([
+                    'primary_image_index' => 'The primary image index must reference an uploaded image.',
+                ]);
+            }
+
+            $primaryImageIndex = $normalizedPrimaryIndex;
+        }
+
         $isAdmin = $this->isAdmin($user);
 
         $data['created_by'] = $user->id;
@@ -186,22 +242,57 @@ class PropertyService extends Common
         $data['reviewed_at'] = $isAdmin ? now() : null;
         $data['rejection_reason'] = null;
 
-        return DB::transaction(function () use ($data, $user, $isAdmin) {
-            /** @var Property $property */
-            $property = parent::create($data);
+        $storedImagePaths = [];
 
-            if ($isAdmin) {
-                PropertyApprovalHistory::create([
-                    'property_id' => $property->id,
-                    'reviewed_by' => $user->id,
-                    'previous_status' => null,
-                    'new_status' => 'approved',
-                    'remarks' => 'Automatically approved on creation.',
-                ]);
+        try {
+            return DB::transaction(function () use (
+                $data,
+                $user,
+                $isAdmin,
+                $images,
+                $primaryImageIndex,
+                $listingData,
+                &$storedImagePaths
+            ) {
+                /** @var Property $property */
+                $property = parent::create($data);
+
+                if ($images !== []) {
+                    $storedImagePaths = $this->saveMediaBatch(
+                        $property,
+                        $images,
+                        $primaryImageIndex === null ? 0 : $primaryImageIndex
+                    );
+                }
+
+                $property->listings()->create($listingData);
+
+                if ($isAdmin) {
+                    PropertyApprovalHistory::create([
+                        'property_id' => $property->id,
+                        'reviewed_by' => $user->id,
+                        'previous_status' => null,
+                        'new_status' => 'approved',
+                        'remarks' => 'Automatically approved on creation.',
+                    ]);
+                }
+
+                return $property;
+            });
+        } catch (Throwable $exception) {
+            try {
+                $this->deleteStoredMediaFiles($storedImagePaths);
+            } catch (Throwable $cleanupException) {
+                throw new \RuntimeException(
+                    'Property creation failed: ' . $exception->getMessage()
+                    . '; uploaded image cleanup failed: ' . $cleanupException->getMessage(),
+                    0,
+                    $cleanupException
+                );
             }
 
-            return $property;
-        });
+            throw $exception;
+        }
     }
 
 

@@ -10,7 +10,7 @@ class PropertyPolicy
 {
     protected function isAdmin(User $user): bool
     {
-        return $user->hasRole('super-admin');
+        return $user->hasRole('Admin');
     }
 
     public function viewAny(User $user): bool
@@ -36,7 +36,8 @@ class PropertyPolicy
 
     public function create(User $user): bool
     {
-        return $this->isAdmin($user) || $user->hasRole('Agent');
+        return $this->isAdmin($user)
+            || $user->hasRole('Agent');
     }
 
     public function update(User $user, Property $property): bool
@@ -64,4 +65,5 @@ class PropertyPolicy
     {
         return $this->isAdmin($user);
     }
+
 }

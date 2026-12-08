@@ -14,7 +14,7 @@ class PropertyServiceRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'category_id' => [
                 'required',
                 'integer',
@@ -42,12 +42,14 @@ class PropertyServiceRequest extends FormRequest
                 'nullable',
                 'numeric',
                 'gt:0',
+                'max:99999999.99',
+                'decimal:0,2',
             ],
 
             'area_unit' => [
                 'nullable',
                 'string',
-                'max:50',
+                'max:20',
             ],
 
             'bedrooms' => [
@@ -60,10 +62,12 @@ class PropertyServiceRequest extends FormRequest
                 'nullable',
                 'numeric',
                 'min:0',
+                'max:99.9',
+                'decimal:0,1',
             ],
 
             'garage_spaces' => [
-                'nullable',
+                'required',
                 'integer',
                 'min:0',
             ],
@@ -82,5 +86,57 @@ class PropertyServiceRequest extends FormRequest
                 'max:5120',
             ],
         ];
+
+        if ($this->isMethod('post')) {
+            $rules += [
+                'images' => [
+                    'nullable',
+                    'array',
+                    'max:12',
+                ],
+
+                'images.*' => [
+                    'file',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'max:5120',
+                ],
+
+                'primary_image_index' => [
+                    'nullable',
+                    'integer',
+                    'min:0',
+                    Rule::in(array_keys((array) $this->file('images', []))),
+                ],
+
+                'purpose' => [
+                    'required',
+                    'string',
+                    Rule::in(['sale', 'rent']),
+                ],
+
+                'price' => [
+                    'required',
+                    'numeric',
+                    'min:0',
+                    'max:9999999999999.99',
+                    'decimal:0,2',
+                ],
+
+                'currency' => [
+                    'required',
+                    'string',
+                    'max:10',
+                ],
+
+                'listing_status' => [
+                    'required',
+                    'string',
+                    Rule::in(['available', 'reserved', 'sold', 'rented']),
+                ],
+            ];
+        }
+
+        return $rules;
     }
 }

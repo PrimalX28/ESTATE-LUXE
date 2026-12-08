@@ -172,23 +172,7 @@
           </span>
         </div>
 
-        <!-- Blade / Validation Preview Helper Toolbar (for UI inspection) -->
         <div class="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            id="toggle-validation-preview"
-            onclick="toggleValidationPreview()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-luxe-border bg-white text-xs font-medium text-luxe-muted hover:text-luxe-text hover:bg-slate-50 transition-colors"
-            title="Preview Laravel @@error validation states"
-          >
-            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span id="validation-toggle-label">Preview Validation Errors</span>
-          </button>
-
-          <div class="h-5 w-px bg-luxe-border hidden sm:block"></div>
-
           <div class="flex items-center gap-2 text-xs text-luxe-muted">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span class="hidden sm:inline">Role: <strong class="font-medium text-luxe-text">Admin</strong></span>
@@ -244,77 +228,36 @@
             </div>
           </div>
 
-          <!-- Success Confirmation Banner (Hidden until valid submission) -->
-          <div
-            id="submission-success-banner"
-            role="status"
-            class="hidden mb-6 rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 sm:p-5"
-          >
-            <div class="flex items-start gap-3.5">
-              <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          @if ($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4">
+              <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <h2 id="success-banner-title" class="text-sm font-semibold text-emerald-950">
-                  Property Registered Successfully
-                </h2>
-                <p id="success-banner-message" class="mt-1 text-xs sm:text-sm text-emerald-800 leading-relaxed">
-                  The property record has been created and assigned the default Admin approval status according to system rules.
-                </p>
-                <div class="mt-3 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onclick="resetFormForNewEntry()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-medium hover:bg-emerald-900 transition-colors"
-                  >
-                    Register Another Property
-                  </button>
-                  <a
-                    href="#properties"
-                    onclick="handleBackToProperties(event)"
-                    class="text-xs font-medium text-emerald-900 underline underline-offset-2 hover:text-emerald-700"
-                  >
-                    Return to Property List
-                  </a>
+                <div class="text-xs sm:text-sm text-red-800">
+                  <p class="font-semibold text-red-900">Please review the highlighted fields before submitting.</p>
+                  <ul class="mt-1.5 list-disc list-inside space-y-0.5 text-red-700">
+                    @foreach ($errors->all() as $error)
+                      <li>{{ $error }}</li>
+                    @endforeach
+                  </ul>
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- Laravel Validation Summary Alert (@@if ($errors->any())) -->
-          <div
-            id="validation-summary-alert"
-            role="alert"
-            class="hidden mb-6 rounded-xl border border-red-200 bg-red-50 p-4"
-          >
-            <div class="flex items-start gap-3">
-              <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div class="text-xs sm:text-sm text-red-800">
-                <p class="font-semibold text-red-900">Please review the highlighted fields before submitting.</p>
-                <ul id="validation-summary-list" class="mt-1.5 list-disc list-inside space-y-0.5 text-red-700"></ul>
-              </div>
-            </div>
-          </div>
+          @endif
 
           <!-- =============================================================== -->
           <!-- B. PROPERTY INFORMATION FORM                                    -->
-          <!-- Laravel Blade: <form action="@{{ route('admin.properties.store') }}" method="POST" enctype="multipart/form-data"> -->
-          <!-- @@csrf                                                           -->
           <!-- =============================================================== -->
           <form
             id="add-property-form"
-            action="/admin/properties"
+            action="{{ route('properties.store') }}"
             method="POST"
             enctype="multipart/form-data"
             novalidate
             class="space-y-6"
           >
-            <!-- Laravel CSRF Token Placeholder -->
-            <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+            @csrf
 
             <!-- ============================================================= -->
             <!-- SECTION 1: BASIC INFORMATION                                  -->
@@ -347,6 +290,7 @@
                     name="title"
                     required
                     maxlength="180"
+                    value="{{ old('title') }}"
                     placeholder="e.g., Golden Valley Modern Residence"
                     class="luxe-input"
                   />
@@ -362,17 +306,20 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                   <!-- Property Category -->
                   <div>
-                    <label for="property_category_id" class="block text-sm font-medium text-luxe-text mb-1.5">
+                    <label for="category_id" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Property Category <span class="text-red-600">*</span>
                     </label>
-                    <select id="property_category_id" name="property_category_id" required class="luxe-input">
+                    <select id="category_id" name="category_id" required class="luxe-input">
                       <option value="">Select category</option>
-                      <option value="1">Residential</option>
-                      <option value="2">Commercial</option>
-                      <option value="3">Land &amp; Plots</option>
-                      <option value="4">Industrial</option>
+                      @forelse ($categoryDropdown as $id => $name)
+                        <option value="{{ $id }}" {{ (string) old('category_id') === (string) $id ? 'selected' : '' }}>
+                          {{ $name }}
+                        </option>
+                      @empty
+                        <option value="" selected disabled>No property categories are available.</option>
+                      @endforelse
                     </select>
-                    <p id="error-property_category_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
+                    <p id="error-category_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
                       Please select a property category.
                     </p>
                   </div>
@@ -382,7 +329,7 @@
                     <label for="property_type_id" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Property Type <span class="text-red-600">*</span>
                     </label>
-                    <select id="property_type_id" name="property_type_id" required class="luxe-input">
+                    <select id="property_type_id" class="luxe-input">
                       <option value="">Select property type</option>
                       <option value="1" data-category="1">Detached Villa</option>
                       <option value="2" data-category="1">Condominium</option>
@@ -403,10 +350,10 @@
                     <label for="listing_purpose" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Listing Purpose <span class="text-red-600">*</span>
                     </label>
-                    <select id="listing_purpose" name="listing_purpose" required class="luxe-input">
+                    <select id="listing_purpose" name="purpose" class="luxe-input">
                       <option value="">Select purpose</option>
-                      <option value="sale">For Sale</option>
-                      <option value="rental">For Rental</option>
+                      <option value="sale" {{ old('purpose') === 'sale' ? 'selected' : '' }}>For Sale</option>
+                      <option value="rent" {{ old('purpose') === 'rent' ? 'selected' : '' }}>For Rental</option>
                     </select>
                     <p id="error-listing_purpose" class="hidden mt-1.5 text-xs text-red-600 font-medium">
                       Please choose whether this listing is for sale or rental.
@@ -418,7 +365,7 @@
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label for="description" class="block text-sm font-medium text-luxe-text">
-                      Property Description <span class="text-red-600">*</span>
+                      Property Description
                     </label>
                     <span id="description-char-count" class="text-xs text-luxe-muted">0 / 2,000</span>
                   </div>
@@ -427,10 +374,9 @@
                     name="description"
                     rows="5"
                     maxlength="2000"
-                    required
                     placeholder="Describe architectural highlights, layout configuration, surroundings, and key condition notes..."
                     class="luxe-input"
-                  ></textarea>
+                  >{{ old('description') }}</textarea>
                   <p id="error-description" class="hidden mt-1.5 text-xs text-red-600 font-medium">
                     Please enter a property description.
                   </p>
@@ -440,7 +386,7 @@
 
             <!-- ============================================================= -->
             <!-- SECTION 2: PROPERTY LOCATION                                  -->
-            <!-- Organized logically into Administrative Hierarchy vs Street   -->
+            <!-- Existing Address Lookup                                      -->
             <!-- ============================================================= -->
             <section class="bg-white rounded-xl border border-luxe-border shadow-xs">
               <div class="px-5 sm:px-6 py-4 border-b border-luxe-border">
@@ -449,199 +395,31 @@
                   <h2 class="font-heading text-base font-semibold text-luxe-text">Property Location</h2>
                 </div>
                 <p class="mt-0.5 text-xs text-luxe-muted">
-                  Administrative jurisdiction and street-level address details.
+                  Select an existing address record.
                 </p>
               </div>
 
-              <div class="p-5 sm:p-6 space-y-6">
-                <!-- Group A: Primary Administrative Hierarchy (Dependent Dropdowns) -->
-                <div>
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-luxe-muted mb-3.5">
-                    Administrative Area
-                  </h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Country -->
-                    <div>
-                      <label for="country_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Country <span class="text-red-600">*</span>
-                      </label>
-                      <select id="country_id" name="country_id" required class="luxe-input">
-                        <option value="MM" selected>Myanmar</option>
-                        <option value="SG">Singapore</option>
-                        <option value="TH">Thailand</option>
-                      </select>
-                    </div>
-
-                    <!-- State / Region -->
-                    <div>
-                      <label for="state_region_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        State / Region <span class="text-red-600">*</span>
-                      </label>
-                      <select id="state_region_id" name="state_region_id" required class="luxe-input">
-                        <option value="">Select state / region</option>
-                      </select>
-                      <p id="error-state_region_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                        State or region is required.
-                      </p>
-                    </div>
-
-                    <!-- District -->
-                    <div>
-                      <label for="district_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        District <span class="text-red-600">*</span>
-                      </label>
-                      <select id="district_id" name="district_id" required disabled class="luxe-input">
-                        <option value="">Select district</option>
-                      </select>
-                      <p id="error-district_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                        District is required.
-                      </p>
-                    </div>
-
-                    <!-- Township -->
-                    <div>
-                      <label for="township_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Township <span class="text-red-600">*</span>
-                      </label>
-                      <select id="township_id" name="township_id" required disabled class="luxe-input">
-                        <option value="">Select township</option>
-                      </select>
-                      <p id="error-township_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                        Township is required.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Group B: Local Subdivision & Building Identifiers -->
-                <div class="pt-5 border-t border-luxe-border">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-luxe-muted">
-                      Street &amp; Building Details
-                    </h3>
-                    <span class="text-xs text-luxe-muted">Optional fields can be left blank if not applicable</span>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Ward -->
-                    <div>
-                      <label for="ward" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Ward
-                      </label>
-                      <input
-                        type="text"
-                        id="ward"
-                        name="ward"
-                        placeholder="e.g., Shwe Taung Gyar Ward 1"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Block -->
-                    <div>
-                      <label for="block" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Block
-                      </label>
-                      <input
-                        type="text"
-                        id="block"
-                        name="block"
-                        placeholder="e.g., Block B"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Street Name -->
-                    <div>
-                      <label for="street_name" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Street Name
-                      </label>
-                      <input
-                        type="text"
-                        id="street_name"
-                        name="street_name"
-                        placeholder="e.g., Inya Myaing Road"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Postal Code -->
-                    <div>
-                      <label for="postal_code" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Postal Code
-                      </label>
-                      <input
-                        type="text"
-                        id="postal_code"
-                        name="postal_code"
-                        placeholder="e.g., 11201"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Building Name -->
-                    <div class="sm:col-span-2">
-                      <label for="building_name" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Building / Residence Name
-                      </label>
-                      <input
-                        type="text"
-                        id="building_name"
-                        name="building_name"
-                        placeholder="e.g., The Residences at Golden Valley"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- House Number -->
-                    <div>
-                      <label for="house_number" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        House / Plot No.
-                      </label>
-                      <input
-                        type="text"
-                        id="house_number"
-                        name="house_number"
-                        placeholder="e.g., No. 42-A"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Unit -->
-                    <div>
-                      <label for="unit" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Unit / Floor No.
-                      </label>
-                      <input
-                        type="text"
-                        id="unit"
-                        name="unit"
-                        placeholder="e.g., Unit 12-04"
-                        class="luxe-input"
-                      />
-                    </div>
-
-                    <!-- Full Address Line -->
-                    <div class="sm:col-span-2 lg:col-span-4">
-                      <label for="address_line" class="block text-sm font-medium text-luxe-text mb-1.5">
-                        Full Address Line <span class="text-red-600">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        id="address_line"
-                        name="address_line"
-                        required
-                        placeholder="e.g., No. 42-A, Inya Myaing Road, Shwe Taung Gyar Ward 1, Bahan Township"
-                        class="luxe-input"
-                      />
-                      <p class="mt-1.5 text-xs text-luxe-muted">
-                        Complete street address used on official property sheets and contracts.
-                      </p>
-                      <p id="error-address_line" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                        Please provide the full street address line.
-                      </p>
-                    </div>
-                  </div>
+              <div class="p-5 sm:p-6">
+                <div class="max-w-3xl">
+                  <label for="address_id" class="block text-sm font-medium text-luxe-text mb-1.5">
+                    Existing Address <span class="text-red-600">*</span>
+                  </label>
+                  <select id="address_id" name="address_id" required class="luxe-input">
+                    <option value="">Select an existing address</option>
+                    @forelse ($addressDropdown as $id => $addressLine)
+                      <option value="{{ $id }}" {{ (string) old('address_id') === (string) $id ? 'selected' : '' }}>
+                        {{ $addressLine }}
+                      </option>
+                    @empty
+                      <option value="" selected disabled>No existing addresses are available.</option>
+                    @endforelse
+                  </select>
+                  <p class="mt-1.5 text-xs text-luxe-muted">
+                    Select an address record already registered in the system.
+                  </p>
+                  <p id="error-address_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
+                    Please select an existing address.
+                  </p>
                 </div>
               </div>
             </section>
@@ -674,6 +452,7 @@
                       min="0"
                       max="50"
                       step="1"
+                      value="{{ old('bedrooms') }}"
                       placeholder="e.g., 4"
                       class="luxe-input"
                     />
@@ -689,51 +468,55 @@
                       id="bathrooms"
                       name="bathrooms"
                       min="0"
-                      max="50"
-                      step="1"
+                      max="99.9"
+                      step="0.1"
+                      value="{{ old('bathrooms') }}"
                       placeholder="e.g., 5"
                       class="luxe-input"
                     />
                   </div>
 
-                  <!-- Floors -->
+                  <!-- Garage Spaces -->
                   <div>
-                    <label for="floors" class="block text-sm font-medium text-luxe-text mb-1.5">
-                      Floors / Storeys
+                    <label for="garage_spaces" class="block text-sm font-medium text-luxe-text mb-1.5">
+                      Garage Spaces
                     </label>
                     <input
                       type="number"
-                      id="floors"
-                      name="floors"
-                      min="1"
-                      max="150"
+                      id="garage_spaces"
+                      name="garage_spaces"
+                      min="0"
                       step="1"
-                      placeholder="e.g., 2"
+                      value="{{ old('garage_spaces', 0) }}"
+                      required
+                      placeholder="0"
                       class="luxe-input"
                     />
                   </div>
 
                   <!-- Floor Area -->
                   <div>
-                    <label for="floor_area" class="block text-sm font-medium text-luxe-text mb-1.5">
-                      Floor Area <span class="text-red-600">*</span>
+                    <label for="area" class="block text-sm font-medium text-luxe-text mb-1.5">
+                      Floor Area
                     </label>
                     <div class="relative">
                       <input
                         type="number"
-                        id="floor_area"
-                        name="floor_area"
-                        min="0"
+                        id="area"
+                        name="area"
+                        min="0.01"
+                        max="99999999.99"
                         step="0.01"
-                        required
+                        value="{{ old('area') }}"
                         placeholder="e.g., 3850"
                         class="luxe-input pr-16"
                       />
+                      <input type="hidden" name="area_unit" value="{{ old('area_unit', 'sq ft') }}" />
                       <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-luxe-muted">
                         sq ft
                       </span>
                     </div>
-                    <p id="error-floor_area" class="hidden mt-1.5 text-xs text-red-600 font-medium">
+                    <p id="error-area" class="hidden mt-1.5 text-xs text-red-600 font-medium">
                       Please enter a valid floor area.
                     </p>
                   </div>
@@ -747,7 +530,6 @@
                       <input
                         type="number"
                         id="land_area"
-                        name="land_area"
                         min="0"
                         step="0.01"
                         placeholder="e.g., 5400"
@@ -767,7 +549,6 @@
                     <input
                       type="number"
                       id="year_built"
-                      name="year_built"
                       min="1900"
                       max="2030"
                       step="1"
@@ -803,7 +584,7 @@
                 <!-- Blade loop: @@foreach($features as $feature) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="1" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="1" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -815,7 +596,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="2" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="2" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -827,7 +608,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="3" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="3" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -839,7 +620,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="4" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="4" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -851,7 +632,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="5" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="5" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -863,7 +644,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="6" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="6" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -875,7 +656,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="7" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="7" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -887,7 +668,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="8" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="8" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -899,7 +680,7 @@
                   </label>
 
                   <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="features[]" value="9" class="sr-only feature-checkbox" />
+                    <input type="checkbox" value="9" class="sr-only feature-checkbox" />
                     <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
                       <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
                         <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -934,7 +715,7 @@
 
               <div class="p-5 sm:p-6 space-y-5">
                 <!-- Hidden Primary Image Index Input for Laravel Backend -->
-                <input type="hidden" id="primary_image_index" name="primary_image_index" value="0" />
+                <input type="hidden" id="primary_image_index" name="primary_image_index" value="" />
 
                 <!-- Drag-and-Drop Upload Zone -->
                 <div
@@ -978,13 +759,6 @@
                       <span>Browse Files</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onclick="addSamplePreviewPhotos(event)"
-                      class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-luxe-border bg-white text-xs font-medium text-luxe-muted hover:text-luxe-text hover:bg-slate-50 transition-colors"
-                    >
-                      <span>Load Sample Previews</span>
-                    </button>
                   </div>
                 </div>
 
@@ -1020,13 +794,14 @@
                     <label for="owner_search" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Property Owner <span class="text-red-600">*</span>
                     </label>
-                    <input type="hidden" id="owner_id" name="owner_id" required />
+                    <input type="hidden" id="owner_id" name="owner_id" value="{{ old('owner_id') }}" />
                     <div class="relative">
                       <input
                         type="text"
                         id="owner_search"
                         autocomplete="off"
                         placeholder="Search owner by name, email, or phone..."
+                        value="{{ $ownerDropdown[old('owner_id')] ?? '' }}"
                         class="luxe-input pr-9"
                       />
                       <button
@@ -1045,9 +820,15 @@
                       id="owner_dropdown"
                       class="hidden absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-luxe-border bg-white shadow-lg py-1 text-sm"
                     ></div>
-                    <p class="mt-1.5 text-xs text-luxe-muted">
-                      Select an existing owner record from the system.
-                    </p>
+                    @if ($ownerDropdown->isEmpty())
+                      <p class="mt-1.5 text-xs text-amber-700 font-medium">
+                        No property owner records are available.
+                      </p>
+                    @else
+                      <p class="mt-1.5 text-xs text-luxe-muted">
+                        Select an existing owner record from the system.
+                      </p>
+                    @endif
                     <p id="error-owner_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
                       Please select a registered property owner.
                     </p>
@@ -1058,7 +839,7 @@
                     <label for="agent_search" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Assigned Agent
                     </label>
-                    <input type="hidden" id="agent_id" name="agent_id" />
+                    <input type="hidden" id="agent_id" />
                     <div class="relative">
                       <input
                         type="text"
@@ -1113,11 +894,11 @@
                     <label for="currency" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Currency <span class="text-red-600">*</span>
                     </label>
-                    <select id="currency" name="currency" required class="luxe-input">
-                      <option value="USD" selected>USD ($)</option>
-                      <option value="MMK">MMK (Ks)</option>
-                      <option value="SGD">SGD (S$)</option>
-                      <option value="THB">THB (&#3647;)</option>
+                    <select id="currency" name="currency" class="luxe-input">
+                      <option value="USD" {{ old('currency', 'MMK') === 'USD' ? 'selected' : '' }}>USD ($)</option>
+                      <option value="MMK" {{ old('currency', 'MMK') === 'MMK' ? 'selected' : '' }}>MMK (Ks)</option>
+                      <option value="SGD" {{ old('currency') === 'SGD' ? 'selected' : '' }}>SGD (S$)</option>
+                      <option value="THB" {{ old('currency') === 'THB' ? 'selected' : '' }}>THB (&#3647;)</option>
                     </select>
                   </div>
 
@@ -1140,6 +921,7 @@
                         min="0"
                         step="0.01"
                         required
+                        value="{{ old('price') }}"
                         placeholder="e.g., 1250000"
                         class="luxe-input pl-10"
                       />
@@ -1157,12 +939,11 @@
                     <label for="listing_status" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Listing Status <span class="text-red-600">*</span>
                     </label>
-                    <select id="listing_status" name="listing_status" required class="luxe-input">
-                      <option value="available" selected>Available</option>
-                      <option value="reserved">Reserved</option>
-                      <option value="sold">Sold</option>
-                      <option value="rented">Rented</option>
-                      <option value="off_market">Off Market</option>
+                    <select id="listing_status" name="listing_status" class="luxe-input">
+                      <option value="available" {{ old('listing_status', 'available') === 'available' ? 'selected' : '' }}>Available</option>
+                      <option value="reserved" {{ old('listing_status') === 'reserved' ? 'selected' : '' }}>Reserved</option>
+                      <option value="sold" {{ old('listing_status') === 'sold' ? 'selected' : '' }}>Sold</option>
+                      <option value="rented" {{ old('listing_status') === 'rented' ? 'selected' : '' }}>Rented</option>
                     </select>
                     <p class="mt-1.5 text-xs text-luxe-muted">
                       Indicates market availability status only.
@@ -1198,19 +979,6 @@
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                 <button
                   type="submit"
-                  name="action"
-                  value="draft"
-                  onclick="setSubmitMode('draft')"
-                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-luxe-border bg-white text-sm font-medium text-luxe-text hover:bg-slate-50 transition-colors w-full sm:w-auto"
-                >
-                  Save as Draft
-                </button>
-
-                <button
-                  type="submit"
-                  name="action"
-                  value="create"
-                  onclick="setSubmitMode('create')"
                   class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-luxe-primary text-white text-sm font-medium hover:bg-luxe-secondary focus:outline-none focus:ring-2 focus:ring-luxe-primary/30 transition-colors w-full sm:w-auto"
                 >
                   <svg class="w-4 h-4 text-luxe-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1257,160 +1025,10 @@
       window.Alpine.$data(sidebar).sidebarOpen = open;
     }
 
-    // -------------------------------------------------------------------------
-    // 2. Dependent Location Hierarchy (Country -> State/Region -> District -> Township)
-    // In Laravel Blade, these options can be hydrated via JSON endpoints or Blade @@json($locations)
-    // -------------------------------------------------------------------------
-    const LOCATION_DATA = {
-      MM: {
-        'Yangon Region': {
-          'Western District': ['Bahan', 'Kamayut', 'Sanchaung', 'Hlaing', 'Dagon', 'Ahlone', 'Kyimyindaing'],
-          'Eastern District': ['Yankin', 'Thingangyun', 'Tamwe', 'South Okkalapa', 'North Okkalapa', 'Thaketa'],
-          'Northern District': ['Mayangone', 'Insein', 'Mingaladon', 'Shwepyithar'],
-          'Southern District': ['Thanlyin', 'Kyauktan', 'Dala']
-        },
-        'Mandalay Region': {
-          'Mandalay District': ['Chanayethazan', 'Mahaaungmye', 'Aungmyethazan', 'Chanmyathazi', 'Pyigyidagun'],
-          'Pyin Oo Lwin District': ['Pyin Oo Lwin', 'Madaya', 'Singu']
-        },
-        'Shan State': {
-          'Taunggyi District': ['Taunggyi', 'Kalaw', 'Nyaungshwe'],
-          'Lashio District': ['Lashio', 'Hseni']
-        }
-      },
-      SG: {
-        'Central Region': {
-          'Central Area': ['Orchard', 'Marina Bay', 'River Valley', 'Newton', 'Tanglin'],
-          'Bukit Timah': ['Bukit Timah', 'Holland Village']
-        },
-        'East Region': {
-          'Bedok & Tampines': ['Bedok', 'Tampines', 'Katong']
-        }
-      },
-      TH: {
-        'Bangkok': {
-          'Watthana & Khlong Toei': ['Thong Lo', 'Ekkamai', 'Phrom Phong', 'Asok'],
-          'Pathum Wan': ['Lumphini', 'Siam', 'Chit Lom']
-        },
-        'Phuket': {
-          'Thalang': ['Cherngtalay', 'Bang Tao', 'Layan']
-        }
-      }
-    };
-
-    const countrySelect = document.getElementById('country_id');
-    const stateSelect = document.getElementById('state_region_id');
-    const districtSelect = document.getElementById('district_id');
-    const townshipSelect = document.getElementById('township_id');
-
-    function populateStates(countryCode) {
-      stateSelect.innerHTML = '<option value="">Select state / region</option>';
-      districtSelect.innerHTML = '<option value="">Select district</option>';
-      townshipSelect.innerHTML = '<option value="">Select township</option>';
-      districtSelect.disabled = true;
-      townshipSelect.disabled = true;
-
-      const states = LOCATION_DATA[countryCode] || {};
-      Object.keys(states).forEach((stateName) => {
-        const opt = document.createElement('option');
-        opt.value = stateName;
-        opt.textContent = stateName;
-        stateSelect.appendChild(opt);
-      });
-    }
-
-    countrySelect.addEventListener('change', (e) => {
-      populateStates(e.target.value);
-    });
-
-    stateSelect.addEventListener('change', (e) => {
-      const countryCode = countrySelect.value;
-      const stateName = e.target.value;
-      districtSelect.innerHTML = '<option value="">Select district</option>';
-      townshipSelect.innerHTML = '<option value="">Select township</option>';
-      townshipSelect.disabled = true;
-
-      if (!stateName || !LOCATION_DATA[countryCode]?.[stateName]) {
-        districtSelect.disabled = true;
-        return;
-      }
-
-      const districts = LOCATION_DATA[countryCode][stateName];
-      Object.keys(districts).forEach((districtName) => {
-        const opt = document.createElement('option');
-        opt.value = districtName;
-        opt.textContent = districtName;
-        districtSelect.appendChild(opt);
-      });
-      districtSelect.disabled = false;
-    });
-
-    districtSelect.addEventListener('change', (e) => {
-      const countryCode = countrySelect.value;
-      const stateName = stateSelect.value;
-      const districtName = e.target.value;
-      townshipSelect.innerHTML = '<option value="">Select township</option>';
-
-      const townships = LOCATION_DATA[countryCode]?.[stateName]?.[districtName];
-      if (!townships) {
-        townshipSelect.disabled = true;
-        return;
-      }
-
-      townships.forEach((townshipName) => {
-        const opt = document.createElement('option');
-        opt.value = townshipName;
-        opt.textContent = townshipName;
-        townshipSelect.appendChild(opt);
-      });
-      townshipSelect.disabled = false;
-    });
-
-    // Initialize default country states on load
-    populateStates(countrySelect.value);
-
-    // -------------------------------------------------------------------------
-    // 3. Category -> Property Type Filtering & Listing Purpose Price Hint
-    // -------------------------------------------------------------------------
-    const categorySelect = document.getElementById('property_category_id');
-    const typeSelect = document.getElementById('property_type_id');
-    const allTypeOptions = Array.from(typeSelect.querySelectorAll('option[data-category]'));
-
-    categorySelect.addEventListener('change', (e) => {
-      const selectedCat = e.target.value;
-      typeSelect.value = '';
-      allTypeOptions.forEach((opt) => {
-        if (!selectedCat || opt.dataset.category === selectedCat) {
-          opt.hidden = false;
-        } else {
-          opt.hidden = true;
-        }
-      });
-    });
-
-    const listingPurposeSelect = document.getElementById('listing_purpose');
-    const pricePeriodHint = document.getElementById('price-period-hint');
-    listingPurposeSelect.addEventListener('change', (e) => {
-      if (e.target.value === 'rental') {
-        pricePeriodHint.textContent = 'Enter monthly rental rate in the selected currency.';
-      } else if (e.target.value === 'sale') {
-        pricePeriodHint.textContent = 'Enter total asking sale price in the selected currency.';
-      } else {
-        pricePeriodHint.textContent = 'Enter total asking price (or monthly rate for rentals).';
-      }
-    });
-
-    // Currency symbol sync
-    const currencySelect = document.getElementById('currency');
-    const currencyPrefix = document.getElementById('currency-prefix');
-    const CURRENCY_SYMBOLS = { USD: '$', MMK: 'Ks', SGD: 'S$', THB: '฿' };
-    currencySelect.addEventListener('change', (e) => {
-      currencyPrefix.textContent = CURRENCY_SYMBOLS[e.target.value] || e.target.value;
-    });
-
     // Description live character counter
     const descriptionInput = document.getElementById('description');
     const charCountLabel = document.getElementById('description-char-count');
+    charCountLabel.textContent = `${descriptionInput.value.length.toLocaleString()} / 2,000`;
     descriptionInput.addEventListener('input', () => {
       charCountLabel.textContent = `${descriptionInput.value.length.toLocaleString()} / 2,000`;
     });
@@ -1437,8 +1055,8 @@
     const primaryIndexInput = document.getElementById('primary_image_index');
     const imageErrorEl = document.getElementById('error-images');
 
-    let uploadedImages = []; // { id, name, sizeLabel, url }
-    let primaryImageIdx = 0;
+    let uploadedImages = [];
+    let primaryImageIdx = -1;
     const MAX_IMAGES = 12;
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -1478,9 +1096,15 @@
     fileInput.addEventListener('change', (e) => {
       if (e.target.files?.length) {
         handleIncomingFiles(e.target.files);
-        fileInput.value = '';
       }
     });
+
+    function syncSelectedFiles() {
+      const transfer = new DataTransfer();
+      uploadedImages.forEach(({ file }) => transfer.items.add(file));
+      fileInput.files = transfer.files;
+      primaryIndexInput.value = uploadedImages.length ? String(primaryImageIdx) : '';
+    }
 
     function formatBytes(bytes) {
       if (bytes < 1024) return bytes + ' B';
@@ -1512,54 +1136,47 @@
         const objectUrl = URL.createObjectURL(file);
         uploadedImages.push({
           id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          file,
           name: file.name,
           sizeLabel: formatBytes(file.size),
           url: objectUrl,
         });
       }
 
-      renderImageGallery();
-    }
+      if (uploadedImages.length && primaryImageIdx === -1) {
+        primaryImageIdx = 0;
+      }
 
-    function addSamplePreviewPhotos(e) {
-      e.stopPropagation();
-      const samples = [
-        {
-          id: 'sample-1',
-          name: 'exterior-facade.jpg',
-          sizeLabel: '1.8 MB',
-          url: 'https://placehold.co/800x520/0F172A/FFFFFF?text=Exterior+Facade',
-        },
-        {
-          id: 'sample-2',
-          name: 'living-pavilion.jpg',
-          sizeLabel: '2.1 MB',
-          url: 'https://placehold.co/800x520/1E293B/FFFFFF?text=Main+Living+Area',
-        },
-        {
-          id: 'sample-3',
-          name: 'master-suite.jpg',
-          sizeLabel: '1.6 MB',
-          url: 'https://placehold.co/800x520/334155/FFFFFF?text=Master+Bedroom',
-        },
-      ];
-      uploadedImages = [...uploadedImages, ...samples].slice(0, MAX_IMAGES);
+      syncSelectedFiles();
       renderImageGallery();
-      showToast('Sample property image previews loaded.');
     }
 
     function setPrimaryImage(index) {
+      if (index < 0 || index >= uploadedImages.length) {
+        return;
+      }
+
       primaryImageIdx = index;
-      primaryIndexInput.value = String(index);
+      syncSelectedFiles();
       renderImageGallery();
     }
 
     function removeImage(index) {
-      uploadedImages.splice(index, 1);
-      if (primaryImageIdx >= uploadedImages.length) {
-        primaryImageIdx = Math.max(0, uploadedImages.length - 1);
+      const previousPrimaryIndex = primaryImageIdx;
+      const [removedImage] = uploadedImages.splice(index, 1);
+      if (removedImage) {
+        URL.revokeObjectURL(removedImage.url);
       }
-      primaryIndexInput.value = String(primaryImageIdx);
+
+      if (uploadedImages.length === 0) {
+        primaryImageIdx = -1;
+      } else if (index < previousPrimaryIndex) {
+        primaryImageIdx = previousPrimaryIndex - 1;
+      } else if (index === previousPrimaryIndex) {
+        primaryImageIdx = Math.min(index, uploadedImages.length - 1);
+      }
+
+      syncSelectedFiles();
       renderImageGallery();
     }
 
@@ -1623,15 +1240,9 @@
 
     // -------------------------------------------------------------------------
     // 6. Searchable Comboboxes for Property Owner & Assigned Agent
-    // Placeholder directory entries to demonstrate searchable dropdown UX
     // -------------------------------------------------------------------------
-    const SAMPLE_OWNERS = [
-      { id: '101', name: 'U Kyaw Zin Latt', meta: 'kyawzin.owner@example.com · +95 9 512 4401' },
-      { id: '102', name: 'Daw Thiri Mon', meta: 'thirmon.holdings@example.com · +95 9 798 2210' },
-      { id: '103', name: 'Golden Peak Development Co., Ltd.', meta: 'assets@goldenpeak.example.com' },
-      { id: '104', name: 'U Min Thu Ya', meta: 'minthuya@example.com · +95 9 420 8891' },
-      { id: '105', name: 'Daw Aye Chan Myae', meta: 'ayechan.myae@example.com · +95 9 250 1194' },
-    ];
+    const OWNER_OPTIONS = Object.entries(@json($ownerDropdown))
+      .map(([id, name]) => ({ id, name, meta: '' }));
 
     const SAMPLE_AGENTS = [
       { id: '201', name: 'Nandar Khin', meta: 'Senior Luxury Advisor · Bahan & Yankin' },
@@ -1646,41 +1257,51 @@
       const dropdown = document.getElementById(`${type}_dropdown`);
       const clearBtn = document.getElementById(`clear-${type}-btn`);
       const wrapper = document.getElementById(`${type}-combobox`);
+      clearBtn.classList.toggle('hidden', !hiddenInput.value);
 
       function renderOptions(query = '') {
         const q = query.trim().toLowerCase();
         const filtered = items.filter(
           (item) => item.name.toLowerCase().includes(q) || item.meta.toLowerCase().includes(q)
         );
+        dropdown.innerHTML = '';
 
         if (filtered.length === 0) {
-          dropdown.innerHTML = `<div class="px-3.5 py-2.5 text-xs text-luxe-muted">No matching ${type} records found.</div>`;
-        } else {
-          dropdown.innerHTML = filtered
-            .map(
-              (item) => `
-              <button
-                type="button"
-                class="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex flex-col gap-0.5 transition-colors"
-                data-id="${item.id}"
-                data-label="${item.name}"
-              >
-                <span class="text-sm font-medium text-luxe-text">${item.name}</span>
-                <span class="text-xs text-luxe-muted">${item.meta}</span>
-              </button>
-            `
-            )
-            .join('');
+          const emptyState = document.createElement('div');
+          emptyState.className = 'px-3.5 py-2.5 text-xs text-luxe-muted';
+          emptyState.textContent = items.length === 0
+            ? `No ${type} records are available.`
+            : `No matching ${type} records found.`;
+          dropdown.appendChild(emptyState);
+          return;
         }
 
-        dropdown.querySelectorAll('button[data-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            hiddenInput.value = btn.dataset.id;
-            searchInput.value = btn.dataset.label;
+        filtered.forEach((item) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'w-full text-left px-3.5 py-2 hover:bg-slate-50 flex flex-col gap-0.5 transition-colors';
+          button.dataset.id = item.id;
+          button.dataset.label = item.name;
+
+          const name = document.createElement('span');
+          name.className = 'text-sm font-medium text-luxe-text';
+          name.textContent = item.name;
+          button.appendChild(name);
+
+          if (item.meta) {
+            const meta = document.createElement('span');
+            meta.className = 'text-xs text-luxe-muted';
+            meta.textContent = item.meta;
+            button.appendChild(meta);
+          }
+
+          button.addEventListener('click', () => {
+            hiddenInput.value = item.id;
+            searchInput.value = item.name;
             clearBtn.classList.remove('hidden');
             dropdown.classList.add('hidden');
-            clearFieldError(type === 'owner' ? 'owner_id' : 'agent_id');
           });
+          dropdown.appendChild(button);
         });
       }
 
@@ -1709,157 +1330,21 @@
       document.getElementById(`clear-${type}-btn`).classList.add('hidden');
     }
 
-    setupSearchableCombobox('owner', SAMPLE_OWNERS);
+    setupSearchableCombobox('owner', OWNER_OPTIONS);
     setupSearchableCombobox('agent', SAMPLE_AGENTS);
-
-    // -------------------------------------------------------------------------
-    // 7. Validation States & Form Submission Handling
-    // -------------------------------------------------------------------------
-    let submitMode = 'create';
-    let validationPreviewActive = false;
-
-    function setSubmitMode(mode) {
-      submitMode = mode;
-    }
-
-    const REQUIRED_RULES = [
-      { id: 'title', inputId: 'title', message: 'The property title field is required.' },
-      { id: 'property_category_id', inputId: 'property_category_id', message: 'Please select a property category.' },
-      { id: 'property_type_id', inputId: 'property_type_id', message: 'Please select a property type.' },
-      { id: 'listing_purpose', inputId: 'listing_purpose', message: 'Please select a listing purpose (Sale or Rental).' },
-      { id: 'description', inputId: 'description', message: 'Please enter a property description.' },
-      { id: 'state_region_id', inputId: 'state_region_id', message: 'State or region is required.' },
-      { id: 'district_id', inputId: 'district_id', message: 'District is required.' },
-      { id: 'township_id', inputId: 'township_id', message: 'Township is required.' },
-      { id: 'address_line', inputId: 'address_line', message: 'Please provide the full street address line.' },
-      { id: 'floor_area', inputId: 'floor_area', message: 'Please enter a valid floor area.' },
-      { id: 'owner_id', inputId: 'owner_search', message: 'Please select a registered property owner.' },
-      { id: 'price', inputId: 'price', message: 'Please enter a valid listing price.' },
-    ];
-
-    function setFieldError(fieldKey, inputId, message) {
-      const input = document.getElementById(inputId);
-      const errEl = document.getElementById(`error-${fieldKey}`);
-      if (input) input.classList.add('is-invalid');
-      if (errEl) {
-        errEl.textContent = message;
-        errEl.classList.remove('hidden');
-      }
-    }
-
-    function clearFieldError(fieldKey) {
-      const rule = REQUIRED_RULES.find((r) => r.id === fieldKey);
-      const input = document.getElementById(rule ? rule.inputId : fieldKey);
-      const errEl = document.getElementById(`error-${fieldKey}`);
-      if (input) input.classList.remove('is-invalid');
-      if (errEl) errEl.classList.add('hidden');
-    }
-
-    function clearAllErrors() {
-      REQUIRED_RULES.forEach((rule) => clearFieldError(rule.id));
-      document.getElementById('validation-summary-alert').classList.add('hidden');
-      document.getElementById('validation-summary-list').innerHTML = '';
-    }
-
-    // Clear individual field error when user edits field
-    REQUIRED_RULES.forEach((rule) => {
-      const el = document.getElementById(rule.inputId);
-      if (el) {
-        el.addEventListener('input', () => clearFieldError(rule.id));
-        el.addEventListener('change', () => clearFieldError(rule.id));
-      }
-    });
-
-    function validateForm() {
-      clearAllErrors();
-      const errors = [];
-
-      REQUIRED_RULES.forEach((rule) => {
-        const valEl = document.getElementById(rule.id);
-        const rawVal = valEl ? valEl.value.trim() : '';
-        const isNumericInvalid =
-          (rule.id === 'floor_area' || rule.id === 'price') &&
-          (rawVal === '' || Number.isNaN(Number(rawVal)) || Number(rawVal) <= 0);
-
-        if (!rawVal || isNumericInvalid) {
-          setFieldError(rule.id, rule.inputId, rule.message);
-          errors.push(rule);
-        }
-      });
-
-      if (errors.length > 0) {
-        const summaryAlert = document.getElementById('validation-summary-alert');
-        const summaryList = document.getElementById('validation-summary-list');
-        summaryList.innerHTML = errors.map((e) => `<li>${e.message}</li>`).join('');
-        summaryAlert.classList.remove('hidden');
-        summaryAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return false;
-      }
-
-      return true;
-    }
-
-    // Header button to demonstrate Laravel @@error states on demand
-    function toggleValidationPreview() {
-      validationPreviewActive = !validationPreviewActive;
-      const label = document.getElementById('validation-toggle-label');
-
-      if (validationPreviewActive) {
-        label.textContent = 'Clear Validation Preview';
-        const sampleKeys = ['title', 'property_category_id', 'state_region_id', 'owner_id', 'price'];
-        const sampleErrors = REQUIRED_RULES.filter((r) => sampleKeys.includes(r.id));
-        sampleErrors.forEach((rule) => setFieldError(rule.id, rule.inputId, rule.message));
-
-        const summaryAlert = document.getElementById('validation-summary-alert');
-        const summaryList = document.getElementById('validation-summary-list');
-        summaryList.innerHTML = sampleErrors.map((e) => `<li>${e.message}</li>`).join('');
-        summaryAlert.classList.remove('hidden');
-        summaryAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        label.textContent = 'Preview Validation Errors';
-        clearAllErrors();
-      }
-    }
-
-    document.getElementById('add-property-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      document.getElementById('submission-success-banner').classList.add('hidden');
-
-      if (!validateForm()) {
-        return;
-      }
-
-      const propertyTitle = document.getElementById('title').value.trim();
-      const banner = document.getElementById('submission-success-banner');
-      const bannerTitle = document.getElementById('success-banner-title');
-      const bannerMsg = document.getElementById('success-banner-message');
-
-      if (submitMode === 'draft') {
-        bannerTitle.textContent = 'Property Saved as Draft';
-        bannerMsg.textContent = `"${propertyTitle}" has been saved as a draft record. You can complete or publish it anytime from Property Management.`;
-      } else {
-        bannerTitle.textContent = 'Property Registered Successfully';
-        bannerMsg.textContent = `"${propertyTitle}" has been registered in ESTATE LUXE with the default Admin approval status.`;
-      }
-
-      banner.classList.remove('hidden');
-      banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast(submitMode === 'draft' ? 'Draft saved successfully.' : 'Property created successfully.');
-    });
 
     function resetFormForNewEntry() {
       const form = document.getElementById('add-property-form');
       form.reset();
-      clearAllErrors();
       clearCombobox('owner');
       clearCombobox('agent');
-      populateStates(countrySelect.value);
+      uploadedImages.forEach(({ url }) => URL.revokeObjectURL(url));
       uploadedImages = [];
-      primaryImageIdx = 0;
+      primaryImageIdx = -1;
+      syncSelectedFiles();
       renderImageGallery();
       updateFeatureCount();
-      charCountLabel.textContent = '0 / 2,000';
-      document.getElementById('submission-success-banner').classList.add('hidden');
+      charCountLabel.textContent = `${descriptionInput.value.length.toLocaleString()} / 2,000`;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 

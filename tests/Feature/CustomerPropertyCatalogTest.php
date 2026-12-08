@@ -360,11 +360,11 @@ class CustomerPropertyCatalogTest extends TestCase
 
     public function test_admin_and_agent_property_management_remains_available(): void
     {
-        $admin = $this->createUserWithRole('super-admin');
+        $admin = $this->createUserWithRole('Admin');
         $agent = $this->createUserWithRole('Agent');
 
         $this->actingAs($admin)
-            ->get(route('role.property-management', ['roleSlug' => 'super-admin']))
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
             ->assertOk();
 
         $this->actingAs($agent)

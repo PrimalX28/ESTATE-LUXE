@@ -95,14 +95,8 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/property-management', [PropertyController::class, 'management'])
             ->name('property-management');
 
-        Route::get('/add-property', function (Request $request) {
-            abort_unless(
-                AdminDashboardAccess::isAdminDashboardRole($request->attributes->get('activeRole')),
-                403
-            );
-
-            return view('admin.admin_add_property_page');
-        })->name('add-property');
+        Route::get('/add-property', [PropertyController::class, 'adminAddPropertyPage'])
+            ->name('add-property');
 
         // Read-only customer property catalog.
         Route::prefix('properties')

@@ -286,7 +286,7 @@
       <!-- Main Operational Content -->
       <main class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         @if (session('success'))
-          <div role="status" class="rounded-[4px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div id="propertySuccessMessage" role="status" class="rounded-[4px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {{ session('success') }}
           </div>
         @endif
@@ -2162,6 +2162,11 @@
         }, 3200);
       }
 
+      const propertySuccessMessage = document.getElementById("propertySuccessMessage");
+      if (propertySuccessMessage) {
+        window.setTimeout(() => propertySuccessMessage.remove(), 4500);
+      }
+
       // Close popovers on outside click & Escape key
       document.addEventListener("click", (e) => {
         if (!document.getElementById("notificationWrapper").contains(e.target)) {
@@ -2183,7 +2188,6 @@
 
       // Initialize Workspace
       window.addEventListener("DOMContentLoaded", () => {
-        renderSidebar();
         updateMetrics();
         renderTable();
         restoreListingFormAfterValidation();
