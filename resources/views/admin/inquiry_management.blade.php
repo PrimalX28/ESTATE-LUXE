@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Inquiry Management — ESTATE LUXE Admin</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
@@ -42,107 +43,10 @@
 </head>
 <body class="bg-[#F8F9FA] text-[#0F172A] font-sans antialiased selection:bg-[#B49155]/20 selection:text-[#0F172A]">
 
-    <!-- ======================================================================
-         Laravel Blade shell placeholder
-         Existing Admin Sidebar & Top Navigation preserved untouched
-         ====================================================================== -->
+    <!-- Admin page shell -->
     <div class="min-h-screen flex bg-[#F8F9FA]">
 
-        <!-- Mobile Sidebar Backdrop -->
-        <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-[#0F172A]/50 z-40 hidden lg:hidden transition-opacity"></div>
-
-        <!-- Existing Admin Sidebar (Preserved from layouts.app) -->
-        <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-[#0F172A] text-white flex flex-col transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto transition-transform duration-200 ease-in-out shrink-0">
-            <!-- Brand Header -->
-            <div class="h-16 px-6 flex items-center justify-between border-b border-white/10">
-                <a href="#" class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded bg-[#B49155]/15 border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
-                        EL
-                    </div>
-                    <div>
-                        <span class="font-heading font-bold tracking-wider text-sm block leading-none text-white">ESTATE LUXE</span>
-                        <span class="text-[10px] tracking-[0.2em] uppercase text-slate-400 mt-1 block">Executive Suite</span>
-                    </div>
-                </a>
-                <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10" aria-label="Close navigation">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Navigation Links -->
-            <nav class="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
-                <div>
-                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Overview</p>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1E293B] transition-colors">
-                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                        </svg>
-                        Dashboard
-                    </a>
-                </div>
-
-                <div>
-                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Portfolio</p>
-                    <div class="space-y-1">
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1E293B] transition-colors">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                            Properties
-                        </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1E293B] transition-colors">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            </svg>
-                            Agents &amp; Staff
-                        </a>
-                    </div>
-                </div>
-
-                <div>
-                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Customer Operations</p>
-                    <div class="space-y-1">
-                        <!-- Active Route: route('admin.inquiries.index') -->
-                        <a href="#" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium bg-[#1E293B] text-white border-l-2 border-[#B49155]">
-                            <span class="flex items-center gap-3">
-                                <svg class="w-4 h-4 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                                </svg>
-                                Inquiries
-                            </span>
-                            <span id="sidebar-new-badge" class="px-1.5 py-0.5 text-[11px] font-semibold rounded bg-[#B49155]/20 text-[#B49155]">3</span>
-                        </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1E293B] transition-colors">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                            Appointments
-                        </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-[#1E293B] transition-colors">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                            </svg>
-                            Customers
-                        </a>
-                    </div>
-                </div>
-            </nav>
-
-            <!-- Admin User Footer -->
-            <div class="p-4 border-t border-white/10">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-[#1E293B] border border-white/15 flex items-center justify-center text-xs font-semibold text-[#B49155]">
-                        AD
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-white truncate">Admin Console</p>
-                        <p class="text-xs text-slate-400 truncate">admin@estateluxe.com</p>
-                    </div>
-                </div>
-            </div>
-        </aside>
+        <x-admin.sidebar />
 
         <!-- Main Column -->
         <div class="flex-1 flex flex-col min-w-0">
@@ -228,7 +132,7 @@
                     <button type="button" onclick="quickFilterSummary('all')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
                             <p class="text-xs font-medium text-[#64748B]">Total Inquiries</p>
-                            <p id="stat-total" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">8</p>
+                            <p id="stat-total" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['total_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#0F172A]"></span>
                                 <span class="text-[11px] text-[#64748B]">All recorded requests</span>
@@ -245,7 +149,7 @@
                     <button type="button" onclick="quickFilterSummary('New')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
                             <p class="text-xs font-medium text-[#64748B]">New Inquiries</p>
-                            <p id="stat-new" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">3</p>
+                            <p id="stat-new" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['new_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#B49155]"></span>
                                 <span class="text-[11px] text-[#64748B]">Awaiting initial triage</span>
@@ -262,7 +166,7 @@
                     <button type="button" onclick="quickFilterSummary('In Progress')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
                             <p class="text-xs font-medium text-[#64748B]">In Progress</p>
-                            <p id="stat-progress" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">2</p>
+                            <p id="stat-progress" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['in_progress_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
                                 <span class="text-[11px] text-[#64748B]">Active agent follow-up</span>
@@ -279,7 +183,7 @@
                     <button type="button" onclick="quickFilterSummary('unassigned')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
                             <p class="text-xs font-medium text-[#64748B]">Unassigned Inquiries</p>
-                            <p id="stat-unassigned" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">3</p>
+                            <p id="stat-unassigned" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['unassigned_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
                                 <span class="text-[11px] text-[#64748B]">Requires agent allocation</span>
@@ -295,8 +199,14 @@
 
                 <!-- 4C. SEARCH AND FILTER TOOLBAR -->
                 <section aria-label="Search and Filter Inquiries" class="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs">
-                    <!-- Blade form placeholder for the GET filter action -->
-                    <form id="inquiry-filter-form" onsubmit="event.preventDefault(); applyFilters();" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+                    @php
+                        $filterRoleSlug = request()->route('roleSlug');
+                        $inquiryIndexUrl = $filterRoleSlug
+                            ? route('role.inquiries.index', ['roleSlug' => $filterRoleSlug])
+                            : url()->current();
+                    @endphp
+                    <!-- GET form: search is handled by the Laravel inquiry index route -->
+                    <form id="inquiry-filter-form" method="GET" action="{{ $inquiryIndexUrl }}" onsubmit="event.preventDefault(); submitInquiryFilters();" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
 
                         <!-- Search Input (Customer Name, Property Name, Inquiry Reference) -->
                         <div class="md:col-span-2 xl:col-span-4">
@@ -309,7 +219,7 @@
                                     type="text"
                                     id="filter-search"
                                     name="search"
-                                    oninput="applyFilters()"
+                                    value="{{ $filters['search'] ?? '' }}"
                                     placeholder="Customer, property, or ref (e.g. INQ-2026-014)..."
                                     class="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] placeholder:text-[#64748B]/75 focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] transition-colors"
                                 >
@@ -322,14 +232,14 @@
                             <select
                                 id="filter-status"
                                 name="status"
-                                onchange="applyFilters()"
+                                onchange="submitInquiryFilters()"
                                 class="w-full h-10 px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] transition-colors"
                             >
-                                <option value="">All Statuses</option>
-                                <option value="New">New</option>
-                                <option value="Assigned">Assigned</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Closed">Closed</option>
+                                <option value="" @selected(in_array(($filters['status'] ?? 'ALL'), ['ALL', ''], true))>All Statuses</option>
+                                <option value="new" @selected(($filters['status'] ?? '') === 'new')>New</option>
+                                <option value="in_progress" @selected(($filters['status'] ?? '') === 'in_progress')>In Progress</option>
+                                <option value="waiting_for_customer" @selected(($filters['status'] ?? '') === 'waiting_for_customer')>Waiting for Customer</option>
+                                <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Closed</option>
                             </select>
                         </div>
 
@@ -339,15 +249,14 @@
                             <select
                                 id="filter-agent"
                                 name="agent_id"
-                                onchange="applyFilters()"
+                                onchange="submitInquiryFilters()"
                                 class="w-full h-10 px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] transition-colors"
                             >
-                                <option value="">All Agents</option>
-                                <option value="unassigned">Unassigned Only</option>
-                                <option value="1">Thura Aung</option>
-                                <option value="2">May Thazin</option>
-                                <option value="3">Kyaw Zin Latt</option>
-                                <option value="4">Ei Mon Khine</option>
+                                <option value="" @selected(in_array(($filters['agent_id'] ?? 'ALL'), ['ALL', ''], true))>All Agents</option>
+                                <option value="UNASSIGNED" @selected(($filters['agent_id'] ?? '') === 'UNASSIGNED')>Unassigned Only</option>
+                                @foreach (($agents ?? collect()) as $agent)
+                                    <option value="{{ $agent->id }}" @selected((string) ($filters['agent_id'] ?? '') === (string) $agent->id)>{{ $agent->name }}</option>
+                                @endforeach
                             </select>
                         </div>
 
@@ -359,7 +268,8 @@
                                     type="date"
                                     id="filter-date-from"
                                     name="date_from"
-                                    onchange="applyFilters()"
+                                    value="{{ $filters['date_from'] ?? '' }}"
+                                    onchange="submitInquiryFilters()"
                                     aria-label="From date"
                                     class="w-full h-10 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A]"
                                 >
@@ -367,7 +277,8 @@
                                     type="date"
                                     id="filter-date-to"
                                     name="date_to"
-                                    onchange="applyFilters()"
+                                    value="{{ $filters['date_to'] ?? '' }}"
+                                    onchange="submitInquiryFilters()"
                                     aria-label="To date"
                                     class="w-full h-10 px-2 rounded-lg border border-[#E2E8F0] bg-white text-xs text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A]"
                                 >
@@ -387,7 +298,7 @@
                             </button>
                             <button
                                 type="button"
-                                onclick="resetFilters()"
+                                onclick="resetInquiryFilters()"
                                 class="h-10 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8F9FA] text-sm font-medium text-[#64748B] hover:text-[#0F172A] transition-colors"
                                 title="Reset all filters"
                             >
@@ -398,6 +309,27 @@
                 </section>
 
                 <!-- 4D. INQUIRY MANAGEMENT TABLE & 4H. EMPTY STATES -->
+                @php
+                    // Server-side pagination metadata supplied by InquiryController::management().
+                    $inquiryPaginatorSource = $inquiries ?? null;
+                    $inquiryPagination = $inquiryPaginatorSource instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator
+                        ? [
+                            'current_page' => $inquiryPaginatorSource->currentPage(),
+                            'last_page' => $inquiryPaginatorSource->lastPage(),
+                            'per_page' => $inquiryPaginatorSource->perPage(),
+                            'total' => $inquiryPaginatorSource->total(),
+                            'from' => $inquiryPaginatorSource->firstItem() ?? 0,
+                            'to' => $inquiryPaginatorSource->lastItem() ?? 0,
+                        ]
+                        : [
+                            'current_page' => 1,
+                            'last_page' => 1,
+                            'per_page' => 0,
+                            'total' => 0,
+                            'from' => 0,
+                            'to' => 0,
+                        ];
+                @endphp
                 <section aria-label="Customer Inquiries List" class="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
 
                     <!-- Table Sub-header -->
@@ -405,7 +337,7 @@
                         <div class="flex items-center gap-2">
                             <h2 class="font-heading text-sm font-semibold text-[#0F172A]">Customer Inquiries</h2>
                             <span id="results-count-badge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-[#64748B]">
-                                8 records
+                                {{ (int) $inquiryPagination['total'] }} {{ (int) $inquiryPagination['total'] === 1 ? 'record' : 'records' }}
                             </span>
                         </div>
                         <p class="text-xs text-[#64748B]">
@@ -461,7 +393,7 @@
                     <!-- Pagination footer -->
                     <div id="pagination-footer" class="px-5 py-3.5 border-t border-[#E2E8F0] bg-[#F8F9FA]/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <p id="pagination-summary" class="text-xs text-[#64748B]">
-                            Showing <span class="font-medium text-[#0F172A]">1</span> to <span class="font-medium text-[#0F172A]">5</span> of <span class="font-medium text-[#0F172A]">8</span> inquiries
+                            Showing <span class="font-medium text-[#0F172A]">{{ (int) $inquiryPagination['from'] }}</span> to <span class="font-medium text-[#0F172A]">{{ (int) $inquiryPagination['to'] }}</span> of <span class="font-medium text-[#0F172A]">{{ (int) $inquiryPagination['total'] }}</span> inquiries
                         </p>
                         <div id="pagination-controls" class="inline-flex items-center gap-1.5 self-start sm:self-auto">
                             <!-- Populated via JS -->
@@ -488,7 +420,7 @@
                 <div class="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-4 bg-white">
                     <div>
                         <div class="flex items-center gap-2.5">
-                            <span id="drawer-ref" class="text-xs font-semibold tracking-wide uppercase text-[#64748B]">INQ-2026-014</span>
+                            <span id="drawer-ref" class="text-xs font-semibold tracking-wide uppercase text-[#64748B]">—</span>
                             <span id="drawer-status-badge"></span>
                         </div>
                         <h2 id="drawer-title" class="font-heading text-lg font-bold text-[#0F172A] mt-0.5">
@@ -520,10 +452,10 @@
                         <div class="flex items-center gap-2">
                             <label for="drawer-status-select" class="text-xs font-medium text-[#64748B]">Status:</label>
                             <select id="drawer-status-select" onchange="promptStatusChange(this.value)" class="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
-                                <option value="New">New</option>
-                                <option value="Assigned">Assigned</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Closed">Closed</option>
+                                <option value="new">New</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="waiting_for_customer">Waiting for Customer</option>
+                                <option value="closed">Closed</option>
                             </select>
                         </div>
                     </div>
@@ -575,7 +507,7 @@
                                 class="w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100"
                             >
                             <div class="min-w-0 flex-1 space-y-1.5">
-                                <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-[#0F172A]">For Sale</span>
+                                <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-[#0F172A]">—</span>
                                 <h4 id="drawer-property-title" class="font-heading text-sm font-semibold text-[#0F172A] leading-snug">—</h4>
                                 <p id="drawer-property-location" class="text-xs text-[#64748B] flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
@@ -610,6 +542,27 @@
                             <dd id="drawer-inquiry-message" class="text-sm text-[#0F172A] bg-[#F8F9FA] border border-[#E2E8F0] rounded-lg p-3 leading-relaxed">
                                 —
                             </dd>
+                            <div class="pt-3 space-y-3">
+                                <h4 class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Conversation</h4>
+                                <div id="drawer-message-history" role="log" aria-live="polite" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+                                <form id="drawer-message-form" onsubmit="event.preventDefault(); sendInquiryMessage();" class="space-y-2">
+                                    <label for="drawer-message-input" class="sr-only">Write a reply</label>
+                                    <textarea
+                                        id="drawer-message-input"
+                                        rows="3"
+                                        maxlength="5000"
+                                        oninput="clearInquiryMessageError()"
+                                        placeholder="Write a reply..."
+                                        class="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] resize-y"
+                                    ></textarea>
+                                    <div class="flex items-center justify-between gap-3">
+                                        <p id="drawer-message-error" role="alert" class="hidden text-xs text-[#DC2626]"></p>
+                                        <button type="submit" id="drawer-message-send-btn" class="shrink-0 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                                            Send
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
 
@@ -720,10 +673,15 @@
 
                     <!-- Modal Actions -->
                     <div class="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+                        @if (($activeRole?->name ?? null) === 'Admin')
+                            <button type="button" id="unassign-agent-btn" onclick="unassignInquiryAgent()" class="hidden px-4 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-sm font-medium text-[#DC2626] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                                Unassign Agent
+                            </button>
+                        @endif
                         <button type="button" onclick="closeAssignModal()" class="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8F9FA] text-sm font-medium text-[#0F172A] transition-colors">
                             Cancel
                         </button>
-                        <button type="submit" class="px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium transition-colors">
+                        <button type="submit" id="confirm-assignment-btn" class="px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium transition-colors">
                             Confirm Assignment
                         </button>
                     </div>
@@ -749,7 +707,7 @@
                     <button type="button" onclick="closeConfirmDialog()" class="px-3.5 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8F9FA] text-xs font-medium text-[#0F172A]">
                         Cancel
                     </button>
-                    <button type="button" onclick="executeStatusChange()" class="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-xs font-medium text-white">
+                    <button type="button" id="confirm-status-btn" onclick="executeStatusChange()" class="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-xs font-medium text-white disabled:opacity-60 disabled:cursor-not-allowed">
                         Confirm Update
                     </button>
                 </div>
@@ -760,179 +718,126 @@
     <!-- ======================================================================
          LIGHTWEIGHT JAVASCRIPT (Interactive State, Filtering, Pagination, Modals)
          ====================================================================== -->
+    @php
+        $inquiryMessageRows = collect($messages ?? [])->map(function ($message) {
+            return [
+                'id' => (int) $message->id,
+                'senderId' => (int) $message->sender_id,
+                'senderName' => $message->sender?->name ?? 'Unknown sender',
+                'content' => $message->message,
+                'timestamp' => $message->created_at?->format('M j, Y g:i A'),
+            ];
+        })->values();
+    @endphp
+    <script type="application/json" id="inquiry-message-data">@json($inquiryMessageRows)</script>
     <script>
-        // Sample Agents (Only active agents are eligible for assignment)
-        const agents = [
-            { id: 1, name: 'Thura Aung', email: 'thura.aung@estateluxe.com', role: 'Senior Luxury Advisor', activeInquiries: 4, active: true },
-            { id: 2, name: 'May Thazin', email: 'may.thazin@estateluxe.com', role: 'Residential Specialist', activeInquiries: 3, active: true },
-            { id: 3, name: 'Kyaw Zin Latt', email: 'kyaw.zin@estateluxe.com', role: 'Commercial & Penthouse Advisor', activeInquiries: 2, active: true },
-            { id: 4, name: 'Ei Mon Khine', email: 'eimon.khine@estateluxe.com', role: 'Client Relations Advisor', activeInquiries: 5, active: true },
-            { id: 5, name: 'Zayar Lin (Inactive)', email: 'zayar.lin@estateluxe.com', role: 'Former Advisor', activeInquiries: 0, active: false }
-        ];
+        // Real agents passed from InquiryController::management()
+        @php
+            $agentRows = collect($agents ?? [])->map(function ($agent) {
+                return [
+                    'id' => (int) $agent->id,
+                    'name' => $agent->name,
+                    'email' => $agent->email,
+                    'role' => 'Agent',
+                    'activeInquiries' => 0,
+                    'active' => true,
+                ];
+            })->values();
+        @endphp
+        const agents = @json($agentRows);
 
-        // Sample Placeholder Inquiries demonstrating realistic agency workflow
-        let inquiries = [
-            {
-                id: 14,
-                reference: 'INQ-2026-014',
-                customerName: 'Aung Kyaw Moe',
-                customerEmail: 'akmoe.holdings@example.com',
-                customerPhone: '+95 9 4210 88412',
-                propertyTitle: 'Inya Lakefront Contemporary Villa',
-                propertyLocation: 'Bahan Township, Yangon',
-                propertyPurpose: 'For Sale',
-                propertyImage: 'https://placehold.co/320x220/0F172A/B49155?text=Inya+Lakefront+Villa',
-                agentId: null,
-                inquiryDate: '2026-12-08',
-                status: 'New',
-                message: 'Good morning. I would like to arrange a private viewing of the Inya Lakefront Contemporary Villa this Thursday afternoon and review the title documentation.',
-                history: [
-                    { timestamp: '2026-12-08 09:42', title: 'Inquiry Submitted', detail: 'Customer submitted inquiry via property listing page.' }
-                ]
-            },
-            {
-                id: 13,
-                reference: 'INQ-2026-013',
-                customerName: 'Su Myat Noe',
-                customerEmail: 'sumyat.noe@example.com',
-                customerPhone: '+95 9 7954 33190',
-                propertyTitle: 'Golden Valley Sky Penthouse',
-                propertyLocation: 'Bahan Township, Yangon',
-                propertyPurpose: 'For Sale',
-                propertyImage: 'https://placehold.co/320x220/1E293B/B49155?text=Golden+Valley+Penthouse',
-                agentId: 1,
-                inquiryDate: '2026-12-07',
-                status: 'In Progress',
-                message: 'Interested in the floor plan dimensions and monthly maintenance fees for the duplex penthouse.',
-                history: [
-                    { timestamp: '2026-12-07 16:15', title: 'Status changed to In Progress', detail: 'Thura Aung shared floor plans and scheduled a call.' },
-                    { timestamp: '2026-12-07 14:20', title: 'Agent Assigned', detail: 'Assigned to Thura Aung by Admin.' },
-                    { timestamp: '2026-12-07 13:50', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            },
-            {
-                id: 12,
-                reference: 'INQ-2026-012',
-                customerName: 'David Chen',
-                customerEmail: 'd.chen@pacificventures.example',
-                customerPhone: '+65 9182 4401',
-                propertyTitle: 'Kandawgyi Parkview Residence',
-                propertyLocation: 'Mingalar Taung Nyunt, Yangon',
-                propertyPurpose: 'For Rent',
-                propertyImage: 'https://placehold.co/320x220/0F172A/FFFFFF?text=Kandawgyi+Residence',
-                agentId: null,
-                inquiryDate: '2026-12-07',
-                status: 'New',
-                message: 'Looking for a 24-month corporate lease starting January 2027. Are diplomatic lease terms supported?',
-                history: [
-                    { timestamp: '2026-12-07 11:05', title: 'Inquiry Submitted', detail: 'Customer submitted corporate rental inquiry.' }
-                ]
-            },
-            {
-                id: 11,
-                reference: 'INQ-2026-011',
-                customerName: 'Hnin Ei Shwe',
-                customerEmail: 'hnineishwe@example.com',
-                customerPhone: '+95 9 2501 77421',
-                propertyTitle: 'Pun Hlaing Golf Estate Residence',
-                propertyLocation: 'Hlaing Tharyar, Yangon',
-                propertyPurpose: 'For Sale',
-                propertyImage: 'https://placehold.co/320x220/1E293B/FFFFFF?text=Pun+Hlaing+Estate',
-                agentId: 2,
-                inquiryDate: '2026-12-06',
-                status: 'Assigned',
-                message: 'Please confirm if the property includes club membership transfer and covered parking for three vehicles.',
-                history: [
-                    { timestamp: '2026-12-06 17:30', title: 'Agent Assigned', detail: 'Assigned to May Thazin by Admin.' },
-                    { timestamp: '2026-12-06 15:12', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            },
-            {
-                id: 10,
-                reference: 'INQ-2026-010',
-                customerName: 'Min Khant Zaw',
-                customerEmail: 'minkhant.z@example.com',
-                customerPhone: null,
-                propertyTitle: 'StarCity Riverside Loft',
-                propertyLocation: 'Thanlyin Township, Yangon',
-                propertyPurpose: 'For Rent',
-                propertyImage: 'https://placehold.co/320x220/0F172A/B49155?text=StarCity+Loft',
-                agentId: 4,
-                inquiryDate: '2026-12-05',
-                status: 'In Progress',
-                message: 'Requesting an evening viewing after 5:30 PM on weekdays.',
-                history: [
-                    { timestamp: '2026-12-06 10:10', title: 'Status changed to In Progress', detail: 'Ei Mon Khine confirmed viewing availability.' },
-                    { timestamp: '2026-12-05 18:00', title: 'Agent Assigned', detail: 'Assigned to Ei Mon Khine by Admin.' },
-                    { timestamp: '2026-12-05 16:40', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            },
-            {
-                id: 9,
-                reference: 'INQ-2026-009',
-                customerName: 'Claire Beaumont',
-                customerEmail: 'c.beaumont@atelier.example',
-                customerPhone: '+33 6 42 18 90 11',
-                propertyTitle: 'Yankin Minimalist Courtyard House',
-                propertyLocation: 'Yankin Township, Yangon',
-                propertyPurpose: 'For Sale',
-                propertyImage: 'https://placehold.co/320x220/1E293B/B49155?text=Yankin+Courtyard',
-                agentId: null,
-                inquiryDate: '2026-12-05',
-                status: 'New',
-                message: 'Could you share the architectural year built and total land plot square footage?',
-                history: [
-                    { timestamp: '2026-12-05 09:15', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            },
-            {
-                id: 8,
-                reference: 'INQ-2026-008',
-                customerName: 'Ye Yint Naing',
-                customerEmail: 'yeyint.naing@example.com',
-                customerPhone: '+95 9 4500 11298',
-                propertyTitle: 'Parami Executive Duplex',
-                propertyLocation: 'Mayangone Township, Yangon',
-                propertyPurpose: 'For Sale',
-                propertyImage: 'https://placehold.co/320x220/0F172A/FFFFFF?text=Parami+Duplex',
-                agentId: 3,
-                inquiryDate: '2026-12-03',
-                status: 'Closed',
-                message: 'Completed private tour and received full pricing schedule. Proceeding to formal offer stage.',
-                history: [
-                    { timestamp: '2026-12-04 16:45', title: 'Status changed to Closed', detail: 'Inquiry resolved and transitioned to deal pipeline.' },
-                    { timestamp: '2026-12-03 14:00', title: 'Agent Assigned', detail: 'Assigned to Kyaw Zin Latt by Admin.' },
-                    { timestamp: '2026-12-03 11:30', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            },
-            {
-                id: 7,
-                reference: 'INQ-2026-007',
-                customerName: 'Nandar Hlaing',
-                customerEmail: 'nandar.hlaing@example.com',
-                customerPhone: '+95 9 7781 20934',
-                propertyTitle: '8 Mile Garden Townhouse',
-                propertyLocation: 'Mayangone Township, Yangon',
-                propertyPurpose: 'For Rent',
-                propertyImage: 'https://placehold.co/320x220/1E293B/FFFFFF?text=8+Mile+Townhouse',
-                agentId: 2,
-                inquiryDate: '2026-12-01',
-                status: 'Closed',
-                message: 'Requested furnished inventory checklist for the townhouse.',
-                history: [
-                    { timestamp: '2026-12-02 15:20', title: 'Status changed to Closed', detail: 'Inventory list delivered to customer.' },
-                    { timestamp: '2026-12-01 12:10', title: 'Agent Assigned', detail: 'Assigned to May Thazin by Admin.' },
-                    { timestamp: '2026-12-01 10:05', title: 'Inquiry Submitted', detail: 'Customer submitted request online.' }
-                ]
-            }
-        ];
+        // Real inquiry records passed from InquiryController::management()
+        @php
+            $inquirySource = $inquiries ?? collect();
+            $inquiryRecords = $inquirySource instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator
+                ? $inquirySource->getCollection()
+                : collect($inquirySource);
+
+            $statusLabels = [
+                'new' => 'New',
+                'assigned' => 'Assigned',
+                'in_progress' => 'In Progress',
+                'waiting_for_customer' => 'Waiting for Customer',
+                'closed' => 'Closed',
+            ];
+
+            $inquiryRows = $inquiryRecords->map(function ($inquiry) use ($statusLabels) {
+                $listing = $inquiry->propertyListing;
+                $property = $listing?->property;
+                $createdAt = $inquiry->created_at;
+                $year = $createdAt?->format('Y') ?? now()->format('Y');
+                $purpose = strtolower((string) ($listing?->purpose ?? ''));
+
+                return [
+                    'id' => (int) $inquiry->id,
+                    'reference' => 'INQ-'.$year.'-'.str_pad((string) $inquiry->id, 3, '0', STR_PAD_LEFT),
+                    'customerName' => $inquiry->customer?->name ?? 'Unknown customer',
+                    'customerEmail' => $inquiry->customer?->email ?? '',
+                    'customerPhone' => $inquiry->customer?->phone ?? '',
+                    'propertyTitle' => $property?->title ?? 'Property unavailable',
+                    'propertyLocation' => '',
+                    'propertyPurpose' => $purpose === 'rent' ? 'For Rent' : ($purpose === 'sale' ? 'For Sale' : ''),
+                    'propertyImage' => 'https://placehold.co/320x220/0F172A/B49155?text=ESTATE+LUXE',
+                    'agentId' => $inquiry->currentAssignment?->agent_id,
+                    'agentName' => $inquiry->currentAssignment?->agent?->name,
+                    'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
+                    'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
+                    'message' => $inquiry->subject ?: '',
+                    'messages' => [],
+                    'history' => [],
+                ];
+            })->values();
+        @endphp
+        let inquiries = @json($inquiryRows);
+
+        // Real summary statistics passed from InquiryController::management()
+        @php
+            $inquiryStatistics = [
+                'total_inquiries' => (int) ($statistics['total_inquiries'] ?? 0),
+                'new_inquiries' => (int) ($statistics['new_inquiries'] ?? 0),
+                'in_progress_inquiries' => (int) ($statistics['in_progress_inquiries'] ?? 0),
+                'unassigned_inquiries' => (int) ($statistics['unassigned_inquiries'] ?? 0),
+            ];
+        @endphp
+        const inquiryStatistics = @json($inquiryStatistics);
+
+        // Server-side pagination metadata for the current backend page.
+        const inquiryPagination = @json($inquiryPagination);
+
+        // Existing PATCH status-update route for the active role dashboard.
+        const inquiryStatusUpdateUrl = @json(route('role.inquiries.status.update', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const inquiryAssignmentUrl = @json(route('role.inquiries.assign', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const inquiryUnassignUrl = @json(route('role.inquiries.assign.destroy', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const inquiryMessageHistoryUrl = @json(route('role.inquiries.show', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const inquiryMessageSendUrl = @json(route('role.inquiries.messages.store', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const currentUserId = @json(auth()->id());
+        const currentUserName = @json(auth()->user()?->name ?? 'You');
+
+        // Map the backend status values to the status labels used by the UI.
+        const inquiryStatusLabels = {
+            new: 'New',
+            in_progress: 'In Progress',
+            waiting_for_customer: 'Waiting for Customer',
+            closed: 'Closed',
+        };
+        const inquiryStatusValues = {
+            'New': 'new',
+            'In Progress': 'in_progress',
+            'Waiting for Customer': 'waiting_for_customer',
+            'Closed': 'closed',
+        };
 
         // UI State
-        let currentPage = 1;
-        const pageSize = 5;
+        let currentPage = Number(inquiryPagination.current_page ?? 1);
         let activeInquiryId = null;
         let selectedAssignAgentId = null;
+        let assignmentUpdateInFlight = false;
+        let messageSendInFlight = false;
+        let messageHistoryRequestSequence = 0;
+        let messageComposerInquiryId = null;
         let pendingStatusValue = null;
+        let statusUpdateInFlight = false;
         let forceZeroRecordsDemo = false;
 
         // Status Badge Helper (Strictly: New, Assigned, In Progress, Closed)
@@ -971,16 +876,22 @@
         // Update Summary Cards
         function updateSummaryCards() {
             const dataset = forceZeroRecordsDemo ? [] : inquiries;
-            const total = dataset.length;
             const newCount = dataset.filter(i => i.status === 'New').length;
-            const progressCount = dataset.filter(i => i.status === 'In Progress').length;
-            const unassignedCount = dataset.filter(i => !i.agentId).length;
 
-            document.getElementById('stat-total').textContent = total;
-            document.getElementById('stat-new').textContent = newCount;
-            document.getElementById('stat-progress').textContent = progressCount;
-            document.getElementById('stat-unassigned').textContent = unassignedCount;
-            document.getElementById('sidebar-new-badge').textContent = newCount;
+            document.getElementById('stat-total').textContent = forceZeroRecordsDemo
+                ? 0
+                : Number(inquiryStatistics.total_inquiries ?? 0);
+            document.getElementById('stat-new').textContent = forceZeroRecordsDemo
+                ? 0
+                : Number(inquiryStatistics.new_inquiries ?? 0);
+            document.getElementById('stat-progress').textContent = forceZeroRecordsDemo
+                ? 0
+                : Number(inquiryStatistics.in_progress_inquiries ?? 0);
+            document.getElementById('stat-unassigned').textContent = forceZeroRecordsDemo
+                ? 0
+                : Number(inquiryStatistics.unassigned_inquiries ?? 0);
+            const sidebarNewBadge = document.querySelector('#sidebar a[aria-current="page"] > span:last-child');
+            if (sidebarNewBadge) sidebarNewBadge.textContent = newCount;
         }
 
         // Get Filtered Dataset
@@ -989,18 +900,24 @@
 
             const query = document.getElementById('filter-search').value.trim().toLowerCase();
             const status = document.getElementById('filter-status').value;
+            const statusLabelMap = {
+                new: 'New',
+                in_progress: 'In Progress',
+                waiting_for_customer: 'Waiting for Customer',
+                closed: 'Closed',
+            };
             const agentVal = document.getElementById('filter-agent').value;
             const dateFrom = document.getElementById('filter-date-from').value;
             const dateTo = document.getElementById('filter-date-to').value;
 
             return inquiries.filter(item => {
                 if (query) {
-                    const hay = `${item.reference} ${item.customerName} ${item.customerEmail} ${item.propertyTitle}`.toLowerCase();
+                    const hay = `${item.reference} ${item.customerName} ${item.customerEmail} ${item.propertyTitle} ${item.message}`.toLowerCase();
                     if (!hay.includes(query)) return false;
                 }
-                if (status && item.status !== status) return false;
-                if (agentVal === 'unassigned' && item.agentId !== null) return false;
-                if (agentVal && agentVal !== 'unassigned' && String(item.agentId) !== agentVal) return false;
+                if (status && item.status !== (statusLabelMap[status] ?? status)) return false;
+                if (agentVal === 'UNASSIGNED' && item.agentId !== null) return false;
+                if (agentVal && agentVal !== 'UNASSIGNED' && String(item.agentId) !== agentVal) return false;
                 if (dateFrom && item.inquiryDate < dateFrom) return false;
                 if (dateTo && item.inquiryDate > dateTo) return false;
                 return true;
@@ -1021,13 +938,12 @@
         function renderInquiries() {
             updateSummaryCards();
 
-            const filtered = getFilteredInquiries();
-            const totalItems = filtered.length;
-            const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-            if (currentPage > totalPages) currentPage = totalPages;
-
-            const startIdx = (currentPage - 1) * pageSize;
-            const pageItems = filtered.slice(startIdx, startIdx + pageSize);
+            // The backend already applies the filters and paginates the result set,
+            // so `inquiries` contains exactly the current server-side page.
+            const pageItems = getFilteredInquiries();
+            const totalItems = Number(inquiryPagination.total ?? pageItems.length);
+            const totalPages = Math.max(1, Number(inquiryPagination.last_page ?? 1));
+            const activePage = Math.max(1, Number(inquiryPagination.current_page ?? 1));
 
             document.getElementById('results-count-badge').textContent = `${totalItems} ${totalItems === 1 ? 'record' : 'records'}`;
 
@@ -1036,7 +952,7 @@
             const emptyState = document.getElementById('empty-state-container');
             const paginationFooter = document.getElementById('pagination-footer');
 
-            if (totalItems === 0) {
+            if (pageItems.length === 0) {
                 tableWrapper.classList.add('hidden');
                 mobileWrapper.classList.add('hidden');
                 paginationFooter.classList.add('hidden');
@@ -1069,12 +985,13 @@
             const tbody = document.getElementById('inquiry-table-body');
             tbody.innerHTML = pageItems.map(item => {
                 const agent = getAgentById(item.agentId);
-                const agentHtml = agent
+                const assignedAgentName = item.agentName || (agent ? agent.name : null);
+                const agentHtml = assignedAgentName
                     ? `<div class="flex items-center gap-2">
                            <span class="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
-                               ${agent.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                               ${assignedAgentName.split(' ').map(n => n[0]).slice(0, 2).join('')}
                            </span>
-                           <span class="text-[#0F172A] font-medium truncate max-w-[140px]">${agent.name}</span>
+                           <span class="text-[#0F172A] font-medium truncate max-w-[140px]">${assignedAgentName}</span>
                        </div>`
                     : `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] bg-red-50 border border-red-200/80 px-2 py-0.5 rounded">
                            Unassigned
@@ -1121,6 +1038,7 @@
             // Render Mobile Cards
             mobileWrapper.innerHTML = pageItems.map(item => {
                 const agent = getAgentById(item.agentId);
+                const assignedAgentName = item.agentName || (agent ? agent.name : null);
                 return `
                     <div class="p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
@@ -1135,7 +1053,7 @@
                         <div class="p-2.5 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] text-xs space-y-1">
                             <p class="font-medium text-[#0F172A]">${item.propertyTitle}</p>
                             <div class="flex items-center justify-between text-[#64748B]">
-                                <span>Agent: <strong class="font-medium ${agent ? 'text-[#0F172A]' : 'text-[#DC2626]'}">${agent ? agent.name : 'Unassigned'}</strong></span>
+                                <span>Agent: <strong class="font-medium ${assignedAgentName ? 'text-[#0F172A]' : 'text-[#DC2626]'}">${assignedAgentName || 'Unassigned'}</strong></span>
                                 <span>${formatDisplayDate(item.inquiryDate)}</span>
                             </div>
                         </div>
@@ -1152,19 +1070,19 @@
                 `;
             }).join('');
 
-            // Render Pagination
-            const showingFrom = startIdx + 1;
-            const showingTo = Math.min(startIdx + pageSize, totalItems);
+            // Render Pagination from Laravel's server-side paginator
+            const showingFrom = Number(inquiryPagination.from ?? 0);
+            const showingTo = Number(inquiryPagination.to ?? 0);
             document.getElementById('pagination-summary').innerHTML =
                 `Showing <span class="font-medium text-[#0F172A]">${showingFrom}</span> to <span class="font-medium text-[#0F172A]">${showingTo}</span> of <span class="font-medium text-[#0F172A]">${totalItems}</span> inquiries`;
 
             let pageButtons = `
-                <button type="button" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50">
+                <button type="button" onclick="goToPage(${activePage - 1})" ${activePage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50">
                     Previous
                 </button>
             `;
             for (let p = 1; p <= totalPages; p++) {
-                const activeCls = p === currentPage
+                const activeCls = p === activePage
                     ? 'bg-[#0F172A] text-white border-[#0F172A]'
                     : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-slate-50';
                 pageButtons += `
@@ -1174,21 +1092,68 @@
                 `;
             }
             pageButtons += `
-                <button type="button" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50">
+                <button type="button" onclick="goToPage(${activePage + 1})" ${activePage === totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50">
                     Next
                 </button>
             `;
             document.getElementById('pagination-controls').innerHTML = pageButtons;
         }
 
+        // Navigate to a server-side page while preserving every active filter parameter.
         function goToPage(page) {
-            currentPage = page;
-            renderInquiries();
+            const form = document.getElementById('inquiry-filter-form');
+            const url = new URL(form.action, window.location.origin);
+            const params = new URLSearchParams(window.location.search);
+
+            params.set('page', String(page));
+            url.search = params.toString();
+
+            window.location.assign(url.toString());
         }
 
         function applyFilters() {
             currentPage = 1;
             renderInquiries();
+        }
+
+        // Send the search, status, agent and date filters to the Laravel inquiry index route.
+        function submitInquiryFilters() {
+            const form = document.getElementById('inquiry-filter-form');
+            const searchField = document.getElementById('filter-search');
+            const statusField = document.getElementById('filter-status');
+            const agentField = document.getElementById('filter-agent');
+            const dateFromField = document.getElementById('filter-date-from');
+            const dateToField = document.getElementById('filter-date-to');
+            const url = new URL(form.action, window.location.origin);
+            const search = searchField.value.trim();
+            const status = statusField.value;
+            const agentId = agentField.value;
+            const dateFrom = dateFromField.value;
+            const dateTo = dateToField.value;
+
+            url.search = '';
+
+            if (search !== '') {
+                url.searchParams.set('search', search);
+            }
+
+            if (status !== '') {
+                url.searchParams.set('status', status);
+            }
+
+            if (agentId !== '') {
+                url.searchParams.set('agent_id', agentId);
+            }
+
+            if (dateFrom !== '') {
+                url.searchParams.set('date_from', dateFrom);
+            }
+
+            if (dateTo !== '') {
+                url.searchParams.set('date_to', dateTo);
+            }
+
+            window.location.assign(url.toString());
         }
 
         function resetFilters() {
@@ -1201,13 +1166,27 @@
             renderInquiries();
         }
 
+        // Clear every filter field and reload the index route without query parameters.
+        function resetInquiryFilters() {
+            resetFilters();
+
+            const form = document.getElementById('inquiry-filter-form');
+            const url = new URL(form.action, window.location.origin);
+
+            url.search = '';
+
+            window.location.assign(url.toString());
+        }
+
         function quickFilterSummary(mode) {
             if (forceZeroRecordsDemo) return;
             resetFilters();
-            if (mode === 'New' || mode === 'In Progress') {
-                document.getElementById('filter-status').value = mode;
+            if (mode === 'New') {
+                document.getElementById('filter-status').value = 'new';
+            } else if (mode === 'In Progress') {
+                document.getElementById('filter-status').value = 'in_progress';
             } else if (mode === 'unassigned') {
-                document.getElementById('filter-agent').value = 'unassigned';
+                document.getElementById('filter-agent').value = 'UNASSIGNED';
             }
             applyFilters();
         }
@@ -1215,34 +1194,263 @@
         // ======================================================================
         // 4F. INQUIRY DETAILS DRAWER
         // ======================================================================
+        function clearInquiryMessageError() {
+            const error = document.getElementById('drawer-message-error');
+            error.textContent = '';
+            error.classList.add('hidden');
+        }
+
+        function renderInquiryMessages(inquiry, state = 'loaded') {
+            const history = document.getElementById('drawer-message-history');
+            const messages = Array.isArray(inquiry.messages) ? inquiry.messages : [];
+            history.replaceChildren();
+
+            if (state === 'loading' && messages.length === 0) {
+                const loading = document.createElement('p');
+                loading.className = 'text-xs text-[#64748B] py-2';
+                loading.textContent = 'Loading messages...';
+                history.append(loading);
+                return;
+            }
+
+            if (state === 'error' && messages.length === 0) {
+                const error = document.createElement('p');
+                error.className = 'text-xs text-[#DC2626] py-2';
+                error.textContent = 'Message history could not be loaded. Close and reopen the inquiry to try again.';
+                history.append(error);
+                return;
+            }
+
+            if (messages.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-xs text-[#64748B] py-2';
+                empty.textContent = 'No messages yet.';
+                history.append(empty);
+                return;
+            }
+
+            messages.forEach(message => {
+                const isCurrentUser = currentUserId !== null
+                    && Number(message.senderId) === Number(currentUserId);
+                const row = document.createElement('div');
+                row.className = `flex ${isCurrentUser ? 'justify-end' : 'justify-start'}`;
+
+                const bubble = document.createElement('div');
+                bubble.className = isCurrentUser
+                    ? 'max-w-[90%] rounded-lg bg-[#0F172A] text-white px-3 py-2 space-y-1'
+                    : 'max-w-[90%] rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] text-[#0F172A] px-3 py-2 space-y-1';
+
+                const metadata = document.createElement('div');
+                metadata.className = 'flex items-center justify-between gap-3 text-[11px]';
+                const sender = document.createElement('span');
+                sender.className = 'font-semibold';
+                sender.textContent = isCurrentUser
+                    ? `${message.senderName || currentUserName} (You)`
+                    : message.senderName || 'Unknown sender';
+                metadata.append(sender);
+
+                if (message.timestamp) {
+                    const timestamp = document.createElement('time');
+                    timestamp.className = isCurrentUser ? 'text-white/70' : 'text-[#64748B]';
+                    timestamp.textContent = message.timestamp;
+                    metadata.append(timestamp);
+                }
+
+                const content = document.createElement('p');
+                content.className = 'text-sm whitespace-pre-wrap break-words';
+                content.textContent = message.content || '';
+                bubble.append(metadata, content);
+                row.append(bubble);
+                history.append(row);
+            });
+
+            history.scrollTop = history.scrollHeight;
+        }
+
+        async function loadInquiryMessages(inquiry, showLoading = true) {
+            const requestSequence = ++messageHistoryRequestSequence;
+            const detailUrl = inquiryMessageHistoryUrl.replace('__INQUIRY_ID__', inquiry.id);
+            if (showLoading) {
+                renderInquiryMessages(inquiry, 'loading');
+            }
+
+            try {
+                const response = await fetch(detailUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                if (!response.ok) {
+                    throw new Error('Message history could not be loaded. Please try again.');
+                }
+
+                const expectedUrl = new URL(detailUrl, window.location.origin);
+                const responseUrl = new URL(response.url, window.location.origin);
+                if (
+                    responseUrl.origin !== expectedUrl.origin
+                    || responseUrl.pathname !== expectedUrl.pathname
+                ) {
+                    throw new Error('Message history could not be loaded. Please try again.');
+                }
+
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const messageData = page.getElementById('inquiry-message-data');
+                if (!messageData) {
+                    throw new Error('Message history could not be loaded. Please try again.');
+                }
+
+                const messages = JSON.parse(messageData.textContent || '[]');
+                if (!Array.isArray(messages)) {
+                    throw new Error('Message history could not be loaded. Please try again.');
+                }
+
+                if (requestSequence !== messageHistoryRequestSequence) return;
+                inquiry.messages = messages;
+                if (activeInquiryId === inquiry.id) {
+                    renderInquiryMessages(inquiry);
+                }
+            } catch (error) {
+                if (requestSequence !== messageHistoryRequestSequence) return;
+                if (activeInquiryId === inquiry.id) {
+                    renderInquiryMessages(inquiry, 'error');
+                }
+            }
+        }
+
+        async function sendInquiryMessage() {
+            if (messageSendInFlight) return;
+
+            const inquiry = inquiries.find(i => i.id === activeInquiryId);
+            const messageInput = document.getElementById('drawer-message-input');
+            const message = messageInput.value.trim();
+            const messageError = document.getElementById('drawer-message-error');
+
+            if (!message) {
+                messageError.textContent = 'Enter a message before sending.';
+                messageError.classList.remove('hidden');
+                messageInput.focus();
+                return;
+            }
+            if (!inquiry) {
+                showFlash('error', 'Select an inquiry before sending a message.');
+                return;
+            }
+
+            const sendButton = document.getElementById('drawer-message-send-btn');
+            const sendButtonLabel = sendButton.textContent;
+            const sendUrl = inquiryMessageSendUrl.replace('__INQUIRY_ID__', inquiry.id);
+
+            messageSendInFlight = true;
+            sendButton.disabled = true;
+            sendButton.textContent = 'Sending...';
+            messageInput.disabled = true;
+
+            try {
+                const response = await fetch(sendUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ message }),
+                });
+
+                if (!response.ok) {
+                    let errorMessage = 'The message could not be sent. Please try again.';
+                    if (response.headers.get('Content-Type')?.includes('application/json')) {
+                        const payload = await response.json();
+                        errorMessage = payload?.errors?.message?.[0] || payload?.message || errorMessage;
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                const responseUrl = new URL(response.url);
+                const currentPageUrl = new URL(window.location.href);
+                if (
+                    !response.redirected
+                    || responseUrl.origin !== currentPageUrl.origin
+                    || responseUrl.pathname !== currentPageUrl.pathname
+                    || responseUrl.search !== currentPageUrl.search
+                ) {
+                    throw new Error('The message could not be confirmed as saved. Please refresh before retrying.');
+                }
+
+                messageHistoryRequestSequence += 1;
+                if (!Array.isArray(inquiry.messages)) {
+                    inquiry.messages = [];
+                }
+                inquiry.messages.push({
+                    id: null,
+                    senderId: currentUserId,
+                    senderName: currentUserName,
+                    content: message,
+                    timestamp: new Date().toLocaleString(),
+                });
+                if (activeInquiryId === inquiry.id) {
+                    renderInquiryMessages(inquiry);
+                }
+                if (messageComposerInquiryId === inquiry.id && activeInquiryId === inquiry.id) {
+                    messageInput.value = '';
+                    clearInquiryMessageError();
+                }
+
+                showFlash('success', 'Message sent successfully.');
+                loadInquiryMessages(inquiry, false);
+            } catch (error) {
+                const errorText = error.message || 'The message could not be sent. Please try again.';
+                if (activeInquiryId === inquiry.id) {
+                    messageError.textContent = errorText;
+                    messageError.classList.remove('hidden');
+                }
+                showFlash('error', errorText);
+            } finally {
+                messageSendInFlight = false;
+                sendButton.disabled = false;
+                sendButton.textContent = sendButtonLabel;
+                messageInput.disabled = false;
+            }
+        }
+
         function openDetailsDrawer(inquiryId) {
             const item = inquiries.find(i => i.id === inquiryId);
             if (!item) return;
 
             activeInquiryId = item.id;
+            if (messageComposerInquiryId !== item.id) {
+                document.getElementById('drawer-message-input').value = '';
+                messageComposerInquiryId = item.id;
+            }
+            clearInquiryMessageError();
             const agent = getAgentById(item.agentId);
+            const assignedAgentName = item.agentName || (agent ? agent.name : null);
 
-            document.getElementById('drawer-ref').textContent = item.reference;
+            document.getElementById('drawer-ref').textContent = item.reference || '—';
             document.getElementById('drawer-status-badge').innerHTML = renderStatusBadge(item.status);
-            document.getElementById('drawer-status-select').value = item.status;
-            document.getElementById('drawer-assign-btn-label').textContent = agent ? 'Reassign Agent' : 'Assign Agent';
+            document.getElementById('drawer-status-select').value = inquiryStatusValues[item.status] || item.status;
+            document.getElementById('drawer-assign-btn-label').textContent = assignedAgentName ? 'Reassign Agent' : 'Assign Agent';
 
             // Customer Info
-            document.getElementById('drawer-customer-name').textContent = item.customerName;
-            document.getElementById('drawer-customer-email').textContent = item.customerEmail;
+            document.getElementById('drawer-customer-name').textContent = item.customerName || 'Unknown customer';
+            document.getElementById('drawer-customer-email').textContent = item.customerEmail || 'Not provided';
             document.getElementById('drawer-customer-phone').textContent = item.customerPhone || 'Not provided';
 
             // Property Info
             document.getElementById('drawer-property-image').src = item.propertyImage;
-            document.getElementById('drawer-property-purpose').textContent = item.propertyPurpose;
-            document.getElementById('drawer-property-title').textContent = item.propertyTitle;
-            document.getElementById('drawer-property-location').querySelector('span').textContent = item.propertyLocation;
+            document.getElementById('drawer-property-purpose').textContent = item.propertyPurpose || '—';
+            document.getElementById('drawer-property-title').textContent = item.propertyTitle || 'Property unavailable';
+            document.getElementById('drawer-property-location').querySelector('span').textContent = item.propertyLocation || 'Location not available';
 
             // Inquiry Info
-            document.getElementById('drawer-inquiry-date').textContent = formatDisplayDate(item.inquiryDate);
-            document.getElementById('drawer-inquiry-status-text').textContent = item.status;
-            document.getElementById('drawer-inquiry-agent').textContent = agent ? agent.name : 'Unassigned';
-            document.getElementById('drawer-inquiry-message').textContent = item.message;
+            document.getElementById('drawer-inquiry-date').textContent = item.inquiryDate
+                ? formatDisplayDate(item.inquiryDate)
+                : '—';
+            document.getElementById('drawer-inquiry-status-text').textContent = item.status || '—';
+            document.getElementById('drawer-inquiry-agent').textContent = assignedAgentName || 'Unassigned';
+            document.getElementById('drawer-inquiry-message').textContent = item.message || 'No message provided';
 
             // History Timeline
             const historyList = document.getElementById('drawer-history-list');
@@ -1258,6 +1466,7 @@
             `).join('');
 
             document.getElementById('details-drawer-overlay').classList.remove('hidden');
+            loadInquiryMessages(item);
         }
 
         function closeDetailsDrawer() {
@@ -1274,6 +1483,8 @@
         // 4G. AGENT ASSIGNMENT MODAL (Active Agents Only)
         // ======================================================================
         function openAssignModal(inquiryId) {
+            if (assignmentUpdateInFlight) return;
+
             const item = inquiries.find(i => i.id === inquiryId);
             if (!item) return;
 
@@ -1291,6 +1502,11 @@
             document.getElementById('agent-search-input').value = currentAgent ? currentAgent.name : '';
             updateSelectedAgentPreview(currentAgent);
             renderAgentDropdownOptions('');
+
+            const unassignButton = document.getElementById('unassign-agent-btn');
+            if (unassignButton) {
+                unassignButton.classList.toggle('hidden', !item.agentId);
+            }
 
             document.getElementById('assign-modal-overlay').classList.remove('hidden');
         }
@@ -1310,6 +1526,8 @@
         }
 
         function filterAgentOptions(searchText) {
+            if (assignmentUpdateInFlight) return;
+
             selectedAssignAgentId = null;
             updateSelectedAgentPreview(null);
             renderAgentDropdownOptions(searchText);
@@ -1341,6 +1559,8 @@
         }
 
         function selectAgentOption(agentId) {
+            if (assignmentUpdateInFlight) return;
+
             const agent = getAgentById(agentId);
             if (!agent || !agent.active) return;
 
@@ -1365,7 +1585,9 @@
             preview.classList.remove('hidden');
         }
 
-        function confirmAgentAssignment() {
+        async function confirmAgentAssignment() {
+            if (assignmentUpdateInFlight) return;
+
             if (!selectedAssignAgentId) {
                 document.getElementById('assign-validation-error').classList.remove('hidden');
                 document.getElementById('agent-search-input').classList.add('border-[#DC2626]');
@@ -1375,28 +1597,165 @@
 
             const inquiry = inquiries.find(i => i.id === activeInquiryId);
             const agent = getAgentById(selectedAssignAgentId);
-            if (!inquiry || !agent) return;
-
-            inquiry.agentId = agent.id;
-            if (inquiry.status === 'New') {
-                inquiry.status = 'Assigned';
+            if (!inquiry) {
+                showFlash('error', 'The selected inquiry could not be found. Please close and reopen the assignment form.');
+                return;
+            }
+            if (!agent) {
+                showFlash('error', 'The selected Agent is no longer available. Please choose another Agent.');
+                return;
             }
 
-            const nowStamp = '2026-12-08 11:57';
-            inquiry.history.unshift({
-                timestamp: nowStamp,
-                title: `Assigned to ${agent.name}`,
-                detail: `Agent assigned by System Administrator. Status is ${inquiry.status}.`
-            });
+            const confirmButton = document.getElementById('confirm-assignment-btn');
+            const confirmButtonLabel = confirmButton.textContent;
+            const searchInput = document.getElementById('agent-search-input');
+            const assignmentUrl = inquiryAssignmentUrl.replace('__INQUIRY_ID__', inquiry.id);
 
-            closeAssignModal();
-            renderInquiries();
+            assignmentUpdateInFlight = true;
+            confirmButton.disabled = true;
+            confirmButton.textContent = 'Assigning...';
+            searchInput.disabled = true;
 
-            if (!document.getElementById('details-drawer-overlay').classList.contains('hidden')) {
-                openDetailsDrawer(inquiry.id);
+            try {
+                const response = await fetch(assignmentUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ agent_id: agent.id }),
+                });
+
+                if (!response.ok) {
+                    let message = 'The Agent assignment could not be saved. Please try again.';
+                    if (response.headers.get('Content-Type')?.includes('application/json')) {
+                        const payload = await response.json();
+                        message = payload?.errors?.agent_id?.[0] || payload?.message || message;
+                    }
+                    throw new Error(message);
+                }
+
+                const responseUrl = new URL(response.url);
+                const currentPageUrl = new URL(window.location.href);
+                if (
+                    !response.redirected
+                    || responseUrl.origin !== currentPageUrl.origin
+                    || responseUrl.pathname !== currentPageUrl.pathname
+                    || responseUrl.search !== currentPageUrl.search
+                ) {
+                    throw new Error('The assignment could not be confirmed. Refresh the page before trying again.');
+                }
+
+                inquiry.agentId = agent.id;
+                inquiry.agentName = agent.name;
+                inquiry.history.unshift({
+                    timestamp: new Date().toLocaleString(),
+                    title: `Assigned to ${agent.name}`,
+                    detail: 'Agent assignment updated by System Administrator.'
+                });
+
+                closeAssignModal();
+                renderInquiries();
+                if (
+                    activeInquiryId === inquiry.id
+                    && !document.getElementById('details-drawer-overlay').classList.contains('hidden')
+                ) {
+                    openDetailsDrawer(inquiry.id);
+                }
+
+                showFlash('success', `Inquiry ${inquiry.reference} has been assigned to ${agent.name}.`);
+            } catch (error) {
+                showFlash('error', error.message || 'The Agent assignment could not be saved. Please try again.');
+            } finally {
+                assignmentUpdateInFlight = false;
+                confirmButton.disabled = false;
+                confirmButton.textContent = confirmButtonLabel;
+                searchInput.disabled = false;
+            }
+        }
+
+        async function unassignInquiryAgent() {
+            if (assignmentUpdateInFlight) return;
+
+            const unassignButton = document.getElementById('unassign-agent-btn');
+            if (!unassignButton) return;
+
+            const inquiry = inquiries.find(i => i.id === activeInquiryId);
+            if (!inquiry || !inquiry.agentId) {
+                showFlash('error', 'This inquiry no longer has an assigned Agent. Refresh and try again.');
+                return;
             }
 
-            showFlash('success', `Inquiry ${inquiry.reference} has been assigned to ${agent.name}.`);
+            const currentAgent = getAgentById(inquiry.agentId);
+            const agentName = inquiry.agentName || currentAgent?.name || 'the assigned Agent';
+            if (!window.confirm(`Unassign ${agentName} from inquiry ${inquiry.reference}?`)) return;
+
+            const assignButton = document.getElementById('confirm-assignment-btn');
+            const assignButtonLabel = assignButton.textContent;
+            const unassignButtonLabel = unassignButton.textContent;
+            const searchInput = document.getElementById('agent-search-input');
+            const unassignUrl = inquiryUnassignUrl.replace('__INQUIRY_ID__', inquiry.id);
+
+            assignmentUpdateInFlight = true;
+            assignButton.disabled = true;
+            unassignButton.disabled = true;
+            unassignButton.textContent = 'Unassigning...';
+            searchInput.disabled = true;
+
+            try {
+                const response = await fetch(unassignUrl, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+
+                if (!response.ok) {
+                    let message = 'The Agent could not be unassigned. Please try again.';
+                    if (response.headers.get('Content-Type')?.includes('application/json')) {
+                        const payload = await response.json();
+                        message = payload?.message || message;
+                    }
+                    throw new Error(message);
+                }
+
+                const responseUrl = new URL(response.url);
+                const currentPageUrl = new URL(window.location.href);
+                if (
+                    !response.redirected
+                    || responseUrl.origin !== currentPageUrl.origin
+                    || responseUrl.pathname !== currentPageUrl.pathname
+                    || responseUrl.search !== currentPageUrl.search
+                ) {
+                    throw new Error('The unassignment could not be confirmed. Refresh the page before trying again.');
+                }
+
+                inquiry.agentId = null;
+                inquiry.agentName = null;
+                closeAssignModal();
+                renderInquiries();
+                if (
+                    activeInquiryId === inquiry.id
+                    && !document.getElementById('details-drawer-overlay').classList.contains('hidden')
+                ) {
+                    openDetailsDrawer(inquiry.id);
+                }
+
+                showFlash('success', `${agentName} has been unassigned from inquiry ${inquiry.reference}.`);
+            } catch (error) {
+                showFlash('error', error.message || 'The Agent could not be unassigned. Please try again.');
+            } finally {
+                assignmentUpdateInFlight = false;
+                assignButton.disabled = false;
+                unassignButton.disabled = false;
+                unassignButton.textContent = unassignButtonLabel;
+                searchInput.disabled = false;
+                assignButton.textContent = assignButtonLabel;
+            }
         }
 
         // ======================================================================
@@ -1404,11 +1763,19 @@
         // ======================================================================
         function promptStatusChange(newStatus) {
             const inquiry = inquiries.find(i => i.id === activeInquiryId);
-            if (!inquiry || inquiry.status === newStatus) return;
+            if (!inquiry) return;
+
+            const currentStatus = inquiryStatusValues[inquiry.status] || inquiry.status;
+            if (!newStatus || currentStatus === newStatus) {
+                document.getElementById('drawer-status-select').value = currentStatus;
+                return;
+            }
 
             pendingStatusValue = newStatus;
+            const currentLabel = inquiryStatusLabels[currentStatus] || inquiry.status;
+            const newLabel = inquiryStatusLabels[newStatus] || newStatus;
             document.getElementById('confirm-dialog-message').textContent =
-                `Change status of ${inquiry.reference} from "${inquiry.status}" to "${newStatus}"?`;
+                `Change status of ${inquiry.reference} from "${currentLabel}" to "${newLabel}"?`;
             document.getElementById('confirm-dialog-overlay').classList.remove('hidden');
         }
 
@@ -1416,29 +1783,84 @@
             document.getElementById('confirm-dialog-overlay').classList.add('hidden');
             const inquiry = inquiries.find(i => i.id === activeInquiryId);
             if (inquiry) {
-                document.getElementById('drawer-status-select').value = inquiry.status;
+                document.getElementById('drawer-status-select').value = inquiryStatusValues[inquiry.status] || inquiry.status;
             }
             pendingStatusValue = null;
         }
 
-        function executeStatusChange() {
+        async function executeStatusChange() {
             const inquiry = inquiries.find(i => i.id === activeInquiryId);
-            if (!inquiry || !pendingStatusValue) return;
+            if (!inquiry || !pendingStatusValue || statusUpdateInFlight) return;
 
+            const newStatus = pendingStatusValue;
             const oldStatus = inquiry.status;
-            inquiry.status = pendingStatusValue;
-            inquiry.history.unshift({
-                timestamp: '2026-12-08 11:57',
-                title: `Status changed to ${pendingStatusValue}`,
-                detail: `Updated from ${oldStatus} by System Administrator.`
-            });
+            const newStatusLabel = inquiryStatusLabels[newStatus] || newStatus;
+            const confirmButton = document.getElementById('confirm-status-btn');
+            const confirmButtonLabel = confirmButton.textContent;
+            const statusSelect = document.getElementById('drawer-status-select');
 
-            document.getElementById('confirm-dialog-overlay').classList.add('hidden');
-            pendingStatusValue = null;
+            statusUpdateInFlight = true;
+            confirmButton.disabled = true;
+            confirmButton.textContent = 'Updating...';
+            statusSelect.disabled = true;
 
-            renderInquiries();
-            openDetailsDrawer(inquiry.id);
-            showFlash('success', `Inquiry ${inquiry.reference} status updated to ${inquiry.status}.`);
+            try {
+                const response = await fetch(inquiryStatusUpdateUrl.replace('__INQUIRY_ID__', inquiry.id), {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify({ status: newStatus }),
+                });
+
+                if (!response.ok) {
+                    let message = 'The status could not be updated. Please try again.';
+                    if (response.headers.get('Content-Type')?.includes('application/json')) {
+                        const payload = await response.json();
+                        message = payload?.errors?.status?.[0] || payload?.message || message;
+                    }
+                    throw new Error(message);
+                }
+
+                // updateStatus returns back() on success; reject redirects elsewhere.
+                const responseUrl = new URL(response.url);
+                const currentPageUrl = new URL(window.location.href);
+                if (
+                    !response.redirected
+                    || responseUrl.origin !== currentPageUrl.origin
+                    || responseUrl.pathname !== currentPageUrl.pathname
+                    || responseUrl.search !== currentPageUrl.search
+                ) {
+                    throw new Error('The status could not be updated. Please try again.');
+                }
+
+                inquiry.status = newStatusLabel;
+                inquiry.history.unshift({
+                    timestamp: '2026-12-08 11:57',
+                    title: `Status changed to ${newStatusLabel}`,
+                    detail: `Updated from ${oldStatus} by System Administrator.`
+                });
+
+                document.getElementById('confirm-dialog-overlay').classList.add('hidden');
+                pendingStatusValue = null;
+
+                renderInquiries();
+                openDetailsDrawer(inquiry.id);
+                showFlash('success', `Inquiry ${inquiry.reference} status updated to ${newStatusLabel}.`);
+            } catch (error) {
+                document.getElementById('confirm-dialog-overlay').classList.add('hidden');
+                pendingStatusValue = null;
+                document.getElementById('drawer-status-select').value = inquiryStatusValues[inquiry.status] || inquiry.status;
+                showFlash('error', error.message || 'The status could not be updated. Please try again.');
+            } finally {
+                statusUpdateInFlight = false;
+                confirmButton.disabled = false;
+                confirmButton.textContent = confirmButtonLabel;
+                statusSelect.disabled = false;
+            }
         }
 
         // ======================================================================
@@ -1467,7 +1889,7 @@
         }
 
         function toggleMobileSidebar(open) {
-            const sidebar = document.getElementById('admin-sidebar');
+            const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
             if (open) {
                 sidebar.classList.remove('-translate-x-full');
@@ -1477,6 +1899,8 @@
                 backdrop.classList.add('hidden');
             }
         }
+        document.getElementById('close-sidebar').addEventListener('click', () => toggleMobileSidebar(false));
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => toggleMobileSidebar(false));
 
         function toggleEmptyStateDemo() {
             forceZeroRecordsDemo = !forceZeroRecordsDemo;

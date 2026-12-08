@@ -314,6 +314,19 @@ class InquiryFeatureTest extends TestCase
             'unassigned_at' => null,
         ]);
 
+        $this->actingAs($admin)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'message' => 'Hello from the admin',
+                'sender_id' => $agent->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiry_messages', [
+            'inquiry_id' => $inquiry->id,
+            'sender_id' => $admin->id,
+            'message' => 'Hello from the admin',
+        ]);
+
         $this->actingAs($owner)
             ->post(route('role.inquiries.messages.store', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
                 'message' => 'Hello from the owner',

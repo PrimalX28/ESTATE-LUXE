@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Hash;
 class LocalRbacSeeder extends Seeder
 {
     public const PASSWORD = 'LocalOnly!2026';
+    // admin@estateluxe.local
+    // public const PASSWORD = 'AdminLocal!2026';
 
     /**
      * Bootstrap permissions only. New module permissions are created from

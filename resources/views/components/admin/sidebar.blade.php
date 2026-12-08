@@ -5,6 +5,7 @@
     $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
     $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
+    $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
     $eligibleRoles = collect($availableRoles ?? [])->filter(
         fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
     );
@@ -152,15 +153,28 @@
                 @endcan
 
                 <li>
-                    <span class="nav-link flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
+                    <a
+                        href="{{ route('role.inquiries.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isInquiryManagementActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isInquiryManagementActive,
+                        ])
+                        @if ($isInquiryManagementActive) aria-current="page" @endif
+                    >
                         <span class="flex items-center gap-3">
-                            <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <svg @class([
+                                'w-4 h-4 shrink-0',
+                                'text-[#B49155]' => $isInquiryManagementActive,
+                                'text-slate-400' => ! $isInquiryManagementActive,
+                            ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                             </svg>
                             <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiries</span>
                         </span>
                         <span class="text-xs font-medium bg-[#1E293B] text-slate-200 px-2 py-0.5 rounded-full border border-slate-700" :class="{ 'lg:hidden': sidebarCollapsed }">14</span>
-                    </span>
+                    </a>
                 </li>
 
                 <li>
