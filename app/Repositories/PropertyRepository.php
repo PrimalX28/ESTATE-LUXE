@@ -168,7 +168,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
         return $query->with([
             'category:id,name',
             'address:id,address_line',
-            'listings' => function (Builder $listingQuery) use ($filters): void {
+            'listings' => function ($listingQuery) use ($filters): void {
                 $this->applyAvailableListingFilters($listingQuery, $filters);
                 $listingQuery->orderBy('price');
             },
@@ -180,7 +180,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
      *
      * @param array<string, mixed> $filters
      */
-    private function applyAvailableListingFilters(Builder $query, array $filters): void
+    private function applyAvailableListingFilters($query, array $filters): void
     {
         $query->whereRaw('LOWER(listing_status) = ?', ['available']);
 

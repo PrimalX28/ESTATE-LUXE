@@ -87,11 +87,25 @@ final class AdminDashboardAccess
      */
     public static function permissionIdsUserCanGrant(User $user): array
     {
-        return Permission::query()
+        $request = request();
+        $activeRole = $request->attributes->get('activeRole');
+        $activeRoleId = $activeRole instanceof Role ? $activeRole->getKey() : 'none';
+        $cacheKey = 'admin-dashboard.grantable-permissions.'.$user->getKey().'.'.$activeRoleId;
+        $cachedPermissionIds = $request->attributes->get($cacheKey);
+
+        if (is_array($cachedPermissionIds)) {
+            return $cachedPermissionIds;
+        }
+
+        $permissionIds = Permission::query()
             ->where('guard_name', 'web')
             ->get(['id', 'name'])
             ->filter(fn (Permission $permission): bool => $user->can($permission->name))
             ->modelKeys();
+
+        $request->attributes->set($cacheKey, $permissionIds);
+
+        return $permissionIds;
     }
 
     /**

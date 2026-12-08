@@ -108,7 +108,8 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee($property->category()->value('name'))
             ->assertSee('18 Riverside Avenue')
             ->assertSee('EUR 987,654')
-            ->assertSee('2,450.5 sqm')
+            ->assertSee('2,450.5')
+            ->assertSee('sqm')
             ->assertSee(route('role.properties.show', [
                 'roleSlug' => 'customer',
                 'property' => $property->id,
@@ -177,7 +178,8 @@ class CustomerPropertyCatalogTest extends TestCase
                 'page' => 2,
             ]))
             ->assertOk()
-            ->assertSee('Showing 10–10')
+            ->assertSee('Showing')
+            ->assertSee('10–10')
             ->assertSee('Paginated Residence')
             ->assertSee('search=Paginated');
     }

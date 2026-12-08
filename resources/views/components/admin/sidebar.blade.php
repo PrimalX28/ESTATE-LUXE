@@ -5,6 +5,9 @@
     $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
     $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
+    $eligibleRoles = collect($availableRoles ?? [])->filter(
+        fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
+    );
 @endphp
 
 <div
@@ -50,6 +53,28 @@
     </div>
 
     <nav class="flex-1 overflow-y-auto py-5 px-3 space-y-6" aria-label="Admin Sidebar Navigation">
+        @if ($eligibleRoles->count() > 1)
+            <div class="px-3">
+                <label for="admin-active-role-switcher" class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active role</label>
+                <form method="POST" action="{{ route('active-role.update') }}">
+                    @csrf
+                    <select
+                        id="admin-active-role-switcher"
+                        name="role_id"
+                        class="w-full rounded-lg border border-[#1E293B] bg-[#1E293B] px-3 py-2 text-sm text-slate-200 focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/40"
+                        aria-label="Switch active role"
+                        onchange="this.form.submit()"
+                    >
+                        @foreach ($eligibleRoles as $role)
+                            <option value="{{ $role->id }}" @selected(($activeRole ?? null)?->id === $role->id)>
+                                {{ \Illuminate\Support\Str::headline($role->name) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+        @endif
+
         <div>
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Overview</p>
             <ul class="space-y-1">

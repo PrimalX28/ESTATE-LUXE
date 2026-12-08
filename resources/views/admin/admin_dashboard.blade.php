@@ -222,20 +222,23 @@
                         </div>
                     </div>
 
-                    <!-- Card 4: Pending Inquiries -->
-                    <div class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Pending Inquiries</p>
-                            <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">14</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200/70 flex items-center justify-center text-luxe-accent shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                            </svg>
-                        </div>
-                    </div>
-
                 </section>
+
+                @if (count($stats))
+                    <section aria-label="User administration statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                        @foreach ($stats as $stat)
+                            <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">{{ $stat['label'] }}</p>
+                                    <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($stat['value']) }}</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                    <x-icon :name="$stat['icon']" class="w-5 h-5" />
+                                </div>
+                            </article>
+                        @endforeach
+                    </section>
+                @endif
 
                 <!-- 5C. Recent Property Submissions Table -->
                 <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden">
@@ -285,6 +288,44 @@
                         </table>
                     </div>
                 </section>
+
+                @if ($canManageUsers)
+                    <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-luxe-border">
+                            <h3 class="font-heading font-semibold text-base text-luxe-primary">Administrative activity</h3>
+                            <p class="text-xs text-luxe-muted mt-0.5">Recent registrations from your workspace.</p>
+                        </div>
+                        <div class="px-5 py-4">
+                            <h4 class="font-medium text-sm text-luxe-primary">Recent Registrations</h4>
+                            <p class="mt-1 text-xs text-luxe-muted">Recent registrations are listed newest first.</p>
+                        </div>
+
+                        @if ($recentUsers->isNotEmpty())
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-luxe-bg border-b border-luxe-border text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
+                                            <th class="py-3 px-5">Name</th>
+                                            <th class="py-3 px-5">Email</th>
+                                            <th class="py-3 px-5 text-right">Registered</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-luxe-border text-sm">
+                                        @foreach ($recentUsers as $registeredUser)
+                                            <tr class="hover:bg-luxe-bg/60 transition-colors">
+                                                <td class="py-3.5 px-5 font-medium text-luxe-primary">{{ $registeredUser->name ?: '—' }}</td>
+                                                <td class="py-3.5 px-5 text-luxe-muted">{{ $registeredUser->email }}</td>
+                                                <td class="py-3.5 px-5 text-right text-luxe-muted whitespace-nowrap">{{ $registeredUser->created_at?->format('M d, Y') ?? '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="px-6 py-10 text-center text-sm text-luxe-muted">No registrations yet.</div>
+                        @endif
+                    </section>
+                @endif
 
                 <!-- Lower Two-Column Grid: 5D. Recent Inquiries & 5E. Upcoming Appointments -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

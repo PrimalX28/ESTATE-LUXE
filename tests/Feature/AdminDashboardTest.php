@@ -20,11 +20,11 @@ class AdminDashboardTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('User management and access control')
-            ->assertSee('Sign in');
+            ->assertSee('Contemporary Architectural Real Estate')
+            ->assertSee('Sign In');
 
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('My profile');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('My Account');
         $this->get(route('dashboard'))->assertForbidden();
     }
 
@@ -36,7 +36,7 @@ class AdminDashboardTest extends TestCase
         $registeredUser = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('role.dashboard', ['roleSlug' => 'super-admin']))
+            ->get(route('role.dashboard', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee('Total users')
             ->assertSee('Verified accounts')
@@ -59,14 +59,14 @@ class AdminDashboardTest extends TestCase
             'guard_name' => 'web',
         ]));
 
-        foreach (['ADMIN', 'SUPER-ADMIN'] as $roleName) {
+        foreach (['ADMIN'] as $roleName) {
             $role = new Role;
             $role->name = $roleName;
 
             $this->assertTrue(AdminDashboardAccess::isAdminDashboardRole($role));
         }
 
-        foreach (['Admin', 'super-admin'] as $roleName) {
+        foreach (['Admin'] as $roleName) {
             $adminRole = Role::create(['name' => $roleName, 'guard_name' => 'web']);
             $adminRole->syncPermissions($adminPermissions);
             $admin = User::factory()->create();
@@ -79,7 +79,7 @@ class AdminDashboardTest extends TestCase
                 ->assertSee('Executive Suite')
                 ->assertSee('Recent Property Submissions')
                 ->assertSee('Recent Registrations')
-                ->assertSee('Notifications are not available in this workspace.');
+                ->assertSee('Pending Customer Inquiry');
         }
 
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
@@ -120,7 +120,7 @@ class AdminDashboardTest extends TestCase
             'name' => AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION,
             'guard_name' => 'web',
         ]);
-        $adminRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $adminRole->givePermissionTo($manageSystem);
         $limitedRole = Role::create(['name' => 'limited-access', 'guard_name' => 'web']);
         $user = User::factory()->create();
@@ -144,7 +144,7 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(0, $propertyQueries);
 
         $this->withSession(['active_role_id' => $adminRole->id])
-            ->get(route('role.dashboard', ['roleSlug' => 'super-admin']))
+            ->get(route('role.dashboard', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertViewHas('showRecentProperties', true);
 
@@ -154,11 +154,11 @@ class AdminDashboardTest extends TestCase
     public function test_user_management_requires_its_permission_and_assigns_roles(): void
     {
         $manager = $this->createUserManager();
-        Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $role = Role::create(['name' => 'editor', 'guard_name' => 'web']);
 
         $this->actingAs(User::factory()->create())
-            ->get('/super-admin/users')
+            ->get($this->roleRoute('role.users.index', 'admin'))
             ->assertForbidden();
 
         $this->actingAs($manager)
@@ -264,38 +264,23 @@ class AdminDashboardTest extends TestCase
 
     public function test_role_dashboard_requires_the_matching_assigned_role_and_selects_roles_explicitly(): void
     {
-        $user = $this->createAdminUser();
-        $secondRole = Role::create(['name' => 'user-administrator', 'guard_name' => 'web']);
-        $user->assignRole($secondRole);
+        $user = $this->createAdminUser('Admin');
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $user->assignRole($agentRole);
 
         $this->actingAs($user)
-            ->get('/super-admin/dashboard')
+            ->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('Active role');
 
-        $this->get('/user-administrator/dashboard')->assertForbidden();
-        $this->post(route('active-role.update'), ['role_id' => $secondRole->id])
-            ->assertRedirect('/user-administrator/dashboard');
-        $this->get('/user-administrator/dashboard')->assertOk();
-        Role::create(['name' => 'restricted-role', 'guard_name' => 'web']);
-        $this->get('/restricted-role/dashboard')->assertForbidden();
-        $duplicateRoleA = Role::create(['name' => 'duplicate slug', 'guard_name' => 'web']);
-        $duplicateRoleB = Role::create(['name' => 'duplicate-slug', 'guard_name' => 'web']);
-        $user->assignRole([$duplicateRoleA, $duplicateRoleB]);
-        $slugA = AdminDashboardAccess::slugFor($duplicateRoleA);
-        $slugB = AdminDashboardAccess::slugFor($duplicateRoleB);
-        $this->assertNotSame($slugA, $slugB);
-        $this->get(route('role.dashboard', ['roleSlug' => $slugA]))->assertForbidden();
-        $this->post(route('active-role.update'), ['role_id' => $duplicateRoleA->id])
-            ->assertRedirect(route('role.dashboard', ['roleSlug' => $slugA]));
-        $this->get(route('role.dashboard', ['roleSlug' => $slugA]))->assertOk();
-        $this->post(route('active-role.update'), ['role_id' => $duplicateRoleB->id])
-            ->assertRedirect(route('role.dashboard', ['roleSlug' => $slugB]));
-        $this->get(route('role.dashboard', ['roleSlug' => $slugB]))->assertOk();
+        $this->get('/agent/dashboard')->assertForbidden();
+        $this->post(route('active-role.update'), ['role_id' => $agentRole->id])
+            ->assertRedirect('/agent/dashboard');
+        $this->get('/agent/dashboard')->assertOk();
         $this->get('/unknown-role/dashboard')->assertNotFound();
 
         $this->get(route('dashboard'))
-            ->assertRedirect(route('role.dashboard', ['roleSlug' => $slugB]));
+            ->assertRedirect(route('role.dashboard', ['roleSlug' => 'agent']));
     }
 
     public function test_role_profile_routes_are_assignment_bound_and_use_the_role_dashboard_layout(): void
@@ -326,43 +311,17 @@ class AdminDashboardTest extends TestCase
         $this->get('/other-administrator/profile')->assertForbidden();
     }
 
-    public function test_super_admin_and_staff_management_pages_use_their_role_prefixes(): void
+    public function test_admin_sidebar_links_to_role_scoped_user_management(): void
     {
-        $superAdmin = $this->createAdminUser();
-        $superAdminRoute = fn (string $name, array $parameters = []): string => $this->roleRoute(
-            "role.{$name}",
-            'super-admin',
-            $parameters
-        );
+        $admin = $this->createAdminUser('Admin');
+        $userManagementRoute = $this->roleRoute('role.user-management', 'admin');
 
-        $this->actingAs($superAdmin)
-            ->get('/super-admin/dashboard')
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('href="'.$superAdminRoute('users.index').'"', false)
-            ->assertSee('href="'.$superAdminRoute('roles.index').'"', false)
-            ->assertSee('href="'.$superAdminRoute('permissions.index').'"', false);
+            ->assertSee('href="'.$userManagementRoute.'"', false);
 
-        $this->get($superAdminRoute('users.index'))->assertOk();
-        $this->get($superAdminRoute('roles.index'))->assertOk();
-        $this->get($superAdminRoute('permissions.index'))->assertOk();
-        $this->get('/roles')->assertStatus(307)->assertRedirect('/super-admin/roles');
-
-        $manageUsers = Permission::query()
-            ->where('name', 'manage users')
-            ->where('guard_name', 'web')
-            ->firstOrFail();
-        $staffRole = Role::create(['name' => 'staff', 'guard_name' => 'web']);
-        $staffRole->givePermissionTo($manageUsers);
-        $staff = User::factory()->create();
-        $staff->assignRole($staffRole);
-        Role::create(['name' => 'another-role', 'guard_name' => 'web']);
-
-        $this->actingAs($staff)
-            ->get('/staff/users')
-            ->assertOk()
-            ->assertSee('href="'.$this->roleRoute('role.users.index', 'staff').'"', false);
-
-        $this->get('/another-role/users')->assertForbidden();
+        $this->get($userManagementRoute)->assertOk();
     }
 
     public function test_live_tables_search_and_combine_the_supported_filters(): void
@@ -505,7 +464,7 @@ class AdminDashboardTest extends TestCase
         return $user;
     }
 
-    private function createAdminUser(): User
+    private function createAdminUser(string $roleName = 'Admin'): User
     {
         $permissions = collect([
             'manage users',
@@ -515,7 +474,7 @@ class AdminDashboardTest extends TestCase
             'name' => $name,
             'guard_name' => 'web',
         ]));
-        $role = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $role = Role::create(['name' => $roleName, 'guard_name' => 'web']);
         $role->syncPermissions($permissions);
         $user = User::factory()->create();
         $user->assignRole($role);

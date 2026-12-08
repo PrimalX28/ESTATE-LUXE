@@ -1,0 +1,367 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Contracts\InquiryInterface;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
+use App\Models\InquiryMessage;
+use App\Models\InquiryStatusHistory;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class InquiryRepository extends BaseRepository implements InquiryInterface
+{
+    private const ALLOWED_STATUSES = [
+        'new',
+        'in_progress',
+        'waiting_for_customer',
+        'closed',
+    ];
+
+    public function __construct()
+    {
+        parent::__construct('Inquiry');
+    }
+
+    public function getPaginatedInquiriesByRole(
+        string $role,
+        array $filters = [],
+        int $perPage = 10
+    ): LengthAwarePaginator {
+        $query = $this->model->newQuery();
+        $this->applyRoleVisibilityScope($query, $role);
+
+        $query->with([
+            'customer:id,name,email',
+            'propertyListing.property:id,title',
+            'currentAssignment.agent:id,name,email',
+        ]);
+
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery
+                    ->where('subject', 'like', '%' . $search . '%')
+                    ->orWhereHas('customer', function (Builder $customerQuery) use ($search): void {
+                        $customerQuery
+                            ->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('propertyListing.property', function (Builder $propertyQuery) use ($search): void {
+                        $propertyQuery->where('title', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if (! empty($filters['status']) && in_array($filters['status'], self::ALLOWED_STATUSES, true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['date_from'])) {
+            $query->whereDate('created_at', '>=', $filters['date_from']);
+        }
+
+        if (! empty($filters['date_to'])) {
+            $query->whereDate('created_at', '<=', $filters['date_to']);
+        }
+
+        if (! empty($filters['agent_id']) && $filters['agent_id'] !== 'ALL') {
+            if ($filters['agent_id'] === 'UNASSIGNED') {
+                $query->whereDoesntHave('assignments', function (Builder $assignmentQuery): void {
+                    $assignmentQuery->whereNull('unassigned_at');
+                });
+            } else {
+                $query->whereHas('currentAssignment', function (Builder $assignmentQuery) use ($filters): void {
+                    $assignmentQuery->where('agent_id', (int) $filters['agent_id']);
+                });
+            }
+        }
+
+        return $query
+            ->latest('created_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function findByIdForRole(int $id, string $role): ?Inquiry
+    {
+        $query = $this->model->newQuery();
+        $this->applyRoleVisibilityScope($query, $role);
+
+        return $query
+            ->with([
+                'customer:id,name,email',
+                'propertyListing.property:id,title',
+                'currentAssignment.agent:id,name,email',
+                'messages' => function ($messageQuery): void {
+                    $messageQuery
+                        ->with('sender:id,name,email')
+                        ->oldest('created_at');
+                },
+                'statusHistory' => function ($historyQuery): void {
+                    $historyQuery
+                        ->with('changedBy:id,name,email')
+                        ->latest('created_at');
+                },
+            ])
+            ->find($id);
+    }
+
+    public function getAvailableAgents(): Collection
+    {
+        return User::role('Agent')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
+    public function getManagementStatisticsByRole(string $role): array
+    {
+        $zeroStatistics = [
+            'total_inquiries' => 0,
+            'new_inquiries' => 0,
+            'in_progress_inquiries' => 0,
+            'waiting_for_customer_inquiries' => 0,
+            'closed_inquiries' => 0,
+            'unassigned_inquiries' => 0,
+        ];
+
+        if (! in_array($role, ['Admin', 'Agent', 'Customer'], true)) {
+            return $zeroStatistics;
+        }
+
+        $query = $this->model->newQuery();
+        $this->applyRoleVisibilityScope($query, $role);
+
+        $statistics = (clone $query)
+            ->selectRaw(
+                'COUNT(*) AS total_inquiries,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS new_inquiries,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS in_progress_inquiries,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS waiting_for_customer_inquiries,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS closed_inquiries',
+                self::ALLOWED_STATUSES
+            )
+            ->first();
+
+        $unassignedQuery = (clone $query)
+            ->whereDoesntHave('assignments', function (Builder $assignmentQuery): void {
+                $assignmentQuery->whereNull('unassigned_at');
+            });
+
+        return [
+            'total_inquiries' => (int) ($statistics->total_inquiries ?? 0),
+            'new_inquiries' => (int) ($statistics->new_inquiries ?? 0),
+            'in_progress_inquiries' => (int) ($statistics->in_progress_inquiries ?? 0),
+            'waiting_for_customer_inquiries' => (int) ($statistics->waiting_for_customer_inquiries ?? 0),
+            'closed_inquiries' => (int) ($statistics->closed_inquiries ?? 0),
+            'unassigned_inquiries' => (int) $unassignedQuery->count(),
+        ];
+    }
+
+    public function assignAgent(int $inquiryId, int $agentId): Inquiry
+    {
+        $admin = Auth::user();
+
+        if (! $admin instanceof User || ! $admin->hasRole('Admin')) {
+            abort(403, 'Only Admin can assign or reassign inquiries.');
+        }
+
+        $agent = User::role('Agent')->findOrFail($agentId);
+
+        return DB::transaction(function () use ($inquiryId, $agent, $admin): Inquiry {
+            $inquiry = $this->model->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+
+            $activeAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiry->id)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeAssignment && (int) $activeAssignment->agent_id === (int) $agent->id) {
+                return $this->refreshInquiry($inquiry);
+            }
+
+            if ($activeAssignment) {
+                $activeAssignment->update([
+                    'unassigned_at' => now(),
+                ]);
+            }
+
+            InquiryAssignment::create([
+                'inquiry_id' => $inquiry->id,
+                'agent_id' => $agent->id,
+                'assigned_by' => $admin->id,
+                'assigned_at' => now(),
+                'unassigned_at' => null,
+            ]);
+
+            return $this->refreshInquiry($inquiry);
+        });
+    }
+
+    public function unassignAgent(int $inquiryId): Inquiry
+    {
+        $admin = Auth::user();
+
+        if (! $admin instanceof User || ! $admin->hasRole('Admin')) {
+            abort(403, 'Only Admin can unassign inquiries.');
+        }
+
+        return DB::transaction(function () use ($inquiryId): Inquiry {
+            $inquiry = $this->model->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+
+            $activeAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiry->id)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeAssignment) {
+                $activeAssignment->update([
+                    'unassigned_at' => now(),
+                ]);
+            }
+
+            return $this->refreshInquiry($inquiry);
+        });
+    }
+
+    public function updateStatus(
+        int $inquiryId,
+        string $status,
+        ?string $reason = null
+    ): Inquiry {
+        if (! in_array($status, self::ALLOWED_STATUSES, true)) {
+            throw ValidationException::withMessages([
+                'status' => 'The selected inquiry status is invalid.',
+            ]);
+        }
+
+        $actor = Auth::user();
+
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        return DB::transaction(function () use ($inquiryId, $status, $reason, $actor): Inquiry {
+            $inquiry = $this->model->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+
+            $isAdmin = $actor->hasRole('Admin');
+            $isAssignedAgent = $actor->hasRole('Agent')
+                && InquiryAssignment::query()
+                    ->where('inquiry_id', $inquiry->id)
+                    ->where('agent_id', $actor->id)
+                    ->whereNull('unassigned_at')
+                    ->exists();
+
+            if (! $isAdmin && ! $isAssignedAgent) {
+                abort(403, 'You cannot update this inquiry status.');
+            }
+
+            $previousStatus = $inquiry->status;
+
+            if ($previousStatus === $status) {
+                return $this->refreshInquiry($inquiry);
+            }
+
+            $inquiry->update([
+                'status' => $status,
+            ]);
+
+            InquiryStatusHistory::create([
+                'inquiry_id' => $inquiry->id,
+                'changed_by' => $actor->id,
+                'previous_status' => $previousStatus,
+                'new_status' => $status,
+                'reason' => $reason !== null ? trim($reason) ?: null : null,
+            ]);
+
+            return $this->refreshInquiry($inquiry);
+        });
+    }
+
+    public function getMessages(int $inquiryId): Collection
+    {
+        return InquiryMessage::query()
+            ->where('inquiry_id', $inquiryId)
+            ->with('sender:id,name,email')
+            ->oldest('created_at')
+            ->get();
+    }
+
+    public function sendMessage(int $inquiryId, string $message): InquiryMessage
+    {
+        $message = trim($message);
+
+        if ($message === '') {
+            throw ValidationException::withMessages([
+                'message' => 'The message cannot be empty.',
+            ]);
+        }
+
+        $sender = Auth::user();
+
+        if (! $sender instanceof User) {
+            abort(403);
+        }
+
+        $inquiry = $this->model->newQuery()->findOrFail($inquiryId);
+        Gate::authorize('sendMessage', $inquiry);
+
+        $createdMessage = InquiryMessage::create([
+            'inquiry_id' => $inquiry->id,
+            'sender_id' => $sender->id,
+            'message' => $message,
+        ]);
+
+        return $createdMessage->load('sender:id,name,email');
+    }
+
+    private function applyRoleVisibilityScope(Builder $query, string $role): void
+    {
+        $actorId = Auth::id();
+
+        if ($role === 'Admin') {
+            return;
+        }
+
+        if ($role === 'Agent' && $actorId !== null) {
+            $query->whereHas('currentAssignment', function (Builder $assignmentQuery) use ($actorId): void {
+                $assignmentQuery->where('agent_id', $actorId);
+            });
+
+            return;
+        }
+
+        if ($role === 'Customer' && $actorId !== null) {
+            $query->where('customer_id', $actorId);
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
+    }
+
+    private function refreshInquiry(Inquiry $inquiry): Inquiry
+    {
+        return $inquiry->fresh([
+            'customer:id,name,email',
+            'propertyListing.property:id,title',
+            'currentAssignment.agent:id,name,email',
+        ]) ?? $inquiry;
+    }
+}

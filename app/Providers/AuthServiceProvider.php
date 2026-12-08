@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\ClientProfile;
 use App\Models\CommonTable;
+use App\Models\Inquiry;
 use App\Models\MasterDataCategory;
 use App\Models\MasterDataItem;
 use App\Models\Organization;
@@ -12,6 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Policies\ClientProfilePolicy;
 use App\Policies\CommonTablePolicy;
+use App\Policies\InquiryPolicy;
 use App\Policies\MasterDataCategoryPolicy;
 use App\Policies\MasterDataItemPolicy;
 use App\Policies\OrganizationPolicy;
@@ -30,6 +32,7 @@ class AuthServiceProvider extends ServiceProvider
         Permission::class => PermissionPolicy::class,
         Organization::class => OrganizationPolicy::class,
         ClientProfile::class => ClientProfilePolicy::class,
+        Inquiry::class => InquiryPolicy::class,
         CommonTable::class => CommonTablePolicy::class,
         MasterDataCategory::class => MasterDataCategoryPolicy::class,
         MasterDataItem::class => MasterDataItemPolicy::class,
@@ -46,10 +49,17 @@ class AuthServiceProvider extends ServiceProvider
          * into the active role's dashboard.
          */
         Gate::before(function (User $user, string $ability): ?bool {
-            $isWebPermission = Permission::query()
-                ->where('guard_name', 'web')
-                ->where('name', $ability)
-                ->exists();
+            $request = request();
+            $cacheKey = 'authorization.web-permission-exists.'.$ability;
+            $isWebPermission = $request->attributes->get($cacheKey);
+
+            if ($isWebPermission === null) {
+                $isWebPermission = Permission::query()
+                    ->where('guard_name', 'web')
+                    ->where('name', $ability)
+                    ->exists();
+                $request->attributes->set($cacheKey, $isWebPermission);
+            }
 
             if (! $isWebPermission) {
                 return null;

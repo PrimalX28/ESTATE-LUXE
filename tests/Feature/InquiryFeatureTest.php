@@ -1,0 +1,541 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Address;
+use App\Models\Country;
+use App\Models\District;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
+use App\Models\InquiryMessage;
+use App\Models\InquiryStatusHistory;
+use App\Models\Property;
+use App\Models\PropertyCategory;
+use App\Models\PropertyListing;
+use App\Models\PropertyOwner;
+use App\Models\Role;
+use App\Models\State;
+use App\Models\Township;
+use App\Models\User;
+use App\Models\Ward;
+use App\Repositories\InquiryRepository;
+use App\Support\CustomerRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class InquiryFeatureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_inquiry_policy_authorization_matrix(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $assignedAgent = $this->createUserWithRole('Agent');
+        $unassignedAgent = $this->createUserWithRole('Agent');
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $unsupported = $this->createUserWithRole('Unsupported');
+
+        $inquiry = $this->createInquiry($owner);
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $assignedAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $this->assertPolicyAllows($admin, 'viewAny', Inquiry::class);
+        $this->assertPolicyAllows($assignedAgent, 'viewAny', Inquiry::class);
+        $this->assertPolicyAllows($unassignedAgent, 'viewAny', Inquiry::class);
+        $this->assertPolicyAllows($owner, 'viewAny', Inquiry::class);
+        $this->assertPolicyAllows($otherCustomer, 'viewAny', Inquiry::class);
+        $this->assertPolicyDenies($unsupported, 'viewAny', Inquiry::class);
+
+        $this->assertPolicyAllows($admin, 'view', $inquiry);
+        $this->assertPolicyAllows($assignedAgent, 'view', $inquiry);
+        $this->assertPolicyDenies($unassignedAgent, 'view', $inquiry);
+        $this->assertPolicyAllows($owner, 'view', $inquiry);
+        $this->assertPolicyDenies($otherCustomer, 'view', $inquiry);
+
+        foreach ([$assignedAgent, $unassignedAgent, $owner, $otherCustomer, $unsupported] as $user) {
+            $this->assertPolicyDenies($user, 'assign', $inquiry);
+        }
+        $this->assertPolicyAllows($admin, 'assign', $inquiry);
+
+        foreach ([$unassignedAgent, $owner, $otherCustomer, $unsupported] as $user) {
+            $this->assertPolicyDenies($user, 'updateStatus', $inquiry);
+        }
+        $this->assertPolicyAllows($admin, 'updateStatus', $inquiry);
+
+        $this->assertPolicyAllows($assignedAgent, 'updateStatus', $inquiry);
+        $this->assertPolicyAllows($admin, 'sendMessage', $inquiry);
+        $this->assertPolicyAllows($assignedAgent, 'sendMessage', $inquiry);
+        $this->assertPolicyAllows($owner, 'sendMessage', $inquiry);
+        $this->assertPolicyDenies($unassignedAgent, 'sendMessage', $inquiry);
+        $this->assertPolicyDenies($otherCustomer, 'sendMessage', $inquiry);
+        $this->assertPolicyDenies($unsupported, 'sendMessage', $inquiry);
+    }
+
+    public function test_supported_role_inquiry_lists_are_allowed_and_unsupported_roles_are_denied(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $unsupported = $this->createUserWithRole('Unsupported');
+
+        foreach ([
+            [$admin, 'admin'],
+            [$agent, 'agent'],
+            [$customer, 'customer'],
+        ] as [$user, $slug]) {
+            $this->actingAs($user)
+                ->get(route('role.inquiries.index', ['roleSlug' => $slug]))
+                ->assertOk();
+        }
+
+        $this->actingAs($unsupported)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'unsupported']))
+            ->assertForbidden();
+    }
+
+    public function test_individual_inquiry_view_respects_admin_agent_and_customer_scopes(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $assignedAgent = $this->createUserWithRole('Agent');
+        $unassignedAgent = $this->createUserWithRole('Agent');
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($owner);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $assignedAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('role.inquiries.show', ['roleSlug' => 'admin', 'id' => $inquiry->id]))
+            ->assertOk();
+
+        $this->actingAs($assignedAgent)
+            ->get(route('role.inquiries.show', ['roleSlug' => 'agent', 'id' => $inquiry->id]))
+            ->assertOk();
+
+        $this->actingAs($unassignedAgent)
+            ->get(route('role.inquiries.show', ['roleSlug' => 'agent', 'id' => $inquiry->id]))
+            ->assertNotFound();
+
+        $this->actingAs($owner)
+            ->get(route('role.inquiries.show', ['roleSlug' => 'customer', 'id' => $inquiry->id]))
+            ->assertRedirect(route('role.inquiries.index', ['roleSlug' => 'customer']));
+
+        $this->actingAs($otherCustomer)
+            ->get(route('role.inquiries.show', ['roleSlug' => 'customer', 'id' => $inquiry->id]))
+            ->assertNotFound();
+    }
+
+    public function test_admin_can_assign_reassign_and_unassign_agents_preserving_history(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $firstAgent = $this->createUserWithRole('Agent');
+        $secondAgent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($admin)
+            ->post(route('role.inquiries.assign', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'agent_id' => $firstAgent->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $firstAgent->id,
+            'assigned_by' => $admin->id,
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('role.inquiries.assign', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'agent_id' => $secondAgent->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('inquiry_assignments', 2);
+        $this->assertDatabaseHas('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $firstAgent->id,
+            'assigned_by' => $admin->id,
+        ]);
+        $this->assertDatabaseHas('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $secondAgent->id,
+            'assigned_by' => $admin->id,
+            'unassigned_at' => null,
+        ]);
+        $this->assertSame('new', $inquiry->fresh()->status);
+
+        $this->actingAs($admin)
+            ->delete(route('role.inquiries.assign.destroy', ['roleSlug' => 'admin', 'id' => $inquiry->id]))
+            ->assertRedirect();
+
+        $this->assertFalse(
+            InquiryAssignment::where('inquiry_id', $inquiry->id)
+                ->whereNull('unassigned_at')
+                ->exists()
+        );
+        $this->assertSame('new', $inquiry->fresh()->status);
+    }
+
+    public function test_only_users_with_agent_role_can_be_assigned(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($admin)
+            ->post(route('role.inquiries.assign', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'agent_id' => $customer->id,
+            ])
+            ->assertSessionHasErrors('agent_id');
+
+        $this->assertDatabaseMissing('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+        ]);
+    }
+
+    public function test_assignment_and_status_mutations_are_denied_to_non_admin_and_unassigned_agents(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        foreach ([
+            ['post', route('role.inquiries.assign', ['roleSlug' => 'agent', 'id' => $inquiry->id]), ['agent_id' => $agent->id]],
+            ['delete', route('role.inquiries.assign.destroy', ['roleSlug' => 'agent', 'id' => $inquiry->id]), []],
+        ] as [$method, $url, $data]) {
+            $response = $this->actingAs($agent)->{$method}($url, $data);
+            $response->assertNotFound();
+        }
+
+        $this->actingAs($agent)
+            ->patch(route('role.inquiries.status.update', ['roleSlug' => 'agent', 'id' => $inquiry->id]), [
+                'status' => 'in_progress',
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->patch(route('role.inquiries.status.update', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
+                'status' => 'closed',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('inquiry_status_history', 0);
+    }
+
+    public function test_assigned_agent_and_admin_can_update_status_and_create_history(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($agent)
+            ->patch(route('role.inquiries.status.update', ['roleSlug' => 'agent', 'id' => $inquiry->id]), [
+                'status' => 'in_progress',
+                'reason' => 'Started reviewing the inquiry.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('in_progress', $inquiry->fresh()->status);
+        $this->assertDatabaseHas('inquiry_status_history', [
+            'inquiry_id' => $inquiry->id,
+            'changed_by' => $agent->id,
+            'previous_status' => 'new',
+            'new_status' => 'in_progress',
+            'reason' => 'Started reviewing the inquiry.',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('role.inquiries.status.update', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'status' => 'waiting_for_customer',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiry_status_history', [
+            'inquiry_id' => $inquiry->id,
+            'changed_by' => $admin->id,
+            'previous_status' => 'in_progress',
+            'new_status' => 'waiting_for_customer',
+        ]);
+    }
+
+    public function test_updating_to_existing_status_does_not_create_history(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($admin)
+            ->patch(route('role.inquiries.status.update', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
+                'status' => 'new',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('inquiry_status_history', 0);
+    }
+
+    public function test_authorized_users_can_send_messages_and_sender_comes_from_authenticated_user(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($owner);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
+                'message' => 'Hello from the owner',
+                'sender_id' => $admin->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiry_messages', [
+            'inquiry_id' => $inquiry->id,
+            'sender_id' => $owner->id,
+            'message' => 'Hello from the owner',
+        ]);
+
+        $this->actingAs($agent)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'agent', 'id' => $inquiry->id]), [
+                'message' => 'Hello from the agent',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiry_messages', [
+            'inquiry_id' => $inquiry->id,
+            'sender_id' => $agent->id,
+            'message' => 'Hello from the agent',
+        ]);
+    }
+
+    public function test_customer_cannot_send_message_through_admin_inquiry_route(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($customer)
+            ->post(route('role.inquiries.messages.store', [
+                'roleSlug' => 'admin',
+                'id' => $inquiry->id,
+            ]), [
+                'message' => 'Message through the Admin route',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('inquiry_messages', 0);
+    }
+
+    public function test_unassigned_agents_and_other_customers_cannot_send_messages(): void
+    {
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $other = $this->createUserWithRole(CustomerRole::NAME);
+        $agent = $this->createUserWithRole('Agent');
+        $inquiry = $this->createInquiry($owner);
+
+        $this->actingAs($other)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
+                'message' => 'Not authorized',
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($agent)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'agent', 'id' => $inquiry->id]), [
+                'message' => 'Not authorized',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('inquiry_messages', 0);
+    }
+
+    public function test_empty_messages_are_rejected(): void
+    {
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($owner);
+
+        $this->actingAs($owner)
+            ->post(route('role.inquiries.messages.store', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
+                'message' => '   ',
+            ])
+            ->assertSessionHasErrors('message');
+
+        $this->assertDatabaseCount('inquiry_messages', 0);
+    }
+
+    public function test_inquiry_queries_are_scoped_by_role(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $otherAgent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+
+        $customerInquiry = $this->createInquiry($customer, ['subject' => 'Customer inquiry']);
+        $otherInquiry = $this->createInquiry($otherCustomer, ['subject' => 'Other customer inquiry']);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $customerInquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $repository = app(InquiryRepository::class);
+
+        $this->actingAs($admin);
+        $sessionRole = $admin->roles()->first();
+        session(['active_role_id' => $sessionRole->id]);
+        $this->assertCount(2, $repository->getPaginatedInquiriesByRole('Admin')->getCollection());
+
+        $this->actingAs($agent);
+        $sessionRole = $agent->roles()->first();
+        session(['active_role_id' => $sessionRole->id]);
+        $agentInquiries = $repository->getPaginatedInquiriesByRole('Agent')->getCollection();
+        $this->assertCount(1, $agentInquiries);
+        $this->assertSame($customerInquiry->id, $agentInquiries->first()->id);
+
+        $this->actingAs($customer);
+        $sessionRole = $customer->roles()->first();
+        session(['active_role_id' => $sessionRole->id]);
+        $customerInquiries = $repository->getPaginatedInquiriesByRole('Customer')->getCollection();
+        $this->assertCount(1, $customerInquiries);
+        $this->assertSame($customerInquiry->id, $customerInquiries->first()->id);
+
+        $this->actingAs($otherAgent);
+        $sessionRole = $otherAgent->roles()->first();
+        session(['active_role_id' => $sessionRole->id]);
+        $this->assertCount(0, $repository->getPaginatedInquiriesByRole('Agent')->getCollection());
+    }
+
+    private function assertPolicyAllows(User $user, string $ability, Inquiry|string $subject): void
+    {
+        $this->assertTrue(Gate::forUser($user)->allows($ability, $subject));
+    }
+
+    private function assertPolicyDenies(User $user, string $ability, Inquiry|string $subject): void
+    {
+        $this->assertFalse(Gate::forUser($user)->allows($ability, $subject));
+    }
+
+    private function createUserWithRole(string $roleName): User
+    {
+        $role = Role::query()->firstOrCreate([
+            'name' => $roleName,
+            'guard_name' => 'web',
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function createInquiry(User $customer, array $overrides = []): Inquiry
+    {
+        $suffix = Str::lower(Str::random(8));
+
+        $category = PropertyCategory::create([
+            'name' => 'Residence '.$suffix,
+            'slug' => 'residence-'.$suffix,
+            'is_active' => true,
+        ]);
+
+        $owner = PropertyOwner::create([
+            'name' => 'Owner '.$suffix,
+        ]);
+
+        $property = Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => User::factory()->create()->id,
+            'property_code' => 'INQ-'.Str::upper($suffix),
+            'title' => 'Inquiry Residence '.$suffix,
+            'slug' => 'inquiry-residence-'.$suffix,
+            'description' => 'An inquiry test residence.',
+            'area' => 1800,
+            'area_unit' => 'sqft',
+            'bedrooms' => 3,
+            'bathrooms' => 2.5,
+            'garage_spaces' => 1,
+            'address_id' => $this->createAddress()->id,
+            'approval_status' => 'approved',
+            'reviewed_at' => now(),
+        ]);
+
+        $listing = PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 250000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        return Inquiry::create(array_merge([
+            'property_listing_id' => $listing->id,
+            'customer_id' => $customer->id,
+            'subject' => 'Inquiry '.$suffix,
+            'status' => 'new',
+            'source' => 'test',
+        ], $overrides));
+    }
+
+    private function createAddress(): Address
+    {
+        $suffix = Str::lower(Str::random(8));
+
+        $country = Country::create(['name' => 'Country '.$suffix]);
+        $state = State::create([
+            'country_id' => $country->id,
+            'name' => 'State '.$suffix,
+        ]);
+        $district = District::create([
+            'state_region_id' => $state->id,
+            'name' => 'District '.$suffix,
+        ]);
+        $township = Township::create([
+            'district_id' => $district->id,
+            'name' => 'Township '.$suffix,
+        ]);
+        $ward = Ward::create([
+            'township_id' => $township->id,
+            'name' => 'Ward '.$suffix,
+        ]);
+
+        return Address::create([
+            'ward_id' => $ward->id,
+            'address_line' => 'No. 12, Inquiry Avenue, '.Str::headline($suffix),
+        ]);
+    }
+}

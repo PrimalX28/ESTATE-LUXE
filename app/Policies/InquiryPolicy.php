@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Inquiry;
+use App\Models\User;
+use App\Support\CustomerRole;
+
+class InquiryPolicy
+{
+    protected function isAdmin(User $user): bool
+    {
+        return $user->hasRole('Admin');
+    }
+
+    protected function isAgent(User $user): bool
+    {
+        return $user->hasRole('Agent');
+    }
+
+    protected function isCustomer(User $user): bool
+    {
+        return $user->hasRole(CustomerRole::NAME);
+    }
+
+    public function viewAny(User $user): bool
+    {
+        return $this->isAdmin($user)
+            || $this->isAgent($user)
+            || $this->isCustomer($user);
+    }
+
+    public function view(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAdmin($user)
+            || $this->isAssignedAgent($user, $inquiry)
+            || $this->isOwner($user, $inquiry);
+    }
+
+    public function assign(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAdmin($user);
+    }
+
+    public function updateStatus(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAdmin($user)
+            || $this->isAssignedAgent($user, $inquiry);
+    }
+
+    public function sendMessage(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAdmin($user)
+            || $this->isAssignedAgent($user, $inquiry)
+            || $this->isOwner($user, $inquiry);
+    }
+
+    protected function isAssignedAgent(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAgent($user)
+            && $inquiry->assignments()
+                ->where('agent_id', $user->id)
+                ->whereNull('unassigned_at')
+                ->exists();
+    }
+
+    protected function isOwner(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isCustomer($user)
+            && (int) $inquiry->customer_id === (int) $user->getKey();
+    }
+}

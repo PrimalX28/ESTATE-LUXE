@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Web\AddressLocationController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyListingController;
+use App\Http\Controllers\InquiryController;
 
 Route::view('/', 'home')->name('home');
 
@@ -113,8 +114,32 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/favorites', [CustomerWorkspaceController::class, 'favorites'])
             ->name('favorites.index');
 
-        Route::get('/inquiries', [CustomerWorkspaceController::class, 'inquiries'])
-            ->name('inquiries.index');
+        Route::prefix('inquiries')
+            ->name('inquiries.')
+            ->group(function () {
+                Route::get('/', [InquiryController::class, 'management'])
+                    ->name('index');
+
+                Route::get('/{id}', [InquiryController::class, 'show'])
+                    ->whereNumber('id')
+                    ->name('show');
+
+                Route::post('/{id}/assign', [InquiryController::class, 'assign'])
+                    ->whereNumber('id')
+                    ->name('assign');
+
+                Route::delete('/{id}/assign', [InquiryController::class, 'unassign'])
+                    ->whereNumber('id')
+                    ->name('assign.destroy');
+
+                Route::patch('/{id}/status', [InquiryController::class, 'updateStatus'])
+                    ->whereNumber('id')
+                    ->name('status.update');
+
+                Route::post('/{id}/messages', [InquiryController::class, 'sendMessage'])
+                    ->whereNumber('id')
+                    ->name('messages.store');
+            });
 
         Route::get('/appointments', [CustomerWorkspaceController::class, 'appointments'])
             ->name('appointments.index');

@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Inquiry;
+use App\Models\InquiryMessage;
+use App\Models\User;
+use App\Repositories\InquiryRepository;
+use App\Support\AdminDashboardAccess;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+
+class InquiryService extends Common
+{
+    protected InquiryRepository $inquiryRepository;
+
+    public function __construct(InquiryRepository $inquiryRepository)
+    {
+        parent::__construct($inquiryRepository);
+        $this->inquiryRepository = $inquiryRepository;
+    }
+
+    public function getPaginatedInquiriesByRole(
+        string $role,
+        array $filters = [],
+        int $perPage = 10
+    ): LengthAwarePaginator {
+        $trustedRole = $this->resolveActiveRole();
+
+        Gate::authorize('viewAny', Inquiry::class);
+
+        return $this->inquiryRepository->getPaginatedInquiriesByRole(
+            $trustedRole,
+            $filters,
+            $perPage
+        );
+    }
+
+    public function findByIdForRole(int $id, string $role): ?Inquiry
+    {
+        $trustedRole = $this->resolveActiveRole();
+        $inquiry = $this->inquiryRepository->findByIdForRole($id, $trustedRole);
+
+        if (! $inquiry instanceof Inquiry) {
+            abort(404);
+        }
+
+        Gate::authorize('view', $inquiry);
+
+        return $inquiry;
+    }
+
+    public function getAvailableAgents(): Collection
+    {
+        $trustedRole = $this->resolveActiveRole();
+
+        if ($trustedRole !== 'Admin') {
+            abort(403, 'Only Admin may retrieve inquiry agents.');
+        }
+
+        return $this->inquiryRepository->getAvailableAgents();
+    }
+
+    public function getManagementStatisticsByRole(string $role): array
+    {
+        $trustedRole = $this->resolveActiveRole();
+
+        Gate::authorize('viewAny', Inquiry::class);
+
+        return $this->inquiryRepository->getManagementStatisticsByRole($trustedRole);
+    }
+
+    public function assignAgent(int $inquiryId, int $agentId): Inquiry
+    {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('assign', $inquiry);
+
+        return $this->inquiryRepository->assignAgent($inquiryId, $agentId);
+    }
+
+    public function unassignAgent(int $inquiryId): Inquiry
+    {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('assign', $inquiry);
+
+        return $this->inquiryRepository->unassignAgent($inquiryId);
+    }
+
+    public function updateStatus(
+        int $inquiryId,
+        string $status,
+        ?string $reason = null
+    ): Inquiry {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('updateStatus', $inquiry);
+
+        return $this->inquiryRepository->updateStatus($inquiryId, $status, $reason);
+    }
+
+    public function getMessages(int $inquiryId): Collection
+    {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('view', $inquiry);
+
+        return $this->inquiryRepository->getMessages($inquiryId);
+    }
+
+    public function sendMessage(int $inquiryId, string $message): InquiryMessage
+    {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('sendMessage', $inquiry);
+
+        return $this->inquiryRepository->sendMessage($inquiryId, $message);
+    }
+
+    private function resolveActiveRole(): string
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! (bool) $user->is_active) {
+            abort(403);
+        }
+
+        $role = AdminDashboardAccess::activeRole($user);
+        $roleName = $role?->name;
+
+        if (! in_array($roleName, ['Admin', 'Agent', 'Customer'], true)) {
+            abort(403);
+        }
+
+        return $roleName;
+    }
+
+    private function loadInquiryForAuthorization(int $inquiryId): Inquiry
+    {
+        $trustedRole = $this->resolveActiveRole();
+        $inquiry = $this->inquiryRepository->findByIdForRole($inquiryId, $trustedRole);
+
+        if (! $inquiry instanceof Inquiry) {
+            abort(404);
+        }
+
+        return $inquiry;
+    }
+}
