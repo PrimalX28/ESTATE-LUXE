@@ -61,9 +61,6 @@
             <a href="{{ route('role.appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
               My Appointments
             </a>
-            <a href="{{ route('role.transactions.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
-              My Transactions
-            </a>
             <a href="{{ \App\Support\AdminDashboardAccess::profileUrlFor($navbarUser) }}" class="nav-item hover:text-accent transition-colors py-1 flex items-center gap-3">
               <x-icon name="user-round" class="h-4 w-4" />
               My Profile
@@ -183,9 +180,6 @@
             </a>
             <a href="{{ route('role.appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
               My Appointments
-            </a>
-            <a href="{{ route('role.transactions.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              My Transactions
             </a>
             <a href="{{ \App\Support\AdminDashboardAccess::profileUrlFor($navbarUser) }}" class="mobile-nav-link py-2 border-b border-hairline/70 flex items-center gap-3">
               <x-icon name="user-round" class="h-4 w-4" />

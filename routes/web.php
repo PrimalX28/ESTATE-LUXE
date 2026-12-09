@@ -8,7 +8,6 @@ use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\MasterDataCategoryController;
 use App\Http\Controllers\Web\MasterDataItemController;
-use App\Http\Controllers\Web\PaymentController;
 use App\Http\Controllers\Web\PermissionController;
 use App\Http\Controllers\Web\RoleController;
 use App\Http\Controllers\Web\UserController;
@@ -143,9 +142,6 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 
         Route::get('/appointments', [CustomerWorkspaceController::class, 'appointments'])
             ->name('appointments.index');
-
-        Route::get('/transactions', [CustomerWorkspaceController::class, 'transactions'])
-            ->name('transactions.index');
 
         Route::prefix('roles')
             ->name('roles.')
@@ -311,13 +307,6 @@ Route::prefix('messages')
         Route::put('/{message}', [MessageController::class, 'update'])->name('update');
         Route::delete('/{message}/{key}', [MessageController::class, 'destroy'])->name('destroy');
     });
-
-Route::middleware(['auth', 'active.account'])->group(function () {
-    Route::get('/payment/select', [PaymentController::class, 'showPaymentForm'])->name('payment.select');
-    Route::post('/payment/process', [PaymentController::class, 'processPayment'])->name('payment.process');
-    Route::get('/payment/success', [PaymentController::class, 'paymentSuccess'])->name('payment.success');
-    Route::get('/payment/cancel', [PaymentController::class, 'paymentCancel'])->name('payment.cancel');
-});
 
 Route::middleware(['auth', 'active.account'])->group(function () {
     Route::prefix('address-locations')->name('address-locations.')->group(function () {

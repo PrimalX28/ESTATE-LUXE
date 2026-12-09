@@ -267,9 +267,6 @@ class DashboardController extends Controller
         $dealIds = $inquiryIds->isEmpty()
             ? collect()
             : DB::table('deals')->whereIn('inquiry_id', $inquiryIds)->pluck('id');
-        $invoiceIds = $dealIds->isEmpty()
-            ? collect()
-            : DB::table('invoices')->whereIn('deal_id', $dealIds)->pluck('id');
 
         $summary = [
             [
@@ -360,28 +357,6 @@ class DashboardController extends Controller
                     'description' => 'Contract '.$contract->contract_number,
                     'status' => $contract->status,
                     'at' => $contract->updated_at ?? $contract->created_at,
-                ]);
-            }
-
-            foreach (DB::table('invoices')->whereIn('deal_id', $dealIds)->latest('created_at')->limit(5)->get() as $invoice) {
-                $activities->push([
-                    'icon' => 'receipt',
-                    'title' => 'Invoice '.$invoice->status,
-                    'description' => 'Invoice '.$invoice->invoice_number.' for '.($invoice->currency ?: 'MMK').' '.number_format((float) $invoice->total_amount),
-                    'status' => $invoice->status,
-                    'at' => $invoice->updated_at ?? $invoice->created_at,
-                ]);
-            }
-        }
-
-        if ($invoiceIds->isNotEmpty()) {
-            foreach (DB::table('payments')->whereIn('invoice_id', $invoiceIds)->latest('created_at')->limit(5)->get() as $payment) {
-                $activities->push([
-                    'icon' => 'credit-card',
-                    'title' => 'Payment '.$payment->status,
-                    'description' => 'Payment of '.number_format((float) $payment->amount).($payment->reference_number ? ' · Ref '.$payment->reference_number : ''),
-                    'status' => $payment->status,
-                    'at' => $payment->updated_at ?? $payment->created_at,
                 ]);
             }
         }

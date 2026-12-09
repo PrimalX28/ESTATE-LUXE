@@ -30,11 +30,6 @@
             'active' => request()->routeIs('role.appointments.*'),
         ],
         [
-            'label' => 'My Transactions',
-            'url' => route('role.transactions.index', ['roleSlug' => $customerRoleSlug]),
-            'active' => request()->routeIs('role.transactions.*'),
-        ],
-        [
             'label' => 'My Profile',
             'url' => route('role.profile', ['roleSlug' => $customerRoleSlug]),
             'active' => request()->routeIs('role.profile*'),
