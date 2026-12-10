@@ -132,7 +132,7 @@
 
                                 <td class="px-5 py-4 sm:px-6">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        @role('super-admin')
+                                        @if (($activeRole ?? null)?->name === 'Admin')
                                             <a
                                                 href="{{ route('properties.assign', $property->id) }}"
                                                 class="icon-button"
@@ -141,7 +141,7 @@
                                             >
                                                 <x-icon name="user-plus" class="h-4 w-4" />
                                             </a>
-                                        @endrole
+                                        @endif
 
                                         <a class="icon-button"
                                             href="{{ route('properties.show', $property->id) }}"

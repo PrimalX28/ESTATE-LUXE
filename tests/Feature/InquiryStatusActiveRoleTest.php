@@ -103,6 +103,50 @@ class InquiryStatusActiveRoleTest extends TestCase
         $this->assertSame('closed', $inquiry->fresh()->status);
     }
 
+    public function test_admin_inquiry_assignment_requires_the_active_admin_role(): void
+    {
+        $adminRole = $this->role('Admin');
+        $agentRole = $this->role('Agent');
+        $dualRoleUser = $this->makeUser('Dual Role Inquiry Admin', ['Admin', 'Agent']);
+        $agent = $this->makeUser('Inquiry Assignment Target', ['Agent']);
+        $admin = $this->makeUser('Inquiry Assignment Fixture Admin', ['Admin']);
+        $customer = $this->makeUser('Assignment Context Customer', [CustomerRole::NAME]);
+        $inquiry = $this->makeInquiry($customer, 'Active Role Assignment Inquiry');
+        $this->assign($inquiry, $dualRoleUser, $admin);
+
+        $this->asRole($dualRoleUser, $agentRole);
+        $this->assertFalse(Gate::forUser($dualRoleUser)->allows('assign', $inquiry));
+        $this->post(route('role.inquiries.assign', [
+            'roleSlug' => 'agent',
+            'id' => $inquiry->id,
+        ]), ['agent_id' => $agent->id])->assertForbidden();
+
+        try {
+            app(InquiryRepository::class)->assignAgent($inquiry->id, $agent->id);
+            $this->fail('An Admin role must not authorize inquiry assignment outside Admin context.');
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertDatabaseMissing('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+        ]);
+
+        $this->asRole($dualRoleUser, $adminRole);
+        $this->post(route('role.inquiries.assign', [
+            'roleSlug' => 'admin',
+            'id' => $inquiry->id,
+        ]), ['agent_id' => $agent->id])->assertRedirect();
+
+        $this->assertTrue(Gate::forUser($dualRoleUser)->allows('assign', $inquiry));
+        $this->assertDatabaseHas('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'unassigned_at' => null,
+        ]);
+    }
+
     public function test_active_role_fix_preserves_agent_and_customer_owned_messaging(): void
     {
         $admin = $this->makeUser('Messaging Admin', ['Admin']);
@@ -151,6 +195,8 @@ class InquiryStatusActiveRoleTest extends TestCase
     private function asRole(User $user, Role $role): void
     {
         $this->actingAs($user)->withSession(['active_role_id' => $role->id]);
+        request()->attributes->remove('activeRole');
+        request()->attributes->remove('availableRoles');
     }
 
     private function role(string $name): Role

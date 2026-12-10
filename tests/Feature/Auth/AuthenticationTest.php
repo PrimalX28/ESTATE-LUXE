@@ -90,6 +90,21 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect(route('home'));
     }
 
+    public function test_users_with_stale_active_roles_are_redirected_to_role_recovery_after_login(): void
+    {
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $unassignedAdminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($agentRole);
+
+        $this->withSession(['active_role_id' => $unassignedAdminRole->id])
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect(route('active-role.recovery'));
+    }
+
     public function test_authenticated_users_visiting_guest_routes_are_redirected_to_their_role_homepage(): void
     {
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);

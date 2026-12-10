@@ -70,7 +70,8 @@ class PropertyController extends Controller
     public function adminAddPropertyPage(Request $request)
     {
         abort_unless(
-            $request->user()?->hasRole('Admin'),
+            $request->user() instanceof User
+            && AdminDashboardAccess::hasActiveRole($request->user(), 'Admin'),
             403
         );
 
@@ -119,9 +120,10 @@ class PropertyController extends Controller
 
     public function assignPage(int $id)
     {
+        $user = \Illuminate\Support\Facades\Auth::user();
         abort_unless(
-            \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
             403
         );
 
@@ -141,9 +143,10 @@ class PropertyController extends Controller
 
     public function assign(Request $request, int $id): RedirectResponse
     {
+        $user = $request->user();
         abort_unless(
-            \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
             403
         );
 
@@ -160,9 +163,10 @@ class PropertyController extends Controller
 
     public function unassign(int $id): RedirectResponse
     {
+        $user = \Illuminate\Support\Facades\Auth::user();
         abort_unless(
-            \Illuminate\Support\Facades\Auth::check()
-            && \Illuminate\Support\Facades\Auth::user()->hasRole('Admin'),
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
             403
         );
 

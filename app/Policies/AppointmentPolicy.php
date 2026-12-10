@@ -4,33 +4,40 @@ namespace App\Policies;
 
 use App\Models\Appointment;
 use App\Models\User;
+use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 
 class AppointmentPolicy
 {
+    private function canManageAsAdmin(User $user): bool
+    {
+        return AdminDashboardAccess::hasActiveRole($user, 'Admin')
+            && $user->can('manage appointments');
+    }
+
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return $this->canManageAsAdmin($user);
     }
 
     public function view(User $user, Appointment $appointment): bool
     {
-        return $user->hasRole('Admin');
+        return $this->canManageAsAdmin($user);
     }
 
     public function update(User $user, Appointment $appointment): bool
     {
-        return $user->hasRole('Admin');
+        return $this->canManageAsAdmin($user);
     }
 
     public function cancel(User $user, Appointment $appointment): bool
     {
-        return $user->hasRole('Admin');
+        return $this->canManageAsAdmin($user);
     }
 
     public function viewAsAgent(User $user, Appointment $appointment): bool
     {
-        if (! $user->hasRole('Agent')) {
+        if (! AdminDashboardAccess::hasActiveRole($user, 'Agent')) {
             return false;
         }
 
@@ -42,7 +49,7 @@ class AppointmentPolicy
 
     public function updateStatusAsAgent(User $user, Appointment $appointment): bool
     {
-        if (! $user->hasRole('Agent')) {
+        if (! AdminDashboardAccess::hasActiveRole($user, 'Agent')) {
             return false;
         }
 
@@ -54,12 +61,12 @@ class AppointmentPolicy
 
     public function viewAnyAsCustomer(User $user): bool
     {
-        return $user->hasRole(CustomerRole::NAME);
+        return AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME);
     }
 
     public function viewAsCustomer(User $user, Appointment $appointment): bool
     {
-        if (! $user->hasRole(CustomerRole::NAME)) {
+        if (! AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME)) {
             return false;
         }
 

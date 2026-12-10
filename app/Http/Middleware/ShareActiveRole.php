@@ -22,7 +22,9 @@ class ShareActiveRole
                 );
 
                 if (! $activeRole) {
-                    abort(403);
+                    $request->session()->forget('active_role_id');
+
+                    return redirect()->route('active-role.recovery');
                 }
             } else {
                 $activeRole = $roles->first();

@@ -28,6 +28,7 @@ class LocalRbacSeeder extends Seeder
     ];
 
     private const SETTINGS_PERMISSION = 'manage settings';
+    private const APPOINTMENT_PERMISSION = 'manage appointments';
 
     public function run(): void
     {
@@ -46,6 +47,11 @@ class LocalRbacSeeder extends Seeder
 
         $permissions[self::SETTINGS_PERMISSION] = Permission::query()->firstOrCreate([
             'name' => self::SETTINGS_PERMISSION,
+            'guard_name' => 'web',
+        ]);
+
+        $permissions[self::APPOINTMENT_PERMISSION] = Permission::query()->firstOrCreate([
+            'name' => self::APPOINTMENT_PERMISSION,
             'guard_name' => 'web',
         ]);
 

@@ -15,9 +15,11 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
 class PropertyCreationWorkflowTest extends TestCase
@@ -138,6 +140,77 @@ class PropertyCreationWorkflowTest extends TestCase
             'property_id' => $property->id,
             'listing_status' => 'reserved',
         ]);
+    }
+
+    public function test_property_admin_actions_require_the_active_admin_role(): void
+    {
+        [$user, $adminRole, $agentRole] = $this->createUserWithRoles('Admin', 'Agent');
+        [$agent] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($user);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('properties.approve', ['id' => $property->id]))
+            ->assertForbidden();
+
+        try {
+            app(PropertyService::class)->assignAgent($property->id, $agent->id);
+            $this->fail('An Admin role must not authorize property assignment outside Admin context.');
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->assertDatabaseMissing('property_assignments', [
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.approve', ['id' => $property->id]))
+            ->assertRedirect();
+
+        $this->assertSame('approved', $property->fresh()->approval_status);
+    }
+
+    public function test_property_assignment_link_is_limited_to_active_admin_context(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$customer, $customerRole] = $this->createUserWithRoles('Customer');
+        $property = $this->createProperty($admin);
+        $assignmentUrl = route('properties.assign', ['id' => $property->id]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.index'))
+            ->assertOk()
+            ->assertSee($assignmentUrl, false);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('properties.index'))
+            ->assertOk()
+            ->assertDontSee($assignmentUrl, false);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('properties.index'))
+            ->assertForbidden();
+
+        foreach ([[$agent, $agentRole], [$customer, $customerRole]] as [$user, $role]) {
+            $this->actingAs($user)
+                ->withSession(['active_role_id' => $role->id])
+                ->get($assignmentUrl)
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->withSession(['active_role_id' => $role->id])
+                ->post(route('properties.assign.store', ['id' => $property->id]), [
+                    'agent_id' => $agent->id,
+                ])
+                ->assertForbidden();
+        }
     }
 
     public function test_admin_can_edit_a_property_created_by_another_user(): void

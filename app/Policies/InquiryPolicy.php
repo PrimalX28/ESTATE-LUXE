@@ -11,17 +11,17 @@ class InquiryPolicy
 {
     protected function isAdmin(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return AdminDashboardAccess::hasActiveRole($user, 'Admin');
     }
 
     protected function isAgent(User $user): bool
     {
-        return $user->hasRole('Agent');
+        return AdminDashboardAccess::hasActiveRole($user, 'Agent');
     }
 
     protected function isCustomer(User $user): bool
     {
-        return $user->hasRole(CustomerRole::NAME);
+        return AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME);
     }
 
     public function viewAny(User $user): bool
@@ -50,10 +50,8 @@ class InquiryPolicy
 
     public function updateStatus(User $user, Inquiry $inquiry): bool
     {
-        $activeRole = AdminDashboardAccess::activeRole($user)?->name;
-
-        return $activeRole === 'Admin'
-            || ($activeRole === 'Agent' && $this->isAssignedAgent($user, $inquiry));
+        return $this->isAdmin($user)
+            || ($this->isAgent($user) && $this->isAssignedAgent($user, $inquiry));
     }
 
     public function sendMessage(User $user, Inquiry $inquiry): bool

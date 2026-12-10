@@ -29,7 +29,7 @@ class PropertyService extends Common
 
     protected function isAdmin(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return AdminDashboardAccess::hasActiveRole($user, 'Admin');
     }
 
     public function getPaginatedProperties(array $filters = []): LengthAwarePaginator
@@ -99,7 +99,7 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$user->hasRole('Admin')) {
+        if (!$user instanceof User || !$this->isAdmin($user)) {
             abort(403, 'Only Admin can assign agents.');
         }
 
@@ -141,7 +141,7 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$user->hasRole('Admin')) {
+        if (!$user instanceof User || !$this->isAdmin($user)) {
             abort(403, 'Only Admin can unassign agents.');
         }
 
@@ -229,8 +229,7 @@ class PropertyService extends Common
             $primaryImageIndex = $normalizedPrimaryIndex;
         }
 
-        $isAdmin = $this->isAdmin($user)
-            && AdminDashboardAccess::activeRole($user)?->name !== 'Agent';
+        $isAdmin = $this->isAdmin($user);
         if (! $isAdmin) {
             $listingData['listing_status'] = 'available';
         }

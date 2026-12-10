@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
+use App\Support\AdminDashboardAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -149,6 +150,8 @@ class AppointmentService
 
     public function updateAppointment(int $id, array $data, User $admin): Appointment
     {
+        $this->authorizeAdminContext($admin);
+
         return DB::transaction(function () use ($id, $data, $admin): Appointment {
             $appointment = $this->appointmentRepository->findAppointmentForUpdate($id);
 
@@ -254,6 +257,8 @@ class AppointmentService
 
     public function cancelAppointment(int $id, string $reason, User $admin): Appointment
     {
+        $this->authorizeAdminContext($admin);
+
         return DB::transaction(function () use ($id, $reason, $admin): Appointment {
             $appointment = $this->appointmentRepository->findAppointmentForUpdate($id);
             $previousStatus = (string) $appointment->status;
@@ -309,6 +314,8 @@ class AppointmentService
         int $id,
         string $newStatus
     ): Appointment {
+        abort_unless(AdminDashboardAccess::hasActiveRole($agent, 'Agent'), 403);
+
         return DB::transaction(function () use ($agent, $id, $newStatus): Appointment {
             $appointment = $this->appointmentRepository->findAgentAppointmentForUpdate(
                 (int) $agent->getKey(),
@@ -416,6 +423,8 @@ class AppointmentService
 
     public function createAppointment(array $data, User $creator): Appointment
     {
+        $this->authorizeAdminContext($creator);
+
         return DB::transaction(function () use ($data, $creator): Appointment {
             $inquiry = $this->appointmentRepository->findEligibleInquiryForAppointment(
                 (int) $data['inquiry_id']
@@ -490,5 +499,14 @@ class AppointmentService
 
             return $appointment;
         });
+    }
+
+    private function authorizeAdminContext(User $user): void
+    {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($user, 'Admin')
+            && $user->can('manage appointments'),
+            403
+        );
     }
 }

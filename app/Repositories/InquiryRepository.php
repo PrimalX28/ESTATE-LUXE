@@ -251,7 +251,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
     {
         $admin = Auth::user();
 
-        if (! $admin instanceof User || ! $admin->hasRole('Admin')) {
+        if (! $admin instanceof User || ! AdminDashboardAccess::hasActiveRole($admin, 'Admin')) {
             abort(403, 'Only Admin can assign or reassign inquiries.');
         }
 
@@ -294,7 +294,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
     {
         $admin = Auth::user();
 
-        if (! $admin instanceof User || ! $admin->hasRole('Admin')) {
+        if (! $admin instanceof User || ! AdminDashboardAccess::hasActiveRole($admin, 'Admin')) {
             abort(403, 'Only Admin can unassign inquiries.');
         }
 
@@ -341,9 +341,9 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                 ->lockForUpdate()
                 ->findOrFail($inquiryId);
 
-            $activeRole = AdminDashboardAccess::activeRole($actor)?->name;
-            $isAdmin = $activeRole === 'Admin';
-            $activeAssignment = $activeRole === 'Agent'
+            $isAdmin = AdminDashboardAccess::hasActiveRole($actor, 'Admin');
+            $isAgent = AdminDashboardAccess::hasActiveRole($actor, 'Agent');
+            $activeAssignment = $isAgent
                 ? InquiryAssignment::query()
                     ->where('inquiry_id', $inquiry->id)
                     ->where('agent_id', $actor->id)

@@ -366,7 +366,7 @@ class RolePermissionTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_stale_active_role_id_cannot_fall_back_to_an_assigned_admin_role(): void
+    public function test_stale_role_dashboard_session_redirects_to_role_recovery(): void
     {
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
@@ -376,7 +376,53 @@ class RolePermissionTest extends TestCase
         $this->actingAs($user)
             ->withSession(['active_role_id' => 999999])
             ->get($this->roleRoute('role.dashboard', 'admin'))
+            ->assertRedirect(route('active-role.recovery'))
+            ->assertSessionMissing('active_role_id');
+
+        $this->get(route('active-role.recovery'))
+            ->assertOk()
+            ->assertSee('value="'.$adminRole->id.'"', false)
+            ->assertSee('value="'.$agentRole->id.'"', false);
+    }
+
+    public function test_generic_dashboard_recovers_stale_role_and_switches_only_to_an_assigned_role(): void
+    {
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $customerRole = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        $unassignedAdminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($agentRole, $customerRole);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $unassignedAdminRole->id])
+            ->get(route('dashboard'))
+            ->assertRedirect(route('active-role.recovery'))
+            ->assertSessionMissing('active_role_id');
+
+        $this->get(route('active-role.recovery'))
+            ->assertOk()
+            ->assertSee('value="'.$agentRole->id.'"', false)
+            ->assertSee('value="'.$customerRole->id.'"', false)
+            ->assertDontSee('value="'.$unassignedAdminRole->id.'"', false);
+
+        $this->post(route('active-role.update'), ['role_id' => $agentRole->id])
+            ->assertRedirect('/agent/dashboard');
+
+        $this->get('/agent/dashboard')->assertOk();
+
+        $this->post(route('active-role.update'), ['role_id' => $unassignedAdminRole->id])
             ->assertForbidden();
+    }
+
+    public function test_inactive_account_cannot_access_active_role_recovery(): void
+    {
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $inactiveUser = User::factory()->create(['is_active' => false]);
+        $inactiveUser->assignRole($agentRole);
+
+        $this->actingAs($inactiveUser)
+            ->get(route('active-role.recovery'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_user_cannot_select_an_unassigned_role_by_session_or_route_slug(): void

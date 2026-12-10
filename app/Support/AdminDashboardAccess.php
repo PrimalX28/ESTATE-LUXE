@@ -15,8 +15,7 @@ final class AdminDashboardAccess
     public const SYSTEM_ADMIN_PERMISSION = 'manage system permissions';
 
     /**
-     * Dashboard access follows the active web role. Direct user grants count
-     * only while the canonical Admin role is active.
+     * The generic dashboard only dispatches users to their assigned active role.
      */
     public static function allows(User $user): bool
     {
@@ -46,15 +45,7 @@ final class AdminDashboardAccess
             return false;
         }
 
-        return $assignedRole->permissions()
-            ->where('permissions.guard_name', 'web')
-            ->exists()
-            || (
-                $assignedRole->name === 'Admin'
-                && $user->permissions()
-                    ->where('guard_name', 'web')
-                    ->exists()
-            );
+        return true;
     }
 
     public static function isAdminDashboardRole(?Role $role): bool
@@ -168,6 +159,41 @@ final class AdminDashboardAccess
         return $role;
     }
 
+    public static function hasActiveRole(User $user, string $roleName): bool
+    {
+        $request = request();
+
+        if ($request->is('api/*')) {
+            return false;
+        }
+
+        $availableRoles = $request->attributes->get('availableRoles');
+        if (! $availableRoles instanceof Collection) {
+            $availableRoles = self::assignedRoles($user);
+        }
+
+        $activeRole = $request->attributes->get('activeRole');
+        if (! $activeRole instanceof Role) {
+            if ($request->attributes->has('activeRole')) {
+                return false;
+            }
+
+            $activeRole = session()->has('active_role_id')
+                ? $availableRoles->firstWhere('id', session('active_role_id'))
+                : $availableRoles->first();
+        }
+
+        if (! $activeRole instanceof Role || $activeRole->guard_name !== 'web') {
+            return false;
+        }
+
+        $assignedRole = $availableRoles->firstWhere('id', $activeRole->getKey());
+
+        return $assignedRole instanceof Role
+            && $assignedRole->guard_name === 'web'
+            && $assignedRole->name === $roleName;
+    }
+
     public static function dashboardUrlFor(User $user): string
     {
         $role = self::activeRole($user);
@@ -185,7 +211,15 @@ final class AdminDashboardAccess
      */
     public static function postLoginUrlFor(User $user): string
     {
-        if (self::activeRole($user)?->name === CustomerRole::NAME) {
+        $role = self::activeRole($user);
+
+        if (! $role) {
+            return session()->has('active_role_id')
+                ? route('active-role.recovery')
+                : route('home');
+        }
+
+        if ($role->name === CustomerRole::NAME) {
             return route('home');
         }
 

@@ -8,8 +8,6 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -48,17 +46,40 @@ class ApiAuthorizationTest extends TestCase
 
     public function test_api_permissions_do_not_inherit_from_an_unrelated_web_role(): void
     {
+        Schema::create('organizations', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
+        });
+
         $manageOrganizations = Permission::create([
             'name' => 'manage organizations',
             'guard_name' => 'web',
         ]);
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
         $agentRole->givePermissionTo($manageOrganizations);
+        $customerRole = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        $customerRole->givePermissionTo($manageOrganizations);
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $user = User::factory()->create();
-        $user->assignRole($adminRole, $agentRole);
+        $user->assignRole($adminRole, $agentRole, $customerRole);
 
-        $this->assertFalse($this->apiPermissionAllowed($user, 'manage organizations'));
+        $this->actingAs($user, 'api')
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->getJson('/api/v1/organizations')
+            ->assertForbidden();
+
+        $this->withSession(['active_role_id' => $customerRole->id])
+            ->getJson('/api/v1/organizations')
+            ->assertForbidden();
+
+        $agentOnlyUser = User::factory()->create();
+        $agentOnlyUser->assignRole($agentRole);
+        $agentOnlyUser->givePermissionTo($manageOrganizations);
+
+        $this->actingAs($agentOnlyUser, 'api')
+            ->getJson('/api/v1/organizations')
+            ->assertForbidden();
     }
 
     public function test_api_permission_accepts_a_direct_grant_only_with_the_admin_role(): void
@@ -74,11 +95,39 @@ class ApiAuthorizationTest extends TestCase
             'guard_name' => 'web',
         ]);
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
         $admin = User::factory()->create();
-        $admin->assignRole($adminRole);
+        $admin->assignRole($adminRole, $agentRole);
         $admin->givePermissionTo($manageOrganizations);
 
-        $this->assertTrue($this->apiPermissionAllowed($admin, 'manage organizations'));
+        $this->actingAs($admin, 'api')
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->getJson('/api/v1/organizations')
+            ->assertOk()
+            ->assertJsonPath('data.organizations', []);
+    }
+
+    public function test_inactive_admin_cannot_access_protected_api_endpoints(): void
+    {
+        Schema::create('organizations', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
+        });
+
+        $manageOrganizations = Permission::create([
+            'name' => 'manage organizations',
+            'guard_name' => 'web',
+        ]);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($manageOrganizations);
+        $inactiveAdmin = User::factory()->create(['is_active' => false]);
+        $inactiveAdmin->assignRole($adminRole);
+
+        $this->actingAs($inactiveAdmin, 'api')
+            ->getJson('/api/v1/organizations')
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
     }
 
     public function test_client_profile_creation_requires_the_management_permission(): void
@@ -103,10 +152,10 @@ class ApiAuthorizationTest extends TestCase
 
         $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
         $viewReports = Permission::create(['name' => 'reports.view', 'guard_name' => 'web']);
-        $managerRole = Role::create(['name' => 'role-manager', 'guard_name' => 'web']);
-        $managerRole->givePermissionTo($manageRoles, $viewReports);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($manageRoles, $viewReports);
         $manager = User::factory()->create(['is_active' => true]);
-        $manager->assignRole($managerRole);
+        $manager->assignRole($adminRole);
 
         $targetRole = Role::create(['name' => 'report-viewer', 'guard_name' => 'web']);
         $targetRole->givePermissionTo($viewReports);
@@ -125,12 +174,5 @@ class ApiAuthorizationTest extends TestCase
         ])->assertOk();
 
         $this->assertCount(0, $targetRole->fresh()->permissions);
-    }
-
-    private function apiPermissionAllowed(User $user, string $ability): bool
-    {
-        $this->app->instance('request', Request::create('/api/v1/organizations', 'GET'));
-
-        return Gate::forUser($user)->allows($ability);
     }
 }

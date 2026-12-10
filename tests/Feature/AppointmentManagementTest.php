@@ -10,6 +10,7 @@ use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
 use App\Models\InquiryMessage;
+use App\Models\Permission;
 use App\Models\Property;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
@@ -19,6 +20,7 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Services\AppointmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
@@ -644,18 +646,84 @@ class AppointmentManagementTest extends TestCase
 
         $this->assertFalse(Gate::forUser($agent)->allows('viewAny', Appointment::class));
 
-        $this->actingAs($agent)
-            ->get(route('role.appointments.index', ['roleSlug' => 'agent']))
+        $this->asRole($agent, $agent->roles()->where('name', 'Agent')->firstOrFail());
+        $this->get(route('role.appointments.index', ['roleSlug' => 'agent']))
             ->assertForbidden();
 
-        $this->actingAs($agent)
-            ->post(route('role.appointments.store', ['roleSlug' => 'agent']), [])
+        $this->asRole($agent, $agent->roles()->where('name', 'Agent')->firstOrFail());
+        $this->post(route('role.appointments.store', ['roleSlug' => 'agent']), [])
             ->assertForbidden();
 
-        $this->actingAs($customer)
-            ->get(route('role.appointments.index', ['roleSlug' => 'customer']))
+        $this->asRole($customer, $customer->roles()->where('name', 'Customer')->firstOrFail());
+        $this->get(route('role.appointments.index', ['roleSlug' => 'customer']))
             ->assertOk()
             ->assertViewIs('customer.appointments.index');
+    }
+
+    public function test_admin_appointment_authorization_requires_the_active_admin_role(): void
+    {
+        $adminRole = Role::query()->firstOrCreate([
+            'name' => 'Admin',
+            'guard_name' => 'web',
+        ]);
+        $agentRole = Role::query()->firstOrCreate([
+            'name' => 'Agent',
+            'guard_name' => 'web',
+        ]);
+        $customerRole = Role::query()->firstOrCreate([
+            'name' => 'Customer',
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($adminRole, $agentRole, $customerRole);
+        $manageAppointments = Permission::query()->firstOrCreate([
+            'name' => 'manage appointments',
+            'guard_name' => 'web',
+        ]);
+        $inquiry = $this->createInquiry($user);
+        $appointment = Appointment::create([
+            'inquiry_id' => $inquiry->id,
+            'appointment_type' => 'viewing',
+            'status' => 'pending',
+            'created_by' => $user->id,
+        ]);
+
+        $this->asRole($user, $agentRole);
+        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Appointment::class));
+        $this->assertFalse(Gate::forUser($user)->allows('viewAnyAsCustomer', Appointment::class));
+        $this->assertFalse(Gate::forUser($user)->allows('viewAsCustomer', $appointment));
+
+        $this->post(route('role.appointments.store', ['roleSlug' => 'agent']), [])
+            ->assertForbidden();
+
+        try {
+            app(AppointmentService::class)->createAppointment([], $user);
+            $this->fail('An Admin role must not authorize appointment creation outside Admin context.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        $this->asRole($user, $customerRole);
+        $this->get(route('role.appointments.index', ['roleSlug' => 'customer']))
+            ->assertOk();
+        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Appointment::class));
+        $this->assertTrue(Gate::forUser($user)->allows('viewAnyAsCustomer', Appointment::class));
+        $this->assertTrue(Gate::forUser($user)->allows('viewAsCustomer', $appointment));
+
+        $this->asRole($user, $adminRole);
+        $this->get(route('role.appointments.index', ['roleSlug' => 'admin']))
+            ->assertForbidden();
+        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Appointment::class));
+
+        $user->givePermissionTo($manageAppointments);
+        $this->asRole($user, $agentRole);
+        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Appointment::class));
+        $this->asRole($user, $customerRole);
+        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Appointment::class));
+        $this->asRole($user, $adminRole);
+        $this->get(route('role.appointments.index', ['roleSlug' => 'admin']))
+            ->assertOk();
+        $this->assertTrue(Gate::forUser($user)->allows('viewAny', Appointment::class));
     }
 
     public function test_admin_can_open_the_edit_page_with_existing_appointment_values_prefilled(): void
@@ -1175,21 +1243,22 @@ class AppointmentManagementTest extends TestCase
         );
 
         foreach ([[$agent, 'agent'], [$customer, 'customer']] as [$user, $roleSlug]) {
-            $this->actingAs($user)
-                ->get(route('role.appointments.edit', [
+            $role = $user->roles()->where('name', ucfirst($roleSlug))->firstOrFail();
+            $this->asRole($user, $role);
+            $this->get(route('role.appointments.edit', [
                     'roleSlug' => $roleSlug,
                     'appointment' => $appointment->id,
                 ]))
                 ->assertForbidden();
 
-            $this->actingAs($user)
-                ->put(
-                    route('role.appointments.update', [
-                        'roleSlug' => $roleSlug,
-                        'appointment' => $appointment->id,
-                    ]),
-                    $this->appointmentUpdatePayload($appointment)
-                )
+            $this->asRole($user, $role);
+            $this->put(
+                route('role.appointments.update', [
+                    'roleSlug' => $roleSlug,
+                    'appointment' => $appointment->id,
+                ]),
+                $this->appointmentUpdatePayload($appointment)
+            )
                 ->assertForbidden();
         }
 
@@ -1394,14 +1463,15 @@ class AppointmentManagementTest extends TestCase
         ]);
 
         foreach ([[$agent, 'agent'], [$customer, 'customer']] as [$user, $roleSlug]) {
-            $this->actingAs($user)
-                ->patch(
-                    route('role.appointments.cancel', [
-                        'roleSlug' => $roleSlug,
-                        'appointment' => $appointment->id,
-                    ]),
-                    ['reason' => 'Unauthorized cancellation attempt.']
-                )
+            $role = $user->roles()->where('name', ucfirst($roleSlug))->firstOrFail();
+            $this->asRole($user, $role);
+            $this->patch(
+                route('role.appointments.cancel', [
+                    'roleSlug' => $roleSlug,
+                    'appointment' => $appointment->id,
+                ]),
+                ['reason' => 'Unauthorized cancellation attempt.']
+            )
                 ->assertForbidden();
         }
 
@@ -1536,8 +1606,10 @@ class AppointmentManagementTest extends TestCase
             'created_at' => '2026-12-10 08:15:00',
         ]);
 
-        $agentResponse = $this->actingAs($agent)
-            ->get(route('role.agent-appointments.show', [
+        $agentRole = $agent->roles()->where('name', 'Agent')->firstOrFail();
+        $adminRole = $admin->roles()->where('name', 'Admin')->firstOrFail();
+        $this->asRole($agent, $agentRole);
+        $agentResponse = $this->get(route('role.agent-appointments.show', [
                 'roleSlug' => 'agent',
                 'appointment' => $appointment->id,
             ]))
@@ -1555,15 +1627,15 @@ class AppointmentManagementTest extends TestCase
         $this->assertNotNull($agentHistory);
         $this->assertArrayNotHasKey('remarks', $agentHistory->getAttributes());
 
-        $agentListResponse = $this->actingAs($agent)
-            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+        $this->asRole($agent, $agentRole);
+        $agentListResponse = $this->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
             ->assertOk();
         $listedAppointment = $agentListResponse->viewData('appointments')->first();
         $this->assertNotNull($listedAppointment);
         $this->assertArrayNotHasKey('notes', $listedAppointment->getAttributes());
 
-        $privateNoteSearch = $this->actingAs($agent)
-            ->get(route('role.agent-appointments.index', [
+        $this->asRole($agent, $agentRole);
+        $privateNoteSearch = $this->get(route('role.agent-appointments.index', [
                 'roleSlug' => 'agent',
                 'search' => $privateNote,
             ]))
@@ -1571,8 +1643,8 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('No appointments match your filters');
         $this->assertSame(0, $privateNoteSearch->viewData('appointments')->total());
 
-        $this->actingAs($admin)
-            ->get(route('role.appointments.show', [
+        $this->asRole($admin, $adminRole);
+        $this->get(route('role.appointments.show', [
                 'roleSlug' => 'admin',
                 'appointment' => $appointment->id,
             ]))
@@ -1793,19 +1865,21 @@ class AppointmentManagementTest extends TestCase
         $inquiry = $this->createInquiry($customer);
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin);
 
-        $this->actingAs($admin)
-            ->get(route('role.agent-appointments.index', ['roleSlug' => 'admin']))
+        $adminRole = $admin->roles()->where('name', 'Admin')->firstOrFail();
+        $customerRole = $customer->roles()->where('name', 'Customer')->firstOrFail();
+        $this->asRole($admin, $adminRole);
+        $this->get(route('role.agent-appointments.index', ['roleSlug' => 'admin']))
             ->assertForbidden();
 
-        $this->actingAs($admin)
-            ->get(route('role.agent-appointments.show', [
+        $this->asRole($admin, $adminRole);
+        $this->get(route('role.agent-appointments.show', [
                 'roleSlug' => 'admin',
                 'appointment' => $appointment->id,
             ]))
             ->assertForbidden();
 
-        $this->actingAs($customer)
-            ->get(route('role.agent-appointments.index', ['roleSlug' => 'customer']))
+        $this->asRole($customer, $customerRole);
+        $this->get(route('role.agent-appointments.index', ['roleSlug' => 'customer']))
             ->assertForbidden();
     }
 
@@ -2301,7 +2375,21 @@ class AppointmentManagementTest extends TestCase
         $user = User::factory()->create($attributes);
         $user->assignRole($role);
 
+        if ($roleName === 'Admin') {
+            $user->givePermissionTo(Permission::query()->firstOrCreate([
+                'name' => 'manage appointments',
+                'guard_name' => 'web',
+            ]));
+        }
+
         return $user;
+    }
+
+    private function asRole(User $user, Role $role): void
+    {
+        $this->actingAs($user)->withSession(['active_role_id' => $role->id]);
+        request()->attributes->remove('activeRole');
+        request()->attributes->remove('availableRoles');
     }
 
     private function createActiveAgent(): User

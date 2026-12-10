@@ -115,21 +115,25 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Recent registrations');
     }
 
-    public function test_direct_admin_permission_does_not_authorize_the_generic_dashboard_in_agent_context(): void
+    public function test_generic_dashboard_redirects_to_the_active_role_without_permissions(): void
     {
-        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
-        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
-        $user = User::factory()->create();
-        $user->assignRole($adminRole, $agentRole);
-        $user->givePermissionTo($manageUsers);
+        $agent = User::factory()->create();
+        $agent->assignRole($agentRole);
+        $this->assertSame(0, $agentRole->permissions()->count());
 
-        $this->actingAs($user)
+        $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
             ->get(route('dashboard'))
-            ->assertForbidden();
+            ->assertRedirect('/agent/dashboard');
 
-        $this->withSession(['active_role_id' => $adminRole->id])
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole($adminRole);
+        $this->assertSame(0, $adminRole->permissions()->count());
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('dashboard'))
             ->assertRedirect('/admin/dashboard');
     }

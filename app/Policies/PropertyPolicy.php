@@ -11,16 +11,13 @@ class PropertyPolicy
 {
     protected function isAdmin(User $user): bool
     {
-        return $user->hasRole('Admin');
+        return AdminDashboardAccess::hasActiveRole($user, 'Admin');
     }
 
     public function viewAny(User $user): bool
     {
         return $this->isAdmin($user)
-            || (
-                $user->hasRole('Agent')
-                && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
-            );
+            || AdminDashboardAccess::hasActiveRole($user, 'Agent');
     }
 
     /**
@@ -29,7 +26,7 @@ class PropertyPolicy
      */
     public function browseAvailable(User $user): bool
     {
-        return $user->hasRole(CustomerRole::NAME);
+        return AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME);
     }
 
     public function view(User $user, Property $property): bool
@@ -41,10 +38,7 @@ class PropertyPolicy
     public function create(User $user): bool
     {
         return $this->isAdmin($user)
-            || (
-                $user->hasRole('Agent')
-                && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
-            );
+            || AdminDashboardAccess::hasActiveRole($user, 'Agent');
     }
 
     public function update(User $user, Property $property): bool
@@ -61,8 +55,7 @@ class PropertyPolicy
 
     protected function isAssignedAgent(User $user, Property $property): bool
     {
-        return $user->hasRole('Agent')
-            && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
+        return AdminDashboardAccess::hasActiveRole($user, 'Agent')
             && $property->assignments()
                 ->where('agent_id', $user->id)
                 ->whereNull('unassigned_at')

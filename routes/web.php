@@ -27,8 +27,21 @@ use App\Models\Appointment;
 Route::view('/', 'home')->name('home');
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'active.account', 'verified', 'can:access-admin-dashboard'])
+    ->middleware(['auth', 'active.account', 'verified', 'share.active.role', 'can:access-admin-dashboard'])
     ->name('dashboard');
+
+Route::get('/active-role/recovery', function (Request $request) {
+    $availableRoles = AdminDashboardAccess::assignedRoles($request->user());
+
+    if (
+        $request->session()->has('active_role_id')
+        && ! $availableRoles->contains('id', $request->session()->get('active_role_id'))
+    ) {
+        $request->session()->forget('active_role_id');
+    }
+
+    return view('auth.active-role-recovery', compact('availableRoles'));
+})->middleware(['auth', 'active.account'])->name('active-role.recovery');
 
 Route::post('/active-role', function (Request $request) {
     $validated = $request->validate([
