@@ -6,6 +6,7 @@
     $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
+    $isAppointmentManagementActive = request()->routeIs('role.appointments.index', 'role.appointments.show');
     $eligibleRoles = collect($availableRoles ?? [])->filter(
         fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
     );
@@ -178,12 +179,25 @@
                 </li>
 
                 <li>
-                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
-                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <a
+                        href="{{ route('role.appointments.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isAppointmentManagementActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isAppointmentManagementActive,
+                        ])
+                        @if ($isAppointmentManagementActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#B49155]' => $isAppointmentManagementActive,
+                            'text-slate-400' => ! $isAppointmentManagementActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                         <span :class="{ 'lg:hidden': sidebarCollapsed }">Appointments</span>
-                    </span>
+                    </a>
                 </li>
             </ul>
         </div>
@@ -242,3 +256,34 @@
         <p class="mt-0.5 text-slate-500">Agency Management Portal</p>
     </div>
 </aside>
+
+<script>
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || window.innerWidth >= 1024) {
+            return;
+        }
+
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar) {
+            return;
+        }
+
+        const alpineRoot = sidebar.closest('[x-data]');
+        const sidebarState = window.Alpine && alpineRoot
+            ? window.Alpine.$data(sidebar)
+            : null;
+
+        if (sidebarState && typeof sidebarState.sidebarOpen === 'boolean') {
+            if (sidebarState.sidebarOpen) {
+                sidebarState.sidebarOpen = false;
+            }
+
+            return;
+        }
+
+        if (!sidebar.classList.contains('-translate-x-full')) {
+            sidebar.classList.add('-translate-x-full');
+            document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+        }
+    });
+</script>

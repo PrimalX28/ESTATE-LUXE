@@ -30,6 +30,11 @@ class InquiryPolicy
             || $this->isCustomer($user);
     }
 
+    public function create(User $user): bool
+    {
+        return $this->isCustomer($user);
+    }
+
     public function view(User $user, Inquiry $inquiry): bool
     {
         return $this->isAdmin($user)

@@ -22,6 +22,7 @@ use App\Repositories\InquiryRepository;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -99,6 +100,94 @@ class InquiryFeatureTest extends TestCase
         $this->actingAs($unsupported)
             ->get(route('role.inquiries.index', ['roleSlug' => 'unsupported']))
             ->assertForbidden();
+    }
+
+    public function test_admin_inquiry_list_renders_related_property_location_and_image_or_missing_image_state(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        Storage::fake('private');
+
+        $withImage = $this->createInquiry($customer);
+        $property = $withImage->propertyListing->property;
+        Storage::disk('private')->put('uploads/inquiry-property.webp', 'test image');
+        $property->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/inquiry-property.webp',
+            'mime_type' => 'image/webp',
+            'file_size' => 1024,
+            'is_primary' => true,
+        ]);
+        $this->createInquiry($customer);
+        $unavailablePropertyInquiry = $this->createInquiry($customer);
+        $unavailablePropertyInquiry->propertyListing->property->delete();
+
+        $response = $this->actingAs($admin)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'admin']))
+            ->assertOk();
+        $content = str_replace('\\/', '/', $response->getContent());
+
+        $this->assertStringContainsString($property->title, $content);
+        $this->assertStringContainsString($property->address->address_line, $content);
+        $this->assertStringContainsString(route('properties.image', $property->id), $content);
+        $this->assertStringContainsString(
+            '"propertyDetailsUrl":"'.route('properties.show', ['id' => $property->id]).'"',
+            $content
+        );
+        $this->assertStringContainsString('propertyDetailsLink.href = item.propertyDetailsUrl', $content);
+        $this->assertStringContainsString('id="drawer-property-details-link"', $content);
+        $this->assertStringContainsString('"propertyImage":null', $content);
+        $this->assertStringContainsString('"propertyDetailsUrl":null', $content);
+        $this->assertStringContainsString('"propertyTitle":"Property unavailable"', $content);
+        $this->assertStringContainsString('"propertyLocation":"Location unavailable"', $content);
+        $this->assertStringContainsString('No image available', $content);
+        $this->assertStringNotContainsString('placehold.co', $content);
+        $this->assertStringNotContainsString('2026-12-08 11:57', $content);
+        $this->assertStringNotContainsString('Agent assignment updated by System Administrator.', $content);
+
+        $this->actingAs($admin)
+            ->get(route('properties.image', $property->id))
+            ->assertOk();
+    }
+
+    public function test_admin_inquiry_detail_renders_persisted_status_history_after_status_update(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $admin->update(['name' => 'Inquiry History Admin']);
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($admin)
+            ->patch(route('role.inquiries.status.update', [
+                'roleSlug' => 'admin',
+                'id' => $inquiry->id,
+            ]), [
+                'status' => 'in_progress',
+            ])
+            ->assertRedirect();
+
+        $history = InquiryStatusHistory::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->latest('created_at')
+            ->firstOrFail();
+
+        $response = $this->actingAs($admin)
+            ->get(route('role.inquiries.show', [
+                'roleSlug' => 'admin',
+                'id' => $inquiry->id,
+            ]))
+            ->assertOk();
+        $content = $response->getContent();
+
+        $this->assertStringContainsString('inquiry-status-history-data', $content);
+        $this->assertStringContainsString('"previousStatus":"New"', $content);
+        $this->assertStringContainsString('"newStatus":"In Progress"', $content);
+        $this->assertStringContainsString('"actor":"Inquiry History Admin"', $content);
+        $this->assertStringContainsString(
+            '"timestamp":"' . $history->created_at->format('M j, Y g:i A') . '"',
+            $content
+        );
     }
 
     public function test_individual_inquiry_view_respects_admin_agent_and_customer_scopes(): void

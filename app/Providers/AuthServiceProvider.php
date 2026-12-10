@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\ClientProfile;
 use App\Models\CommonTable;
+use App\Models\Appointment;
 use App\Models\Inquiry;
 use App\Models\MasterDataCategory;
 use App\Models\MasterDataItem;
@@ -13,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Policies\ClientProfilePolicy;
 use App\Policies\CommonTablePolicy;
+use App\Policies\AppointmentPolicy;
 use App\Policies\InquiryPolicy;
 use App\Policies\MasterDataCategoryPolicy;
 use App\Policies\MasterDataItemPolicy;
@@ -27,6 +29,7 @@ use Illuminate\Support\Facades\Gate;
 class AuthServiceProvider extends ServiceProvider
 {
     protected $policies = [
+        Appointment::class => AppointmentPolicy::class,
         User::class => UserPolicy::class,
         Role::class => RolePolicy::class,
         Permission::class => PermissionPolicy::class,

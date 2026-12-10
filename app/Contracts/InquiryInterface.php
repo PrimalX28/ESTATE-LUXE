@@ -17,6 +17,13 @@ interface InquiryInterface extends BaseInterface
 
     public function findByIdForRole(int $id, string $role): ?Inquiry;
 
+    public function createForCustomer(
+        int $propertyId,
+        int $customerId,
+        ?string $subject,
+        string $message
+    ): Inquiry;
+
     /**
      * @return Collection<int, mixed>
      */

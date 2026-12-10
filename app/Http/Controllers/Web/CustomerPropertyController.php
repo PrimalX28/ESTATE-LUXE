@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Http\Requests\StoreCustomerInquiryRequest;
 use App\Models\Property;
 use App\Models\PropertyCategory;
+use App\Services\InquiryService;
 use App\Services\PropertyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 
 class CustomerPropertyController
 {
     public function __construct(
-        private readonly PropertyService $propertyService
+        private readonly PropertyService $propertyService,
+        private readonly InquiryService $inquiryService
     ) {
     }
 
@@ -83,6 +87,29 @@ class CustomerPropertyController
         return view('customer.properties.show', [
             'property' => $this->present($record, $roleSlug, true),
         ]);
+    }
+
+    public function storeInquiry(
+        StoreCustomerInquiryRequest $request,
+        string $roleSlug,
+        string $property
+    ): RedirectResponse {
+        $record = $this->propertyService->findAvailableProperty((int) $property);
+        abort_if($record === null, 404);
+
+        $validated = $request->validated();
+        $this->inquiryService->createForCustomer(
+            $record,
+            $validated['subject'] ?? null,
+            $validated['message']
+        );
+
+        return redirect()
+            ->route('role.properties.show', [
+                'roleSlug' => $roleSlug,
+                'property' => $record->getKey(),
+            ])
+            ->with('success', 'Your inquiry has been submitted.');
     }
 
     /**

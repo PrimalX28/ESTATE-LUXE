@@ -5,6 +5,7 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
+use App\Http\Controllers\Web\CustomerAppointmentController;
 use App\Http\Controllers\Web\MessageController;
 use App\Http\Controllers\Web\MasterDataCategoryController;
 use App\Http\Controllers\Web\MasterDataItemController;
@@ -18,6 +19,9 @@ use App\Http\Controllers\Web\AddressLocationController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\Admin\AppointmentController;
+use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
+use App\Models\Appointment;
 
 Route::view('/', 'home')->name('home');
 
@@ -98,7 +102,7 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/add-property', [PropertyController::class, 'adminAddPropertyPage'])
             ->name('add-property');
 
-        // Read-only customer property catalog.
+        // Customer property catalog and inquiry submission.
         Route::prefix('properties')
             ->name('properties.')
             ->middleware('can:browseAvailable,'.\App\Models\Property::class)
@@ -107,11 +111,25 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::get('/{property}', [CustomerPropertyController::class, 'show'])
                     ->whereNumber('property')
                     ->name('show');
+                Route::post('/{property}/inquiries', [CustomerPropertyController::class, 'storeInquiry'])
+                    ->whereNumber('property')
+                    ->name('inquiries.store');
             });
 
         // Read-only customer account areas.
         Route::get('/favorites', [CustomerWorkspaceController::class, 'favorites'])
             ->name('favorites.index');
+
+        Route::prefix('customer-appointments')
+            ->name('customer-appointments.')
+            ->group(function () {
+                Route::get('/', [CustomerAppointmentController::class, 'listing'])
+                    ->name('index');
+
+                Route::get('/{appointment}', [CustomerAppointmentController::class, 'details'])
+                    ->whereNumber('appointment')
+                    ->name('show');
+            });
 
         Route::prefix('inquiries')
             ->name('inquiries.')
@@ -140,7 +158,43 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->name('messages.store');
             });
 
-        Route::get('/appointments', [CustomerWorkspaceController::class, 'appointments'])
+        Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])
+            ->name('agent-appointments.index');
+
+        Route::get('/agent-appointments/{appointment}', [AgentAppointmentController::class, 'details'])
+            ->whereNumber('appointment')
+            ->name('agent-appointments.show');
+
+        Route::patch('/agent-appointments/{appointment}/status', [AgentAppointmentController::class, 'updateStatus'])
+            ->whereNumber('appointment')
+            ->name('agent-appointments.status.update');
+
+        Route::get('/appointments/create', [AppointmentController::class, 'create'])
+            ->name('appointments.create');
+
+        Route::get('/appointments/{appointment}/edit', [AppointmentController::class, 'edit'])
+            ->whereNumber('appointment')
+            ->name('appointments.edit');
+
+        Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancelAppointment'])
+            ->whereNumber('appointment')
+            ->middleware('can:viewAny,'.Appointment::class)
+            ->name('appointments.cancel');
+
+        Route::match(['put', 'patch'], '/appointments/{appointment}', [AppointmentController::class, 'updateAppointment'])
+            ->whereNumber('appointment')
+            ->middleware('can:viewAny,'.Appointment::class)
+            ->name('appointments.update');
+
+        Route::get('/appointments/{appointment}', [AppointmentController::class, 'show'])
+            ->whereNumber('appointment')
+            ->name('appointments.show');
+
+        Route::post('/appointments', [AppointmentController::class, 'storeAppointment'])
+            ->middleware('can:viewAny,'.Appointment::class)
+            ->name('appointments.store');
+
+        Route::get('/appointments', [AppointmentController::class, 'management'])
             ->name('appointments.index');
 
         Route::prefix('roles')

@@ -1,3 +1,6 @@
+@php
+    $isAdminInquiryView = ($activeRole?->name ?? null) === 'Admin';
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -491,7 +494,7 @@
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Property Information</h3>
-                            <a href="#" onclick="event.preventDefault(); showFlash('info', 'Navigating to property listing details.')" class="text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-property-details-link" href="#" onclick="event.preventDefault(); showFlash('info', 'Navigating to property listing details.')" class="text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
                                 View Property Details
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -499,6 +502,16 @@
                             </a>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-3.5 items-start">
+                            @if ($isAdminInquiryView)
+                            <img
+                                id="drawer-property-image"
+                                alt="Property preview"
+                                class="hidden w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100"
+                            >
+                            <div id="drawer-property-image-fallback" class="w-full sm:w-32 h-24 flex items-center justify-center rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100 text-xs text-[#64748B]">
+                                No image available
+                            </div>
+                            @else
                             <img
                                 id="drawer-property-image"
                                 src="https://placehold.co/160x110/0F172A/B49155?text=Property"
@@ -506,6 +519,7 @@
                                 alt="Property preview"
                                 class="w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100"
                             >
+                            @endif
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-[#0F172A]">—</span>
                                 <h4 id="drawer-property-title" class="font-heading text-sm font-semibold text-[#0F172A] leading-snug">—</h4>
@@ -719,6 +733,32 @@
          LIGHTWEIGHT JAVASCRIPT (Interactive State, Filtering, Pagination, Modals)
          ====================================================================== -->
     @php
+        $statusLabels = [
+            'new' => 'New',
+            'assigned' => 'Assigned',
+            'in_progress' => 'In Progress',
+            'waiting_for_customer' => 'Waiting for Customer',
+            'closed' => 'Closed',
+        ];
+
+        $formatStatusHistory = static function ($history) use ($statusLabels) {
+            return collect($history)->map(function ($entry) use ($statusLabels) {
+                $previousStatus = $entry->previous_status
+                    ? ($statusLabels[$entry->previous_status] ?? \Illuminate\Support\Str::headline((string) $entry->previous_status))
+                    : 'Initial';
+                $newStatus = $statusLabels[$entry->new_status]
+                    ?? \Illuminate\Support\Str::headline((string) $entry->new_status);
+
+                return [
+                    'previousStatus' => $previousStatus,
+                    'newStatus' => $newStatus,
+                    'actor' => $entry->changedBy?->name ?? 'Unknown user',
+                    'timestamp' => $entry->created_at?->format('M j, Y g:i A') ?? 'Time unavailable',
+                    'reason' => $entry->reason,
+                ];
+            })->values();
+        };
+
         $inquiryMessageRows = collect($messages ?? [])->map(function ($message) {
             return [
                 'id' => (int) $message->id,
@@ -728,8 +768,16 @@
                 'timestamp' => $message->created_at?->format('M j, Y g:i A'),
             ];
         })->values();
+
+        $detailInquiry = isset($inquiry) && $inquiry instanceof \App\Models\Inquiry
+            ? $inquiry
+            : null;
+        $inquiryStatusHistoryRows = $isAdminInquiryView
+            ? $formatStatusHistory($detailInquiry?->statusHistory ?? [])
+            : collect();
     @endphp
     <script type="application/json" id="inquiry-message-data">@json($inquiryMessageRows)</script>
+    <script type="application/json" id="inquiry-status-history-data">@json($inquiryStatusHistoryRows)</script>
     <script>
         // Real agents passed from InquiryController::management()
         @php
@@ -745,6 +793,7 @@
             })->values();
         @endphp
         const agents = @json($agentRows);
+        const isAdminInquiryView = @json($isAdminInquiryView);
 
         // Real inquiry records passed from InquiryController::management()
         @php
@@ -753,20 +802,16 @@
                 ? $inquirySource->getCollection()
                 : collect($inquirySource);
 
-            $statusLabels = [
-                'new' => 'New',
-                'assigned' => 'Assigned',
-                'in_progress' => 'In Progress',
-                'waiting_for_customer' => 'Waiting for Customer',
-                'closed' => 'Closed',
-            ];
-
-            $inquiryRows = $inquiryRecords->map(function ($inquiry) use ($statusLabels) {
+            $inquiryRows = $inquiryRecords->map(function ($inquiry) use ($statusLabels, $formatStatusHistory, $isAdminInquiryView) {
                 $listing = $inquiry->propertyListing;
                 $property = $listing?->property;
                 $createdAt = $inquiry->created_at;
                 $year = $createdAt?->format('Y') ?? now()->format('Y');
                 $purpose = strtolower((string) ($listing?->purpose ?? ''));
+                $propertyLocation = $isAdminInquiryView
+                    ? trim((string) ($property?->address?->address_line ?? ''))
+                    : '';
+                $hasPropertyImage = $isAdminInquiryView && ($property?->media?->isNotEmpty() ?? false);
 
                 return [
                     'id' => (int) $inquiry->id,
@@ -775,16 +820,23 @@
                     'customerEmail' => $inquiry->customer?->email ?? '',
                     'customerPhone' => $inquiry->customer?->phone ?? '',
                     'propertyTitle' => $property?->title ?? 'Property unavailable',
-                    'propertyLocation' => '',
+                    'propertyDetailsUrl' => $isAdminInquiryView && $property
+                        ? route('properties.show', ['id' => $property->id])
+                        : null,
+                    'propertyLocation' => $propertyLocation !== ''
+                        ? $propertyLocation
+                        : ($isAdminInquiryView ? 'Location unavailable' : ''),
                     'propertyPurpose' => $purpose === 'rent' ? 'For Rent' : ($purpose === 'sale' ? 'For Sale' : ''),
-                    'propertyImage' => 'https://placehold.co/320x220/0F172A/B49155?text=ESTATE+LUXE',
+                    'propertyImage' => $hasPropertyImage ? route('properties.image', $property->id) : null,
                     'agentId' => $inquiry->currentAssignment?->agent_id,
                     'agentName' => $inquiry->currentAssignment?->agent?->name,
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
                     'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
                     'message' => $inquiry->subject ?: '',
                     'messages' => [],
-                    'history' => [],
+                    'history' => $isAdminInquiryView
+                        ? $formatStatusHistory($inquiry->statusHistory ?? [])
+                        : [],
                 ];
             })->values();
         @endphp
@@ -934,6 +986,54 @@
             );
         }
 
+        function escapeHtml(value) {
+            const entities = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            };
+
+            return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
+        }
+
+        function renderPropertyImage(item, sizeClasses) {
+            if (!item.propertyImage) {
+                return `<div class="${sizeClasses} shrink-0 flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-slate-100 px-1 text-center text-[10px] text-[#64748B]">No image available</div>`;
+            }
+
+            return `
+                <div class="relative ${sizeClasses} shrink-0 overflow-hidden rounded-lg border border-[#E2E8F0] bg-slate-100">
+                    <img
+                        data-inquiry-property-image
+                        src="${escapeHtml(item.propertyImage)}"
+                        alt="${escapeHtml(item.propertyTitle || 'Property image')}"
+                        loading="lazy"
+                        class="h-full w-full object-cover"
+                    >
+                    <div class="hidden absolute inset-0 flex items-center justify-center px-1 text-center text-[10px] text-[#64748B]">
+                        Image unavailable
+                    </div>
+                </div>
+            `;
+        }
+
+        function bindInquiryPropertyImageFallbacks(root) {
+            root.querySelectorAll('[data-inquiry-property-image]').forEach(image => {
+                const fallback = image.nextElementSibling;
+                const showFallback = () => {
+                    image.classList.add('hidden');
+                    fallback?.classList.remove('hidden');
+                };
+
+                image.addEventListener('error', showFallback, { once: true });
+                if (image.complete && image.naturalWidth === 0) {
+                    showFallback();
+                }
+            });
+        }
+
         // Render Table, Mobile Cards, Empty State, and Pagination
         function renderInquiries() {
             updateSummaryCards();
@@ -986,6 +1086,18 @@
             tbody.innerHTML = pageItems.map(item => {
                 const agent = getAgentById(item.agentId);
                 const assignedAgentName = item.agentName || (agent ? agent.name : null);
+                const propertyTitle = escapeHtml(item.propertyTitle || 'Property unavailable');
+                const propertyLocation = escapeHtml(item.propertyLocation || 'Location unavailable');
+                const propertyInformation = isAdminInquiryView
+                    ? `<div class="flex items-center gap-3">
+                           ${renderPropertyImage(item, 'h-12 w-16')}
+                           <div class="min-w-0">
+                               <div class="font-medium text-[#0F172A] max-w-[230px] truncate" title="${propertyTitle}">${propertyTitle}</div>
+                               <div class="text-xs text-[#64748B] max-w-[230px] truncate">${propertyLocation}</div>
+                           </div>
+                       </div>`
+                    : `<div class="font-medium text-[#0F172A] max-w-[230px] truncate" title="${propertyTitle}">${propertyTitle}</div>
+                       <div class="text-xs text-[#64748B]">${escapeHtml(item.propertyLocation || '')}</div>`;
                 const agentHtml = assignedAgentName
                     ? `<div class="flex items-center gap-2">
                            <span class="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
@@ -1009,8 +1121,7 @@
                             <div class="text-xs text-[#64748B]">${item.customerEmail}</div>
                         </td>
                         <td class="py-3.5 px-3">
-                            <div class="font-medium text-[#0F172A] max-w-[230px] truncate" title="${item.propertyTitle}">${item.propertyTitle}</div>
-                            <div class="text-xs text-[#64748B]">${item.propertyLocation}</div>
+                            ${propertyInformation}
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
                             ${agentHtml}
@@ -1034,11 +1145,23 @@
                     </tr>
                 `;
             }).join('');
+            bindInquiryPropertyImageFallbacks(tbody);
 
             // Render Mobile Cards
             mobileWrapper.innerHTML = pageItems.map(item => {
                 const agent = getAgentById(item.agentId);
                 const assignedAgentName = item.agentName || (agent ? agent.name : null);
+                const propertyTitle = escapeHtml(item.propertyTitle || 'Property unavailable');
+                const propertyLocation = escapeHtml(item.propertyLocation || 'Location unavailable');
+                const propertyInformation = isAdminInquiryView
+                    ? `<div class="flex items-center gap-3">
+                           ${renderPropertyImage(item, 'h-14 w-20')}
+                           <div class="min-w-0">
+                               <p class="font-medium text-[#0F172A]">${propertyTitle}</p>
+                               <p class="text-[#64748B]">${propertyLocation}</p>
+                           </div>
+                       </div>`
+                    : `<p class="font-medium text-[#0F172A]">${propertyTitle}</p>`;
                 return `
                     <div class="p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
@@ -1051,7 +1174,7 @@
                         </div>
 
                         <div class="p-2.5 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] text-xs space-y-1">
-                            <p class="font-medium text-[#0F172A]">${item.propertyTitle}</p>
+                            ${propertyInformation}
                             <div class="flex items-center justify-between text-[#64748B]">
                                 <span>Agent: <strong class="font-medium ${assignedAgentName ? 'text-[#0F172A]' : 'text-[#DC2626]'}">${assignedAgentName || 'Unassigned'}</strong></span>
                                 <span>${formatDisplayDate(item.inquiryDate)}</span>
@@ -1069,6 +1192,7 @@
                     </div>
                 `;
             }).join('');
+            bindInquiryPropertyImageFallbacks(mobileWrapper);
 
             // Render Pagination from Laravel's server-side paginator
             const showingFrom = Number(inquiryPagination.from ?? 0);
@@ -1297,18 +1421,28 @@
 
                 const page = new DOMParser().parseFromString(await response.text(), 'text/html');
                 const messageData = page.getElementById('inquiry-message-data');
-                if (!messageData) {
-                    throw new Error('Message history could not be loaded. Please try again.');
+                const statusHistoryData = page.getElementById('inquiry-status-history-data');
+                if (!messageData || (isAdminInquiryView && !statusHistoryData)) {
+                    throw new Error('Inquiry details could not be loaded. Please try again.');
                 }
 
                 const messages = JSON.parse(messageData.textContent || '[]');
-                if (!Array.isArray(messages)) {
-                    throw new Error('Message history could not be loaded. Please try again.');
+                const statusHistory = isAdminInquiryView
+                    ? JSON.parse(statusHistoryData.textContent || '[]')
+                    : null;
+                if (!Array.isArray(messages) || (isAdminInquiryView && !Array.isArray(statusHistory))) {
+                    throw new Error('Inquiry details could not be loaded. Please try again.');
                 }
 
                 if (requestSequence !== messageHistoryRequestSequence) return;
                 inquiry.messages = messages;
+                if (isAdminInquiryView) {
+                    inquiry.history = statusHistory;
+                }
                 if (activeInquiryId === inquiry.id) {
+                    if (isAdminInquiryView) {
+                        renderInquiryHistory(inquiry);
+                    }
                     renderInquiryMessages(inquiry);
                 }
             } catch (error) {
@@ -1415,9 +1549,77 @@
             }
         }
 
+        function renderInquiryHistory(inquiry) {
+            const historyList = document.getElementById('drawer-history-list');
+            const entries = Array.isArray(inquiry.history) ? inquiry.history : [];
+
+            if (!isAdminInquiryView) {
+                historyList.innerHTML = entries.map((entry, index) => `
+                    <li class="pl-5 relative">
+                        <span class="w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#B49155] ring-4 ring-[#B49155]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <p class="text-xs font-semibold text-[#0F172A]">${entry.title}</p>
+                            <time class="text-[11px] text-[#64748B]">${entry.timestamp}</time>
+                        </div>
+                        <p class="text-xs text-[#64748B] mt-0.5">${entry.detail}</p>
+                    </li>
+                `).join('');
+                return;
+            }
+
+            historyList.replaceChildren();
+
+            if (entries.length === 0) {
+                const emptyState = document.createElement('li');
+                emptyState.className = 'pl-4 text-xs text-[#64748B]';
+                emptyState.textContent = 'No status changes recorded.';
+                historyList.append(emptyState);
+                return;
+            }
+
+            entries.forEach((entry, index) => {
+                const item = document.createElement('li');
+                item.className = 'pl-5 relative';
+
+                const marker = document.createElement('span');
+                marker.className = `w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#B49155] ring-4 ring-[#B49155]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5`;
+
+                const header = document.createElement('div');
+                header.className = 'flex flex-wrap items-center justify-between gap-1';
+
+                const title = document.createElement('p');
+                title.className = 'text-xs font-semibold text-[#0F172A]';
+                title.textContent = `Status changed from ${entry.previousStatus || 'Unknown'} to ${entry.newStatus || 'Unknown'}`;
+
+                const timestamp = document.createElement('time');
+                timestamp.className = 'text-[11px] text-[#64748B]';
+                timestamp.textContent = entry.timestamp || 'Time unavailable';
+
+                const detail = document.createElement('p');
+                detail.className = 'text-xs text-[#64748B] mt-0.5';
+                detail.textContent = `Changed by ${entry.actor || 'Unknown user'}${entry.reason ? ` · ${entry.reason}` : ''}`;
+
+                header.append(title, timestamp);
+                item.append(marker, header, detail);
+                historyList.append(item);
+            });
+        }
+
         function openDetailsDrawer(inquiryId) {
             const item = inquiries.find(i => i.id === inquiryId);
             if (!item) return;
+
+            if (isAdminInquiryView) {
+                const propertyDetailsLink = document.getElementById('drawer-property-details-link');
+                if (item.propertyDetailsUrl) {
+                    propertyDetailsLink.href = item.propertyDetailsUrl;
+                    propertyDetailsLink.onclick = null;
+                    propertyDetailsLink.classList.remove('hidden');
+                } else {
+                    propertyDetailsLink.removeAttribute('href');
+                    propertyDetailsLink.classList.add('hidden');
+                }
+            }
 
             activeInquiryId = item.id;
             if (messageComposerInquiryId !== item.id) {
@@ -1439,7 +1641,25 @@
             document.getElementById('drawer-customer-phone').textContent = item.customerPhone || 'Not provided';
 
             // Property Info
-            document.getElementById('drawer-property-image').src = item.propertyImage;
+            if (isAdminInquiryView) {
+                const propertyImage = document.getElementById('drawer-property-image');
+                const propertyImageFallback = document.getElementById('drawer-property-image-fallback');
+                propertyImage.alt = `${item.propertyTitle || 'Property'} image`;
+                propertyImage.classList.add('hidden');
+                propertyImageFallback.classList.remove('hidden');
+                propertyImage.onload = () => {
+                    propertyImage.classList.remove('hidden');
+                    propertyImageFallback.classList.add('hidden');
+                };
+                propertyImage.onerror = () => {
+                    propertyImage.classList.add('hidden');
+                    propertyImageFallback.classList.remove('hidden');
+                };
+                propertyImage.removeAttribute('src');
+                if (item.propertyImage) {
+                    propertyImage.src = item.propertyImage;
+                }
+            }
             document.getElementById('drawer-property-purpose').textContent = item.propertyPurpose || '—';
             document.getElementById('drawer-property-title').textContent = item.propertyTitle || 'Property unavailable';
             document.getElementById('drawer-property-location').querySelector('span').textContent = item.propertyLocation || 'Location not available';
@@ -1452,18 +1672,7 @@
             document.getElementById('drawer-inquiry-agent').textContent = assignedAgentName || 'Unassigned';
             document.getElementById('drawer-inquiry-message').textContent = item.message || 'No message provided';
 
-            // History Timeline
-            const historyList = document.getElementById('drawer-history-list');
-            historyList.innerHTML = item.history.map((entry, idx) => `
-                <li class="pl-5 relative">
-                    <span class="w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-[#B49155] ring-4 ring-[#B49155]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5"></span>
-                    <div class="flex flex-wrap items-center justify-between gap-1">
-                        <p class="text-xs font-semibold text-[#0F172A]">${entry.title}</p>
-                        <time class="text-[11px] text-[#64748B]">${entry.timestamp}</time>
-                    </div>
-                    <p class="text-xs text-[#64748B] mt-0.5">${entry.detail}</p>
-                </li>
-            `).join('');
+            renderInquiryHistory(item);
 
             document.getElementById('details-drawer-overlay').classList.remove('hidden');
             loadInquiryMessages(item);
@@ -1650,11 +1859,13 @@
 
                 inquiry.agentId = agent.id;
                 inquiry.agentName = agent.name;
+                @if (! $isAdminInquiryView)
                 inquiry.history.unshift({
                     timestamp: new Date().toLocaleString(),
                     title: `Assigned to ${agent.name}`,
                     detail: 'Agent assignment updated by System Administrator.'
                 });
+                @endif
 
                 closeAssignModal();
                 renderInquiries();
@@ -1793,7 +2004,9 @@
             if (!inquiry || !pendingStatusValue || statusUpdateInFlight) return;
 
             const newStatus = pendingStatusValue;
+            @if (! $isAdminInquiryView)
             const oldStatus = inquiry.status;
+            @endif
             const newStatusLabel = inquiryStatusLabels[newStatus] || newStatus;
             const confirmButton = document.getElementById('confirm-status-btn');
             const confirmButtonLabel = confirmButton.textContent;
@@ -1838,11 +2051,13 @@
                 }
 
                 inquiry.status = newStatusLabel;
+                @if (! $isAdminInquiryView)
                 inquiry.history.unshift({
                     timestamp: '2026-12-08 11:57',
                     title: `Status changed to ${newStatusLabel}`,
                     detail: `Updated from ${oldStatus} by System Administrator.`
                 });
+                @endif
 
                 document.getElementById('confirm-dialog-overlay').classList.add('hidden');
                 pendingStatusValue = null;

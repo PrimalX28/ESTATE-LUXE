@@ -44,37 +44,50 @@
 
       @auth
         @if ($isCustomerNavigation)
-          <!-- Customer Desktop Navigation -->
-          <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-5 text-[11px] font-medium tracking-[0.12em] uppercase">
-            <a href="{{ route('home') }}" class="nav-item hover:text-accent transition-colors py-1">
-              Home
+          <nav aria-label="Public navigation" class="hidden xl:flex items-center gap-6 text-[11px] font-medium tracking-[0.12em] uppercase">
+            <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item hover:text-accent transition-colors py-2">
+              Discover
             </a>
             <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
               Properties
             </a>
-            <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
-              My Favorites
+            <a href="{{ route('home') }}#about" class="nav-item hover:text-accent transition-colors py-2">
+              About
             </a>
-            <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
-              My Inquiries
-            </a>
-            <a href="{{ route('role.appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
-              My Appointments
-            </a>
-            <a href="{{ \App\Support\AdminDashboardAccess::profileUrlFor($navbarUser) }}" class="nav-item hover:text-accent transition-colors py-1 flex items-center gap-3">
-              <x-icon name="user-round" class="h-4 w-4" />
-              My Profile
+            <a href="{{ route('home') }}#contact" class="nav-item hover:text-accent transition-colors py-2">
+              Contact
             </a>
           </nav>
 
-          <div class="hidden xl:flex items-center gap-6 shrink-0">
-            <form method="POST" action="{{ route('logout') }}">
-              @csrf
-              <button type="submit" class="nav-item hover:text-accent transition-colors py-1 uppercase">
-                Logout
-              </button>
-            </form>
-          </div>
+          <details class="relative hidden xl:block shrink-0">
+            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/60 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-current transition-colors hover:border-accent hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              My Account
+              <x-icon name="chevron-down" class="h-4 w-4 text-accent" />
+            </summary>
+            <div class="absolute right-0 z-50 mt-3 w-64 rounded-xl border border-accent/30 bg-primary p-2 text-white shadow-xl shadow-black/20">
+              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+                Overview
+              </a>
+              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+                My Inquiries
+              </a>
+              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+                My Appointments
+              </a>
+              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+                My Favorites
+              </a>
+              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+                Profile
+              </a>
+              <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-white/10 pt-1">
+                @csrf
+                <button type="submit" class="w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-white/80 transition-colors hover:bg-white/10 hover:text-accent">
+                  Logout
+                </button>
+              </form>
+            </div>
+          </details>
         @else
           <!-- Admin / Agent Desktop Navigation -->
           <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-7 text-[11px] font-medium tracking-[0.12em] uppercase">
@@ -165,35 +178,49 @@
     >
       @auth
         @if ($isCustomerNavigation)
-          <div class="flex flex-col space-y-3 text-xs font-medium uppercase tracking-[0.12em]">
-            <a href="{{ route('home') }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              Home
-            </a>
-            <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              Properties
-            </a>
-            <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              My Favorites
-            </a>
-            <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              My Inquiries
-            </a>
-            <a href="{{ route('role.appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-2 border-b border-hairline/70">
-              My Appointments
-            </a>
-            <a href="{{ \App\Support\AdminDashboardAccess::profileUrlFor($navbarUser) }}" class="mobile-nav-link py-2 border-b border-hairline/70 flex items-center gap-3">
-              <x-icon name="user-round" class="h-4 w-4" />
-              My Profile
-            </a>
-          </div>
-          <div class="pt-1">
-            <form method="POST" action="{{ route('logout') }}">
+          <section aria-labelledby="mobile-public-heading">
+            <h2 id="mobile-public-heading" class="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Explore</h2>
+            <nav aria-label="Public navigation" class="flex flex-col divide-y divide-hairline/70 text-xs font-medium uppercase tracking-[0.12em]">
+              <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="mobile-nav-link py-3">
+                Discover
+              </a>
+              <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3">
+                Properties
+              </a>
+              <a href="{{ route('home') }}#about" class="mobile-nav-link py-3">
+                About
+              </a>
+              <a href="{{ route('home') }}#contact" class="mobile-nav-link py-3">
+                Contact
+              </a>
+            </nav>
+          </section>
+          <section aria-labelledby="mobile-account-heading" class="rounded-xl border border-accent/30 bg-primary p-4 text-white">
+            <h2 id="mobile-account-heading" class="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">My Account</h2>
+            <nav aria-label="Customer account navigation" class="flex flex-col divide-y divide-white/10 text-xs font-medium uppercase tracking-[0.12em]">
+              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                Overview
+              </a>
+              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                My Inquiries
+              </a>
+              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                My Appointments
+              </a>
+              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                My Favorites
+              </a>
+              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                Profile
+              </a>
+            </nav>
+            <form method="POST" action="{{ route('logout') }}" class="mt-2 border-t border-white/10 pt-2">
               @csrf
-              <button type="submit" class="mobile-nav-link w-full text-left py-2 text-xs font-medium uppercase tracking-[0.12em]">
+              <button type="submit" class="mobile-nav-link w-full py-2 text-left text-xs font-medium uppercase tracking-[0.12em] text-white/80 transition-colors hover:text-accent">
                 Logout
               </button>
             </form>
-          </div>
+          </section>
         @else
           <div class="flex flex-col space-y-3 text-xs font-medium uppercase tracking-[0.12em]">
             <a href="#discover" data-nav-filter="ALL" class="mobile-nav-link py-2 border-b border-hairline/70">

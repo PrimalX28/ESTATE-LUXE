@@ -5,9 +5,11 @@ use App\Http\Middleware\loggingRequest;
 use App\Http\Middleware\ResolveRoleDashboard;
 use App\Http\Middleware\ShareActiveRole;
 use App\Http\Middleware\XSSProtection;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -21,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->redirectUsersTo(
+            fn (Request $request): string => AdminDashboardAccess::postLoginUrlFor($request->user())
+        );
+
         $middleware->alias([
             'xss-protection' => XSSProtection::class,
             'log-request' => loggingRequest::class,

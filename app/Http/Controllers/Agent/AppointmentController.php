@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers\Agent;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateAgentAppointmentStatusRequest;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\AppointmentService;
+use App\Support\AdminDashboardAccess;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class AppointmentController extends Controller
+{
+    protected AppointmentService $appointmentService;
+
+    public function __construct(AppointmentService $appointmentService)
+    {
+        parent::__construct($appointmentService);
+        $this->appointmentService = $appointmentService;
+    }
+
+    public function listing(Request $request, string $roleSlug): View
+    {
+        $agent = $this->resolveAuthenticatedAgent($request);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'max:30'],
+            'type' => ['nullable', 'string', 'max:30'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $listing = $this->appointmentService->getAgentListing($agent, $filters);
+
+        return view('agent.appointments.index', [
+            'appointments' => $listing['appointments'],
+            'statuses' => $listing['statuses'],
+            'appointmentTypes' => $listing['appointmentTypes'],
+            'hasActiveFilters' => collect($filters)->filter(
+                static fn ($value): bool => $value !== null && $value !== ''
+            )->isNotEmpty(),
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'status' => $filters['status'] ?? '',
+                'type' => $filters['type'] ?? '',
+                'date' => $filters['date'] ?? '',
+            ],
+            'roleSlug' => $roleSlug,
+        ]);
+    }
+
+    public function details(Request $request, string $roleSlug, int $appointment): View
+    {
+        $agent = $this->resolveAuthenticatedAgent($request);
+
+        $appointmentModel = $this->appointmentService->getAgentAppointmentDetails(
+            $agent,
+            $appointment
+        );
+
+        $this->authorize('viewAsAgent', $appointmentModel);
+
+        return view('agent.appointments.show', [
+            'appointment' => $appointmentModel,
+            'roleSlug' => $roleSlug,
+        ]);
+    }
+
+    public function updateStatus(
+        UpdateAgentAppointmentStatusRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+
+        $this->appointmentService->updateAgentAppointmentStatus(
+            $agent,
+            $appointment,
+            (string) $request->validated()['status']
+        );
+
+        return redirect()
+            ->route('role.agent-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Appointment status updated successfully.');
+    }
+
+    private function resolveAuthenticatedAgent(Request $request): User
+    {
+        $activeRole = $request->attributes->get('activeRole');
+
+        if (! $activeRole instanceof Role) {
+            $activeRole = AdminDashboardAccess::activeRole($request->user());
+        }
+
+        abort_unless($activeRole?->name === 'Agent', 403);
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}

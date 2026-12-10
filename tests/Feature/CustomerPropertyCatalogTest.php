@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\District;
 use App\Models\Favorite;
 use App\Models\Feature;
+use App\Models\Inquiry;
 use App\Models\Property;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
@@ -295,6 +296,135 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertDontSee('Confidential Owner Name')
             ->assertDontSee('Confidential Creator Name')
             ->assertDontSee('confidential.creator@example.test');
+    }
+
+    public function test_customer_can_submit_an_inquiry_for_the_property_in_the_route(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Inquiry Residence']);
+        $otherProperty = $this->createProperty(['title' => 'Unselected Residence']);
+        $detailUrl = route('role.properties.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+        $listingId = $property->listings()->orderBy('price')->value('id');
+
+        $this->actingAs($customer)
+            ->get($detailUrl)
+            ->assertOk()
+            ->assertSee('name="subject"', false)
+            ->assertSee('name="message"', false)
+            ->assertSee('name="_token"', false)
+            ->assertDontSee('name="customer_id"', false)
+            ->assertDontSee('name="property_id"', false)
+            ->assertSee(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), false);
+
+        $this->actingAs($customer)
+            ->from($detailUrl)
+            ->followingRedirects()
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), [
+                'subject' => 'Viewing information',
+                'message' => 'Please share more details about this residence.',
+                'customer_id' => $otherCustomer->id,
+                'property_id' => $otherProperty->id,
+                'property_listing_id' => $otherProperty->listings()->value('id'),
+            ])
+            ->assertOk()
+            ->assertSee('Your inquiry has been submitted.');
+
+        $this->assertDatabaseHas('inquiries', [
+            'property_listing_id' => $listingId,
+            'customer_id' => $customer->id,
+            'subject' => 'Viewing information',
+            'status' => 'new',
+        ]);
+
+        $inquiry = Inquiry::query()
+            ->where('customer_id', $customer->id)
+            ->where('property_listing_id', $listingId)
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('inquiry_messages', [
+            'inquiry_id' => $inquiry->id,
+            'sender_id' => $customer->id,
+            'message' => 'Please share more details about this residence.',
+        ]);
+    }
+
+    public function test_customer_inquiry_submission_validates_subject_and_message(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+        $url = route('role.properties.inquiries.store', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->from(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->followingRedirects()
+            ->post($url, [
+                'subject' => '',
+                'message' => '',
+            ])
+            ->assertOk()
+            ->assertSee('The message field is required.');
+
+        $this->actingAs($customer)
+            ->from(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->post($url, [
+                'subject' => str_repeat('s', 256),
+                'message' => str_repeat('m', 5001),
+            ])
+            ->assertSessionHasErrors(['subject', 'message']);
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_only_customers_can_submit_inquiries_for_available_properties(): void
+    {
+        $property = $this->createProperty();
+        $customerUrl = route('role.properties.inquiries.store', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+
+        $this->post($customerUrl, ['message' => 'Please contact me.'])
+            ->assertRedirect(route('login'));
+
+        $admin = $this->createUserWithRole('Admin');
+        $this->actingAs($admin)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'admin',
+                'property' => $property->id,
+            ]), ['message' => 'Please contact me.'])
+            ->assertForbidden();
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $unavailable = $this->createProperty([], [
+            ['purpose' => 'sale', 'listing_status' => 'reserved'],
+        ]);
+        $this->actingAs($customer)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $unavailable->id,
+            ]), ['message' => 'Please contact me.'])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('inquiries', 0);
     }
 
     public function test_ineligible_property_details_return_not_found(): void

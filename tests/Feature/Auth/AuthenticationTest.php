@@ -90,6 +90,37 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect(route('home'));
     }
 
+    public function test_authenticated_users_visiting_guest_routes_are_redirected_to_their_role_homepage(): void
+    {
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->get(route('login'))
+            ->assertRedirect(route('role.dashboard', ['roleSlug' => 'admin']));
+
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent = User::factory()->create();
+        $agent->assignRole($agentRole);
+
+        $this->actingAs($agent)
+            ->get(route('login'))
+            ->assertRedirect(route('role.dashboard', ['roleSlug' => 'agent']));
+
+        $this->get(route('register'))
+            ->assertRedirect(route('role.dashboard', ['roleSlug' => 'agent']));
+        $this->get(route('dashboard'))->assertForbidden();
+
+        $customerRole = CustomerRole::ensureExists();
+        $customer = User::factory()->create();
+        $customer->assignRole($customerRole);
+
+        $this->actingAs($customer)
+            ->get(route('login'))
+            ->assertRedirect(route('home'));
+    }
+
     public function test_two_factor_setup_generates_a_qr_code_with_the_configured_renderer(): void
     {
         $user = User::factory()->create();

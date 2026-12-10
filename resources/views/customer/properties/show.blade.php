@@ -321,6 +321,52 @@
             border-color: #C7A46A;
         }
 
+        .customer-property .cpd-inquiry-form {
+            display: grid;
+            gap: 1rem;
+            margin-top: 1.25rem;
+        }
+
+        .customer-property .cpd-inquiry-label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--el-navy);
+        }
+
+        .customer-property .cpd-inquiry-control {
+            display: block;
+            width: 100%;
+            padding: 0.7rem 0.8rem;
+            border: 1px solid var(--el-line);
+            border-radius: 0.6rem;
+            background: #FFFFFF;
+            color: var(--el-ink);
+            font: inherit;
+            font-size: 0.86rem;
+        }
+
+        .customer-property .cpd-inquiry-control:focus {
+            outline: 2px solid rgba(180, 145, 85, 0.35);
+            border-color: var(--el-accent);
+        }
+
+        .customer-property .cpd-inquiry-error {
+            margin: 0.35rem 0 0;
+            font-size: 0.75rem;
+            color: #B91C1C;
+        }
+
+        .customer-property .cpd-inquiry-success {
+            padding: 0.85rem 1rem;
+            border: 1px solid #86EFAC;
+            border-radius: 0.75rem;
+            background: #F0FDF4;
+            color: #166534;
+            font-size: 0.85rem;
+        }
+
         @media (max-width: 900px) {
             .customer-property .cpd-hero,
             .customer-property .cpd-columns {
@@ -478,5 +524,59 @@
                 </a>
             </aside>
         </div>
+
+        @if (session('success'))
+            <p class="cpd-inquiry-success" role="status">{{ session('success') }}</p>
+        @endif
+
+        <section class="cpd-panel" aria-labelledby="inquiry-heading">
+            <h3 id="inquiry-heading" class="cpd-heading">Ask About This Residence</h3>
+            <p class="cpd-copy">Send a message to our team about this property.</p>
+
+            <form
+                method="POST"
+                action="{{ route('role.properties.inquiries.store', [
+                    'roleSlug' => request()->route('roleSlug'),
+                    'property' => $property['id'],
+                ]) }}"
+                class="cpd-inquiry-form"
+            >
+                @csrf
+
+                <div>
+                    <label for="inquiry-subject" class="cpd-inquiry-label">Subject <span>(optional)</span></label>
+                    <input
+                        id="inquiry-subject"
+                        name="subject"
+                        type="text"
+                        maxlength="255"
+                        value="{{ old('subject') }}"
+                        class="cpd-inquiry-control"
+                        @error('subject') aria-invalid="true" aria-describedby="inquiry-subject-error" @enderror
+                    >
+                    @error('subject')
+                        <p id="inquiry-subject-error" class="cpd-inquiry-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="inquiry-message" class="cpd-inquiry-label">Message</label>
+                    <textarea
+                        id="inquiry-message"
+                        name="message"
+                        rows="5"
+                        maxlength="5000"
+                        required
+                        class="cpd-inquiry-control"
+                        @error('message') aria-invalid="true" aria-describedby="inquiry-message-error" @enderror
+                    >{{ old('message') }}</textarea>
+                    @error('message')
+                        <p id="inquiry-message-error" class="cpd-inquiry-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit" class="cpd-button">Send Inquiry</button>
+            </form>
+        </section>
     </div>
 @endsection

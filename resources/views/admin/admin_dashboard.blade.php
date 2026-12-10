@@ -130,8 +130,8 @@
                                 <span>Account Settings</span>
                             </a>
                             <div class="my-1 border-t border-luxe-border"></div>
-                            <!-- Laravel POST Logout Form Pattern -->
-                            <form method="POST" action="#logout" onsubmit="event.preventDefault(); showToast('Logged out successfully.');">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
                                 <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-600 hover:bg-red-50 text-left">
                                     <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Property;
 use App\Services\PropertyService;
 use App\Services\users as UserAdministrationService;
+use App\Services\AppointmentService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -21,7 +22,8 @@ class DashboardController extends Controller
 {
     public function __construct(
         private readonly PropertyService $propertyService,
-        private readonly UserAdministrationService $userAdministrationService
+        private readonly UserAdministrationService $userAdministrationService,
+        private readonly AppointmentService $appointmentService
     ) {
         parent::__construct($propertyService);
     }
@@ -103,6 +105,53 @@ class DashboardController extends Controller
 
         $isActiveAgent = $activeRole?->name === 'Agent';
         $recentProperties = collect();
+        $appointmentSummary = null;
+        $appointmentStats = [];
+
+        // Agent appointment summary only counts appointments with an active
+        // assignment belonging to the authenticated Agent. Admin dashboards
+        // keep their existing metrics untouched.
+        if ($isActiveAgent) {
+            $appointmentSummary = $this->appointmentService->getAgentAppointmentSummary($user);
+
+            $appointmentStats = [
+                [
+                    'key' => 'total',
+                    'label' => 'Total Assigned',
+                    'value' => $appointmentSummary['total'],
+                    'icon' => 'calendar-check',
+                    'tone' => 'indigo',
+                ],
+                [
+                    'key' => 'pending',
+                    'label' => 'Pending',
+                    'value' => $appointmentSummary['pending'],
+                    'icon' => 'clock-3',
+                    'tone' => 'amber',
+                ],
+                [
+                    'key' => 'confirmed',
+                    'label' => 'Confirmed',
+                    'value' => $appointmentSummary['confirmed'],
+                    'icon' => 'check-circle',
+                    'tone' => 'violet',
+                ],
+                [
+                    'key' => 'completed',
+                    'label' => 'Completed',
+                    'value' => $appointmentSummary['completed'],
+                    'icon' => 'check',
+                    'tone' => 'emerald',
+                ],
+                [
+                    'key' => 'upcoming',
+                    'label' => 'Upcoming',
+                    'value' => $appointmentSummary['upcoming'],
+                    'icon' => 'arrow-up-right',
+                    'tone' => 'indigo',
+                ],
+            ];
+        }
 
         // Admin: Recent Properties
         if ($canViewAdminProperties) {
@@ -235,6 +284,14 @@ class DashboardController extends Controller
             'stats' => $stats,
             'recentProperties' => $recentProperties,
         ];
+
+        if ($isActiveAgent) {
+            $viewData['appointmentSummary'] = $appointmentSummary;
+            $viewData['appointmentStats'] = $appointmentStats;
+            $viewData['agentAppointmentsUrl'] = route('role.agent-appointments.index', [
+                'roleSlug' => AdminDashboardAccess::slugFor($activeRole),
+            ]);
+        }
 
         if ($isAdminDashboardRole) {
             $profileInitials = collect(explode(' ', trim($user->name)))

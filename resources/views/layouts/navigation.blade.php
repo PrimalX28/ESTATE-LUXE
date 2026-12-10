@@ -89,6 +89,12 @@
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">Dashboard</span>
                 </a>
             @endif
+            @if (($activeRole ?? null)?->name === 'Agent')
+                <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" @click="sidebarOpen = false" @class(['sidebar-link', 'sidebar-link-active' => request()->routeIs('role.agent-appointments.*')]) :title="sidebarCollapsed ? 'My Appointments' : null">
+                    <x-icon name="calendar-check" class="h-[18px] w-[18px] shrink-0" />
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">My Appointments</span>
+                </a>
+            @endif
             @if ($isEstateLuxeAdmin)
                 <p class="sidebar-label mt-5" :class="{ 'lg:hidden': sidebarCollapsed }">Agency Management</p>
             @endif

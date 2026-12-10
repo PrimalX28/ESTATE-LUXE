@@ -95,54 +95,7 @@ class CustomerWorkspaceController extends Controller
 
     public function appointments(Request $request, string $roleSlug): View
     {
-        $this->ensureCustomer($request);
-
-        $appointments = DB::table('appointments')
-            ->join('inquiries', 'inquiries.id', '=', 'appointments.inquiry_id')
-            ->leftJoin('property_listings', 'property_listings.id', '=', 'inquiries.property_listing_id')
-            ->leftJoin('properties', 'properties.id', '=', 'property_listings.property_id')
-            ->where('inquiries.customer_id', $request->user()->getKey())
-            ->select([
-                'appointments.id',
-                'appointments.appointment_type',
-                'appointments.scheduled_at',
-                'appointments.duration_minutes',
-                'appointments.status',
-                'appointments.location',
-                'appointments.notes',
-                'appointments.created_at',
-                'inquiries.subject as inquiry_subject',
-                'properties.id as property_id',
-                'properties.title as property_title',
-                'properties.approval_status',
-                'property_listings.listing_status',
-            ])
-            ->orderByDesc('appointments.scheduled_at')
-            ->orderByDesc('appointments.created_at')
-            ->paginate(10)
-            ->through(fn ($appointment): array => [
-                'id' => $appointment->id,
-                'type' => $appointment->appointment_type,
-                'status' => $appointment->status,
-                'scheduled_at' => $appointment->scheduled_at
-                    ? Carbon::parse($appointment->scheduled_at)->format('M j, Y g:i A')
-                    : null,
-                'duration_minutes' => $appointment->duration_minutes,
-                'location' => $appointment->location,
-                'notes' => $appointment->notes,
-                'inquiry_subject' => $appointment->inquiry_subject ?: 'Property inquiry',
-                'property_title' => $appointment->property_title,
-                'property_url' => $this->propertyUrl(
-                    $appointment->property_id,
-                    $appointment->approval_status,
-                    $appointment->listing_status,
-                    $roleSlug
-                ),
-            ]);
-
-        return view('customer.appointments.index', [
-            'appointments' => $appointments,
-        ]);
+        return app(CustomerAppointmentController::class)->listing($request, $roleSlug);
     }
 
     private function ensureCustomer(Request $request): void

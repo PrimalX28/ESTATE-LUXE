@@ -26,6 +26,11 @@ class Inquiry extends BaseModel
         return $this->belongsTo(PropertyListing::class, 'property_listing_id');
     }
 
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(InquiryAssignment::class);

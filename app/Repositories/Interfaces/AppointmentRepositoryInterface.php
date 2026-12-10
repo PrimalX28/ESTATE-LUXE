@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Repositories\Interfaces;
+
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use App\Models\Appointment;
+use App\Models\AppointmentAssignment;
+use App\Models\AppointmentHistory;
+use App\Models\Inquiry;
+use App\Models\User;
+use Carbon\CarbonInterface;
+
+interface AppointmentRepositoryInterface
+{
+    public function getPaginatedAppointments(
+        array $filters,
+        int $perPage = 10
+    ): LengthAwarePaginator;
+
+    public function getPaginatedAgentAppointments(
+        int $agentId,
+        array $filters,
+        int $perPage = 10
+    ): LengthAwarePaginator;
+
+    public function getAgentAppointmentStatuses(int $agentId): Collection;
+
+    public function getAgentAppointmentTypes(int $agentId): Collection;
+
+    /**
+     * @return array{total: int, pending: int, confirmed: int, completed: int, upcoming: int}
+     */
+    public function getAgentAppointmentSummary(int $agentId): array;
+
+    public function findAgentAppointment(int $agentId, int $id): Appointment;
+
+    public function findAgentAppointmentForUpdate(int $agentId, int $id): Appointment;
+
+    public function getPaginatedCustomerAppointments(
+        int $customerId,
+        array $filters,
+        int $perPage = 10
+    ): LengthAwarePaginator;
+
+    public function getCustomerAppointmentStatuses(int $customerId): Collection;
+
+    public function getCustomerAppointmentTypes(int $customerId): Collection;
+
+    public function findCustomerAppointment(int $customerId, int $id): Appointment;
+
+    public function getStatuses(): Collection;
+
+    public function getAppointmentTypes(): Collection;
+
+    public function getAgents(): Collection;
+
+    public function getEligibleInquiriesForAppointment(): Collection;
+
+    public function getSelectableAgentsForAppointment(): Collection;
+
+    public function findEligibleInquiryForAppointment(int $inquiryId): ?Inquiry;
+
+    public function findActiveAgentForAppointment(int $agentId): ?User;
+
+    public function hasScheduleConflict(
+        int $agentId,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeAppointmentId = null
+    ): bool;
+
+    public function createAppointment(array $data): Appointment;
+
+    public function findAppointmentForUpdate(int $id): Appointment;
+
+    public function updateAppointment(Appointment $appointment, array $data): Appointment;
+
+    public function createAppointmentAssignment(array $data): AppointmentAssignment;
+
+    public function endAppointmentAssignment(AppointmentAssignment $assignment, CarbonInterface $unassignedAt): AppointmentAssignment;
+
+    public function createAppointmentHistory(array $data): AppointmentHistory;
+
+    /**
+     * @return array{total: int, by_status: Collection}
+     */
+    public function getStatistics(): array;
+
+    public function findWithAdminRelations(int $id): Appointment;
+}

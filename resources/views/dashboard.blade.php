@@ -231,6 +231,52 @@
         @endforeach
     </div>
 
+    {{-- Agent: Appointment Summary --}}
+    @if ($isActiveAgent)
+        <section class="mt-6" aria-labelledby="appointment-summary-heading">
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 id="appointment-summary-heading" class="text-lg font-semibold tracking-tight text-slate-900">
+                        Appointment Summary
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Your assigned appointments at a glance
+                    </p>
+                </div>
+
+                <a href="{{ $agentAppointmentsUrl }}"
+                   class="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700">
+                    View My Appointments <x-icon name="arrow-right" class="h-4 w-4" />
+                </a>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                @foreach ($appointmentStats as $stat)
+                    <article class="surface-card p-5" aria-label="{{ $stat['label'] }} appointments">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-medium text-slate-500">{{ $stat['label'] }}</p>
+                                <p class="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+                                    {{ number_format($stat['value']) }}
+                                </p>
+                            </div>
+
+                            <span @class([
+                                'flex h-10 w-10 items-center justify-center rounded-lg',
+                                'bg-indigo-50 text-indigo-600' => $stat['tone'] === 'indigo',
+                                'bg-emerald-50 text-emerald-600' => $stat['tone'] === 'emerald',
+                                'bg-amber-50 text-amber-600' => $stat['tone'] === 'amber',
+                                'bg-violet-50 text-violet-600' => $stat['tone'] === 'violet',
+                            ])>
+                                <x-icon :name="$stat['icon']" class="h-5 w-5" />
+                            </span>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Dashboard Content --}}
     <div @class([
         'mt-6 grid gap-6',

@@ -7,6 +7,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\InquiryMessage;
 use App\Models\InquiryStatusHistory;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,9 +41,21 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 
         $query->with([
             'customer:id,name,email',
-            'propertyListing.property:id,title',
+            'propertyListing.property:' . ($role === 'Admin' ? 'id,title,address_id' : 'id,title'),
             'currentAssignment.agent:id,name,email',
         ]);
+
+        if ($role === 'Admin') {
+            $query->with([
+                'propertyListing.property.address:id,address_line',
+                'propertyListing.property.media',
+                'statusHistory' => function ($historyQuery): void {
+                    $historyQuery
+                        ->with('changedBy:id,name,email')
+                        ->latest('created_at');
+                },
+            ]);
+        }
 
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
@@ -96,23 +109,68 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         $query = $this->model->newQuery();
         $this->applyRoleVisibilityScope($query, $role);
 
-        return $query
-            ->with([
-                'customer:id,name,email',
-                'propertyListing.property:id,title',
-                'currentAssignment.agent:id,name,email',
-                'messages' => function ($messageQuery): void {
-                    $messageQuery
-                        ->with('sender:id,name,email')
-                        ->oldest('created_at');
-                },
-                'statusHistory' => function ($historyQuery): void {
-                    $historyQuery
-                        ->with('changedBy:id,name,email')
-                        ->latest('created_at');
-                },
-            ])
-            ->find($id);
+        $query->with([
+            'customer:id,name,email',
+            'propertyListing.property:' . ($role === 'Admin' ? 'id,title,address_id' : 'id,title'),
+            'currentAssignment.agent:id,name,email',
+            'messages' => function ($messageQuery): void {
+                $messageQuery
+                    ->with('sender:id,name,email')
+                    ->oldest('created_at');
+            },
+            'statusHistory' => function ($historyQuery): void {
+                $historyQuery
+                    ->with('changedBy:id,name,email')
+                    ->latest('created_at');
+            },
+        ]);
+
+        if ($role === 'Admin') {
+            $query->with([
+                'propertyListing.property.address:id,address_line',
+                'propertyListing.property.media',
+            ]);
+        }
+
+        return $query->find($id);
+    }
+
+    public function createForCustomer(
+        int $propertyId,
+        int $customerId,
+        ?string $subject,
+        string $message
+    ): Inquiry {
+        return DB::transaction(function () use ($propertyId, $customerId, $subject, $message): Inquiry {
+            $property = Property::query()
+                ->whereKey($propertyId)
+                ->where('approval_status', 'approved')
+                ->whereHas('listings', function (Builder $listingQuery): void {
+                    $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+                })
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $listing = $property->listings()
+                ->whereRaw('LOWER(listing_status) = ?', ['available'])
+                ->orderBy('price')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $inquiry = $this->model->newQuery()->create([
+                'property_listing_id' => $listing->id,
+                'customer_id' => $customerId,
+                'subject' => $subject,
+                'status' => 'new',
+            ]);
+
+            $inquiry->messages()->create([
+                'sender_id' => $customerId,
+                'message' => $message,
+            ]);
+
+            return $inquiry;
+        });
     }
 
     public function getAvailableAgents(): Collection

@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Inquiry;
 use App\Models\InquiryMessage;
+use App\Models\Property;
 use App\Models\User;
 use App\Repositories\InquiryRepository;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +52,30 @@ class InquiryService extends Common
         Gate::authorize('view', $inquiry);
 
         return $inquiry;
+    }
+
+    public function createForCustomer(
+        Property $property,
+        ?string $subject,
+        string $message
+    ): Inquiry {
+        if ($this->resolveActiveRole() !== CustomerRole::NAME) {
+            abort(403);
+        }
+
+        $customer = Auth::user();
+        if (! $customer instanceof User) {
+            abort(403);
+        }
+
+        Gate::authorize('create', Inquiry::class);
+
+        return $this->inquiryRepository->createForCustomer(
+            (int) $property->getKey(),
+            (int) $customer->getKey(),
+            $subject,
+            $message
+        );
     }
 
     public function getAvailableAgents(): Collection
