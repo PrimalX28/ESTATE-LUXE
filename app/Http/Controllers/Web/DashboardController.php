@@ -154,7 +154,7 @@ class DashboardController extends Controller
         }
 
         // Admin: Recent Properties
-        if ($canViewAdminProperties) {
+        if ($canViewAdminProperties && ! $isActiveAgent) {
             $propertyQuery = Property::query()
                 ->with([
                     'category:id,name',
@@ -198,13 +198,10 @@ class DashboardController extends Controller
         // Agent Property statistics
         if ($isActiveAgent) {
             $propertyQuery = Property::query()
-                ->where(function ($query) use ($user) {
-                    $query->where('created_by', $user->id)
-                        ->orWhereHas('assignments', function ($assignmentQuery) use ($user) {
-                            $assignmentQuery
-                                ->where('agent_id', $user->id)
-                                ->whereNull('unassigned_at');
-                        });
+                ->whereHas('assignments', function ($assignmentQuery) use ($user) {
+                    $assignmentQuery
+                        ->where('agent_id', $user->id)
+                        ->whereNull('unassigned_at');
                 });
 
             $stats[] = [
@@ -235,38 +232,36 @@ class DashboardController extends Controller
                 'tone' => 'violet',
             ];
 
-            if (! $canViewAdminProperties) {
-                $recentProperties = (clone $propertyQuery)
-                    ->with([
-                        'category:id,name',
-                        'address:id,address_line',
-                        'assignments' => function ($query) {
-                            $query->whereNull('unassigned_at')
-                                ->with('agent:id,name');
-                        },
-                        'media' => function ($query) {
-                            $query->select(
-                                'id',
-                                'mediable_id',
-                                'mediable_type',
-                                'file_path',
-                                'disk',
-                                'mime_type'
-                            )->latest();
-                        },
-                    ])
-                    ->latest()
-                    ->limit(5)
-                    ->get([
-                        'id',
-                        'title',
-                        'property_code',
-                        'approval_status',
-                        'category_id',
-                        'address_id',
-                        'created_at',
-                    ]);
-            }
+            $recentProperties = (clone $propertyQuery)
+                ->with([
+                    'category:id,name',
+                    'address:id,address_line',
+                    'assignments' => function ($query) {
+                        $query->whereNull('unassigned_at')
+                            ->with('agent:id,name');
+                    },
+                    'media' => function ($query) {
+                        $query->select(
+                            'id',
+                            'mediable_id',
+                            'mediable_type',
+                            'file_path',
+                            'disk',
+                            'mime_type'
+                        )->latest();
+                    },
+                ])
+                ->latest()
+                ->limit(5)
+                ->get([
+                    'id',
+                    'title',
+                    'property_code',
+                    'approval_status',
+                    'category_id',
+                    'address_id',
+                    'created_at',
+                ]);
         }
 
         $dashboardView = $isAdminDashboardRole

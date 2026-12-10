@@ -134,10 +134,6 @@
                 </div>
             </dl>
 
-            <div class="border-t border-[#E2E8F0] p-5 sm:p-6">
-                <dt class="text-xs font-medium text-slate-500">Notes</dt>
-                <dd class="mt-2 whitespace-pre-line rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-3 text-sm text-slate-700">{{ $appointment->notes ?: 'No notes recorded.' }}</dd>
-            </div>
         </section>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -206,9 +202,6 @@
                                 <span class="mx-1 text-slate-400">&rarr;</span>
                                 {{ $history->new_scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}
                             </p>
-                        @endif
-                        @if ($history->remarks)
-                            <p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $history->remarks }}</p>
                         @endif
                         @if ($history->changedBy?->name)
                             <p class="mt-1 text-xs text-slate-500">By {{ $history->changedBy->name }}</p>

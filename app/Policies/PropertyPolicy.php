@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Property;
 use App\Models\User;
+use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 
 class PropertyPolicy
@@ -15,7 +16,11 @@ class PropertyPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->isAdmin($user) || $user->hasRole('Agent');
+        return $this->isAdmin($user)
+            || (
+                $user->hasRole('Agent')
+                && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
+            );
     }
 
     /**
@@ -30,14 +35,16 @@ class PropertyPolicy
     public function view(User $user, Property $property): bool
     {
         return $this->isAdmin($user)
-            || $property->created_by === $user->id
             || $this->isAssignedAgent($user, $property);
     }
 
     public function create(User $user): bool
     {
         return $this->isAdmin($user)
-            || $user->hasRole('Agent');
+            || (
+                $user->hasRole('Agent')
+                && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
+            );
     }
 
     public function update(User $user, Property $property): bool
@@ -55,6 +62,7 @@ class PropertyPolicy
     protected function isAssignedAgent(User $user, Property $property): bool
     {
         return $user->hasRole('Agent')
+            && AdminDashboardAccess::activeRole($user)?->name === 'Agent'
             && $property->assignments()
                 ->where('agent_id', $user->id)
                 ->whereNull('unassigned_at')

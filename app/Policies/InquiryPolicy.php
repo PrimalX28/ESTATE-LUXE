@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Inquiry;
 use App\Models\User;
+use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 
 class InquiryPolicy
@@ -49,8 +50,10 @@ class InquiryPolicy
 
     public function updateStatus(User $user, Inquiry $inquiry): bool
     {
-        return $this->isAdmin($user)
-            || $this->isAssignedAgent($user, $inquiry);
+        $activeRole = AdminDashboardAccess::activeRole($user)?->name;
+
+        return $activeRole === 'Admin'
+            || ($activeRole === 'Agent' && $this->isAssignedAgent($user, $inquiry));
     }
 
     public function sendMessage(User $user, Inquiry $inquiry): bool

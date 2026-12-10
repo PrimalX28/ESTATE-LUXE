@@ -17,6 +17,10 @@ use App\Traits\{
 };
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Collection;
+use App\Models\Property;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\AdminDashboardAccess;
 
 abstract class Controller
 {
@@ -85,15 +89,29 @@ abstract class Controller
         $this->authorize('viewAny', $modelClass);
 
         $role = current_role() ?? 'guest';
+        $isPropertyIndex = $modelClass === Property::class;
+
+        if ($isPropertyIndex) {
+            $activeRole = request()->attributes->get('activeRole');
+            $user = Auth::user();
+
+            if (! $activeRole instanceof Role && $user instanceof User) {
+                $activeRole = AdminDashboardAccess::activeRole($user);
+            }
+
+            $role = $activeRole instanceof Role ? $activeRole->name : 'guest';
+        }
 
         $page = request()->get('page', 1);
 
-        $items = $this->rememberCache(
-            $modelClass,
-            fn() => $this->service->allByRole($role),
-            $role . '_page_' . $page,  // <-- include page
-            60
-        );
+        $items = $isPropertyIndex && $role === 'Agent'
+            ? $this->service->allByRole($role)
+            : $this->rememberCache(
+                $modelClass,
+                fn() => $this->service->allByRole($role),
+                $role . '_page_' . $page,
+                60
+            );
 
         // Extra data from service (like stats, statuses)
         $extraData = method_exists($this->service, 'getIndexData')

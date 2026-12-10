@@ -114,21 +114,18 @@ class PropertyServiceRequest extends FormRequest
                     'string',
                     Rule::in(['sale', 'rent']),
                 ],
-
                 'price' => [
                     'required',
                     'numeric',
-                    'min:0',
+                    'gt:0',
                     'max:9999999999999.99',
                     'decimal:0,2',
                 ],
-
                 'currency' => [
                     'required',
                     'string',
-                    'max:10',
+                    Rule::in(['USD', 'MMK', 'SGD', 'THB']),
                 ],
-
                 'listing_status' => [
                     'required',
                     'string',

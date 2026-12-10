@@ -1,5 +1,6 @@
 @php
     $isAdminInquiryView = ($activeRole?->name ?? null) === 'Admin';
+    $isAgentInquiryView = ($activeRole?->name ?? null) === 'Agent';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -7,12 +8,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Inquiry Management — ESTATE LUXE Admin</title>
+    <title>{{ $isAgentInquiryView ? 'My Inquiries — ESTATE LUXE Agent' : 'Inquiry Management — ESTATE LUXE Admin' }}</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    @if ($isAgentInquiryView)
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
 
     <!-- Tailwind CSS (In production Laravel 11, replace this CDN setup with the Laravel Vite assets.) -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -47,9 +51,16 @@
 <body class="bg-[#F8F9FA] text-[#0F172A] font-sans antialiased selection:bg-[#B49155]/20 selection:text-[#0F172A]">
 
     <!-- Admin page shell -->
-    <div class="min-h-screen flex bg-[#F8F9FA]">
+    <div
+        @if ($isAgentInquiryView) x-data="{ sidebarOpen: false, sidebarCollapsed: false }" @endif
+        class="min-h-screen flex bg-[#F8F9FA]"
+    >
 
-        <x-admin.sidebar />
+        @if ($isAgentInquiryView)
+            <x-agent.sidebar mode="standalone" />
+        @else
+            <x-admin.sidebar />
+        @endif
 
         <!-- Main Column -->
         <div class="flex-1 flex flex-col min-w-0">
@@ -57,29 +68,32 @@
             <!-- Existing Top Navigation Bar (Preserved from layouts.app) -->
             <header class="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
                 <div class="flex items-center gap-3">
-                    <button type="button" onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA]" aria-label="Open navigation">
+                    <button type="button" @if ($isAgentInquiryView) @click="sidebarOpen = true" @else onclick="toggleMobileSidebar(true)" @endif class="lg:hidden p-2 -ml-2 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA]" aria-label="Open navigation">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <span class="text-xs font-medium text-[#64748B] hidden sm:inline">ESTATE LUXE Administration</span>
+                    <span class="text-xs font-medium text-[#64748B] hidden sm:inline">{{ $isAgentInquiryView ? 'ESTATE LUXE Agent Workspace' : 'ESTATE LUXE Administration' }}</span>
                 </div>
-
                 <!-- Right Utility Controls (Includes Demo State Switcher for UI Review) -->
                 <div class="flex items-center gap-2 sm:gap-3">
-                    <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
-                        <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                        </svg>
-                        <span id="empty-demo-label">Preview Empty State</span>
-                    </button>
+                    @unless ($isAgentInquiryView)
+                        <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
+                            <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"/>
+                            </svg>
+                            <span id="empty-demo-label">Preview Empty State</span>
+                        </button>
 
-                    <div class="h-5 w-px bg-[#E2E8F0]"></div>
+                        <div class="h-5 w-px bg-[#E2E8F0]"></div>
+                    @endunless
 
                     <div class="flex items-center gap-2.5">
-                        <span class="text-xs font-medium text-[#0F172A] hidden md:inline">System Administrator</span>
+                        <span class="text-xs font-medium text-[#0F172A] hidden md:inline">
+                            {{ $isAgentInquiryView ? auth()->user()->name : 'System Administrator' }}
+                        </span>
                         <div class="w-8 h-8 rounded-full bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center">
-                            SA
+                            {{ $isAgentInquiryView ? strtoupper(substr(auth()->user()->name ?: 'A', 0, 1)) : 'SA' }}
                         </div>
                     </div>
                 </div>
@@ -109,11 +123,11 @@
                     <div>
                         <!-- Breadcrumb: Dashboard / Customer Operations / Inquiries -->
                         <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-xs text-[#64748B] mb-1.5">
-                            <a href="#" class="hover:text-[#0F172A] transition-colors">Dashboard</a>
+                            <a href="{{ $isAgentInquiryView ? route('role.dashboard', ['roleSlug' => request()->route('roleSlug')]) : '#' }}" class="hover:text-[#0F172A] transition-colors">Dashboard</a>
                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                             </svg>
-                            <span>Customer Operations</span>
+                            <span>{{ $isAgentInquiryView ? 'Agent Workspace' : 'Customer Operations' }}</span>
                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -121,15 +135,38 @@
                         </nav>
 
                         <h1 class="font-heading text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
-                            Inquiry Management
+                            {{ $isAgentInquiryView ? 'My Inquiries' : 'Inquiry Management' }}
                         </h1>
                         <p class="text-sm text-[#64748B] mt-0.5">
-                            Manage customer inquiries, review property interests, and assign agents.
+                            {{ $isAgentInquiryView ? 'Follow up with customers who have inquiries about your assigned properties.' : 'Manage customer inquiries, review property interests, and assign agents.' }}
                         </p>
                     </div>
                 </div>
 
-                <!-- 4B. SUMMARY CARDS (4 Compact KPI Cards) -->
+                @if ($isAgentInquiryView)
+                    <section aria-label="My Inquiry Summary" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                        @foreach ([
+                            ['label' => 'Assigned Inquiries', 'value' => $statistics['total_inquiries'] ?? 0, 'status' => null, 'icon' => 'layers', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#F8F9FA] text-[#64748B]'],
+                            ['label' => 'New', 'value' => $statistics['new_inquiries'] ?? 0, 'status' => 'new', 'icon' => 'clock-3', 'tone' => 'text-[#8A6A32]', 'iconTone' => 'bg-[#FBF8F1] text-[#8A6A32]'],
+                            ['label' => 'In Progress', 'value' => $statistics['in_progress_inquiries'] ?? 0, 'status' => 'in_progress', 'icon' => 'message-square', 'tone' => 'text-amber-700', 'iconTone' => 'bg-amber-50 text-amber-700'],
+                            ['label' => 'Waiting for Customer', 'value' => $statistics['waiting_for_customer_inquiries'] ?? 0, 'status' => 'waiting_for_customer', 'icon' => 'mail', 'tone' => 'text-blue-700', 'iconTone' => 'bg-blue-50 text-blue-700'],
+                            ['label' => 'Closed', 'value' => $statistics['closed_inquiries'] ?? 0, 'status' => 'closed', 'icon' => 'check-circle', 'tone' => 'text-emerald-700', 'iconTone' => 'bg-emerald-50 text-emerald-700'],
+                        ] as $metric)
+                            <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#B49155]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#B49155]/30">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
+                                        <p class="mt-2 font-heading text-2xl font-bold tabular-nums {{ $metric['tone'] }}">{{ number_format((int) $metric['value']) }}</p>
+                                    </div>
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $metric['iconTone'] }}">
+                                        <x-icon :name="$metric['icon']" class="h-[18px] w-[18px]" />
+                                    </span>
+                                </div>
+                            </a>
+                        @endforeach
+                    </section>
+                @else
+                <!-- 4B. SUMMARY CARDS (Admin KPI Cards) -->
                 <section aria-label="Inquiry Summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <!-- Card 1: Total Inquiries -->
                     <button type="button" onclick="quickFilterSummary('all')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
@@ -199,6 +236,7 @@
                         </div>
                     </button>
                 </section>
+                @endif
 
                 <!-- 4C. SEARCH AND FILTER TOOLBAR -->
                 <section aria-label="Search and Filter Inquiries" class="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs">
@@ -209,7 +247,11 @@
                             : url()->current();
                     @endphp
                     <!-- GET form: search is handled by the Laravel inquiry index route -->
-                    <form id="inquiry-filter-form" method="GET" action="{{ $inquiryIndexUrl }}" onsubmit="event.preventDefault(); submitInquiryFilters();" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+                    <form id="inquiry-filter-form" method="GET" action="{{ $inquiryIndexUrl }}" onsubmit="event.preventDefault(); submitInquiryFilters();" @class([
+                        'grid grid-cols-1 md:grid-cols-2 gap-3 items-end',
+                        'xl:grid-cols-12' => ! $isAgentInquiryView,
+                        'xl:grid-cols-10' => $isAgentInquiryView,
+                    ])>
 
                         <!-- Search Input (Customer Name, Property Name, Inquiry Reference) -->
                         <div class="md:col-span-2 xl:col-span-4">
@@ -223,7 +265,7 @@
                                     id="filter-search"
                                     name="search"
                                     value="{{ $filters['search'] ?? '' }}"
-                                    placeholder="Customer, property, or ref (e.g. INQ-2026-014)..."
+                                    placeholder="Customer, property, subject, or reference (e.g. INQ-2026-014)..."
                                     class="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] placeholder:text-[#64748B]/75 focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] transition-colors"
                                 >
                             </div>
@@ -246,6 +288,7 @@
                             </select>
                         </div>
 
+                        @if ($isAdminInquiryView)
                         <!-- Filter: Assigned Agent -->
                         <div class="xl:col-span-2">
                             <label for="filter-agent" class="block text-xs font-medium text-[#0F172A] mb-1.5">Assigned Agent</label>
@@ -262,6 +305,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @endif
 
                         <!-- Filter: Date Range (From / To) -->
                         <div class="md:col-span-2 xl:col-span-2">
@@ -333,18 +377,18 @@
                             'to' => 0,
                         ];
                 @endphp
-                <section aria-label="Customer Inquiries List" class="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
+                <section aria-label="{{ $isAgentInquiryView ? 'My Assigned Inquiries' : 'Customer Inquiries List' }}" class="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
 
                     <!-- Table Sub-header -->
                     <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <h2 class="font-heading text-sm font-semibold text-[#0F172A]">Customer Inquiries</h2>
+                            <h2 class="font-heading text-sm font-semibold text-[#0F172A]">{{ $isAgentInquiryView ? 'My Assigned Inquiries' : 'Customer Inquiries' }}</h2>
                             <span id="results-count-badge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-[#64748B]">
                                 {{ (int) $inquiryPagination['total'] }} {{ (int) $inquiryPagination['total'] === 1 ? 'record' : 'records' }}
                             </span>
                         </div>
                         <p class="text-xs text-[#64748B]">
-                            Select an inquiry to inspect details or allocate an agent.
+                            {{ $isAgentInquiryView ? 'Select an inquiry to review its details and continue the conversation.' : 'Select an inquiry to inspect details or allocate an agent.' }}
                         </p>
                     </div>
 
@@ -356,7 +400,9 @@
                                     <th scope="col" class="py-3 pl-5 pr-3">Reference</th>
                                     <th scope="col" class="py-3 px-3">Customer</th>
                                     <th scope="col" class="py-3 px-3">Property</th>
-                                    <th scope="col" class="py-3 px-3">Assigned Agent</th>
+                                    @unless ($isAgentInquiryView)
+                                        <th scope="col" class="py-3 px-3">Assigned Agent</th>
+                                    @endunless
                                     <th scope="col" class="py-3 px-3">Inquiry Date</th>
                                     <th scope="col" class="py-3 px-3">Status</th>
                                     <th scope="col" class="py-3 pl-3 pr-5 text-right">Actions</th>
@@ -384,10 +430,10 @@
                             No inquiries found
                         </h3>
                         <p id="empty-state-desc" class="text-sm text-[#64748B] max-w-md mx-auto mt-1">
-                            Customer inquiries will appear here when customers submit requests about properties.
+                            {{ $isAgentInquiryView ? 'Inquiries assigned to you will appear here when customers request information about properties.' : 'Customer inquiries will appear here when customers submit requests about properties.' }}
                         </p>
                         <div id="empty-state-actions" class="mt-5 hidden">
-                            <button type="button" onclick="resetFilters()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium transition-colors">
+                            <button type="button" onclick="resetInquiryFilters()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium transition-colors">
                                 Reset Filters
                             </button>
                         </div>
@@ -443,12 +489,14 @@
                     <!-- Quick Action Bar -->
                     <div class="p-3.5 rounded-xl bg-[#F8F9FA] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
+                            @if ($isAdminInquiryView)
                             <button type="button" id="drawer-assign-btn" onclick="openAssignModalFromDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition-colors">
                                 <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
                                 <span id="drawer-assign-btn-label">Assign Agent</span>
                             </button>
+                            @endif
                         </div>
 
                         <!-- Inline Status Update Form -->
@@ -467,12 +515,14 @@
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Customer Information</h3>
+                            @if ($isAdminInquiryView)
                             <a href="#" onclick="event.preventDefault(); showFlash('info', 'Navigating to customer profile record.')" class="text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
                                 View Customer Profile
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                 </svg>
                             </a>
+                            @endif
                         </div>
                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                             <div>
@@ -494,7 +544,7 @@
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Property Information</h3>
-                            <a id="drawer-property-details-link" href="#" onclick="event.preventDefault(); showFlash('info', 'Navigating to property listing details.')" class="text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-property-details-link" href="#" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
                                 View Property Details
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -502,7 +552,6 @@
                             </a>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-3.5 items-start">
-                            @if ($isAdminInquiryView)
                             <img
                                 id="drawer-property-image"
                                 alt="Property preview"
@@ -511,15 +560,6 @@
                             <div id="drawer-property-image-fallback" class="w-full sm:w-32 h-24 flex items-center justify-center rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100 text-xs text-[#64748B]">
                                 No image available
                             </div>
-                            @else
-                            <img
-                                id="drawer-property-image"
-                                src="https://placehold.co/160x110/0F172A/B49155?text=Property"
-                                onerror="this.onerror=null;this.src='https://placehold.co/160x110/0F172A/B49155?text=ESTATE+LUXE';"
-                                alt="Property preview"
-                                class="w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100"
-                            >
-                            @endif
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-[#0F172A]">—</span>
                                 <h4 id="drawer-property-title" class="font-heading text-sm font-semibold text-[#0F172A] leading-snug">—</h4>
@@ -546,13 +586,19 @@
                                 <dt class="text-xs text-[#64748B]">Current Status</dt>
                                 <dd id="drawer-inquiry-status-text" class="font-medium text-[#0F172A] mt-0.5">—</dd>
                             </div>
+                            @if ($isAdminInquiryView)
                             <div>
                                 <dt class="text-xs text-[#64748B]">Assigned Agent</dt>
                                 <dd id="drawer-inquiry-agent" class="font-medium text-[#0F172A] mt-0.5">—</dd>
                             </div>
+                            @endif
                         </dl>
                         <div class="pt-2 border-t border-[#E2E8F0]">
-                            <dt class="text-xs text-[#64748B] mb-1.5">Customer Message</dt>
+                            <div id="drawer-inquiry-subject-wrap" class="hidden mb-3">
+                                <dt class="text-xs text-[#64748B] mb-1">Subject</dt>
+                                <dd id="drawer-inquiry-subject" class="text-sm font-medium text-[#0F172A]"></dd>
+                            </div>
+                            <dt class="text-xs text-[#64748B] mb-1.5">Initial Customer Message</dt>
                             <dd id="drawer-inquiry-message" class="text-sm text-[#0F172A] bg-[#F8F9FA] border border-[#E2E8F0] rounded-lg p-3 leading-relaxed">
                                 —
                             </dd>
@@ -603,6 +649,7 @@
     <!-- ======================================================================
          4G. AGENT ASSIGNMENT MODAL
          ====================================================================== -->
+    @if ($isAdminInquiryView)
     <div id="assign-modal-overlay" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="assign-modal-title" role="dialog" aria-modal="true">
         <div class="min-h-screen px-4 flex items-center justify-center">
             <!-- Backdrop -->
@@ -703,6 +750,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- ======================================================================
          CONFIRMATION DIALOG (For Status Transitions)
@@ -772,9 +820,7 @@
         $detailInquiry = isset($inquiry) && $inquiry instanceof \App\Models\Inquiry
             ? $inquiry
             : null;
-        $inquiryStatusHistoryRows = $isAdminInquiryView
-            ? $formatStatusHistory($detailInquiry?->statusHistory ?? [])
-            : collect();
+        $inquiryStatusHistoryRows = $formatStatusHistory($detailInquiry?->statusHistory ?? []);
     @endphp
     <script type="application/json" id="inquiry-message-data">@json($inquiryMessageRows)</script>
     <script type="application/json" id="inquiry-status-history-data">@json($inquiryStatusHistoryRows)</script>
@@ -794,6 +840,7 @@
         @endphp
         const agents = @json($agentRows);
         const isAdminInquiryView = @json($isAdminInquiryView);
+        const isAgentInquiryView = @json($isAgentInquiryView);
 
         // Real inquiry records passed from InquiryController::management()
         @php
@@ -808,10 +855,9 @@
                 $createdAt = $inquiry->created_at;
                 $year = $createdAt?->format('Y') ?? now()->format('Y');
                 $purpose = strtolower((string) ($listing?->purpose ?? ''));
-                $propertyLocation = $isAdminInquiryView
-                    ? trim((string) ($property?->address?->address_line ?? ''))
-                    : '';
-                $hasPropertyImage = $isAdminInquiryView && ($property?->media?->isNotEmpty() ?? false);
+                $propertyLocation = trim((string) ($property?->address?->address_line ?? ''));
+                $canViewProperty = $property && auth()->user()?->can('view', $property);
+                $hasPropertyImage = $canViewProperty && ($property?->media?->isNotEmpty() ?? false);
 
                 return [
                     'id' => (int) $inquiry->id,
@@ -820,7 +866,7 @@
                     'customerEmail' => $inquiry->customer?->email ?? '',
                     'customerPhone' => $inquiry->customer?->phone ?? '',
                     'propertyTitle' => $property?->title ?? 'Property unavailable',
-                    'propertyDetailsUrl' => $isAdminInquiryView && $property
+                    'propertyDetailsUrl' => $canViewProperty
                         ? route('properties.show', ['id' => $property->id])
                         : null,
                     'propertyLocation' => $propertyLocation !== ''
@@ -832,11 +878,10 @@
                     'agentName' => $inquiry->currentAssignment?->agent?->name,
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
                     'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
-                    'message' => $inquiry->subject ?: '',
+                    'subject' => $inquiry->subject ?: '',
+                    'message' => $inquiry->messages->first()?->message ?? '',
                     'messages' => [],
-                    'history' => $isAdminInquiryView
-                        ? $formatStatusHistory($inquiry->statusHistory ?? [])
-                        : [],
+                    'history' => $formatStatusHistory($inquiry->statusHistory ?? []),
                 ];
             })->values();
         @endphp
@@ -881,7 +926,6 @@
         };
 
         // UI State
-        let currentPage = Number(inquiryPagination.current_page ?? 1);
         let activeInquiryId = null;
         let selectedAssignAgentId = null;
         let assignmentUpdateInFlight = false;
@@ -898,12 +942,14 @@
                 'New': 'bg-[#B49155]/12 text-[#8E6F38] border-[#B49155]/35',
                 'Assigned': 'bg-slate-100 text-[#0F172A] border-slate-300',
                 'In Progress': 'bg-amber-50 text-[#D97706] border-amber-200',
+                'Waiting for Customer': 'bg-blue-50 text-blue-700 border-blue-200',
                 'Closed': 'bg-emerald-50 text-[#16A34A] border-emerald-200'
             };
             const dots = {
                 'New': 'bg-[#B49155]',
                 'Assigned': 'bg-[#0F172A]',
                 'In Progress': 'bg-[#D97706]',
+                'Waiting for Customer': 'bg-blue-600',
                 'Closed': 'bg-[#16A34A]'
             };
             const cls = styles[status] || 'bg-slate-100 text-[#64748B] border-slate-200';
@@ -911,7 +957,7 @@
 
             return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}">
                         <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>
-                        ${status}
+                        ${escapeHtml(status)}
                     </span>`;
         }
 
@@ -930,57 +976,34 @@
             const dataset = forceZeroRecordsDemo ? [] : inquiries;
             const newCount = dataset.filter(i => i.status === 'New').length;
 
-            document.getElementById('stat-total').textContent = forceZeroRecordsDemo
-                ? 0
-                : Number(inquiryStatistics.total_inquiries ?? 0);
-            document.getElementById('stat-new').textContent = forceZeroRecordsDemo
-                ? 0
-                : Number(inquiryStatistics.new_inquiries ?? 0);
-            document.getElementById('stat-progress').textContent = forceZeroRecordsDemo
-                ? 0
-                : Number(inquiryStatistics.in_progress_inquiries ?? 0);
-            document.getElementById('stat-unassigned').textContent = forceZeroRecordsDemo
-                ? 0
-                : Number(inquiryStatistics.unassigned_inquiries ?? 0);
+            if (isAdminInquiryView) {
+                document.getElementById('stat-total').textContent = forceZeroRecordsDemo
+                    ? 0
+                    : Number(inquiryStatistics.total_inquiries ?? 0);
+                document.getElementById('stat-new').textContent = forceZeroRecordsDemo
+                    ? 0
+                    : Number(inquiryStatistics.new_inquiries ?? 0);
+                document.getElementById('stat-progress').textContent = forceZeroRecordsDemo
+                    ? 0
+                    : Number(inquiryStatistics.in_progress_inquiries ?? 0);
+                document.getElementById('stat-unassigned').textContent = forceZeroRecordsDemo
+                    ? 0
+                    : Number(inquiryStatistics.unassigned_inquiries ?? 0);
+            }
             const sidebarNewBadge = document.querySelector('#sidebar a[aria-current="page"] > span:last-child');
             if (sidebarNewBadge) sidebarNewBadge.textContent = newCount;
         }
 
         // Get Filtered Dataset
         function getFilteredInquiries() {
-            if (forceZeroRecordsDemo) return [];
-
-            const query = document.getElementById('filter-search').value.trim().toLowerCase();
-            const status = document.getElementById('filter-status').value;
-            const statusLabelMap = {
-                new: 'New',
-                in_progress: 'In Progress',
-                waiting_for_customer: 'Waiting for Customer',
-                closed: 'Closed',
-            };
-            const agentVal = document.getElementById('filter-agent').value;
-            const dateFrom = document.getElementById('filter-date-from').value;
-            const dateTo = document.getElementById('filter-date-to').value;
-
-            return inquiries.filter(item => {
-                if (query) {
-                    const hay = `${item.reference} ${item.customerName} ${item.customerEmail} ${item.propertyTitle} ${item.message}`.toLowerCase();
-                    if (!hay.includes(query)) return false;
-                }
-                if (status && item.status !== (statusLabelMap[status] ?? status)) return false;
-                if (agentVal === 'UNASSIGNED' && item.agentId !== null) return false;
-                if (agentVal && agentVal !== 'UNASSIGNED' && String(item.agentId) !== agentVal) return false;
-                if (dateFrom && item.inquiryDate < dateFrom) return false;
-                if (dateTo && item.inquiryDate > dateTo) return false;
-                return true;
-            });
+            return forceZeroRecordsDemo ? [] : inquiries;
         }
 
         function hasActiveFilters() {
             return Boolean(
                 document.getElementById('filter-search').value.trim() ||
                 document.getElementById('filter-status').value ||
-                document.getElementById('filter-agent').value ||
+                document.getElementById('filter-agent')?.value ||
                 document.getElementById('filter-date-from').value ||
                 document.getElementById('filter-date-to').value
             );
@@ -1064,7 +1087,9 @@
                     : 'No inquiries found';
                 document.getElementById('empty-state-desc').textContent = isFiltered
                     ? 'No customer inquiries match your current search or filter criteria. Try adjusting or resetting your filters.'
-                    : 'Customer inquiries will appear here when customers submit requests about properties.';
+                    : (isAgentInquiryView
+                        ? 'Inquiries assigned to you will appear here when customers request information about properties.'
+                        : 'Customer inquiries will appear here when customers submit requests about properties.');
 
                 const emptyActions = document.getElementById('empty-state-actions');
                 if (isFiltered) {
@@ -1088,22 +1113,20 @@
                 const assignedAgentName = item.agentName || (agent ? agent.name : null);
                 const propertyTitle = escapeHtml(item.propertyTitle || 'Property unavailable');
                 const propertyLocation = escapeHtml(item.propertyLocation || 'Location unavailable');
-                const propertyInformation = isAdminInquiryView
-                    ? `<div class="flex items-center gap-3">
+                const propertyInformation = `<div class="flex items-center gap-3">
                            ${renderPropertyImage(item, 'h-12 w-16')}
                            <div class="min-w-0">
                                <div class="font-medium text-[#0F172A] max-w-[230px] truncate" title="${propertyTitle}">${propertyTitle}</div>
                                <div class="text-xs text-[#64748B] max-w-[230px] truncate">${propertyLocation}</div>
                            </div>
-                       </div>`
-                    : `<div class="font-medium text-[#0F172A] max-w-[230px] truncate" title="${propertyTitle}">${propertyTitle}</div>
-                       <div class="text-xs text-[#64748B]">${escapeHtml(item.propertyLocation || '')}</div>`;
+                       </div>`;
+                const safeAssignedAgentName = escapeHtml(assignedAgentName || '');
                 const agentHtml = assignedAgentName
                     ? `<div class="flex items-center gap-2">
                            <span class="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
-                               ${assignedAgentName.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                               ${escapeHtml(assignedAgentName.split(' ').map(n => n[0]).slice(0, 2).join(''))}
                            </span>
-                           <span class="text-[#0F172A] font-medium truncate max-w-[140px]">${assignedAgentName}</span>
+                           <span class="text-[#0F172A] font-medium truncate max-w-[140px]">${safeAssignedAgentName}</span>
                        </div>`
                     : `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] bg-red-50 border border-red-200/80 px-2 py-0.5 rounded">
                            Unassigned
@@ -1113,19 +1136,18 @@
                     <tr class="hover:bg-[#F8F9FA] transition-colors group">
                         <td class="py-3.5 pl-5 pr-3 whitespace-nowrap">
                             <button type="button" onclick="openDetailsDrawer(${item.id})" class="font-mono text-xs font-semibold text-[#0F172A] hover:text-[#B49155] transition-colors">
-                                ${item.reference}
+                                ${escapeHtml(item.reference)}
                             </button>
                         </td>
                         <td class="py-3.5 px-3">
-                            <div class="font-medium text-[#0F172A]">${item.customerName}</div>
-                            <div class="text-xs text-[#64748B]">${item.customerEmail}</div>
+                            <div class="font-medium text-[#0F172A]">${escapeHtml(item.customerName)}</div>
+                            <div class="text-xs text-[#64748B]">${escapeHtml(item.customerEmail)}</div>
+                            ${item.customerPhone ? `<div class="text-xs text-[#64748B]">${escapeHtml(item.customerPhone)}</div>` : ''}
                         </td>
                         <td class="py-3.5 px-3">
                             ${propertyInformation}
                         </td>
-                        <td class="py-3.5 px-3 whitespace-nowrap">
-                            ${agentHtml}
-                        </td>
+                        ${isAdminInquiryView ? `<td class="py-3.5 px-3 whitespace-nowrap">${agentHtml}</td>` : ''}
                         <td class="py-3.5 px-3 whitespace-nowrap text-xs text-[#64748B]">
                             ${formatDisplayDate(item.inquiryDate)}
                         </td>
@@ -1137,9 +1159,7 @@
                                 <button type="button" onclick="openDetailsDrawer(${item.id})" class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-medium text-[#0F172A] transition-colors">
                                     View
                                 </button>
-                                <button type="button" onclick="openAssignModal(${item.id})" class="px-2.5 py-1.5 rounded-lg ${agent ? 'border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#0F172A]' : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'} text-xs font-medium transition-colors">
-                                    ${agent ? 'Reassign' : 'Assign'}
-                                </button>
+                                ${isAdminInquiryView ? `<button type="button" onclick="openAssignModal(${item.id})" class="px-2.5 py-1.5 rounded-lg ${agent ? 'border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#0F172A]' : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'} text-xs font-medium transition-colors">${agent ? 'Reassign' : 'Assign'}</button>` : ''}
                             </div>
                         </td>
                     </tr>
@@ -1153,22 +1173,20 @@
                 const assignedAgentName = item.agentName || (agent ? agent.name : null);
                 const propertyTitle = escapeHtml(item.propertyTitle || 'Property unavailable');
                 const propertyLocation = escapeHtml(item.propertyLocation || 'Location unavailable');
-                const propertyInformation = isAdminInquiryView
-                    ? `<div class="flex items-center gap-3">
+                const propertyInformation = `<div class="flex items-center gap-3">
                            ${renderPropertyImage(item, 'h-14 w-20')}
                            <div class="min-w-0">
                                <p class="font-medium text-[#0F172A]">${propertyTitle}</p>
                                <p class="text-[#64748B]">${propertyLocation}</p>
                            </div>
-                       </div>`
-                    : `<p class="font-medium text-[#0F172A]">${propertyTitle}</p>`;
+                       </div>`;
                 return `
                     <div class="p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <span class="font-mono text-xs font-semibold text-[#64748B]">${item.reference}</span>
-                                <h3 class="font-medium text-sm text-[#0F172A] mt-0.5">${item.customerName}</h3>
-                                <p class="text-xs text-[#64748B]">${item.customerEmail}</p>
+                                <span class="font-mono text-xs font-semibold text-[#64748B]">${escapeHtml(item.reference)}</span>
+                                <h3 class="font-medium text-sm text-[#0F172A] mt-0.5">${escapeHtml(item.customerName)}</h3>
+                                <p class="text-xs text-[#64748B]">${escapeHtml(item.customerEmail)}</p>
                             </div>
                             ${renderStatusBadge(item.status)}
                         </div>
@@ -1176,18 +1194,16 @@
                         <div class="p-2.5 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] text-xs space-y-1">
                             ${propertyInformation}
                             <div class="flex items-center justify-between text-[#64748B]">
-                                <span>Agent: <strong class="font-medium ${assignedAgentName ? 'text-[#0F172A]' : 'text-[#DC2626]'}">${assignedAgentName || 'Unassigned'}</strong></span>
+                                ${isAdminInquiryView ? `<span>Agent: <strong class="font-medium ${assignedAgentName ? 'text-[#0F172A]' : 'text-[#DC2626]'}">${escapeHtml(assignedAgentName || 'Unassigned')}</strong></span>` : '<span></span>'}
                                 <span>${formatDisplayDate(item.inquiryDate)}</span>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="grid ${isAgentInquiryView ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-1">
                             <button type="button" onclick="openDetailsDrawer(${item.id})" class="h-9 px-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]">
                                 View Details
                             </button>
-                            <button type="button" onclick="openAssignModal(${item.id})" class="h-9 px-3 rounded-lg bg-[#0F172A] text-white text-xs font-medium">
-                                ${agent ? 'Reassign Agent' : 'Assign Agent'}
-                            </button>
+                            ${isAdminInquiryView ? `<button type="button" onclick="openAssignModal(${item.id})" class="h-9 px-3 rounded-lg bg-[#0F172A] text-white text-xs font-medium">${agent ? 'Reassign Agent' : 'Assign Agent'}</button>` : ''}
                         </div>
                     </div>
                 `;
@@ -1235,11 +1251,6 @@
             window.location.assign(url.toString());
         }
 
-        function applyFilters() {
-            currentPage = 1;
-            renderInquiries();
-        }
-
         // Send the search, status, agent and date filters to the Laravel inquiry index route.
         function submitInquiryFilters() {
             const form = document.getElementById('inquiry-filter-form');
@@ -1251,7 +1262,7 @@
             const url = new URL(form.action, window.location.origin);
             const search = searchField.value.trim();
             const status = statusField.value;
-            const agentId = agentField.value;
+            const agentId = agentField?.value || '';
             const dateFrom = dateFromField.value;
             const dateTo = dateToField.value;
 
@@ -1283,10 +1294,10 @@
         function resetFilters() {
             document.getElementById('filter-search').value = '';
             document.getElementById('filter-status').value = '';
-            document.getElementById('filter-agent').value = '';
+            const agentField = document.getElementById('filter-agent');
+            if (agentField) agentField.value = '';
             document.getElementById('filter-date-from').value = '';
             document.getElementById('filter-date-to').value = '';
-            currentPage = 1;
             renderInquiries();
         }
 
@@ -1304,15 +1315,16 @@
 
         function quickFilterSummary(mode) {
             if (forceZeroRecordsDemo) return;
-            resetFilters();
+            const form = document.getElementById('inquiry-filter-form');
+            const url = new URL(form.action, window.location.origin);
             if (mode === 'New') {
-                document.getElementById('filter-status').value = 'new';
+                url.searchParams.set('status', 'new');
             } else if (mode === 'In Progress') {
-                document.getElementById('filter-status').value = 'in_progress';
+                url.searchParams.set('status', 'in_progress');
             } else if (mode === 'unassigned') {
-                document.getElementById('filter-agent').value = 'UNASSIGNED';
+                url.searchParams.set('agent_id', 'UNASSIGNED');
             }
-            applyFilters();
+            window.location.assign(url.toString());
         }
 
         // ======================================================================
@@ -1396,6 +1408,7 @@
             const detailUrl = inquiryMessageHistoryUrl.replace('__INQUIRY_ID__', inquiry.id);
             if (showLoading) {
                 renderInquiryMessages(inquiry, 'loading');
+                renderInquiryHistory(inquiry, 'loading');
             }
 
             try {
@@ -1422,33 +1435,28 @@
                 const page = new DOMParser().parseFromString(await response.text(), 'text/html');
                 const messageData = page.getElementById('inquiry-message-data');
                 const statusHistoryData = page.getElementById('inquiry-status-history-data');
-                if (!messageData || (isAdminInquiryView && !statusHistoryData)) {
+                if (!messageData || !statusHistoryData) {
                     throw new Error('Inquiry details could not be loaded. Please try again.');
                 }
 
                 const messages = JSON.parse(messageData.textContent || '[]');
-                const statusHistory = isAdminInquiryView
-                    ? JSON.parse(statusHistoryData.textContent || '[]')
-                    : null;
-                if (!Array.isArray(messages) || (isAdminInquiryView && !Array.isArray(statusHistory))) {
+                const statusHistory = JSON.parse(statusHistoryData.textContent || '[]');
+                if (!Array.isArray(messages) || !Array.isArray(statusHistory)) {
                     throw new Error('Inquiry details could not be loaded. Please try again.');
                 }
 
                 if (requestSequence !== messageHistoryRequestSequence) return;
                 inquiry.messages = messages;
-                if (isAdminInquiryView) {
-                    inquiry.history = statusHistory;
-                }
+                inquiry.history = statusHistory;
                 if (activeInquiryId === inquiry.id) {
-                    if (isAdminInquiryView) {
-                        renderInquiryHistory(inquiry);
-                    }
+                    renderInquiryHistory(inquiry);
                     renderInquiryMessages(inquiry);
                 }
             } catch (error) {
                 if (requestSequence !== messageHistoryRequestSequence) return;
                 if (activeInquiryId === inquiry.id) {
                     renderInquiryMessages(inquiry, 'error');
+                    renderInquiryHistory(inquiry, 'error');
                 }
             }
         }
@@ -1513,27 +1521,13 @@
                     throw new Error('The message could not be confirmed as saved. Please refresh before retrying.');
                 }
 
-                messageHistoryRequestSequence += 1;
-                if (!Array.isArray(inquiry.messages)) {
-                    inquiry.messages = [];
-                }
-                inquiry.messages.push({
-                    id: null,
-                    senderId: currentUserId,
-                    senderName: currentUserName,
-                    content: message,
-                    timestamp: new Date().toLocaleString(),
-                });
-                if (activeInquiryId === inquiry.id) {
-                    renderInquiryMessages(inquiry);
-                }
                 if (messageComposerInquiryId === inquiry.id && activeInquiryId === inquiry.id) {
                     messageInput.value = '';
                     clearInquiryMessageError();
                 }
 
                 showFlash('success', 'Message sent successfully.');
-                loadInquiryMessages(inquiry, false);
+                loadInquiryMessages(inquiry);
             } catch (error) {
                 const errorText = error.message || 'The message could not be sent. Please try again.';
                 if (activeInquiryId === inquiry.id) {
@@ -1549,25 +1543,27 @@
             }
         }
 
-        function renderInquiryHistory(inquiry) {
+        function renderInquiryHistory(inquiry, state = 'loaded') {
             const historyList = document.getElementById('drawer-history-list');
             const entries = Array.isArray(inquiry.history) ? inquiry.history : [];
 
-            if (!isAdminInquiryView) {
-                historyList.innerHTML = entries.map((entry, index) => `
-                    <li class="pl-5 relative">
-                        <span class="w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#B49155] ring-4 ring-[#B49155]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5"></span>
-                        <div class="flex flex-wrap items-center justify-between gap-1">
-                            <p class="text-xs font-semibold text-[#0F172A]">${entry.title}</p>
-                            <time class="text-[11px] text-[#64748B]">${entry.timestamp}</time>
-                        </div>
-                        <p class="text-xs text-[#64748B] mt-0.5">${entry.detail}</p>
-                    </li>
-                `).join('');
+            historyList.replaceChildren();
+
+            if (state === 'loading') {
+                const loading = document.createElement('li');
+                loading.className = 'pl-4 text-xs text-[#64748B]';
+                loading.textContent = 'Loading status history...';
+                historyList.append(loading);
                 return;
             }
 
-            historyList.replaceChildren();
+            if (state === 'error') {
+                const error = document.createElement('li');
+                error.className = 'pl-4 text-xs text-[#DC2626]';
+                error.textContent = 'Status history could not be refreshed. Close and reopen the inquiry to try again.';
+                historyList.append(error);
+                return;
+            }
 
             if (entries.length === 0) {
                 const emptyState = document.createElement('li');
@@ -1609,16 +1605,13 @@
             const item = inquiries.find(i => i.id === inquiryId);
             if (!item) return;
 
-            if (isAdminInquiryView) {
-                const propertyDetailsLink = document.getElementById('drawer-property-details-link');
-                if (item.propertyDetailsUrl) {
-                    propertyDetailsLink.href = item.propertyDetailsUrl;
-                    propertyDetailsLink.onclick = null;
-                    propertyDetailsLink.classList.remove('hidden');
-                } else {
-                    propertyDetailsLink.removeAttribute('href');
-                    propertyDetailsLink.classList.add('hidden');
-                }
+            const propertyDetailsLink = document.getElementById('drawer-property-details-link');
+            if (item.propertyDetailsUrl) {
+                propertyDetailsLink.href = item.propertyDetailsUrl;
+                propertyDetailsLink.classList.remove('hidden');
+            } else {
+                propertyDetailsLink.removeAttribute('href');
+                propertyDetailsLink.classList.add('hidden');
             }
 
             activeInquiryId = item.id;
@@ -1633,7 +1626,10 @@
             document.getElementById('drawer-ref').textContent = item.reference || '—';
             document.getElementById('drawer-status-badge').innerHTML = renderStatusBadge(item.status);
             document.getElementById('drawer-status-select').value = inquiryStatusValues[item.status] || item.status;
-            document.getElementById('drawer-assign-btn-label').textContent = assignedAgentName ? 'Reassign Agent' : 'Assign Agent';
+            const assignmentButtonLabel = document.getElementById('drawer-assign-btn-label');
+            if (assignmentButtonLabel) {
+                assignmentButtonLabel.textContent = assignedAgentName ? 'Reassign Agent' : 'Assign Agent';
+            }
 
             // Customer Info
             document.getElementById('drawer-customer-name').textContent = item.customerName || 'Unknown customer';
@@ -1641,24 +1637,22 @@
             document.getElementById('drawer-customer-phone').textContent = item.customerPhone || 'Not provided';
 
             // Property Info
-            if (isAdminInquiryView) {
-                const propertyImage = document.getElementById('drawer-property-image');
-                const propertyImageFallback = document.getElementById('drawer-property-image-fallback');
-                propertyImage.alt = `${item.propertyTitle || 'Property'} image`;
+            const propertyImage = document.getElementById('drawer-property-image');
+            const propertyImageFallback = document.getElementById('drawer-property-image-fallback');
+            propertyImage.alt = `${item.propertyTitle || 'Property'} image`;
+            propertyImage.classList.add('hidden');
+            propertyImageFallback.classList.remove('hidden');
+            propertyImage.onload = () => {
+                propertyImage.classList.remove('hidden');
+                propertyImageFallback.classList.add('hidden');
+            };
+            propertyImage.onerror = () => {
                 propertyImage.classList.add('hidden');
                 propertyImageFallback.classList.remove('hidden');
-                propertyImage.onload = () => {
-                    propertyImage.classList.remove('hidden');
-                    propertyImageFallback.classList.add('hidden');
-                };
-                propertyImage.onerror = () => {
-                    propertyImage.classList.add('hidden');
-                    propertyImageFallback.classList.remove('hidden');
-                };
-                propertyImage.removeAttribute('src');
-                if (item.propertyImage) {
-                    propertyImage.src = item.propertyImage;
-                }
+            };
+            propertyImage.removeAttribute('src');
+            if (item.propertyImage) {
+                propertyImage.src = item.propertyImage;
             }
             document.getElementById('drawer-property-purpose').textContent = item.propertyPurpose || '—';
             document.getElementById('drawer-property-title').textContent = item.propertyTitle || 'Property unavailable';
@@ -1669,7 +1663,14 @@
                 ? formatDisplayDate(item.inquiryDate)
                 : '—';
             document.getElementById('drawer-inquiry-status-text').textContent = item.status || '—';
-            document.getElementById('drawer-inquiry-agent').textContent = assignedAgentName || 'Unassigned';
+            const assignedAgentDetails = document.getElementById('drawer-inquiry-agent');
+            if (assignedAgentDetails) {
+                assignedAgentDetails.textContent = assignedAgentName || 'Unassigned';
+            }
+            const subjectWrap = document.getElementById('drawer-inquiry-subject-wrap');
+            const subject = document.getElementById('drawer-inquiry-subject');
+            subject.textContent = item.subject || '';
+            subjectWrap.classList.toggle('hidden', !item.subject);
             document.getElementById('drawer-inquiry-message').textContent = item.message || 'No message provided';
 
             renderInquiryHistory(item);
@@ -1692,6 +1693,7 @@
         // 4G. AGENT ASSIGNMENT MODAL (Active Agents Only)
         // ======================================================================
         function openAssignModal(inquiryId) {
+            if (!isAdminInquiryView) return;
             if (assignmentUpdateInFlight) return;
 
             const item = inquiries.find(i => i.id === inquiryId);
@@ -1859,13 +1861,6 @@
 
                 inquiry.agentId = agent.id;
                 inquiry.agentName = agent.name;
-                @if (! $isAdminInquiryView)
-                inquiry.history.unshift({
-                    timestamp: new Date().toLocaleString(),
-                    title: `Assigned to ${agent.name}`,
-                    detail: 'Agent assignment updated by System Administrator.'
-                });
-                @endif
 
                 closeAssignModal();
                 renderInquiries();
@@ -2004,9 +1999,6 @@
             if (!inquiry || !pendingStatusValue || statusUpdateInFlight) return;
 
             const newStatus = pendingStatusValue;
-            @if (! $isAdminInquiryView)
-            const oldStatus = inquiry.status;
-            @endif
             const newStatusLabel = inquiryStatusLabels[newStatus] || newStatus;
             const confirmButton = document.getElementById('confirm-status-btn');
             const confirmButtonLabel = confirmButton.textContent;
@@ -2051,13 +2043,6 @@
                 }
 
                 inquiry.status = newStatusLabel;
-                @if (! $isAdminInquiryView)
-                inquiry.history.unshift({
-                    timestamp: '2026-12-08 11:57',
-                    title: `Status changed to ${newStatusLabel}`,
-                    detail: `Updated from ${oldStatus} by System Administrator.`
-                });
-                @endif
 
                 document.getElementById('confirm-dialog-overlay').classList.add('hidden');
                 pendingStatusValue = null;
@@ -2106,16 +2091,19 @@
         function toggleMobileSidebar(open) {
             const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
             if (open) {
                 sidebar.classList.remove('-translate-x-full');
-                backdrop.classList.remove('hidden');
+                if (backdrop) backdrop.classList.remove('hidden');
             } else {
                 sidebar.classList.add('-translate-x-full');
-                backdrop.classList.add('hidden');
+                if (backdrop) backdrop.classList.add('hidden');
             }
         }
-        document.getElementById('close-sidebar').addEventListener('click', () => toggleMobileSidebar(false));
-        document.getElementById('sidebar-backdrop').addEventListener('click', () => toggleMobileSidebar(false));
+        const closeSidebar = document.getElementById('close-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        if (closeSidebar) closeSidebar.addEventListener('click', () => toggleMobileSidebar(false));
+        if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => toggleMobileSidebar(false));
 
         function toggleEmptyStateDemo() {
             forceZeroRecordsDemo = !forceZeroRecordsDemo;

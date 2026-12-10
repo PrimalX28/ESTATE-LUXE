@@ -82,7 +82,24 @@
         </form>
 
         <div class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-            <div class="overflow-x-auto">
+            @if ($appointments->isEmpty())
+                <div class="px-4 py-16 text-center" role="status">
+                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    @if ($hasActiveFilters)
+                        <p class="text-sm font-semibold text-[#0F172A]">No appointments match your filters</p>
+                        <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">Try a different search or filter to find an assigned appointment.</p>
+                        <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="mt-4 inline-flex rounded-lg border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50">Clear all filters</a>
+                    @else
+                        <p class="text-sm font-semibold text-[#0F172A]">No assigned appointments yet</p>
+                        <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">Appointments assigned to you will appear here.</p>
+                    @endif
+                </div>
+            @else
+            <div class="hidden overflow-x-auto md:block" data-testid="agent-appointment-table">
                 <table class="w-full border-collapse text-left">
                     <thead>
                         <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -183,6 +200,75 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="space-y-3 p-3 md:hidden" data-testid="agent-appointment-cards">
+                @foreach ($appointments as $appointment)
+                    @php
+                        $statusClasses = match (strtolower((string) $appointment->status)) {
+                            'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
+                            'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
+                            'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                            'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
+                            'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
+                            default => 'border-slate-200 bg-slate-50 text-slate-700',
+                        };
+                    @endphp
+                    <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm" data-testid="agent-appointment-card">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="font-mono text-xs font-semibold text-slate-500">Appointment ID #{{ $appointment->id }}</p>
+                                <h3 class="mt-1 text-sm font-bold text-[#0F172A]">
+                                    {{ $appointment->inquiry?->customer?->name ?: 'Customer unavailable' }}
+                                </h3>
+                            </div>
+                            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
+                                <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                                {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                            </span>
+                        </div>
+
+                        <div class="mt-3 border-t border-[#E2E8F0] pt-3">
+                            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Property</p>
+                            <p class="mt-1 text-sm font-semibold text-[#0F172A]">
+                                {{ $appointment->inquiry?->propertyListing?->property?->title ?: 'Property unavailable' }}
+                            </p>
+                        </div>
+
+                        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+                            <div>
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Appointment type</dt>
+                                <dd class="mt-1 text-sm text-slate-700">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Scheduled</dt>
+                                <dd class="mt-1 text-sm text-slate-700">
+                                    @if ($appointment->scheduled_at)
+                                        {{ $appointment->scheduled_at->format('M j, Y') }}
+                                        <span class="block">{{ $appointment->scheduled_at->format('g:i A') }}</span>
+                                    @else
+                                        Not scheduled
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Duration</dt>
+                                <dd class="mt-1 text-sm text-slate-700">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Location</dt>
+                                <dd class="mt-1 break-words text-sm text-slate-700">{{ $appointment->location ?: 'Not specified' }}</dd>
+                            </div>
+                        </dl>
+
+                        <a
+                            href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                            class="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
+                            aria-label="View appointment #{{ $appointment->id }} details"
+                        >View Details</a>
+                    </article>
+                @endforeach
+            </div>
+            @endif
 
             <div class="flex flex-col gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA] px-4 py-3.5 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
                 <div>

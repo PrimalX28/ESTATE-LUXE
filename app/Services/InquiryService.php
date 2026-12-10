@@ -123,7 +123,11 @@ class InquiryService extends Common
         string $status,
         ?string $reason = null
     ): Inquiry {
-        $this->resolveActiveRole();
+        $activeRole = $this->resolveActiveRole();
+        if (! in_array($activeRole, ['Admin', 'Agent'], true)) {
+            abort(403);
+        }
+
         $inquiry = $this->loadInquiryForAuthorization($inquiryId);
 
         Gate::authorize('updateStatus', $inquiry);

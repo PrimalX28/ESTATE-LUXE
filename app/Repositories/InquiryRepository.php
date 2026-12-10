@@ -9,6 +9,7 @@ use App\Models\InquiryMessage;
 use App\Models\InquiryStatusHistory;
 use App\Models\Property;
 use App\Models\User;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -40,15 +41,22 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         $this->applyRoleVisibilityScope($query, $role);
 
         $query->with([
-            'customer:id,name,email',
-            'propertyListing.property:' . ($role === 'Admin' ? 'id,title,address_id' : 'id,title'),
+            'customer:' . (in_array($role, ['Admin', 'Agent'], true) ? 'id,name,email,phone' : 'id,name,email'),
+            'propertyListing.property:' . (in_array($role, ['Admin', 'Agent'], true) ? 'id,title,address_id' : 'id,title'),
             'currentAssignment.agent:id,name,email',
         ]);
 
-        if ($role === 'Admin') {
+        if (in_array($role, ['Admin', 'Agent'], true)) {
             $query->with([
                 'propertyListing.property.address:id,address_line',
                 'propertyListing.property.media',
+                'messages' => function ($messageQuery): void {
+                    $messageQuery
+                        ->select(['id', 'inquiry_id', 'sender_id', 'message', 'created_at'])
+                        ->oldest('created_at')
+                        ->oldest('id')
+                        ->limit(1);
+                },
                 'statusHistory' => function ($historyQuery): void {
                     $historyQuery
                         ->with('changedBy:id,name,email')
@@ -59,8 +67,15 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
+            $reference = null;
+            if (preg_match('/^INQ-(\d{4})-(\d{3,})$/i', $search, $matches) === 1) {
+                $referenceId = (int) $matches[2];
+                if (str_pad((string) $referenceId, 3, '0', STR_PAD_LEFT) === $matches[2]) {
+                    $reference = ['year' => (int) $matches[1], 'id' => $referenceId];
+                }
+            }
 
-            $query->where(function (Builder $searchQuery) use ($search): void {
+            $query->where(function (Builder $searchQuery) use ($search, $reference): void {
                 $searchQuery
                     ->where('subject', 'like', '%' . $search . '%')
                     ->orWhereHas('customer', function (Builder $customerQuery) use ($search): void {
@@ -71,6 +86,14 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                     ->orWhereHas('propertyListing.property', function (Builder $propertyQuery) use ($search): void {
                         $propertyQuery->where('title', 'like', '%' . $search . '%');
                     });
+
+                if ($reference !== null) {
+                    $searchQuery->orWhere(function (Builder $referenceQuery) use ($reference): void {
+                        $referenceQuery
+                            ->whereKey($reference['id'])
+                            ->whereYear('created_at', $reference['year']);
+                    });
+                }
             });
         }
 
@@ -318,13 +341,17 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                 ->lockForUpdate()
                 ->findOrFail($inquiryId);
 
-            $isAdmin = $actor->hasRole('Admin');
-            $isAssignedAgent = $actor->hasRole('Agent')
-                && InquiryAssignment::query()
+            $activeRole = AdminDashboardAccess::activeRole($actor)?->name;
+            $isAdmin = $activeRole === 'Admin';
+            $activeAssignment = $activeRole === 'Agent'
+                ? InquiryAssignment::query()
                     ->where('inquiry_id', $inquiry->id)
                     ->where('agent_id', $actor->id)
                     ->whereNull('unassigned_at')
-                    ->exists();
+                    ->lockForUpdate()
+                    ->first()
+                : null;
+            $isAssignedAgent = $activeAssignment !== null;
 
             if (! $isAdmin && ! $isAssignedAgent) {
                 abort(403, 'You cannot update this inquiry status.');

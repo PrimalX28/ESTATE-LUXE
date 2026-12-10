@@ -20,11 +20,13 @@
 </head>
 @php
     $isEstateLuxeAdmin = \App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null);
+    $isAgentWorkspace = ($activeRole ?? null)?->name === 'Agent';
 @endphp
 <body @class([
     'min-h-screen antialiased',
     'bg-luxe-bg font-inter text-luxe-text' => $isEstateLuxeAdmin,
-    'bg-slate-50 font-sans text-slate-900' => ! $isEstateLuxeAdmin,
+    'bg-luxe-bg font-inter text-luxe-text' => $isAgentWorkspace,
+    'bg-slate-50 font-sans text-slate-900' => ! $isEstateLuxeAdmin && ! $isAgentWorkspace,
 ])>
     <div
         x-data="{ sidebarOpen: false, sidebarCollapsed: false, userMenuOpen: false, notificationsOpen: false }"

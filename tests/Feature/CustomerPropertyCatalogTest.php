@@ -9,6 +9,7 @@ use App\Models\Favorite;
 use App\Models\Feature;
 use App\Models\Inquiry;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -488,6 +489,49 @@ class CustomerPropertyCatalogTest extends TestCase
         $this->actingAs($customer)
             ->get(route('role.property-management', ['roleSlug' => 'customer']))
             ->assertForbidden();
+    }
+
+    public function test_agent_and_customer_user_is_denied_internal_property_data_while_customer_role_is_active(): void
+    {
+        $agentRole = Role::query()->firstOrCreate([
+            'name' => 'Agent',
+            'guard_name' => 'web',
+        ]);
+        $customerRole = Role::query()->firstOrCreate([
+            'name' => CustomerRole::NAME,
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole([$agentRole, $customerRole]);
+        $property = $this->createProperty(['created_by' => $user->id]);
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $user->id,
+            'assigned_by' => $user->id,
+            'assigned_at' => now(),
+        ]);
+        $customerSession = ['active_role_id' => $customerRole->id];
+
+        $this->actingAs($user)
+            ->withSession($customerSession)
+            ->get(route('role.property-management', ['roleSlug' => 'customer']))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession($customerSession)
+            ->get(route('properties.index'))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession($customerSession)
+            ->get(route('properties.show', ['id' => $property->id]))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession($customerSession)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee($property->title);
     }
 
     public function test_admin_and_agent_property_management_remains_available(): void

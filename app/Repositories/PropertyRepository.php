@@ -332,13 +332,16 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
         $agentId = Auth::id();
 
-        $query->where(function (Builder $propertyQuery) use ($agentId) {
-            $propertyQuery->where('created_by', $agentId)
-                ->orWhereHas('assignments', function (Builder $assignmentQuery) use ($agentId) {
-                    $assignmentQuery
-                        ->where('agent_id', $agentId)
-                        ->whereNull('unassigned_at');
-                });
+        if ($agentId === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereHas('assignments', function (Builder $assignmentQuery) use ($agentId) {
+            $assignmentQuery
+                ->where('agent_id', $agentId)
+                ->whereNull('unassigned_at');
         });
     }
 
@@ -357,18 +360,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             },
         ]);
 
-        if ($role === 'Agent') {
-            $agentId = Auth::id();
-
-            $query->where(function ($q) use ($agentId) {
-                $q->where('created_by', $agentId)
-                    ->orWhereHas('assignments', function ($assignmentQuery) use ($agentId) {
-                        $assignmentQuery
-                            ->where('agent_id', $agentId)
-                            ->whereNull('unassigned_at');
-                    });
-            });
-        }
+        $this->applyRoleVisibilityScope($query, $role);
 
         return $query->latest()->paginate(10);
     }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ESTATE LUXE — Property Management</title>
+    <title>ESTATE LUXE — {{ ($activeRole?->name ?? null) === 'Agent' ? 'My Properties' : 'Property Management' }}</title>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +11,9 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    @if (($activeRole?->name ?? null) === 'Agent')
+      @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -88,6 +91,322 @@
   </head>
 
   <body class="bg-[#F8F9FA] text-[#0F172A] min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+    @if (($activeRole?->name ?? null) === 'Agent')
+      <div x-data="{ sidebarOpen: false, sidebarCollapsed: false }" class="min-h-screen flex w-full bg-[#F8F9FA]">
+        <x-agent.sidebar mode="standalone" />
+
+        <div class="flex min-w-0 flex-1 flex-col">
+          <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 sm:px-6 lg:px-8">
+            <div class="flex min-w-0 items-center gap-3">
+              <button type="button" @click="sidebarOpen = true" class="-ml-2 rounded-lg p-2 text-[#64748B] hover:bg-[#F8F9FA] hover:text-[#0F172A] lg:hidden" aria-label="Open Agent navigation">
+                <x-icon name="panel-left" class="h-5 w-5" />
+              </button>
+              <div class="min-w-0">
+                <p class="truncate text-xs font-medium text-[#64748B]">Agent Workspace</p>
+                <p class="truncate text-sm font-semibold text-[#0F172A]">My Properties</p>
+              </div>
+            </div>
+            <span class="hidden text-xs text-[#64748B] sm:block">{{ now()->format('l, F j, Y') }}</span>
+          </header>
+
+          <main class="mx-auto w-full max-w-[1520px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+            @php
+              $hasAgentPropertyFilters = filled($filters['search'])
+                  || $filters['approval_status'] !== 'ALL'
+                  || $filters['listing_status'] !== 'ALL'
+                  || filled($filters['category_id'])
+                  || $filters['purpose'] !== 'ALL';
+            @endphp
+
+            @if (session('success'))
+              <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
+            @endif
+
+            @if ($errors->any())
+              <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                <ul class="list-inside list-disc space-y-1">
+                  @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                  @endforeach
+                </ul>
+              </div>
+            @endif
+
+            <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end" aria-labelledby="agent-properties-heading">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Property portfolio</p>
+                <h1 id="agent-properties-heading" class="mt-1 font-heading text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">My Properties</h1>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">Review properties currently assigned to you.</p>
+              </div>
+              <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]">
+                <x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />
+                Add Property
+              </a>
+            </section>
+
+            <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Property portfolio statistics">
+              @foreach ([
+                ['label' => 'My Properties', 'value' => $statistics['total_properties'], 'icon' => 'house', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#F8F9FA] text-[#64748B]'],
+                ['label' => 'Pending Approval', 'value' => $statistics['pending_properties'], 'icon' => 'clock-3', 'tone' => 'text-amber-700', 'iconTone' => 'bg-amber-50 text-amber-700'],
+                ['label' => 'Approved', 'value' => $statistics['approved_properties'], 'icon' => 'check-circle', 'tone' => 'text-emerald-700', 'iconTone' => 'bg-emerald-50 text-emerald-700'],
+                ['label' => 'Available Listings', 'value' => $statistics['available_listings'], 'icon' => 'key-round', 'tone' => 'text-blue-700', 'iconTone' => 'bg-blue-50 text-blue-700'],
+                ['label' => 'Sold / Rented', 'value' => $statistics['closed_listings'], 'icon' => 'check', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#FBF8F1] text-[#9A7A40]'],
+              ] as $metric)
+                <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
+                      <p class="mt-2 font-heading text-2xl font-bold tabular-nums {{ $metric['tone'] }}">{{ number_format($metric['value']) }}</p>
+                    </div>
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $metric['iconTone'] }}">
+                      <x-icon :name="$metric['icon']" class="h-[18px] w-[18px]" />
+                    </span>
+                  </div>
+                </article>
+              @endforeach
+            </section>
+
+            <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="agent-property-list-heading">
+              <div class="border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
+                <h2 id="agent-property-list-heading" class="font-heading text-base font-semibold text-[#0F172A]">Property portfolio</h2>
+                <p class="mt-1 text-xs leading-5 text-[#64748B]">Search and filter your visible property records.</p>
+              </div>
+
+              <form method="GET" action="{{ route('role.property-management') }}" class="border-b border-[#E2E8F0] bg-[#F8F9FA]/70 p-4">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                  <label class="relative sm:col-span-2 lg:col-span-2">
+                    <span class="sr-only">Search title or property code</span>
+                    <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Search title or property code" class="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20">
+                  </label>
+                  <label>
+                    <span class="sr-only">Approval status</span>
+                    <select name="approval_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                      <option value="ALL" @selected($filters['approval_status'] === 'ALL')>All approval statuses</option>
+                      <option value="Approved" @selected($filters['approval_status'] === 'Approved')>Approved</option>
+                      <option value="Pending Approval" @selected($filters['approval_status'] === 'Pending Approval')>Pending approval</option>
+                      <option value="Rejected" @selected($filters['approval_status'] === 'Rejected')>Rejected</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span class="sr-only">Listing status</span>
+                    <select name="listing_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                      <option value="ALL" @selected($filters['listing_status'] === 'ALL')>All listing statuses</option>
+                      <option value="Available" @selected($filters['listing_status'] === 'Available')>Available</option>
+                      <option value="Reserved" @selected($filters['listing_status'] === 'Reserved')>Reserved</option>
+                      <option value="Sold" @selected($filters['listing_status'] === 'Sold')>Sold</option>
+                      <option value="Rented" @selected($filters['listing_status'] === 'Rented')>Rented</option>
+                      <option value="SOLD_OR_RENTED" @selected($filters['listing_status'] === 'SOLD_OR_RENTED')>Sold / rented</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span class="sr-only">Property category</span>
+                    <select name="category_id" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                      <option value="">All categories</option>
+                      @foreach ($categoryDropdown as $category)
+                        <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
+                      @endforeach
+                    </select>
+                  </label>
+                  <label>
+                    <span class="sr-only">Listing purpose</span>
+                    <select name="purpose" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                      <option value="ALL" @selected($filters['purpose'] === 'ALL')>All purposes</option>
+                      <option value="Sale" @selected($filters['purpose'] === 'Sale')>Sale</option>
+                      <option value="Rental" @selected($filters['purpose'] === 'Rental')>Rental</option>
+                    </select>
+                  </label>
+                  <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
+                  <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-5">
+                    <button type="submit" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]">
+                      <x-icon name="search" class="h-4 w-4" />
+                      Search
+                    </button>
+                    @if ($hasAgentPropertyFilters)
+                      <a href="{{ route('role.property-management') }}" class="inline-flex min-h-10 items-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-medium text-[#475569] transition-colors hover:bg-slate-50">Clear filters</a>
+                    @endif
+                  </div>
+                </div>
+              </form>
+
+              @if ($properties->count() > 0)
+                <div class="hidden overflow-x-auto lg:block">
+                  <table class="w-full min-w-[980px] text-left">
+                    <thead>
+                      <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#64748B]">
+                        <th scope="col" class="px-5 py-3">Property</th>
+                        <th scope="col" class="px-4 py-3">Category / Purpose</th>
+                        <th scope="col" class="px-4 py-3">Price</th>
+                        <th scope="col" class="px-4 py-3">Approval</th>
+                        <th scope="col" class="px-4 py-3">Listing</th>
+                        <th scope="col" class="px-4 py-3">Assignment</th>
+                        <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#E2E8F0]">
+                      @foreach ($properties as $property)
+                        @php
+                          $listing = $property->listings->first();
+                          $activeAssignment = $property->assignments->first();
+                          $approvalStatus = $property->approval_status;
+                        @endphp
+                        <tr class="transition-colors hover:bg-[#F8F9FA]/70">
+                          <td class="px-5 py-4">
+                            <div class="flex min-w-0 items-center gap-3">
+                              @if ($property->media->isNotEmpty())
+                                <img src="{{ route('properties.image', ['id' => $property->id]) }}" alt="{{ $property->title }}" class="h-14 w-[76px] shrink-0 rounded-lg border border-[#E2E8F0] object-cover" loading="lazy">
+                              @else
+                                <span class="flex h-14 w-[76px] shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]"><x-icon name="house" class="h-6 w-6" /></span>
+                              @endif
+                              <div class="min-w-0">
+                                <p class="max-w-[240px] truncate text-sm font-semibold text-[#0F172A]">{{ $property->title }}</p>
+                                <p class="mt-1 truncate text-xs text-[#64748B]">{{ $property->property_code ?: 'No property code' }}</p>
+                                <p class="mt-1 max-w-[250px] truncate text-xs text-[#64748B]">{{ $property->address?->address_line ?? 'Address not provided' }}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="px-4 py-4">
+                            <p class="text-sm font-medium text-[#0F172A]">{{ $property->category?->name ?? 'Uncategorised' }}</p>
+                            <p class="mt-1 text-xs text-[#64748B]">{{ $listing?->purpose ? ucfirst($listing->purpose) : 'No listing' }}</p>
+                          </td>
+                          <td class="whitespace-nowrap px-4 py-4 text-sm font-semibold text-[#0F172A]">
+                            @if ($listing)
+                              {{ $listing->currency }} {{ number_format((float) $listing->price, 2) }}
+                            @else
+                              <span class="font-normal text-[#94A3B8]">Not listed</span>
+                            @endif
+                          </td>
+                          <td class="whitespace-nowrap px-4 py-4">
+                            <span @class([
+                              'inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                              'border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]' => $approvalStatus === 'pending',
+                              'border-emerald-200 bg-emerald-50 text-emerald-700' => $approvalStatus === 'approved',
+                              'border-rose-200 bg-rose-50 text-rose-700' => $approvalStatus === 'rejected',
+                              'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($approvalStatus, ['pending', 'approved', 'rejected'], true),
+                            ])>{{ ucfirst($approvalStatus) }}</span>
+                          </td>
+                          <td class="whitespace-nowrap px-4 py-4 text-xs text-[#475569]">{{ $listing?->listing_status ? ucfirst($listing->listing_status) : 'Not listed' }}</td>
+                          <td class="px-4 py-4 text-xs text-[#475569]">{{ $activeAssignment?->agent?->name ?? 'Not currently assigned' }}</td>
+                          <td class="whitespace-nowrap px-5 py-4 text-right">
+                            <div class="inline-flex items-center gap-2">
+                              @can('view', $property)
+                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
+                              @endcan
+                              @can('update', $property)
+                                <a href="{{ route('properties.edit', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                              @endcan
+                            </div>
+                          </td>
+                        </tr>
+                      @endforeach
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="divide-y divide-[#E2E8F0] lg:hidden">
+                  @foreach ($properties as $property)
+                    @php
+                      $listing = $property->listings->first();
+                      $activeAssignment = $property->assignments->first();
+                      $approvalStatus = $property->approval_status;
+                    @endphp
+                    <article class="p-4 sm:p-5">
+                      <div class="flex min-w-0 gap-3 sm:gap-4">
+                        @if ($property->media->isNotEmpty())
+                          <img src="{{ route('properties.image', ['id' => $property->id]) }}" alt="{{ $property->title }}" class="h-24 w-28 shrink-0 rounded-lg border border-[#E2E8F0] object-cover sm:h-28 sm:w-36" loading="lazy">
+                        @else
+                          <span class="flex h-24 w-28 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8] sm:h-28 sm:w-36"><x-icon name="house" class="h-7 w-7" /></span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                          <h3 class="truncate text-sm font-semibold text-[#0F172A] sm:text-base">{{ $property->title }}</h3>
+                          <p class="mt-1 truncate text-xs text-[#64748B]">{{ $property->property_code ?: 'No property code' }}</p>
+                          <span @class([
+                            'mt-2 inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                            'border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]' => $approvalStatus === 'pending',
+                            'border-emerald-200 bg-emerald-50 text-emerald-700' => $approvalStatus === 'approved',
+                            'border-rose-200 bg-rose-50 text-rose-700' => $approvalStatus === 'rejected',
+                            'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($approvalStatus, ['pending', 'approved', 'rejected'], true),
+                          ])>{{ ucfirst($approvalStatus) }}</span>
+                        </div>
+                      </div>
+                      <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-[#F8F9FA] p-3 text-xs">
+                        <div class="min-w-0">
+                          <dt class="text-[#64748B]">Category</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->category?->name ?? 'Uncategorised' }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                          <dt class="text-[#64748B]">Purpose / Status</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $listing ? ucfirst($listing->purpose).' · '.ucfirst($listing->listing_status) : 'Not listed' }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                          <dt class="text-[#64748B]">Address</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->address?->address_line ?? 'Address not provided' }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                          <dt class="text-[#64748B]">Price</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $listing ? $listing->currency.' '.number_format((float) $listing->price, 2) : 'Not listed' }}</dd>
+                        </div>
+                        <div class="col-span-2 min-w-0">
+                          <dt class="text-[#64748B]">Assigned Agent</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $activeAssignment?->agent?->name ?? 'Not currently assigned' }}</dd>
+                        </div>
+                      </dl>
+                      <div class="mt-3 flex gap-2">
+                        @can('view', $property)
+                          <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View property</a>
+                        @endcan
+                        @can('update', $property)
+                          <a href="{{ route('properties.edit', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                        @endcan
+                      </div>
+                    </article>
+                  @endforeach
+                </div>
+              @else
+                <div class="px-5 py-14 text-center">
+                  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]"><x-icon name="house" class="h-6 w-6" /></span>
+                  <h3 class="mt-4 font-heading text-base font-semibold text-[#0F172A]">{{ $hasAgentPropertyFilters ? 'No properties match these filters' : 'Your portfolio is ready to grow' }}</h3>
+                  <p class="mx-auto mt-1 max-w-md text-sm leading-6 text-[#64748B]">{{ $hasAgentPropertyFilters ? 'Adjust your search or filters to see more properties.' : 'Properties currently assigned to you will appear here.' }}</p>
+                  <div class="mt-4 flex flex-wrap justify-center gap-2">
+                    @if ($hasAgentPropertyFilters)
+                      <a href="{{ route('role.property-management') }}" class="inline-flex min-h-10 items-center rounded-lg border border-[#E2E8F0] px-4 text-sm font-semibold text-[#0F172A] hover:bg-[#F8F9FA]">Clear filters</a>
+                    @endif
+                    <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]"><x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />Add Property</a>
+                  </div>
+                </div>
+              @endif
+
+              @if ($properties->total() > 0)
+                <footer class="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA]/70 px-4 py-3 text-xs text-[#64748B] sm:flex-row sm:px-5">
+                  <p class="tabular-nums">Showing {{ $properties->firstItem() }}–{{ $properties->lastItem() }} of {{ $properties->total() }} properties</p>
+                  @if ($properties->hasPages())
+                    <nav class="flex items-center gap-1.5" aria-label="Property pagination">
+                      @if ($properties->onFirstPage())
+                        <span aria-disabled="true" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 opacity-40">Previous</span>
+                      @else
+                        <a href="{{ $properties->previousPageUrl() }}" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[#0F172A] hover:bg-slate-50">Previous</a>
+                      @endif
+                      @php
+                        $pageStart = max(1, $properties->currentPage() - 2);
+                        $pageEnd = min($properties->lastPage(), $properties->currentPage() + 2);
+                      @endphp
+                      @foreach ($properties->getUrlRange($pageStart, $pageEnd) as $page => $url)
+                        <a href="{{ $url }}" @if ($page === $properties->currentPage()) aria-current="page" @endif @class(['rounded-lg border px-3 py-2', 'border-[#0F172A] bg-[#0F172A] font-semibold text-white' => $page === $properties->currentPage(), 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50' => $page !== $properties->currentPage()])>{{ $page }}</a>
+                      @endforeach
+                      @if ($properties->hasMorePages())
+                        <a href="{{ $properties->nextPageUrl() }}" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[#0F172A] hover:bg-slate-50">Next</a>
+                      @else
+                        <span aria-disabled="true" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 opacity-40">Next</span>
+                      @endif
+                    </nav>
+                  @endif
+                </footer>
+              @endif
+            </section>
+          </main>
+        </div>
+      </div>
+    @else
     @php
       $listingUpdateUrlTemplate = route('properties.listings.update', [
         'propertyId' => '__PROPERTY_ID__',
@@ -2189,5 +2508,6 @@
         restoreListingFormAfterValidation();
       });
     </script>
+    @endif
   </body>
 </html>

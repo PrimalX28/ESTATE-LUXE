@@ -186,321 +186,275 @@
         </div>
     </section>
 @else
-<section aria-labelledby="welcome-heading">
+@if ($isActiveAgent)
+    @push('head')
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    @endpush
 
-    {{-- Welcome --}}
-    <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-sm text-slate-500">{{ now()->format('l, F j, Y') }}</p>
-            <h2 id="welcome-heading" class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-                Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening') }},
-                {{ explode(' ', auth()->user()->name)[0] }}
-            </h2>
+    @php
+        $agentRoleSlug = $activeRole ? \App\Support\AdminDashboardAccess::slugFor($activeRole) : null;
+    @endphp
+
+    <section class="space-y-5 font-[Inter,sans-serif] text-[#0F172A]" aria-labelledby="welcome-heading">
+        {{-- Welcome and primary action --}}
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <p class="text-[13px] font-medium text-[#64748B]">{{ now()->format('l, F j, Y') }}</p>
+                <h2 id="welcome-heading" class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold tracking-tight text-[#0F172A] sm:text-[28px]">
+                    Welcome back, {{ auth()->user()->name }}
+                </h2>
+                <p class="mt-1 text-sm leading-6 text-[#64748B]">Your property portfolio and appointment activity at a glance.</p>
+            </div>
+            <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2 sm:self-auto">
+                <x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />
+                Add Property
+            </a>
         </div>
 
-        @can('viewAny', \App\Models\User::class)
-            <a href="{{ route('role.users.index') }}" class="btn-primary">
-                <x-icon name="users" class="h-4 w-4" /> Manage users
-            </a>
-        @endcan
-    </div>
-
-    {{-- Statistics --}}
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach ($stats as $stat)
-            <article class="surface-card p-5">
-                <div class="flex items-start justify-between gap-3">
+        {{-- Property performance --}}
+        @if (count($stats))
+            <section aria-label="Property performance">
+                <div class="mb-3 flex items-end justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">{{ $stat['label'] }}</p>
-                        <p class="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-                            {{ number_format($stat['value']) }}
-                        </p>
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#B49155]">Portfolio</p>
+                        <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Property performance</h3>
                     </div>
-
-                    <span @class([
-                        'flex h-10 w-10 items-center justify-center rounded-lg',
-                        'bg-indigo-50 text-indigo-600' => $stat['tone'] === 'indigo',
-                        'bg-emerald-50 text-emerald-600' => $stat['tone'] === 'emerald',
-                        'bg-amber-50 text-amber-600' => $stat['tone'] === 'amber',
-                        'bg-violet-50 text-violet-600' => $stat['tone'] === 'violet',
-                    ])>
-                        <x-icon :name="$stat['icon']" class="h-5 w-5" />
-                    </span>
                 </div>
-            </article>
-        @endforeach
-    </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    @foreach ($stats as $stat)
+                        <article class="group relative min-h-[118px] overflow-hidden rounded-xl border border-[#E2E8F0] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                            <span class="absolute inset-y-4 left-0 w-[3px] rounded-r-full @if ($stat['tone'] === 'amber') bg-[#B49155] @elseif ($stat['tone'] === 'emerald') bg-emerald-500 @elseif ($stat['tone'] === 'violet') bg-violet-500 @else bg-[#0F172A] @endif"></span>
+                            <div class="flex h-full items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-[12px] font-semibold leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
+                                    <p class="mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[30px] font-bold leading-none tracking-tight text-[#0F172A]">
+                                        {{ number_format($stat['value']) }}
+                                    </p>
+                                </div>
+                                <span @class([
+                                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
+                                    'border-[#E2E8F0] bg-[#F8F9FA] text-[#0F172A]' => $stat['tone'] === 'indigo',
+                                    'border-[#E6D9BC] bg-[#FBF8F1] text-[#9A7A40]' => $stat['tone'] === 'amber',
+                                    'border-emerald-100 bg-emerald-50 text-emerald-700' => $stat['tone'] === 'emerald',
+                                    'border-violet-100 bg-violet-50 text-violet-700' => $stat['tone'] === 'violet',
+                                ])>
+                                    <x-icon :name="$stat['icon']" class="h-[19px] w-[19px]" />
+                                </span>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
-    {{-- Agent: Appointment Summary --}}
-    @if ($isActiveAgent)
-        <section class="mt-6" aria-labelledby="appointment-summary-heading">
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        {{-- Appointment overview --}}
+        <section aria-labelledby="appointment-summary-heading" class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div class="flex flex-col gap-3 border-b border-[#E2E8F0] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div>
-                    <h2 id="appointment-summary-heading" class="text-lg font-semibold tracking-tight text-slate-900">
-                        Appointment Summary
-                    </h2>
-                    <p class="mt-1 text-sm text-slate-500">
-                        Your assigned appointments at a glance
-                    </p>
+                    <h3 id="appointment-summary-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Appointment overview</h3>
+                    <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Your assigned appointments at a glance</p>
                 </div>
-
-                <a href="{{ $agentAppointmentsUrl }}"
-                   class="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700">
-                    View My Appointments <x-icon name="arrow-right" class="h-4 w-4" />
+                <a href="{{ $agentAppointmentsUrl }}" class="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#9A7A40] sm:self-auto">
+                    View My Appointments
+                    <x-icon name="arrow-right" class="h-4 w-4" />
                 </a>
             </div>
-
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div class="grid grid-cols-2 divide-x divide-y divide-[#E2E8F0] sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0">
                 @foreach ($appointmentStats as $stat)
-                    <article class="surface-card p-5" aria-label="{{ $stat['label'] }} appointments">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <p class="text-sm font-medium text-slate-500">{{ $stat['label'] }}</p>
-                                <p class="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-                                    {{ number_format($stat['value']) }}
-                                </p>
-                            </div>
-
-                            <span @class([
-                                'flex h-10 w-10 items-center justify-center rounded-lg',
-                                'bg-indigo-50 text-indigo-600' => $stat['tone'] === 'indigo',
-                                'bg-emerald-50 text-emerald-600' => $stat['tone'] === 'emerald',
-                                'bg-amber-50 text-amber-600' => $stat['tone'] === 'amber',
-                                'bg-violet-50 text-violet-600' => $stat['tone'] === 'violet',
-                            ])>
-                                <x-icon :name="$stat['icon']" class="h-5 w-5" />
-                            </span>
+                    <article class="flex min-h-[92px] items-start justify-between gap-3 px-4 py-4 sm:px-5" aria-label="{{ $stat['label'] }} appointments">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold leading-4 text-[#64748B] sm:text-xs">{{ $stat['label'] }}</p>
+                            <p class="mt-2 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[24px] font-bold leading-none text-[#0F172A]">
+                                {{ number_format($stat['value']) }}
+                            </p>
                         </div>
+                        <span @class([
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
+                            'bg-[#F8F9FA] text-[#64748B]' => $stat['tone'] === 'indigo',
+                            'bg-[#FBF8F1] text-[#9A7A40]' => $stat['tone'] === 'amber',
+                            'bg-violet-50 text-violet-700' => $stat['tone'] === 'violet',
+                            'bg-emerald-50 text-emerald-700' => $stat['tone'] === 'emerald',
+                        ])>
+                            <x-icon :name="$stat['icon']" class="h-4 w-4" />
+                        </span>
                     </article>
                 @endforeach
             </div>
         </section>
-    @endif
 
-    {{-- Dashboard Content --}}
-    <div @class([
-        'mt-6 grid gap-6',
-        'xl:grid-cols-[minmax(0,1.55fr)_minmax(18rem,0.8fr)]' => $canManageUsers,
-    ])>
-
-        {{-- Admin: Recent Registrations --}}
-        @if ($canManageUsers)
-            <section class="surface-card min-w-0" aria-labelledby="registrations-heading">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+            {{-- Recent Properties --}}
+            <section class="min-w-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="recent-properties-heading">
+                <div class="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
                     <div>
-                        <h2 id="registrations-heading" class="text-sm font-semibold text-slate-900">
-                            Recent registrations
-                        </h2>
-                        <p class="mt-1 text-xs text-slate-500">
-                            The latest accounts created in your workspace
-                        </p>
+                        <h3 id="recent-properties-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Recent Properties</h3>
+                        <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Your latest property listings</p>
                     </div>
-
-                    <a href="{{ route('role.users.index') }}"
-                       class="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700">
-                        View users <x-icon name="arrow-right" class="h-4 w-4" />
-                    </a>
-                </div>
-
-                @if ($recentUsers->isNotEmpty())
-                    <div class="overflow-x-auto">
-                        <table class="w-full min-w-[34rem] text-left">
-                            <thead>
-                                <tr class="table-heading border-b border-slate-100">
-                                    <th class="px-5 py-3 font-medium sm:px-6">User</th>
-                                    <th class="px-5 py-3 font-medium">Status</th>
-                                    <th class="px-5 py-3 text-right font-medium sm:px-6">Registered</th>
-                                </tr>
-                            </thead>
-
-                            <tbody class="divide-y divide-slate-100">
-                                @foreach ($recentUsers as $user)
-                                    <tr class="transition-colors hover:bg-slate-50/70">
-                                        <td class="px-5 py-3.5 sm:px-6">
-                                            <div class="flex items-center gap-3">
-                                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
-                                                    {{ strtoupper(substr($user->name ?: $user->email, 0, 1)) }}
-                                                </span>
-
-                                                <div class="min-w-0">
-                                                    <p class="truncate text-sm font-medium text-slate-800">
-                                                        {{ $user->name }}
-                                                    </p>
-                                                    <p class="truncate text-xs text-slate-500">
-                                                        {{ $user->email }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-
-                                        <td class="px-5 py-3.5">
-                                            @if ($user->email_verified_at)
-                                                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                                                    Verified
-                                                </span>
-                                            @else
-                                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                                                    Pending
-                                                </span>
-                                            @endif
-                                        </td>
-
-                                        <td class="whitespace-nowrap px-5 py-3.5 text-right text-sm text-slate-500 sm:px-6">
-                                            {{ $user->created_at?->diffForHumans() }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="px-6 py-14 text-center">
-                        <x-icon name="users" class="mx-auto h-5 w-5 text-slate-500" />
-                        <h3 class="mt-3 text-sm font-semibold text-slate-900">No registrations yet</h3>
-                        <p class="mt-1 text-sm text-slate-500">New accounts will appear here as they join.</p>
-                    </div>
-                @endif
-            </section>
-        @endif
-
-        {{-- Agent: Recent Properties --}}
-        @if ($showRecentProperties)
-            <section class="surface-card min-w-0" aria-labelledby="recent-properties-heading">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <div>
-                        <h2 id="recent-properties-heading" class="text-sm font-semibold text-slate-900">
-                            Recent Properties
-                        </h2>
-                        <p class="mt-1 text-xs text-slate-500">
-                            Your latest property listings
-                        </p>
-                    </div>
-
-                    <a href="{{ route('properties.index') }}"
-                    class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-                        View all
-                    </a>
+                    <a href="{{ route('role.property-management') }}" class="shrink-0 text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#9A7A40]">View all</a>
                 </div>
 
                 @if ($recentProperties->isNotEmpty())
-                    <div class="overflow-x-auto">
-                        <table class="w-full min-w-[1050px] text-left">
-                            {{-- Column Titles: Show Once --}}
+                    {{-- Desktop table --}}
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="w-full min-w-[760px] text-left">
                             <thead>
-                                <tr class="table-heading border-b border-slate-100">
-                                    <th class="px-5 py-3 font-medium sm:px-6">Image</th>
-                                    <th class="px-5 py-3 font-medium">Property Title</th>
-                                    <th class="px-5 py-3 font-medium">Property Code</th>
-                                    <th class="px-5 py-3 font-medium">Category</th>
-                                    <th class="px-5 py-3 font-medium">Address</th>
-                                    <th class="px-5 py-3 font-medium">Agent</th>
-                                    <th class="px-5 py-3 font-medium">Approval Status</th>
+                                <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#64748B]">
+                                    <th class="px-5 py-3">Property</th>
+                                    <th class="px-4 py-3">Code</th>
+                                    <th class="px-4 py-3">Category</th>
+                                    <th class="px-4 py-3">Address</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right"><span class="sr-only">Action</span></th>
                                 </tr>
                             </thead>
-
-                            {{-- Property Data: One Row Per Property --}}
-                            <tbody class="divide-y divide-slate-100">
+                            <tbody class="divide-y divide-[#E2E8F0]">
                                 @foreach ($recentProperties as $property)
-                                    <tr class="transition-colors hover:bg-slate-50/70">
-
-                                        {{-- Property Image --}}
-                                        <td class="px-5 py-3.5 sm:px-6">
-                                            @php($image = $property->media->first())
-
-                                            @if ($image)
-                                                <img
-                                                    src="{{ route('properties.image', $property->id) }}"
-                                                    alt="{{ $image->alt_text ?: $property->title }}"
-                                                    class="h-16 w-20 rounded-lg object-cover"
-                                                    loading="lazy"
-                                                >
-                                            @else
-                                                <div class="flex h-16 w-20 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
-                                                    <span class="text-xs">No image</span>
-                                                </div>
-                                            @endif
-                                        </td>
-
-                                        {{-- Property Title --}}
+                                    <tr class="transition-colors hover:bg-[#F8F9FA]/80">
                                         <td class="px-5 py-3.5">
-                                            <p class="max-w-[180px] truncate text-sm font-semibold text-slate-900">
-                                                {{ $property->title }}
-                                            </p>
+                                            <div class="flex items-center gap-3">
+                                                @php($image = $property->media->first())
+                                                @if ($image)
+                                                    <img src="{{ route('properties.image', $property->id) }}" alt="{{ $image->alt_text ?: $property->title }}" class="h-12 w-16 shrink-0 rounded-md border border-[#E2E8F0] object-cover" loading="lazy">
+                                                @else
+                                                    <div class="flex h-12 w-16 shrink-0 items-center justify-center rounded-md border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]">
+                                                        <x-icon name="house" class="h-5 w-5" />
+                                                    </div>
+                                                @endif
+                                                <p class="max-w-[190px] truncate text-[13px] font-semibold text-[#0F172A]">{{ $property->title }}</p>
+                                            </div>
                                         </td>
-
-                                        {{-- Property Code --}}
-                                        <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-700">
-                                            {{ $property->property_code }}
+                                        <td class="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-[#64748B]">{{ $property->property_code ?: '—' }}</td>
+                                        <td class="px-4 py-3.5 text-xs text-[#64748B]">{{ $property->category?->name ?? 'No category' }}</td>
+                                        <td class="px-4 py-3.5">
+                                            <p class="max-w-[150px] truncate text-xs text-[#64748B]">{{ $property->address?->address_line ?? 'No address' }}</p>
                                         </td>
-
-                                        {{-- Category --}}
-                                        <td class="px-5 py-3.5 text-sm text-slate-700">
-                                            {{ $property->category?->name ?? 'No category' }}
-                                        </td>
-
-                                        {{-- Address --}}
-                                        <td class="px-5 py-3.5">
-                                            <p class="max-w-[180px] truncate text-sm text-slate-700">
-                                                {{ $property->address?->address_line ?? 'No address' }}
-                                            </p>
-                                        </td>
-
-                                        {{-- Assigned Agent --}}
-                                        <td class="px-5 py-3.5 text-sm text-slate-700">
-                                            {{ $property->assignments->firstWhere('unassigned_at', null)?->agent?->name ?? 'Unassigned' }}
-                                        </td>
-
-                                        {{-- Approval Status --}}
-                                        <td class="whitespace-nowrap px-5 py-3.5">
+                                        <td class="whitespace-nowrap px-4 py-3.5">
                                             <span @class([
-                                                'rounded-full px-2.5 py-1 text-xs font-medium',
-                                                'bg-amber-50 text-amber-700' => $property->approval_status === 'pending',
-                                                'bg-emerald-50 text-emerald-700' => $property->approval_status === 'approved',
-                                                'bg-rose-50 text-rose-700' => $property->approval_status === 'rejected',
+                                                'inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                                'border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]' => $property->approval_status === 'pending',
+                                                'border-emerald-200 bg-emerald-50 text-emerald-700' => $property->approval_status === 'approved',
+                                                'border-rose-200 bg-rose-50 text-rose-700' => $property->approval_status === 'rejected',
+                                                'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($property->approval_status, ['pending', 'approved', 'rejected'], true),
                                             ])>
                                                 {{ ucfirst($property->approval_status) }}
                                             </span>
                                         </td>
-
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-8 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+
+                    {{-- Mobile property cards --}}
+                    <div class="divide-y divide-[#E2E8F0] md:hidden">
+                        @foreach ($recentProperties as $property)
+                            <article class="p-4">
+                                <div class="flex gap-3">
+                                    @php($image = $property->media->first())
+                                    @if ($image)
+                                        <img src="{{ route('properties.image', $property->id) }}" alt="{{ $image->alt_text ?: $property->title }}" class="h-20 w-24 shrink-0 rounded-lg border border-[#E2E8F0] object-cover" loading="lazy">
+                                    @else
+                                        <div class="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]">
+                                            <x-icon name="house" class="h-6 w-6" />
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold text-[#0F172A]">{{ $property->title }}</p>
+                                        <p class="mt-1 text-xs text-[#64748B]">{{ $property->property_code ?: 'No property code' }}</p>
+                                        <span @class([
+                                            'mt-2 inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                            'border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]' => $property->approval_status === 'pending',
+                                            'border-emerald-200 bg-emerald-50 text-emerald-700' => $property->approval_status === 'approved',
+                                            'border-rose-200 bg-rose-50 text-rose-700' => $property->approval_status === 'rejected',
+                                            'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($property->approval_status, ['pending', 'approved', 'rejected'], true),
+                                        ])>
+                                            {{ ucfirst($property->approval_status) }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <dl class="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-[#F8F9FA] px-3 py-2.5 text-xs">
+                                    <div class="flex gap-2">
+                                        <dt class="w-16 shrink-0 font-medium text-[#64748B]">Category</dt>
+                                        <dd class="min-w-0 truncate text-[#0F172A]">{{ $property->category?->name ?? 'No category' }}</dd>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <dt class="w-16 shrink-0 font-medium text-[#64748B]">Address</dt>
+                                        <dd class="min-w-0 truncate text-[#0F172A]">{{ $property->address?->address_line ?? 'No address' }}</dd>
+                                    </div>
+                                </dl>
+                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-md border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View property</a>
+                            </article>
+                        @endforeach
+                    </div>
                 @else
-                    <div class="px-6 py-12 text-center text-sm text-slate-500">
-                        No properties found.
+                    <div class="px-5 py-12 text-center">
+                        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]">
+                            <x-icon name="house" class="h-6 w-6" />
+                        </span>
+                        <h4 class="mt-4 text-sm font-semibold text-[#0F172A]">No properties found</h4>
+                        <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#64748B]">Add a property or wait for an assignment to appear in your portfolio.</p>
+                        <a href="{{ route('properties.create') }}" class="mt-4 inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">
+                            <x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />
+                            Add Property
+                        </a>
                     </div>
                 @endif
             </section>
-        @endif
 
-
-        {{-- Other roles: Existing Activity Placeholder --}}
-        @if (! $isActiveAgent)
-            <section class="surface-card" aria-labelledby="activity-heading">
-                <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <h2 id="activity-heading" class="text-sm font-semibold text-slate-900">
-                        Administrative activity
-                    </h2>
-                    <p class="mt-1 text-xs text-slate-500">
-                        Recent changes across your workspace
-                    </p>
+            {{-- Quick Actions --}}
+            <aside class="h-fit overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="quick-actions-heading">
+                <div class="border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
+                    <h3 id="quick-actions-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Quick Actions</h3>
+                    <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Manage your workspace</p>
                 </div>
-
-                <div class="px-6 py-10 text-center">
-                    <x-icon name="activity" class="mx-auto h-5 w-5 text-slate-500" />
-                    <h3 class="mt-3 text-sm font-medium text-slate-800">
-                        Activity tracking is not enabled
-                    </h3>
-                    <p class="mx-auto mt-1.5 max-w-xs text-sm leading-6 text-slate-500">
-                        This workspace does not currently record administrative activity.
-                    </p>
-                </div>
-            </section>
-        @endif
-
-    </div>
-</section>
+                <nav class="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2 xl:grid-cols-1" aria-label="Agent quick actions">
+                    <a href="{{ route('role.property-management') }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="house" class="h-[17px] w-[17px]" /></span>
+                        <span>My Properties</span>
+                    </a>
+                    <a href="{{ route('properties.create') }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]"><x-icon name="plus" class="h-[17px] w-[17px]" /></span>
+                        <span>Add Property</span>
+                    </a>
+                    @if ($agentRoleSlug)
+                        <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="message-square" class="h-[17px] w-[17px]" /></span>
+                            <span>My Inquiries</span>
+                        </a>
+                    @endif
+                    <a href="{{ $agentAppointmentsUrl }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="calendar-check" class="h-[17px] w-[17px]" /></span>
+                        <span>My Appointments</span>
+                    </a>
+                </nav>
+            </aside>
+        </div>
+    </section>
+@else
+    <section aria-labelledby="welcome-heading">
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <p class="text-sm text-slate-500">{{ now()->format('l, F j, Y') }}</p>
+                <h2 id="welcome-heading" class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+                    {{ explode(' ', auth()->user()->name)[0] }} Workspace
+                </h2>
+            </div>
+        </div>
+        <section class="surface-card" aria-labelledby="activity-heading">
+            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+                <h2 id="activity-heading" class="text-sm font-semibold text-slate-900">Administrative activity</h2>
+            </div>
+            <div class="px-6 py-10 text-center">
+                <x-icon name="activity" class="mx-auto h-5 w-5 text-slate-500" />
+                <h3 class="mt-3 text-sm font-medium text-slate-800">Activity tracking is not enabled</h3>
+            </div>
+        </section>
+    </section>
+@endif
 @endif
 @endsection

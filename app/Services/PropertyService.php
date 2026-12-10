@@ -7,6 +7,7 @@ use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\PropertyRepository;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -228,7 +229,11 @@ class PropertyService extends Common
             $primaryImageIndex = $normalizedPrimaryIndex;
         }
 
-        $isAdmin = $this->isAdmin($user);
+        $isAdmin = $this->isAdmin($user)
+            && AdminDashboardAccess::activeRole($user)?->name !== 'Agent';
+        if (! $isAdmin) {
+            $listingData['listing_status'] = 'available';
+        }
 
         $data['created_by'] = $user->id;
 

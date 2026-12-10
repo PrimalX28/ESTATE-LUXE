@@ -1474,6 +1474,123 @@ class AppointmentManagementTest extends TestCase
         );
     }
 
+    public function test_agent_appointment_list_renders_required_responsive_card_details(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer', ['name' => 'Card Customer']);
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $inquiry->propertyListing->property->update(['title' => 'Card Residence']);
+        $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'appointment_type' => 'consultation',
+            'scheduled_at' => '2026-12-11 13:15:00',
+            'duration_minutes' => 90,
+            'status' => 'confirmed',
+            'location' => 'Private meeting room',
+        ]);
+
+        $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertViewIs('agent.appointments.index')
+            ->assertSee('data-testid="agent-appointment-table"', false)
+            ->assertSee('data-testid="agent-appointment-cards"', false)
+            ->assertSee('data-testid="agent-appointment-card"', false)
+            ->assertSee('Appointment ID #'.$appointment->id)
+            ->assertSee('Card Customer')
+            ->assertSee('Card Residence')
+            ->assertSee('Consultation')
+            ->assertSee('Dec 11, 2026')
+            ->assertSee('1:15 PM')
+            ->assertSee('90 minutes')
+            ->assertSee('Private meeting room')
+            ->assertSee('Confirmed')
+            ->assertSee('View Details')
+            ->assertSee(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), false);
+    }
+
+    public function test_agent_details_exclude_private_notes_and_history_remarks_but_admin_retains_them(): void
+    {
+        $admin = $this->createUserWithRole('Admin', ['name' => 'History Admin']);
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $privateNote = 'PRIVATE_ADMIN_APPOINTMENT_NOTE_98231';
+        $privateRemark = 'PRIVATE_ADMIN_HISTORY_REMARK_76314';
+        $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'status' => 'confirmed',
+            'scheduled_at' => '2026-12-12 10:15:00',
+            'notes' => $privateNote,
+        ]);
+        $history = AppointmentHistory::create([
+            'appointment_id' => $appointment->id,
+            'changed_by' => $admin->id,
+            'previous_status' => 'pending',
+            'new_status' => 'confirmed',
+            'previous_scheduled_at' => '2026-12-11 09:00:00',
+            'new_scheduled_at' => '2026-12-12 10:15:00',
+            'remarks' => $privateRemark,
+            'created_at' => '2026-12-10 08:15:00',
+        ]);
+
+        $agentResponse = $this->actingAs($agent)
+            ->get(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertDontSee($privateNote)
+            ->assertDontSee($privateRemark)
+            ->assertSee('Pending')
+            ->assertSee('Confirmed')
+            ->assertSee('Dec 12, 2026')
+            ->assertSee('History Admin');
+
+        $agentAppointment = $agentResponse->viewData('appointment');
+        $this->assertArrayNotHasKey('notes', $agentAppointment->getAttributes());
+        $agentHistory = $agentAppointment->statusHistories->first();
+        $this->assertNotNull($agentHistory);
+        $this->assertArrayNotHasKey('remarks', $agentHistory->getAttributes());
+
+        $agentListResponse = $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk();
+        $listedAppointment = $agentListResponse->viewData('appointments')->first();
+        $this->assertNotNull($listedAppointment);
+        $this->assertArrayNotHasKey('notes', $listedAppointment->getAttributes());
+
+        $privateNoteSearch = $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', [
+                'roleSlug' => 'agent',
+                'search' => $privateNote,
+            ]))
+            ->assertOk()
+            ->assertSee('No appointments match your filters');
+        $this->assertSame(0, $privateNoteSearch->viewData('appointments')->total());
+
+        $this->actingAs($admin)
+            ->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertViewIs('admin.appointments.show')
+            ->assertSee($privateNote)
+            ->assertSee($privateRemark);
+
+        $this->assertDatabaseHas('appointments', [
+            'id' => $appointment->id,
+            'notes' => $privateNote,
+        ]);
+        $this->assertDatabaseHas('appointment_history', [
+            'id' => $history->id,
+            'remarks' => $privateRemark,
+        ]);
+    }
+
     public function test_agent_appointment_search_and_filters_work(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -2025,7 +2142,7 @@ class AppointmentManagementTest extends TestCase
                     'upcoming' => 2,
                 ];
             })
-            ->assertSee('Appointment Summary')
+            ->assertSee('Appointment overview')
             ->assertSee('View My Appointments');
     }
 
@@ -2097,7 +2214,7 @@ class AppointmentManagementTest extends TestCase
                     'upcoming' => 0,
                 ];
             })
-            ->assertSee('Appointment Summary');
+            ->assertSee('Appointment overview');
     }
 
     public function test_agent_dashboard_appointment_summary_uses_a_single_appointment_query(): void

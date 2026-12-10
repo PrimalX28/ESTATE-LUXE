@@ -2,6 +2,8 @@
 
 @if ($isEstateLuxeAdmin)
     <x-admin.sidebar mode="app" />
+@elseif (($activeRole ?? null)?->name === 'Agent')
+    <x-agent.sidebar mode="app" />
 @else
 <div
     x-cloak

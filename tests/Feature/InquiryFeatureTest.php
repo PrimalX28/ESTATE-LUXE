@@ -151,6 +151,100 @@ class InquiryFeatureTest extends TestCase
             ->assertOk();
     }
 
+    public function test_agent_inquiry_list_shows_assigned_data_without_admin_controls(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $customer->update(['phone' => '555-0134']);
+        Storage::fake('private');
+
+        $assignedInquiry = $this->createInquiry($customer);
+        $property = $assignedInquiry->propertyListing->property;
+        $property->update(['created_by' => $agent->id]);
+        Storage::disk('private')->put('uploads/agent-inquiry.webp', 'test image');
+        $property->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/agent-inquiry.webp',
+            'mime_type' => 'image/webp',
+            'file_size' => 1024,
+            'is_primary' => true,
+        ]);
+        InquiryMessage::create([
+            'inquiry_id' => $assignedInquiry->id,
+            'sender_id' => $customer->id,
+            'message' => 'I would like to schedule a property viewing.',
+        ]);
+
+        $unassignedInquiry = $this->createInquiry($otherCustomer);
+        InquiryAssignment::create([
+            'inquiry_id' => $assignedInquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $response = $this->actingAs($agent)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk();
+        $content = str_replace('\\/', '/', $response->getContent());
+
+        $this->assertStringContainsString($customer->name, $content);
+        $this->assertStringContainsString($property->title, $content);
+        $this->assertStringContainsString($property->address->address_line, $content);
+        $this->assertStringContainsString('555-0134', $content);
+        $this->assertStringContainsString('I would like to schedule a property viewing.', $content);
+        $this->assertStringContainsString(route('properties.show', ['id' => $property->id]), $content);
+        $this->assertStringContainsString(route('properties.image', $property->id), $content);
+        $this->assertStringNotContainsString($otherCustomer->name, $content);
+        $this->assertStringNotContainsString($unassignedInquiry->propertyListing->property->title, $content);
+        $this->assertStringNotContainsString('id="assign-modal-overlay"', $content);
+        $this->assertStringNotContainsString('id="filter-agent"', $content);
+        $this->assertStringNotContainsString('Unassigned Inquiries', $content);
+        $this->assertStringNotContainsString('System Administrator', $content);
+    }
+
+    public function test_agent_reference_search_is_exact_and_keeps_agent_visibility_scope(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+        $otherInquiry = $this->createInquiry($otherCustomer);
+
+        foreach ([$inquiry, $otherInquiry] as $assignedInquiry) {
+            InquiryAssignment::create([
+                'inquiry_id' => $assignedInquiry->id,
+                'agent_id' => $agent->id,
+                'assigned_by' => $admin->id,
+                'assigned_at' => now(),
+                'unassigned_at' => null,
+            ]);
+        }
+
+        $reference = 'INQ-'.$inquiry->created_at->format('Y').'-'.str_pad((string) $inquiry->id, 3, '0', STR_PAD_LEFT);
+        $this->actingAs($agent)
+            ->get(route('role.inquiries.index', [
+                'roleSlug' => 'agent',
+                'search' => $reference,
+            ]))
+            ->assertOk()
+            ->assertSee($customer->name)
+            ->assertDontSee($otherCustomer->name);
+
+        $nonCanonicalReference = 'INQ-'.$inquiry->created_at->format('Y').'-0'.str_pad((string) $inquiry->id, 3, '0', STR_PAD_LEFT);
+        $this->actingAs($agent)
+            ->get(route('role.inquiries.index', [
+                'roleSlug' => 'agent',
+                'search' => $nonCanonicalReference,
+            ]))
+            ->assertOk()
+            ->assertDontSee($customer->name);
+    }
+
     public function test_admin_inquiry_detail_renders_persisted_status_history_after_status_update(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -188,6 +282,57 @@ class InquiryFeatureTest extends TestCase
             '"timestamp":"' . $history->created_at->format('M j, Y g:i A') . '"',
             $content
         );
+    }
+
+    public function test_agent_inquiry_detail_renders_persisted_status_history(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $agent->update(['name' => 'Assigned History Agent']);
+        $inquiry = $this->createInquiry($customer);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($agent)
+            ->patch(route('role.inquiries.status.update', [
+                'roleSlug' => 'agent',
+                'id' => $inquiry->id,
+            ]), [
+                'status' => 'in_progress',
+                'reason' => 'Reviewed the customer request.',
+            ])
+            ->assertRedirect();
+
+        $history = InquiryStatusHistory::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->latest('created_at')
+            ->firstOrFail();
+
+        $content = $this->actingAs($agent)
+            ->get(route('role.inquiries.show', [
+                'roleSlug' => 'agent',
+                'id' => $inquiry->id,
+            ]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('"previousStatus":"New"', $content);
+        $this->assertStringContainsString('"newStatus":"In Progress"', $content);
+        $this->assertStringContainsString('"actor":"Assigned History Agent"', $content);
+        $this->assertStringContainsString('"reason":"Reviewed the customer request."', $content);
+        $this->assertStringContainsString(
+            '"timestamp":"' . $history->created_at->format('M j, Y g:i A') . '"',
+            $content
+        );
+        $this->assertStringNotContainsString('2026-12-08 11:57', $content);
+        $this->assertStringNotContainsString('System Administrator', $content);
     }
 
     public function test_individual_inquiry_view_respects_admin_agent_and_customer_scopes(): void

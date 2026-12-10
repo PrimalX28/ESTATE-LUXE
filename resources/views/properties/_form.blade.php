@@ -128,6 +128,75 @@
         class="sm:col-span-2"
     />
 
+    @if (! $property)
+        @php($isAgentCreation = isset($activeRole) && $activeRole?->name === 'Agent')
+
+        <div class="space-y-1.5">
+            <label for="purpose" class="field-label">
+                Listing Purpose <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            <select id="purpose" name="purpose" class="input-control" required>
+                <option value="sale" @selected(old('purpose', 'sale') === 'sale')>For sale</option>
+                <option value="rent" @selected(old('purpose') === 'rent')>For rent</option>
+            </select>
+            <x-input-error :messages="$errors->get('purpose')" />
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="price" class="field-label">
+                Price <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            <input
+                id="price"
+                name="price"
+                type="number"
+                class="input-control"
+                value="{{ old('price') }}"
+                min="0.01"
+                step="0.01"
+                placeholder="Enter a price greater than zero"
+                required
+            >
+            <x-input-error :messages="$errors->get('price')" />
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="currency" class="field-label">
+                Currency <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            <select id="currency" name="currency" class="input-control" required>
+                <option value="MMK" @selected(old('currency', 'MMK') === 'MMK')>MMK (Ks)</option>
+                <option value="USD" @selected(old('currency') === 'USD')>USD ($)</option>
+                <option value="SGD" @selected(old('currency') === 'SGD')>SGD (S$)</option>
+                <option value="THB" @selected(old('currency') === 'THB')>THB</option>
+            </select>
+            <x-input-error :messages="$errors->get('currency')" />
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="listing_status" class="field-label">
+                Listing Status <span class="text-rose-600" aria-hidden="true">*</span>
+            </label>
+            @if ($isAgentCreation)
+                <input type="hidden" name="listing_status" value="available">
+                <p class="input-control bg-slate-50 text-slate-600" aria-describedby="agent-listing-status-note">
+                    Available
+                </p>
+                <p id="agent-listing-status-note" class="text-xs text-slate-500">
+                    New Agent listings start as available and cannot be changed during creation.
+                </p>
+            @else
+                <select id="listing_status" name="listing_status" class="input-control" required>
+                    <option value="available" @selected(old('listing_status', 'available') === 'available')>Available</option>
+                    <option value="reserved" @selected(old('listing_status') === 'reserved')>Reserved</option>
+                    <option value="sold" @selected(old('listing_status') === 'sold')>Sold</option>
+                    <option value="rented" @selected(old('listing_status') === 'rented')>Rented</option>
+                </select>
+            @endif
+            <x-input-error :messages="$errors->get('listing_status')" />
+        </div>
+    @endif
+
     {{-- Property Image --}}
     <div class="space-y-3 sm:col-span-2">
         <label for="image" class="field-label">
