@@ -27,8 +27,18 @@ class ResolveRoleDashboard
             abort(403);
         }
 
-        $activeRole = $availableRoles->firstWhere('id', $request->session()->get('active_role_id'))
-            ?? $availableRoles->first();
+        if ($request->session()->has('active_role_id')) {
+            $activeRole = $availableRoles->firstWhere(
+                'id',
+                $request->session()->get('active_role_id')
+            );
+
+            if (! $activeRole) {
+                abort(403);
+            }
+        } else {
+            $activeRole = $availableRoles->first();
+        }
 
         if (! $activeRole || $activeRole->getKey() !== $role->getKey()) {
             abort(403);

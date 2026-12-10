@@ -8,6 +8,8 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -42,6 +44,41 @@ class ApiAuthorizationTest extends TestCase
             ->assertForbidden();
 
         $this->getJson('/api/v1/organizations/'.$organization->id)->assertForbidden();
+    }
+
+    public function test_api_permissions_do_not_inherit_from_an_unrelated_web_role(): void
+    {
+        $manageOrganizations = Permission::create([
+            'name' => 'manage organizations',
+            'guard_name' => 'web',
+        ]);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agentRole->givePermissionTo($manageOrganizations);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($adminRole, $agentRole);
+
+        $this->assertFalse($this->apiPermissionAllowed($user, 'manage organizations'));
+    }
+
+    public function test_api_permission_accepts_a_direct_grant_only_with_the_admin_role(): void
+    {
+        Schema::create('organizations', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
+        });
+
+        $manageOrganizations = Permission::create([
+            'name' => 'manage organizations',
+            'guard_name' => 'web',
+        ]);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create();
+        $admin->assignRole($adminRole);
+        $admin->givePermissionTo($manageOrganizations);
+
+        $this->assertTrue($this->apiPermissionAllowed($admin, 'manage organizations'));
     }
 
     public function test_client_profile_creation_requires_the_management_permission(): void
@@ -88,5 +125,12 @@ class ApiAuthorizationTest extends TestCase
         ])->assertOk();
 
         $this->assertCount(0, $targetRole->fresh()->permissions);
+    }
+
+    private function apiPermissionAllowed(User $user, string $ability): bool
+    {
+        $this->app->instance('request', Request::create('/api/v1/organizations', 'GET'));
+
+        return Gate::forUser($user)->allows($ability);
     }
 }

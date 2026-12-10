@@ -1,0 +1,250 @@
+@extends('layouts.app')
+
+@section('title', 'System Settings')
+
+@section('content')
+<div class="mx-auto w-full max-w-6xl space-y-6 px-1 sm:px-0">
+    <div class="flex flex-col gap-3 border-b border-luxe-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-2 text-xs font-medium text-luxe-muted">
+                <a href="{{ route('role.dashboard') }}" class="transition-colors hover:text-luxe-primary">Dashboard</a>
+                <span class="text-luxe-border">/</span>
+                <span class="text-luxe-primary">System Settings</span>
+            </nav>
+            <h1 class="font-heading text-2xl font-bold tracking-tight text-luxe-primary sm:text-[28px]">System Settings</h1>
+            <p class="mt-1.5 max-w-2xl text-sm leading-6 text-luxe-muted">
+                Manage the agency identity and the regional defaults used across ESTATE LUXE.
+            </p>
+        </div>
+        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-luxe-accent/30 bg-luxe-accent/10 px-3 py-1.5 text-xs font-semibold text-luxe-primary">
+            <span class="h-1.5 w-1.5 rounded-full bg-luxe-accent"></span>
+            Singleton configuration
+        </span>
+    </div>
+
+    @if (session('success'))
+        <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900 shadow-sm" role="status" aria-live="polite">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.25" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </span>
+            <div>
+                <p class="font-semibold">Settings updated</p>
+                <p class="mt-0.5 text-emerald-800">{{ session('success') }}</p>
+            </div>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-900 shadow-sm" role="alert">
+            <p class="font-semibold">Please review the highlighted fields</p>
+            <p class="mt-1 text-red-700">One or more settings could not be saved. No changes were applied.</p>
+        </div>
+    @endif
+
+    <form action="{{ route('role.settings.update') }}" method="POST" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
+        @csrf
+        @method('PUT')
+
+        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+            <div class="border-b border-luxe-border bg-luxe-primary px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-accent/40 bg-luxe-secondary text-luxe-accent">
+                        <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-sm font-semibold text-white">Agency Information</h2>
+                        <p class="mt-0.5 text-xs text-slate-300">The official identity of the agency.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-5 px-5 py-5 sm:px-6 sm:py-6">
+                <x-crud.field
+                    name="agency_name"
+                    label="Agency Name"
+                    :value="$setting->agency_name"
+                    maxlength="255"
+                    is-required
+                    autofocus
+                />
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+            <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
+                        <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9-5 9 5-9 5-9-5zm0 0v8l9 5 9-5V8M12 13v8" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-sm font-semibold text-luxe-primary">Contact Information</h2>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Email and telephone details for agency enquiries.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6">
+                <x-crud.field
+                    name="email"
+                    label="Agency Email"
+                    type="email"
+                    :value="$setting->email"
+                    maxlength="255"
+                    placeholder="agency@example.com"
+                />
+
+                <x-crud.field
+                    name="phone"
+                    label="Agency Phone"
+                    type="tel"
+                    :value="$setting->phone"
+                    maxlength="30"
+                    placeholder="+95..."
+                />
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+            <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
+                        <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.2 7-12a7 7 0 10-14 0c0 6.8 7 12 7 12z" />
+                            <circle cx="12" cy="9" r="2.5" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-sm font-semibold text-luxe-primary">Agency Address</h2>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Choose a registered address from the location directory.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-5 sm:px-6 sm:py-6">
+                <label for="address_id" class="field-label">
+                    Registered Address <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                </label>
+                <select
+                    id="address_id"
+                    name="address_id"
+                    class="input-control min-h-11 w-full @error('address_id') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror"
+                    required
+                    aria-describedby="address-id-help address-id-error"
+                >
+                    <option value="">Select an address</option>
+                    @foreach ($addresses as $address)
+                        @php
+                            $ward = $address->ward;
+                            $township = $ward?->township;
+                            $district = $township?->district;
+                            $state = $district?->stateRegion;
+                            $country = $state?->country;
+                            $parts = array_filter([
+                                $address->address_line,
+                                $address->house_number ? 'No. '.$address->house_number : null,
+                                $ward?->name,
+                                $township?->name,
+                                $district?->name,
+                                $state?->name,
+                                $country?->name,
+                            ]);
+                        @endphp
+                        <option value="{{ $address->id }}" @selected((int) old('address_id', $setting->address_id) === (int) $address->id)>
+                            {{ implode(', ', $parts) ?: 'Address '.$address->id }}
+                        </option>
+                    @endforeach
+                </select>
+                <p id="address-id-help" class="mt-2 text-xs leading-5 text-luxe-muted">The complete country, state, district, township, and ward hierarchy is shown for reference.</p>
+                <div id="address-id-error">
+                    <x-input-error :messages="$errors->get('address_id')" />
+                </div>
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+            <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
+                        <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-sm font-semibold text-luxe-primary">Regional Preferences</h2>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Defaults for currency and timezone across agency workflows.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6">
+                <div>
+                    <label for="currency" class="field-label">
+                        Default currency <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <select id="currency" name="currency" class="input-control min-h-11 @error('currency') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror" required>
+                        @foreach ($currencies as $currency)
+                            <option value="{{ $currency }}" @selected(old('currency', $setting->currency) === $currency)>
+                                {{ $currency }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <x-input-error :messages="$errors->get('currency')" />
+                </div>
+
+                <div>
+                    <label for="timezone" class="field-label">
+                        Timezone <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <select id="timezone" name="timezone" class="input-control min-h-11 @error('timezone') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror" required>
+                        @foreach ($timezones as $timezone)
+                            <option value="{{ $timezone }}" @selected(old('timezone', $setting->timezone) === $timezone)>
+                                {{ $timezone }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <x-input-error :messages="$errors->get('timezone')" />
+                </div>
+            </div>
+
+            <div class="border-t border-luxe-border bg-luxe-bg/60 px-5 py-3 sm:px-6">
+                <p class="flex items-start gap-2 text-xs leading-5 text-luxe-muted">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    These preferences apply to agency defaults only. Existing property, listing, deal, and timestamp records remain unchanged.
+                </p>
+            </div>
+        </section>
+
+        <div class="sticky bottom-3 z-10 rounded-xl border border-luxe-border bg-luxe-card/95 p-3 shadow-lg shadow-slate-900/5 backdrop-blur sm:static sm:flex sm:items-center sm:justify-between sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+            <p class="hidden text-xs text-luxe-muted sm:block">Changes are protected by the Settings permission.</p>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                <a
+                    href="{{ route('role.dashboard') }}"
+                    class="inline-flex min-h-11 items-center justify-center rounded-lg border border-luxe-border bg-luxe-card px-5 text-sm font-semibold text-luxe-primary transition-colors hover:border-luxe-primary/30 hover:bg-luxe-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent/40"
+                >
+                    Cancel
+                </a>
+                <button
+                    type="submit"
+                    :disabled="submitting"
+                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-luxe-primary px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-luxe-secondary disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent/50 focus-visible:ring-offset-2"
+                >
+                    <svg x-show="submitting" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span x-text="submitting ? 'Saving...' : 'Save Changes'">Save Changes</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+@endsection

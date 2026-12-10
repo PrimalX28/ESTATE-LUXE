@@ -1,0 +1,609 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Contracts\AgencySettingInterface;
+use App\Models\Address;
+use App\Models\AgencySetting;
+use App\Models\Country;
+use App\Models\District;
+use App\Models\Permission;
+use App\Models\Property;
+use App\Models\PropertyCategory;
+use App\Models\PropertyListing;
+use App\Models\PropertyOwner;
+use App\Models\Role;
+use App\Models\State;
+use App\Models\Township;
+use App\Models\User;
+use App\Models\Ward;
+use App\Services\AgencySettingService;
+use App\Support\CustomerRole;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+use RuntimeException;
+
+class SystemSettingsTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private array $permissionNames = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->permissionNames = ['manage settings'];
+    }
+
+    public function test_authorized_admin_can_view_settings(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('System Settings')
+            ->assertSee('Agency Name');
+    }
+
+    public function test_authorized_admin_can_update_settings(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $newAddress = $this->createAddress();
+        $payload = $this->validPayload($newAddress);
+        $payload['timezone'] = 'Asia/Bangkok';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertRedirect(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertSessionHas('success');
+
+        $settings = AgencySetting::query()->findOrFail(1);
+        $this->assertSame('Updated ESTATE LUXE', $settings->agency_name);
+        $this->assertSame('updated@example.com', $settings->email);
+        $this->assertSame('+95 9 987654321', $settings->phone);
+        $this->assertSame('USD', $settings->currency);
+        $this->assertSame('Asia/Bangkok', $settings->timezone);
+        $this->assertSame($newAddress->id, $settings->address_id);
+    }
+
+    public function test_settings_navigation_is_visible_only_to_authorized_active_admin(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.dashboard', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee(route('role.settings.edit', ['roleSlug' => 'admin']), false);
+
+        [$unprivilegedAdmin, $unprivilegedAdminRole] = $this->createUserWithRole('Admin');
+        $unprivilegedAdminRole->syncPermissions([]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($unprivilegedAdmin)
+            ->withSession(['active_role_id' => $unprivilegedAdminRole->id])
+            ->get(route('role.dashboard', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertDontSee(route('role.settings.edit', ['roleSlug' => 'admin']), false);
+
+        [$agent, $agentRole] = $this->createUserWithRole('Agent');
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage settings',
+            'guard_name' => 'web',
+        ]);
+        $agentRole->givePermissionTo($permission);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('role.dashboard', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertDontSee(route('role.settings.edit', ['roleSlug' => 'agent']), false);
+    }
+
+    public function test_agent_is_denied(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRole('Agent');
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $original = AgencySetting::query()->findOrFail(1)->agency_name;
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'agent']))
+            ->assertForbidden();
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'agent']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->assertSame($original, AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_customer_is_denied(): void
+    {
+        [$customer, $customerRole] = $this->createUserWithRole(CustomerRole::NAME);
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $original = AgencySetting::query()->findOrFail(1)->agency_name;
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'customer']))
+            ->assertForbidden();
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'customer']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->assertSame($original, AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_admin_without_required_permission_is_denied(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRole('Admin');
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $original = AgencySetting::query()->findOrFail(1)->toArray();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->assertSame($original['agency_name'], AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_dual_role_authorization_respects_active_role(): void
+    {
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage settings',
+            'guard_name' => 'web',
+        ]);
+        $adminRole = Role::query()->firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $customerRole = Role::query()->firstOrCreate(['name' => CustomerRole::NAME, 'guard_name' => 'web']);
+        $adminRole->givePermissionTo($permission);
+        $user = User::factory()->create();
+        $user->assignRole([$adminRole, $customerRole]);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk();
+
+        $address = $this->createAddress();
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $this->validPayload($address))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'customer']))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'customer']), $this->validPayload($address))
+            ->assertForbidden();
+    }
+
+    public function test_agent_and_customer_roles_cannot_access_settings(): void
+    {
+        $agentRole = Role::query()->firstOrCreate(['name' => 'Agent', 'guard_name' => 'web']);
+        $customerRole = Role::query()->firstOrCreate(['name' => CustomerRole::NAME, 'guard_name' => 'web']);
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage settings',
+            'guard_name' => 'web',
+        ]);
+        $agentRole->givePermissionTo($permission);
+        $customerRole->givePermissionTo($permission);
+        $user = User::factory()->create();
+        $user->assignRole([$agentRole, $customerRole]);
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $original = AgencySetting::query()->findOrFail(1)->agency_name;
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'agent']))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'agent']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'customer']))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'customer']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->assertSame($original, AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_legacy_super_admin_role_cannot_access_settings(): void
+    {
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage settings',
+            'guard_name' => 'web',
+        ]);
+        $role = Role::query()->firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $original = AgencySetting::query()->findOrFail(1)->agency_name;
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $role->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'super-admin']))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $role->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'super-admin']), $this->validPayload($address))
+            ->assertForbidden();
+
+        $this->assertSame($original, AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_invalid_email_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['email'] = 'not-an-email';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['email']);
+    }
+
+    public function test_invalid_phone_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['phone'] = 'phone-@@@';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['phone']);
+    }
+
+    public function test_unsupported_currency_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['currency'] = 'EUR';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['currency']);
+    }
+
+    public function test_invalid_timezone_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['timezone'] = 'Invalid/Timezone';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['timezone']);
+    }
+
+    public function test_invalid_address_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $payload = $this->validPayload();
+        $payload['address_id'] = 999999999;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['address_id']);
+    }
+
+    public function test_singleton_id_remains_one(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $this->validPayload($address))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('agency_settings', 1);
+        $this->assertSame(1, (int) AgencySetting::query()->firstOrFail()->getKey());
+    }
+
+    public function test_settings_timezone_is_applied_on_each_web_request_and_missing_record_is_safe(): void
+    {
+        $configuredTimezone = config('app.timezone');
+        $phpTimezone = date_default_timezone_get();
+        AgencySetting::query()->whereKey(1)->delete();
+
+        Route::middleware('web')->get('/_testing/agency-settings-timezone', function () {
+            return response()->json([
+                'app_timezone' => config('app.timezone'),
+                'php_timezone' => date_default_timezone_get(),
+            ]);
+        });
+
+        $this->get('/_testing/agency-settings-timezone')
+            ->assertOk()
+            ->assertJsonPath('app_timezone', $configuredTimezone)
+            ->assertJsonPath('php_timezone', $configuredTimezone);
+
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        AgencySetting::query()->whereKey(1)->update(['timezone' => 'Asia/Bangkok']);
+
+        $this->get('/_testing/agency-settings-timezone')
+            ->assertOk()
+            ->assertJsonPath('app_timezone', 'Asia/Bangkok')
+            ->assertJsonPath('php_timezone', 'Asia/Bangkok');
+
+        AgencySetting::query()->whereKey(1)->update(['timezone' => 'Asia/Singapore']);
+
+        $this->get('/_testing/agency-settings-timezone')
+            ->assertOk()
+            ->assertJsonPath('app_timezone', 'Asia/Singapore')
+            ->assertJsonPath('php_timezone', 'Asia/Singapore');
+
+        $this->assertSame($configuredTimezone, config('app.timezone'));
+        $this->assertSame($phpTimezone, date_default_timezone_get());
+    }
+
+    public function test_submitted_id_cannot_create_or_change_the_singleton(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['id'] = 2;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('agency_settings', 1);
+        $this->assertSame(1, (int) AgencySetting::query()->firstOrFail()->getKey());
+    }
+
+    public function test_historical_property_listing_currency_remains_unchanged(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $listing = $this->createHistoricalListing($address);
+        $payload = $this->validPayload($address);
+        $payload['currency'] = 'USD';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('SGD', $listing->fresh()->currency);
+    }
+
+    public function test_failed_update_does_not_partially_persist_data(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $payload = $this->validPayload($address);
+        $payload['agency_name'] = 'Should Not Persist';
+        $payload['timezone'] = 'Invalid/Timezone';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['timezone']);
+
+        $this->assertSame('ESTATE LUXE', AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_persistence_failure_rolls_back_the_settings_transaction(): void
+    {
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        $repository = new class implements AgencySettingInterface {
+            public function getSingleton(): ?AgencySetting
+            {
+                return AgencySetting::query()->find(1);
+            }
+
+            public function getTimezone(): ?string
+            {
+                return AgencySetting::query()->whereKey(1)->value('timezone');
+            }
+
+            public function persist(array $attributes): AgencySetting
+            {
+                AgencySetting::query()
+                    ->whereKey(1)
+                    ->update(['agency_name' => $attributes['agency_name']]);
+
+                throw new RuntimeException('Simulated settings persistence failure.');
+            }
+        };
+        $this->app->instance(AgencySettingInterface::class, $repository);
+
+        try {
+            app(AgencySettingService::class)->update([
+                'agency_name' => 'Should Not Persist',
+            ]);
+            $this->fail('The simulated persistence failure was not thrown.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated settings persistence failure.', $exception->getMessage());
+        }
+
+        $this->assertSame('ESTATE LUXE', AgencySetting::query()->findOrFail(1)->agency_name);
+    }
+
+    public function test_successful_update_preserves_address_relationship(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $this->validPayload($address))
+            ->assertSessionHasNoErrors();
+
+        $setting = AgencySetting::query()->with('address.ward.township.district.stateRegion.country')->findOrFail(1);
+        $this->assertSame($address->id, $setting->address_id);
+        $this->assertNotNull($setting->address);
+        $this->assertNotNull($setting->address->ward);
+        $this->assertNotNull($setting->address->ward->township);
+    }
+
+    private function createAdmin(): array
+    {
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage settings',
+            'guard_name' => 'web',
+        ]);
+        $role = Role::query()->firstOrCreate([
+            'name' => 'Admin',
+            'guard_name' => 'web',
+        ]);
+        $role->givePermissionTo($permission);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return [$user, $role];
+    }
+
+    private function createUserWithRole(string $roleName): array
+    {
+        $role = Role::query()->firstOrCreate([
+            'name' => $roleName,
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return [$user, $role];
+    }
+
+    private function createAddress(): Address
+    {
+        $suffix = Str::lower(Str::random(8));
+        $country = Country::create(['name' => 'Country '.$suffix, 'iso_code' => null]);
+        $state = State::create([
+            'country_id' => $country->id,
+            'name' => 'State '.$suffix,
+        ]);
+        $district = District::create([
+            'state_region_id' => $state->id,
+            'name' => 'District '.$suffix,
+        ]);
+        $township = Township::create([
+            'district_id' => $district->id,
+            'name' => 'Township '.$suffix,
+        ]);
+        $ward = Ward::create([
+            'township_id' => $township->id,
+            'name' => 'Ward '.$suffix,
+        ]);
+
+        return Address::create([
+            'ward_id' => $ward->id,
+            'address_line' => 'No. 12, Golden Avenue, '.$suffix,
+        ]);
+    }
+
+    private function putSettingValues(Address $address): void
+    {
+        AgencySetting::query()->updateOrCreate(
+            ['id' => 1],
+            [
+                'agency_name' => 'ESTATE LUXE',
+                'email' => 'agency@example.com',
+                'phone' => '+95 9 123456789',
+                'address_id' => $address->id,
+                'currency' => 'MMK',
+                'timezone' => 'Asia/Yangon',
+            ]
+        );
+    }
+
+    private function validPayload(?Address $address = null): array
+    {
+        $address ??= $this->createAddress();
+
+        return [
+            'agency_name' => 'Updated ESTATE LUXE',
+            'email' => 'updated@example.com',
+            'phone' => '+95 9 987654321',
+            'address_id' => $address->id,
+            'currency' => 'USD',
+            'timezone' => 'Asia/Yangon',
+        ];
+    }
+
+    private function createHistoricalListing(Address $address): PropertyListing
+    {
+        $suffix = Str::lower(Str::random(8));
+        $category = PropertyCategory::create([
+            'name' => 'Category '.$suffix,
+            'slug' => 'category-'.$suffix,
+            'is_active' => true,
+        ]);
+        $owner = PropertyOwner::create(['name' => 'Owner '.$suffix]);
+
+        $property = Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => User::factory()->create()->id,
+            'property_code' => 'PROP-'.$suffix,
+            'title' => 'Historical Property '.$suffix,
+            'slug' => 'historical-property-'.$suffix,
+            'description' => 'Historical listing currency test.',
+            'garage_spaces' => 0,
+            'address_id' => $address->id,
+            'approval_status' => 'pending',
+        ]);
+
+        return PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 100000,
+            'currency' => 'SGD',
+            'listing_status' => 'available',
+        ]);
+    }
+}

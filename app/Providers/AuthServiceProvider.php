@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\ClientProfile;
+use App\Models\AgencySetting;
 use App\Models\CommonTable;
 use App\Models\Appointment;
 use App\Models\Inquiry;
@@ -13,6 +14,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Policies\ClientProfilePolicy;
+use App\Policies\AgencySettingPolicy;
 use App\Policies\CommonTablePolicy;
 use App\Policies\AppointmentPolicy;
 use App\Policies\InquiryPolicy;
@@ -39,18 +41,13 @@ class AuthServiceProvider extends ServiceProvider
         CommonTable::class => CommonTablePolicy::class,
         MasterDataCategory::class => MasterDataCategoryPolicy::class,
         MasterDataItem::class => MasterDataItemPolicy::class,
+        AgencySetting::class => AgencySettingPolicy::class,
     ];
 
     public function boot(): void
     {
         $this->registerPolicies();
 
-        /*
-         * Scope permission checks inside role-prefixed dashboards to the
-         * selected role plus direct user permissions. This prevents a
-         * permission inherited from another assigned role from leaking
-         * into the active role's dashboard.
-         */
         Gate::before(function (User $user, string $ability): ?bool {
             $request = request();
             $cacheKey = 'authorization.web-permission-exists.'.$ability;
@@ -68,18 +65,52 @@ class AuthServiceProvider extends ServiceProvider
                 return null;
             }
 
-            if (request()->routeIs('role.*')) {
-                $activeRole = request()->attributes->get('activeRole');
+            if ($request->is('api/*')) {
+                $adminRole = AdminDashboardAccess::assignedRoles($user)
+                    ->firstWhere('name', 'Admin');
 
-                if (! $activeRole instanceof Role) {
+                if (! $adminRole instanceof Role) {
                     return false;
                 }
 
-                return $activeRole->hasPermissionTo($ability, 'web')
+                return $adminRole->hasPermissionTo($ability, 'web')
                     || $user->hasDirectPermission($ability);
             }
 
-            return $user->checkPermissionTo($ability, 'web') ?: null;
+            if (! $request->route()) {
+                return $user->checkPermissionTo($ability, 'web') ?: null;
+            }
+
+            $activeRole = $request->attributes->get('activeRole');
+
+            if (! $activeRole instanceof Role) {
+                if ($request->routeIs('role.*') || $request->attributes->has('activeRole')) {
+                    return false;
+                }
+
+                $activeRole = AdminDashboardAccess::activeRole($user);
+            }
+
+            if (! $activeRole instanceof Role) {
+                return false;
+            }
+
+            $availableRoles = $request->attributes->get('availableRoles');
+            if (! $availableRoles instanceof \Illuminate\Support\Collection) {
+                $availableRoles = AdminDashboardAccess::assignedRoles($user);
+            }
+
+            $assignedActiveRole = $availableRoles->firstWhere('id', $activeRole->getKey());
+
+            if (! $assignedActiveRole instanceof Role || $assignedActiveRole->guard_name !== 'web') {
+                return false;
+            }
+
+            return $assignedActiveRole->hasPermissionTo($ability, 'web')
+                || (
+                    $assignedActiveRole->name === 'Admin'
+                    && $user->hasDirectPermission($ability)
+                );
         });
 
         Gate::define('access-admin-dashboard', [AdminDashboardAccess::class, 'allows']);

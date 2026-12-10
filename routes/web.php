@@ -21,6 +21,7 @@ use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\Admin\AppointmentController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
+use App\Http\Controllers\Web\AgencySettingController;
 use App\Models\Appointment;
 
 Route::view('/', 'home')->name('home');
@@ -196,6 +197,14 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 
         Route::get('/appointments', [AppointmentController::class, 'management'])
             ->name('appointments.index');
+
+        Route::get('/settings', [AgencySettingController::class, 'edit'])
+            ->middleware('can:manage settings')
+            ->name('settings.edit');
+
+        Route::put('/settings', [AgencySettingController::class, 'save'])
+            ->middleware('can:manage settings')
+            ->name('settings.update');
 
         Route::prefix('roles')
             ->name('roles.')

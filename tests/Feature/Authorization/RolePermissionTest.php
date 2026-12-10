@@ -327,21 +327,23 @@ class RolePermissionTest extends TestCase
         ]);
     }
 
-    public function test_direct_permissions_remain_available_in_the_active_role_context(): void
+    public function test_direct_admin_permissions_are_available_only_in_admin_context(): void
     {
         $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
         $directGrant = Permission::create(['name' => 'reports.assign', 'guard_name' => 'web']);
-        $staffRole = Role::create(['name' => 'staff', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $customerRole = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
         $assignableRole = Role::create(['name' => 'report-operator', 'guard_name' => 'web']);
         $assignableRole->givePermissionTo($directGrant);
 
         $manager = User::factory()->create(['is_active' => true]);
-        $manager->assignRole($staffRole);
+        $manager->assignRole($adminRole, $agentRole, $customerRole);
         $manager->givePermissionTo($manageUsers, $directGrant);
 
         $this->actingAs($manager)
-            ->withSession(['active_role_id' => $staffRole->id])
-            ->post($this->roleRoute('role.users.store', 'staff'), [
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post($this->roleRoute('role.users.store', 'admin'), [
                 'name' => 'Directly Authorized Operator',
                 'email' => 'directly-authorized@example.test',
                 'password' => 'password-123',
@@ -349,11 +351,59 @@ class RolePermissionTest extends TestCase
                 'roles_present' => '1',
                 'roles' => [$assignableRole->id],
             ])
-            ->assertRedirect($this->roleRoute('role.users.index', 'staff'))
+            ->assertRedirect($this->roleRoute('role.users.index', 'admin'))
             ->assertSessionHasNoErrors();
 
         $created = User::query()->where('email', 'directly-authorized@example.test')->firstOrFail();
         $this->assertTrue($created->hasRole($assignableRole));
+
+        $this->withSession(['active_role_id' => $agentRole->id])
+            ->get($this->roleRoute('role.users.index', 'agent'))
+            ->assertForbidden();
+
+        $this->withSession(['active_role_id' => $customerRole->id])
+            ->get($this->roleRoute('role.users.index', 'customer'))
+            ->assertForbidden();
+    }
+
+    public function test_stale_active_role_id_cannot_fall_back_to_an_assigned_admin_role(): void
+    {
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($adminRole, $agentRole);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => 999999])
+            ->get($this->roleRoute('role.dashboard', 'admin'))
+            ->assertForbidden();
+    }
+
+    public function test_user_cannot_select_an_unassigned_role_by_session_or_route_slug(): void
+    {
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent = User::factory()->create();
+        $agent->assignRole($agentRole);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($this->roleRoute('role.dashboard', 'admin'))
+            ->assertForbidden();
+    }
+
+    public function test_inactive_admin_account_remains_blocked_with_direct_permission(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $inactiveAdmin = User::factory()->create(['is_active' => false]);
+        $inactiveAdmin->assignRole($adminRole);
+        $inactiveAdmin->givePermissionTo($manageUsers);
+
+        $this->actingAs($inactiveAdmin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($this->roleRoute('role.users.index', 'admin'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_role_management_super_admin_bypass_requires_system_permission_in_the_active_role(): void
@@ -447,7 +497,7 @@ class RolePermissionTest extends TestCase
     {
         $manageRoles = Permission::create(['name' => 'manage roles', 'guard_name' => 'web']);
         $manageSystem = Permission::create(['name' => 'manage system permissions', 'guard_name' => 'web']);
-        $actorRole = Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        $actorRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $actorRole->givePermissionTo($manageRoles);
         $actor = User::factory()->create(['is_active' => true]);
         $actor->assignRole($actorRole);
@@ -460,11 +510,11 @@ class RolePermissionTest extends TestCase
 
         $this->actingAs($actor)
             ->withSession(['active_role_id' => $actorRole->id])
-            ->put($this->roleRoute('role.roles.update', 'super-admin', ['role' => $targetRole]), [
+            ->put($this->roleRoute('role.roles.update', 'admin', ['role' => $targetRole]), [
                 'name' => 'secondary-admin',
                 'permissions' => [],
             ])
-            ->assertRedirect($this->roleRoute('role.roles.index', 'super-admin'))
+            ->assertRedirect($this->roleRoute('role.roles.index', 'admin'))
             ->assertSessionHasNoErrors();
 
         $this->assertFalse($targetRole->fresh()->hasPermissionTo($manageSystem));
@@ -481,8 +531,8 @@ class RolePermissionTest extends TestCase
         $roleHolder = User::factory()->create(['is_active' => true]);
         $roleHolder->assignRole($deletableRole);
 
-        $this->delete($this->roleRoute('role.roles.destroy', 'super-admin', ['role' => $deletableRole]))
-            ->assertRedirect($this->roleRoute('role.roles.index', 'super-admin'))
+        $this->delete($this->roleRoute('role.roles.destroy', 'admin', ['role' => $deletableRole]))
+            ->assertRedirect($this->roleRoute('role.roles.index', 'admin'))
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseMissing('roles', ['id' => $deletableRole->id]);

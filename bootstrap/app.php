@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyAgencySettingsTimezone;
 use App\Http\Middleware\HydrateUserAcl;
 use App\Http\Middleware\loggingRequest;
 use App\Http\Middleware\ResolveRoleDashboard;
@@ -23,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->web(append: [
+            ApplyAgencySettingsTimezone::class,
+        ]);
+
         $middleware->redirectUsersTo(
             fn (Request $request): string => AdminDashboardAccess::postLoginUrlFor($request->user())
         );

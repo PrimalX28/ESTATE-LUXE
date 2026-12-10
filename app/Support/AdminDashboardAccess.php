@@ -15,16 +15,46 @@ final class AdminDashboardAccess
     public const SYSTEM_ADMIN_PERMISSION = 'manage system permissions';
 
     /**
-     * Dashboard entry is permission-driven.
-     *
-     * Any web-guard permission granted directly or through one of the
-     * user's roles can make the dashboard available. Individual dashboard
-     * sections and routes must still authorize their own permissions.
+     * Dashboard access follows the active web role. Direct user grants count
+     * only while the canonical Admin role is active.
      */
     public static function allows(User $user): bool
     {
-        return $user->getAllPermissions()
-            ->contains(fn ($permission): bool => $permission->guard_name === 'web');
+        $request = request();
+        $activeRole = $request->attributes->get('activeRole');
+
+        if (! $activeRole instanceof Role) {
+            if ($request->attributes->has('activeRole')) {
+                return false;
+            }
+
+            $activeRole = self::activeRole($user);
+        }
+
+        if (! $activeRole instanceof Role) {
+            return false;
+        }
+
+        $availableRoles = $request->attributes->get('availableRoles');
+        if (! $availableRoles instanceof Collection) {
+            $availableRoles = self::assignedRoles($user);
+        }
+
+        $assignedRole = $availableRoles->firstWhere('id', $activeRole->getKey());
+
+        if (! $assignedRole instanceof Role || $assignedRole->guard_name !== 'web') {
+            return false;
+        }
+
+        return $assignedRole->permissions()
+            ->where('permissions.guard_name', 'web')
+            ->exists()
+            || (
+                $assignedRole->name === 'Admin'
+                && $user->permissions()
+                    ->where('guard_name', 'web')
+                    ->exists()
+            );
     }
 
     public static function isAdminDashboardRole(?Role $role): bool
@@ -122,12 +152,16 @@ final class AdminDashboardAccess
     public static function activeRole(User $user, ?int $preferredRoleId = null): ?Role
     {
         $roles = self::assignedRoles($user);
-        $preferredRoleId ??= session('active_role_id');
-        $role = $roles->firstWhere('id', $preferredRoleId) ?? $roles->first();
+        $sessionHasRole = session()->has('active_role_id');
+        $roleId = $preferredRoleId ?? session('active_role_id');
+        $hasSelectedRole = $preferredRoleId !== null || $sessionHasRole;
+        $role = $hasSelectedRole
+            ? $roles->firstWhere('id', $roleId)
+            : $roles->first();
 
         if ($role) {
             session(['active_role_id' => $role->id]);
-        } else {
+        } elseif (! $sessionHasRole || $roles->isEmpty()) {
             session()->forget('active_role_id');
         }
 

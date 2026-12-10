@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\ClientProfileInterface;
+use App\Contracts\AgencySettingInterface;
 use App\Contracts\CommonTableInterface;
 use App\Contracts\MasterDataCategoryInterface;
 use App\Contracts\MasterDataItemInterface;
@@ -14,6 +15,7 @@ use App\Contracts\PropertyListingInterface;
 use App\Contracts\roleInterface;
 use App\Contracts\UserInterface;
 use App\Repositories\AppointmentRepository;
+use App\Repositories\AgencySettingRepository;
 use App\Repositories\ClientProfileRepository;
 use App\Repositories\CommonTableRepository;
 use App\Repositories\MasterDataCategoryRepository;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MasterDataCategoryInterface::class, MasterDataCategoryRepository::class);
         $this->app->bind(MasterDataItemInterface::class, MasterDataItemRepository::class);
         $this->app->bind(MediaInterface::class, MediaRepository::class);
+        $this->app->bind(AgencySettingInterface::class, AgencySettingRepository::class);
         $this->app->bind(configFiles::class);
     }
 

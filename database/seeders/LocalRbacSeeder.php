@@ -27,6 +27,8 @@ class LocalRbacSeeder extends Seeder
         'manage system permissions',
     ];
 
+    private const SETTINGS_PERMISSION = 'manage settings';
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -42,8 +44,14 @@ class LocalRbacSeeder extends Seeder
             ]);
         }
 
+        $permissions[self::SETTINGS_PERMISSION] = Permission::query()->firstOrCreate([
+            'name' => self::SETTINGS_PERMISSION,
+            'guard_name' => 'web',
+        ]);
+
         $roleDefinitions = [
             CustomerRole::NAME => [],
+            'Admin' => [self::SETTINGS_PERMISSION],
             'super-admin' => self::STARTER_PERMISSIONS,
             'user-administrator' => ['manage users'],
             'role-administrator' => ['manage roles'],
@@ -68,6 +76,13 @@ class LocalRbacSeeder extends Seeder
 
             $roles[$name] = $role;
         }
+
+        $adminRole = Role::query()
+            ->where('name', 'Admin')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+
+        $adminRole->givePermissionTo($permissions[self::SETTINGS_PERMISSION]);
 
         // Keep the project's existing sample accounts and assignment rules.
         $accounts = [

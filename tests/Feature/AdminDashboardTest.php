@@ -88,6 +88,7 @@ class AdminDashboardTest extends TestCase
         $agent->assignRole($agentRole);
 
         $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
             ->get(route('role.dashboard', ['roleSlug' => 'agent']))
             ->assertOk()
             ->assertViewIs('dashboard')
@@ -112,6 +113,25 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Roles')
             ->assertDontSee('Total users')
             ->assertDontSee('Recent registrations');
+    }
+
+    public function test_direct_admin_permission_does_not_authorize_the_generic_dashboard_in_agent_context(): void
+    {
+        $manageUsers = Permission::create(['name' => 'manage users', 'guard_name' => 'web']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($adminRole, $agentRole);
+        $user->givePermissionTo($manageUsers);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('dashboard'))
+            ->assertForbidden();
+
+        $this->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('dashboard'))
+            ->assertRedirect('/admin/dashboard');
     }
 
     public function test_dashboard_property_visibility_uses_the_active_role_permission(): void
@@ -279,8 +299,7 @@ class AdminDashboardTest extends TestCase
         $this->get('/agent/dashboard')->assertOk();
         $this->get('/unknown-role/dashboard')->assertNotFound();
 
-        $this->get(route('dashboard'))
-            ->assertRedirect(route('role.dashboard', ['roleSlug' => 'agent']));
+        $this->get(route('dashboard'))->assertForbidden();
     }
 
     public function test_role_profile_routes_are_assignment_bound_and_use_the_role_dashboard_layout(): void
@@ -379,6 +398,9 @@ class AdminDashboardTest extends TestCase
 
         $permissionAdmin = $this->createPermissionManager();
         $this->actingAs($permissionAdmin)
+            ->withSession([
+                'active_role_id' => $permissionAdmin->roles()->where('guard_name', 'web')->value('roles.id'),
+            ])
             ->get($this->roleRoute('role.permissions.index', 'permission-manager', ['search' => 'users.', 'sort' => 'name', 'direction' => 'desc']), [
                 'X-Requested-With' => 'XMLHttpRequest',
             ])
