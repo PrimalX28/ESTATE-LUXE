@@ -43,6 +43,11 @@
             'active' => request()->routeIs('role.customer-appointments.*'),
         ],
         [
+            'label' => 'My Contracts',
+            'url' => route('role.contract-signing.index', ['roleSlug' => $customerRoleSlug]),
+            'active' => request()->routeIs('role.contract-signing.*'),
+        ],
+        [
             'label' => 'My Favorites',
             'url' => route('role.favorites.index', ['roleSlug' => $customerRoleSlug]),
             'active' => request()->routeIs('role.favorites.*'),

@@ -60,6 +60,47 @@ class LocalRbacSeederTest extends TestCase
         $this->assertTrue($member->fresh()->hasRole($extraRole));
     }
 
+    public function test_contract_management_permission_is_granted_only_to_admin_and_added_idempotently(): void
+    {
+        $adminRole = Role::factory()->create([
+            'name' => 'Admin',
+            'guard_name' => 'web',
+        ]);
+        $agentRole = Role::factory()->create([
+            'name' => 'Agent',
+            'guard_name' => 'web',
+        ]);
+        $customerRole = Role::factory()->create([
+            'name' => CustomerRole::NAME,
+            'guard_name' => 'web',
+        ]);
+        $existingPermission = Permission::factory()->create([
+            'name' => 'existing admin capability',
+            'guard_name' => 'web',
+        ]);
+        $adminRole->givePermissionTo($existingPermission);
+
+        $this->seed(LocalRbacSeeder::class);
+        $this->seed(LocalRbacSeeder::class);
+
+        $contractPermission = Permission::query()
+            ->where('name', 'manage contracts')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+
+        $this->assertSame(
+            1,
+            Permission::query()
+                ->where('name', 'manage contracts')
+                ->where('guard_name', 'web')
+                ->count()
+        );
+        $this->assertTrue($adminRole->fresh()->hasPermissionTo($contractPermission));
+        $this->assertTrue($adminRole->fresh()->hasPermissionTo($existingPermission));
+        $this->assertFalse($agentRole->fresh()->hasPermissionTo($contractPermission));
+        $this->assertFalse($customerRole->fresh()->hasPermissionTo($contractPermission));
+    }
+
     public function test_database_seeder_only_provisions_customer_outside_local_or_testing(): void
     {
         $this->app->detectEnvironment(fn () => 'production');

@@ -29,6 +29,7 @@ class LocalRbacSeeder extends Seeder
 
     private const SETTINGS_PERMISSION = 'manage settings';
     private const APPOINTMENT_PERMISSION = 'manage appointments';
+    private const CONTRACT_PERMISSION = 'manage contracts';
 
     public function run(): void
     {
@@ -52,6 +53,11 @@ class LocalRbacSeeder extends Seeder
 
         $permissions[self::APPOINTMENT_PERMISSION] = Permission::query()->firstOrCreate([
             'name' => self::APPOINTMENT_PERMISSION,
+            'guard_name' => 'web',
+        ]);
+
+        $permissions[self::CONTRACT_PERMISSION] = Permission::query()->firstOrCreate([
+            'name' => self::CONTRACT_PERMISSION,
             'guard_name' => 'web',
         ]);
 
@@ -90,6 +96,7 @@ class LocalRbacSeeder extends Seeder
 
         $adminRole->givePermissionTo($permissions[self::SETTINGS_PERMISSION]);
         $adminRole->givePermissionTo($permissions[self::APPOINTMENT_PERMISSION]);
+        $adminRole->givePermissionTo($permissions[self::CONTRACT_PERMISSION]);
 
         // Keep the project's existing sample accounts and assignment rules.
         $accounts = [

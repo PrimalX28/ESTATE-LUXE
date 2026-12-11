@@ -89,7 +89,8 @@ class InquiryController extends Controller
         ];
 
         if ($role === 'Customer') {
-            $inquiries = $inquiries->through(function (Inquiry $inquiry): array {
+            $user = $request->user();
+            $inquiries = $inquiries->through(function (Inquiry $inquiry) use ($user): array {
                 $listing = $inquiry->propertyListing;
                 $property = $listing?->property;
 
@@ -115,7 +116,7 @@ class InquiryController extends Controller
                         && (int) $inquiry->agent_agreed_assignment_id
                             === (int) $inquiry->currentAssignment?->getKey(),
                     'has_active_agent' => $inquiry->currentAssignment !== null,
-                    'can_confirm_agreement' => $request->user()?->can('confirmAgreementAsCustomer', $inquiry) ?? false,
+                    'can_confirm_agreement' => $user?->can('confirmAgreementAsCustomer', $inquiry) ?? false,
                 ];
             });
 

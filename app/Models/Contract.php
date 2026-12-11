@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Contract extends BaseModel
 {
@@ -33,5 +34,24 @@ class Contract extends BaseModel
     public function deal(): BelongsTo
     {
         return $this->belongsTo(Deal::class);
+    }
+
+    public function amendsContract(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'amends_contract_id');
+    }
+
+    public function amendments(): HasMany
+    {
+        return $this->hasMany(self::class, 'amends_contract_id')
+            ->orderBy('version_number')
+            ->orderBy('id');
+    }
+
+    public function signatures(): HasMany
+    {
+        return $this->hasMany(ContractSignature::class)
+            ->orderBy('signed_at')
+            ->orderBy('id');
     }
 }

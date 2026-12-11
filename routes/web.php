@@ -21,6 +21,8 @@ use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\Admin\AppointmentController;
+use App\Http\Controllers\Admin\ContractController;
+use App\Http\Controllers\Web\ContractSigningController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
 use App\Models\Appointment;
@@ -184,6 +186,75 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/deals/admin', [DealController::class, 'management'])
             ->where('roleSlug', 'admin(?:--[0-9]+)?')
             ->name('deals.index');
+
+        Route::get('/contracts-to-sign', [ContractSigningController::class, 'listing'])
+            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
+            ->name('contract-signing.index');
+
+        Route::get('/contracts-to-sign/{contract}', [ContractSigningController::class, 'details'])
+            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->name('contract-signing.show');
+
+        Route::post('/contracts-to-sign/{contract}/sign', [ContractSigningController::class, 'sign'])
+            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->name('contract-signing.sign');
+
+        Route::get('/contracts-to-sign/{contract}/document', [ContractSigningController::class, 'viewDocument'])
+            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->name('contract-signing.documents.view');
+
+        Route::get('/contracts-to-sign/{contract}/document/download', [ContractSigningController::class, 'downloadDocument'])
+            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->name('contract-signing.documents.download');
+
+        Route::get('/contracts', [ContractController::class, 'management'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->middleware('can:manage contracts')
+            ->name('contracts.index');
+
+        Route::get('/contracts/create', [ContractController::class, 'create'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->middleware('can:manage contracts')
+            ->name('contracts.create');
+
+        Route::post('/contracts/{contract}/amendments', [ContractController::class, 'storeAmendment'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->middleware('can:manage contracts')
+            ->name('contracts.amendments.store');
+
+        Route::post('/contracts/{contract}/document', [ContractController::class, 'uploadDocument'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->middleware('can:manage contracts')
+            ->name('contracts.documents.store');
+
+        Route::get('/contracts/{contract}/document', [ContractController::class, 'viewDocument'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->middleware('can:manage contracts')
+            ->name('contracts.documents.view');
+
+        Route::get('/contracts/{contract}/document/download', [ContractController::class, 'downloadDocument'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->middleware('can:manage contracts')
+            ->name('contracts.documents.download');
+
+        Route::get('/contracts/{contract}', [ContractController::class, 'details'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->whereNumber('contract')
+            ->middleware('can:manage contracts')
+            ->name('contracts.show');
+
+        Route::post('/contracts', [ContractController::class, 'storeInitial'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->middleware('can:manage contracts')
+            ->name('contracts.store');
 
         Route::get('/deals/agent', [DealController::class, 'agentListing'])
             ->where('roleSlug', 'agent(?:--[0-9]+)?')

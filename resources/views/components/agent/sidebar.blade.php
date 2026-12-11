@@ -185,6 +185,21 @@
                     ]) />
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">My Appointments</span>
                 </a>
+
+                <a
+                    href="{{ route('role.contract-signing.index', ['roleSlug' => $agentRoleSlug]) }}"
+                    @click="sidebarOpen = false"
+                    @class([
+                        'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                        'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.contract-signing.*'),
+                        'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.contract-signing.*'),
+                    ])
+                    @if (request()->routeIs('role.contract-signing.*')) aria-current="page" @endif
+                    :title="sidebarCollapsed ? 'My Contracts' : null"
+                >
+                    <x-icon name="file-text" class="h-[18px] w-[18px] shrink-0 text-slate-400 group-hover:text-slate-200" />
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">My Contracts</span>
+                </a>
             </div>
         </div>
 
