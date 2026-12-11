@@ -14,7 +14,21 @@ class Inquiry extends BaseModel
         'subject',
         'status',
         'source',
+        'agreed_amount',
+        'agreed_currency',
+        'customer_agreed_at',
+        'agent_agreed_at',
+        'agent_agreed_assignment_id',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'agreed_amount' => 'decimal:2',
+            'customer_agreed_at' => 'datetime',
+            'agent_agreed_at' => 'datetime',
+        ];
+    }
 
     public function customer(): BelongsTo
     {
@@ -24,6 +38,11 @@ class Inquiry extends BaseModel
     public function propertyListing(): BelongsTo
     {
         return $this->belongsTo(PropertyListing::class, 'property_listing_id');
+    }
+
+    public function deal(): HasOne
+    {
+        return $this->hasOne(Deal::class);
     }
 
     public function appointments(): HasMany
@@ -40,6 +59,11 @@ class Inquiry extends BaseModel
     {
         return $this->hasOne(InquiryAssignment::class)
             ->whereNull('unassigned_at');
+    }
+
+    public function agentAgreedAssignment(): BelongsTo
+    {
+        return $this->belongsTo(InquiryAssignment::class, 'agent_agreed_assignment_id');
     }
 
     public function messages(): HasMany

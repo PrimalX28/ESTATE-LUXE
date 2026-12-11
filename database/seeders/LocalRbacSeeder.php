@@ -89,6 +89,7 @@ class LocalRbacSeeder extends Seeder
             ->firstOrFail();
 
         $adminRole->givePermissionTo($permissions[self::SETTINGS_PERMISSION]);
+        $adminRole->givePermissionTo($permissions[self::APPOINTMENT_PERMISSION]);
 
         // Keep the project's existing sample accounts and assignment rules.
         $accounts = [

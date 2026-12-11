@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'Workspace') }} - Account</title>
+    <title>{{ $documentTitleBrand }} - Account</title>
     <script>
         (function () {
             const dark = localStorage.getItem('theme') === 'dark';
@@ -33,7 +33,7 @@
                 <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500">
                     <x-icon name="layers" class="h-5 w-5" />
                 </span>
-                <span class="text-sm font-semibold tracking-wide">{{ config('app.name', 'Workspace') }}</span>
+                <span class="text-sm font-semibold tracking-wide">{{ $agencyName }}</span>
             </a>
             <div class="relative z-10 max-w-xl">
                 <p class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">Administration</p>
@@ -48,12 +48,12 @@
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
                     <x-icon name="layers" class="h-[18px] w-[18px]" />
                 </span>
-                <span class="text-sm font-semibold">{{ config('app.name', 'Workspace') }}</span>
+                <span class="text-sm font-semibold">{{ $agencyName }}</span>
             </a>
             <div class="w-full max-w-[25rem]">
                 {{ $slot }}
             </div>
-            <p class="mt-8 text-center text-xs text-slate-400">Protected access - {{ config('app.name', 'Workspace') }}</p>
+            <p class="mt-8 text-center text-xs text-slate-400">Protected access - {{ $agencyName }}</p>
         </section>
     </main>
     @if (config('services.recaptcha.site_key'))

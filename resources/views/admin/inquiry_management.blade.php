@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $isAgentInquiryView ? 'My Inquiries — ESTATE LUXE Agent' : 'Inquiry Management — ESTATE LUXE Admin' }}</title>
+    <title>{{ $isAgentInquiryView ? "My Inquiries — {$documentTitleBrand} Agent" : "Inquiry Management — {$documentTitleBrand} Admin" }}</title>
 
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <span class="text-xs font-medium text-[#64748B] hidden sm:inline">{{ $isAgentInquiryView ? 'ESTATE LUXE Agent Workspace' : 'ESTATE LUXE Administration' }}</span>
+                    <span class="text-xs font-medium text-[#64748B] hidden sm:inline">{{ $agencyName }} {{ $isAgentInquiryView ? 'Agent Workspace' : 'Administration' }}</span>
                 </div>
                 <!-- Right Utility Controls (Includes Demo State Switcher for UI Review) -->
                 <div class="flex items-center gap-2 sm:gap-3">
@@ -117,6 +117,23 @@
                         </svg>
                     </button>
                 </div>
+
+                @if (session('success'))
+                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+                        <p class="font-semibold">The agreement confirmation could not be submitted.</p>
+                        <ul class="mt-1 list-disc space-y-1 pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
                 <!-- 4A. PAGE HEADER -->
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -626,6 +643,75 @@
                         </div>
                     </div>
 
+                    <!-- Agreement confirmation -->
+                    <section class="border border-[#E2E8F0] rounded-xl p-4 space-y-4" aria-labelledby="drawer-agreement-heading">
+                        <div>
+                            <h3 id="drawer-agreement-heading" class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                                Transaction Agreement
+                            </h3>
+                            <p class="mt-1 text-xs text-[#64748B]">
+                                A Deal can be created only after the Customer and currently assigned Agent confirm the same amount and currency.
+                            </p>
+                        </div>
+
+                        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                            <div>
+                                <dt class="text-xs text-[#64748B]">Agreed terms</dt>
+                                <dd id="drawer-agreement-terms" class="mt-0.5 font-medium text-[#0F172A]">Terms not set</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-[#64748B]">Customer confirmation</dt>
+                                <dd id="drawer-customer-agreement-status" class="mt-0.5 font-medium text-[#0F172A]">Awaiting Customer</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-[#64748B]">Agent confirmation</dt>
+                                <dd id="drawer-agent-agreement-status" class="mt-0.5 font-medium text-[#0F172A]">Awaiting current Agent</dd>
+                            </div>
+                        </dl>
+
+                        @if ($isAgentInquiryView)
+                            <div id="drawer-agent-agreement-form-wrap" class="hidden border-t border-[#E2E8F0] pt-4">
+                                <form id="drawer-agent-agreement-form" method="POST" action="#" class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
+                                    @csrf
+                                    <div>
+                                        <label for="drawer-agreed-amount" class="mb-1 block text-xs font-medium text-[#334155]">
+                                            Agreed transaction amount
+                                        </label>
+                                        <input
+                                            id="drawer-agreed-amount"
+                                            name="agreed_amount"
+                                            type="number"
+                                            inputmode="decimal"
+                                            min="0.01"
+                                            max="9999999999999.99"
+                                            step="0.01"
+                                            required
+                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label for="drawer-agreed-currency" class="mb-1 block text-xs font-medium text-[#334155]">
+                                            Currency
+                                        </label>
+                                        <select
+                                            id="drawer-agreed-currency"
+                                            name="agreed_currency"
+                                            required
+                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+                                        >
+                                            @foreach (['USD', 'MMK', 'SGD', 'THB'] as $currency)
+                                                <option value="{{ $currency }}">{{ $currency }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155]/50">
+                                        Confirm my agreement
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
+                    </section>
+
                     <!-- Section 4: Inquiry History -->
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3.5">Inquiry History</h3>
@@ -858,6 +944,11 @@
                 $propertyLocation = trim((string) ($property?->address?->address_line ?? ''));
                 $canViewProperty = $property && auth()->user()?->can('view', $property);
                 $hasPropertyImage = $canViewProperty && ($property?->media?->isNotEmpty() ?? false);
+                $agentAgreementRecorded = $inquiry->agent_agreed_at !== null;
+                $agentAgreementValid = $agentAgreementRecorded
+                    && $inquiry->agent_agreed_assignment_id !== null
+                    && (int) $inquiry->agent_agreed_assignment_id
+                        === (int) $inquiry->currentAssignment?->getKey();
 
                 return [
                     'id' => (int) $inquiry->id,
@@ -874,6 +965,12 @@
                         : ($isAdminInquiryView ? 'Location unavailable' : ''),
                     'propertyPurpose' => $purpose === 'rent' ? 'For Rent' : ($purpose === 'sale' ? 'For Sale' : ''),
                     'propertyImage' => $hasPropertyImage ? route('properties.image', $property->id) : null,
+                    'listingCurrency' => $listing?->currency ?? 'MMK',
+                    'agreedAmount' => $inquiry->agreed_amount,
+                    'agreedCurrency' => $inquiry->agreed_currency,
+                    'customerAgreementConfirmed' => $inquiry->customer_agreed_at !== null,
+                    'agentAgreementRecorded' => $agentAgreementRecorded,
+                    'agentAgreementValid' => $agentAgreementValid,
                     'agentId' => $inquiry->currentAssignment?->agent_id,
                     'agentName' => $inquiry->currentAssignment?->agent?->name,
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
@@ -907,6 +1004,9 @@
         const inquiryUnassignUrl = @json(route('role.inquiries.assign.destroy', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
         const inquiryMessageHistoryUrl = @json(route('role.inquiries.show', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
         const inquiryMessageSendUrl = @json(route('role.inquiries.messages.store', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        @if ($isAgentInquiryView)
+            const inquiryAgentAgreementUrl = @json(route('role.inquiries.agreement.agent.confirm', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        @endif
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const currentUserId = @json(auth()->id());
         const currentUserName = @json(auth()->user()?->name ?? 'You');
@@ -1672,6 +1772,34 @@
             subject.textContent = item.subject || '';
             subjectWrap.classList.toggle('hidden', !item.subject);
             document.getElementById('drawer-inquiry-message').textContent = item.message || 'No message provided';
+
+            const agreementTerms = document.getElementById('drawer-agreement-terms');
+            agreementTerms.textContent = item.agreedAmount !== null && item.agreedCurrency
+                ? `${item.agreedCurrency} ${item.agreedAmount}`
+                : 'Terms not set';
+            document.getElementById('drawer-customer-agreement-status').textContent =
+                item.customerAgreementConfirmed ? 'Confirmed' : 'Awaiting Customer';
+            document.getElementById('drawer-agent-agreement-status').textContent =
+                item.agentAgreementValid
+                    ? 'Confirmed for the current assignment'
+                    : (item.agentAgreementRecorded
+                        ? 'Previous confirmation is not valid for the current assignment'
+                        : (item.agentId ? 'Awaiting the currently assigned Agent' : 'No Agent is currently assigned'));
+
+            const agentAgreementForm = document.getElementById('drawer-agent-agreement-form');
+            const agentAgreementFormWrap = document.getElementById('drawer-agent-agreement-form-wrap');
+            if (agentAgreementForm && agentAgreementFormWrap) {
+                const isCurrentAssignedAgent = item.agentId !== null
+                    && Number(item.agentId) === Number(currentUserId);
+                agentAgreementFormWrap.classList.toggle('hidden', !isCurrentAssignedAgent);
+
+                if (isCurrentAssignedAgent) {
+                    agentAgreementForm.action = inquiryAgentAgreementUrl.replace('__INQUIRY_ID__', String(item.id));
+                    document.getElementById('drawer-agreed-amount').value = item.agreedAmount ?? '';
+                    document.getElementById('drawer-agreed-currency').value =
+                        item.agreedCurrency || item.listingCurrency || 'MMK';
+                }
+            }
 
             renderInquiryHistory(item);
 

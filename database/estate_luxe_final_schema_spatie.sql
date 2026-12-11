@@ -456,12 +456,18 @@ CREATE TABLE `inquiries` (
   `subject` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
   `source` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `agreed_amount` decimal(15,2) DEFAULT NULL,
+  `agreed_currency` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_agreed_at` timestamp NULL DEFAULT NULL,
+  `agent_agreed_at` timestamp NULL DEFAULT NULL,
+  `agent_agreed_assignment_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `inquiries_property_listing_id_created_at_index` (`property_listing_id`,`created_at`),
   KEY `inquiries_customer_id_created_at_index` (`customer_id`,`created_at`),
   KEY `inquiries_status_created_at_index` (`status`,`created_at`),
+  KEY `inquiries_agent_agreed_assignment_id_index` (`agent_agreed_assignment_id`),
   CONSTRAINT `inquiries_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `inquiries_property_listing_id_foreign` FOREIGN KEY (`property_listing_id`) REFERENCES `property_listings` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -494,6 +500,12 @@ CREATE TABLE `inquiry_assignments` (
   CONSTRAINT `inquiry_assignments_assigned_by_foreign` FOREIGN KEY (`assigned_by`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `inquiry_assignments_inquiry_id_foreign` FOREIGN KEY (`inquiry_id`) REFERENCES `inquiries` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `inquiries`
+  ADD CONSTRAINT `inquiries_agent_agreed_assignment_id_foreign`
+    FOREIGN KEY (`agent_agreed_assignment_id`)
+    REFERENCES `inquiry_assignments` (`id`)
+    ON DELETE RESTRICT;
 
 
 DROP TABLE IF EXISTS `inquiry_message_reads`;

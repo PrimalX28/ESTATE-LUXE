@@ -25,10 +25,10 @@
     aria-label="Agent navigation"
 >
     <div class="flex h-[68px] items-center justify-between border-b border-[#1E293B] px-5">
-        <a href="{{ route('role.dashboard', ['roleSlug' => $agentRoleSlug]) }}" class="flex min-w-0 items-center gap-3" aria-label="ESTATE LUXE Agent Dashboard">
+        <a href="{{ route('role.dashboard', ['roleSlug' => $agentRoleSlug]) }}" class="flex min-w-0 items-center gap-3" aria-label="{{ $agencyName }} Agent Dashboard">
             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#B49155]/50 bg-[#1E293B] font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold text-[#D2B77E]">EL</span>
             <span class="min-w-0" :class="{ 'lg:hidden': sidebarCollapsed }">
-                <span class="block truncate font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold leading-none tracking-[0.12em] text-white">ESTATE LUXE</span>
+                <span class="block truncate font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold leading-none tracking-[0.12em] text-white">{{ $agencyName }}</span>
                 <span class="mt-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-[#B49155]">Agent Suite</span>
             </span>
         </a>

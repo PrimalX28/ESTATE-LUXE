@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use App\Models\AgencySetting;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Property;
@@ -104,6 +105,48 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee('value="1234.56"', false)
             ->assertSee('value="SGD" selected', false)
             ->assertSee('name="listing_status" value="available"', false);
+    }
+
+    public function test_new_property_forms_default_to_agency_currency_and_allow_an_alternative(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $address = $this->createAddress(Str::lower(Str::random(8)));
+        $setting = new AgencySetting([
+            'agency_name' => 'ESTATE LUXE',
+            'address_id' => $address->id,
+            'currency' => 'USD',
+            'timezone' => 'Asia/Yangon',
+        ]);
+        $setting->id = 1;
+        $setting->save();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.create'))
+            ->assertOk()
+            ->assertSee('<option value="USD" selected>USD ($)</option>', false)
+            ->assertSee('value="SGD"', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.add-property', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('<option value="USD" selected>USD ($)</option>', false)
+            ->assertSee('value="SGD"', false);
+
+        $payload = $this->validPayload();
+        $payload['currency'] = 'SGD';
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $this->assertDatabaseHas('property_listings', [
+            'property_id' => $property->id,
+            'currency' => 'SGD',
+        ]);
     }
 
     public function test_agent_role_is_not_enough_when_another_role_is_active(): void

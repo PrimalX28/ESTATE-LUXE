@@ -7,6 +7,7 @@
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
     $isAppointmentManagementActive = request()->routeIs('role.appointments.index', 'role.appointments.show');
+    $isDealManagementActive = request()->routeIs('role.deals.index');
     $isSettingsActive = request()->routeIs('role.settings.*');
     $eligibleRoles = collect($availableRoles ?? [])->filter(
         fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
@@ -37,7 +38,7 @@
                 EL
             </div>
             <div :class="{ 'lg:hidden': sidebarCollapsed }">
-                <span class="font-heading font-bold tracking-wider text-sm text-white block leading-none">ESTATE LUXE</span>
+                <span class="font-heading font-bold tracking-wider text-sm text-white block leading-none">{{ $agencyName }}</span>
                 <span class="text-[10px] tracking-widest uppercase text-[#B49155] font-medium mt-1 block">Executive Suite</span>
             </div>
         </a>
@@ -207,12 +208,27 @@
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Transactions &amp; Finance</p>
             <ul class="space-y-1">
                 <li>
-                    <span class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-slate-300 hover:bg-[#1E293B]/70 hover:text-white" aria-disabled="true">
-                        <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Deals</span>
-                    </span>
+                    @if (($activeRole ?? null)?->name === 'Admin')
+                        <a
+                            href="{{ route('role.deals.index', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
+                            @click="sidebarOpen = false"
+                            @class([
+                                'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                                'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDealManagementActive,
+                                'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDealManagementActive,
+                            ])
+                            @if ($isDealManagementActive) aria-current="page" @endif
+                        >
+                            <svg @class([
+                                'w-4 h-4 shrink-0',
+                                'text-[#B49155]' => $isDealManagementActive,
+                                'text-slate-400' => ! $isDealManagementActive,
+                            ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span :class="{ 'lg:hidden': sidebarCollapsed }">Deals</span>
+                        </a>
+                    @endif
                 </li>
 
                 <li>
@@ -268,7 +284,7 @@
     </nav>
 
     <div class="p-4 border-t border-[#1E293B] text-xs text-slate-400 shrink-0">
-        <p class="font-medium text-slate-300">ESTATE LUXE</p>
+        <p class="font-medium text-slate-300">{{ $agencyName }}</p>
         <p class="mt-0.5 text-slate-500">Agency Management Portal</p>
     </div>
 </aside>

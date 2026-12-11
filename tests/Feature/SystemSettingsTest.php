@@ -52,6 +52,38 @@ class SystemSettingsTest extends TestCase
             ->assertSee('Agency Name');
     }
 
+    public function test_missing_settings_uses_estate_luxe_for_the_form_and_document_title(): void
+    {
+        config(['app.name' => 'Configured Application']);
+        [$admin, $adminRole] = $this->createAdmin();
+        AgencySetting::query()->whereKey(1)->delete();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('<title>System Settings - ESTATE LUXE</title>', false)
+            ->assertSee('value="ESTATE LUXE"', false)
+            ->assertDontSee('Configured Application');
+    }
+
+    public function test_saved_agency_name_takes_precedence_over_application_name(): void
+    {
+        config(['app.name' => 'Configured Application']);
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $this->putSettingValues($address);
+        AgencySetting::query()->whereKey(1)->update(['agency_name' => 'Saved Agency']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('<title>System Settings - Saved Agency</title>', false)
+            ->assertSee('value="Saved Agency"', false)
+            ->assertDontSee('value="ESTATE LUXE"', false);
+    }
+
     public function test_authorized_admin_can_update_settings(): void
     {
         [$admin, $adminRole] = $this->createAdmin();
@@ -73,7 +105,106 @@ class SystemSettingsTest extends TestCase
         $this->assertSame('+95 9 987654321', $settings->phone);
         $this->assertSame('USD', $settings->currency);
         $this->assertSame('Asia/Bangkok', $settings->timezone);
-        $this->assertSame($newAddress->id, $settings->address_id);
+        $this->assertSame($address->id, $settings->address_id);
+        $this->assertSame($payload['address_line'], $address->fresh()->address_line);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('value="Updated ESTATE LUXE"', false)
+            ->assertSee('value="updated@example.com"', false)
+            ->assertSee('value="+95 9 987654321"', false)
+            ->assertSee('value="'.$payload['house_number'].'"', false)
+            ->assertSee('value="'.$payload['address_line'].'"', false)
+            ->assertSee('value="'.$payload['ward_id'].'" selected', false)
+            ->assertSee('value="USD" selected', false)
+            ->assertSee('value="Asia/Bangkok" selected', false);
+    }
+
+    public function test_admin_can_create_and_reopen_a_registered_address(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $sourceAddress = $this->createAddress();
+        $payload = $this->validPayload($sourceAddress);
+        $addressCount = Address::query()->count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertRedirect(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertSessionHasNoErrors();
+
+        $setting = AgencySetting::query()->with('address')->findOrFail(1);
+        $this->assertNotSame($sourceAddress->id, $setting->address_id);
+        $this->assertSame($addressCount + 1, Address::query()->count());
+        $this->assertSame($payload['address_line'], $setting->address->address_line);
+        $this->assertSame((int) $payload['ward_id'], (int) $setting->address->ward_id);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('value="'.$payload['address_line'].'"', false)
+            ->assertSee('value="'.$payload['country_id'].'" selected', false)
+            ->assertSee('value="'.$payload['state_id'].'" selected', false)
+            ->assertSee('value="'.$payload['district_id'].'" selected', false)
+            ->assertSee('value="'.$payload['township_id'].'" selected', false)
+            ->assertSee('value="'.$payload['ward_id'].'" selected', false);
+    }
+
+    public function test_admin_can_update_registered_address_without_creating_duplicates(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $registeredAddress = $this->createAddress();
+        $this->putSettingValues($registeredAddress);
+        $sourceAddress = $this->createAddress();
+        $payload = $this->validPayload($sourceAddress);
+        $payload['house_number'] = '44B';
+        $payload['address_line'] = 'New Harbor Road';
+        $addressCount = Address::query()->count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasNoErrors();
+
+        $setting = AgencySetting::query()->with('address')->findOrFail(1);
+        $this->assertSame($registeredAddress->id, $setting->address_id);
+        $this->assertSame($addressCount, Address::query()->count());
+        $this->assertSame('44B', $setting->address->house_number);
+        $this->assertSame('New Harbor Road', $setting->address->address_line);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('value="44B"', false)
+            ->assertSee('value="New Harbor Road"', false);
+    }
+
+    public function test_update_creates_dedicated_address_when_current_address_is_used_by_property(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $sharedAddress = $this->createAddress();
+        $this->createHistoricalListing($sharedAddress);
+        $this->putSettingValues($sharedAddress);
+        $originalAddressLine = $sharedAddress->address_line;
+        $sourceAddress = $this->createAddress();
+        $payload = $this->validPayload($sourceAddress);
+        $payload['address_line'] = 'Agency-only address';
+        $addressCount = Address::query()->count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasNoErrors();
+
+        $setting = AgencySetting::query()->findOrFail(1);
+        $this->assertNotSame($sharedAddress->id, $setting->address_id);
+        $this->assertSame($addressCount + 1, Address::query()->count());
+        $this->assertSame($originalAddressLine, $sharedAddress->fresh()->address_line);
+        $this->assertSame('Agency-only address', $setting->address->address_line);
     }
 
     public function test_settings_navigation_is_visible_only_to_authorized_active_admin(): void
@@ -326,12 +457,42 @@ class SystemSettingsTest extends TestCase
     {
         [$admin, $adminRole] = $this->createAdmin();
         $payload = $this->validPayload();
-        $payload['address_id'] = 999999999;
+        $payload['ward_id'] = 999999999;
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
             ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
-            ->assertSessionHasErrors(['address_id']);
+            ->assertSessionHasErrors(['ward_id']);
+    }
+
+    public function test_address_hierarchy_must_match_the_selected_parent_locations(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $otherAddress = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['ward_id'] = $otherAddress->ward_id;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['ward_id']);
+    }
+
+    public function test_incomplete_address_is_rejected_without_creating_settings_or_address(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $payload = $this->validPayload();
+        unset($payload['address_line']);
+        $addressCount = Address::query()->count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['address_line']);
+
+        $this->assertDatabaseCount('agency_settings', 0);
+        $this->assertSame($addressCount, Address::query()->count());
     }
 
     public function test_singleton_id_remains_one(): void
@@ -564,12 +725,26 @@ class SystemSettingsTest extends TestCase
     private function validPayload(?Address $address = null): array
     {
         $address ??= $this->createAddress();
+        $address->loadMissing('ward.township.district.stateRegion');
+        $ward = $address->ward;
+        $township = $ward->township;
+        $district = $township->district;
+        $state = $district->stateRegion;
 
         return [
             'agency_name' => 'Updated ESTATE LUXE',
             'email' => 'updated@example.com',
             'phone' => '+95 9 987654321',
-            'address_id' => $address->id,
+            'house_number' => '12',
+            'building_name' => $address->building_name,
+            'address_line' => $address->address_line,
+            'unit' => $address->unit,
+            'postal_code' => $address->postal_code,
+            'country_id' => $state->country_id,
+            'state_id' => $state->id,
+            'district_id' => $district->id,
+            'township_id' => $township->id,
+            'ward_id' => $ward->id,
             'currency' => 'USD',
             'timezone' => 'Asia/Yangon',
         ];

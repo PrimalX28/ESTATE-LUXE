@@ -44,6 +44,21 @@ interface InquiryInterface extends BaseInterface
         ?string $reason = null
     ): Inquiry;
 
+    public function confirmAgreementAsCustomer(
+        int $inquiryId,
+        int $customerId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry;
+
+    public function confirmAgreementAsAgent(
+        int $inquiryId,
+        int $agentId,
+        int $assignmentId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry;
+
     /**
      * @return Collection<int, InquiryMessage>
      */

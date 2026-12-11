@@ -54,6 +54,16 @@ class InquiryPolicy
             || ($this->isAgent($user) && $this->isAssignedAgent($user, $inquiry));
     }
 
+    public function confirmAgreementAsCustomer(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isOwner($user, $inquiry);
+    }
+
+    public function confirmAgreementAsAgent(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAssignedAgent($user, $inquiry);
+    }
+
     public function sendMessage(User $user, Inquiry $inquiry): bool
     {
         return $this->isAdmin($user)

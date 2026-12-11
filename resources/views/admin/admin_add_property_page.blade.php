@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Add New Property — ESTATE LUXE Admin</title>
+  <title>Add New Property — {{ $documentTitleBrand }} Admin</title>
 
   <!-- Google Fonts: Plus Jakarta Sans (Headings) & Inter (Body / Inputs) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -895,10 +895,10 @@
                       Currency <span class="text-red-600">*</span>
                     </label>
                     <select id="currency" name="currency" class="luxe-input">
-                      <option value="USD" {{ old('currency', 'MMK') === 'USD' ? 'selected' : '' }}>USD ($)</option>
-                      <option value="MMK" {{ old('currency', 'MMK') === 'MMK' ? 'selected' : '' }}>MMK (Ks)</option>
-                      <option value="SGD" {{ old('currency') === 'SGD' ? 'selected' : '' }}>SGD (S$)</option>
-                      <option value="THB" {{ old('currency') === 'THB' ? 'selected' : '' }}>THB (&#3647;)</option>
+                      <option value="USD" {{ old('currency', $defaultCurrency ?? 'MMK') === 'USD' ? 'selected' : '' }}>USD ($)</option>
+                      <option value="MMK" {{ old('currency', $defaultCurrency ?? 'MMK') === 'MMK' ? 'selected' : '' }}>MMK (Ks)</option>
+                      <option value="SGD" {{ old('currency', $defaultCurrency ?? 'MMK') === 'SGD' ? 'selected' : '' }}>SGD (S$)</option>
+                      <option value="THB" {{ old('currency', $defaultCurrency ?? 'MMK') === 'THB' ? 'selected' : '' }}>THB (&#3647;)</option>
                     </select>
                   </div>
 

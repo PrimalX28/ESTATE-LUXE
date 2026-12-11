@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <title>ESTATE LUXE — Contemporary Architectural Real Estate</title>
+  <title>{{ $documentTitleBrand }} — Contemporary Architectural Real Estate</title>
 
   <!-- Google Fonts: Plus Jakarta Sans (headings 400-700) & Inter (body 400-600) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -493,7 +493,7 @@
 
             <div class="space-y-4 text-sm sm:text-base text-secondary/90 leading-[1.78] max-w-2xl">
               <p>
-                ESTATE LUXE presents residences with the rigor of an architectural monograph. We focus on structural clarity, natural daylight, acoustic stillness, and authentic materials that age with dignity.
+                {{ $agencyName }} presents residences with the rigor of an architectural monograph. We focus on structural clarity, natural daylight, acoustic stillness, and authentic materials that age with dignity.
               </p>
               <p>
                 Each property is vetted prior to inclusion, pairing private collectors, architects, and discerning tenants through discreet representation.
@@ -622,6 +622,49 @@
             </form>
           </div>
 
+          @php
+            $agencyEmail = $agencySetting?->email;
+            $agencyPhone = $agencySetting?->phone;
+            $agencyPhoneLink = filled($agencyPhone)
+                ? preg_replace('/[\s().-]/', '', $agencyPhone)
+                : null;
+            $agencyAddress = $agencySetting?->address;
+            $agencyAddressParts = array_filter([
+                $agencyAddress?->address_line,
+                $agencyAddress?->house_number ? 'No. '.$agencyAddress->house_number : null,
+                $agencyAddress?->ward?->name,
+                $agencyAddress?->ward?->township?->name,
+                $agencyAddress?->ward?->township?->district?->name,
+                $agencyAddress?->ward?->township?->district?->stateRegion?->name,
+                $agencyAddress?->ward?->township?->district?->stateRegion?->country?->name,
+            ]);
+          @endphp
+
+          @if (filled($agencyEmail) || filled($agencyPhone) || $agencyAddressParts !== [])
+            <div class="mt-8 space-y-3 border-t border-white/15 pt-5 text-sm text-slate-300">
+              @if (filled($agencyEmail))
+                <div>
+                  <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Email</span>
+                  <a href="mailto:{{ $agencyEmail }}" class="transition-colors hover:text-white">{{ $agencyEmail }}</a>
+                </div>
+              @endif
+
+              @if (filled($agencyPhone))
+                <div>
+                  <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Phone</span>
+                  <a href="tel:{{ $agencyPhoneLink }}" class="transition-colors hover:text-white">{{ $agencyPhone }}</a>
+                </div>
+              @endif
+
+              @if ($agencyAddressParts !== [])
+                <address class="not-italic">
+                  <span class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Registered address</span>
+                  <span>{{ implode(', ', $agencyAddressParts) }}</span>
+                </address>
+              @endif
+            </div>
+          @endif
+
           <!-- Right Column: Desks & Streamlined Workflows (6 cols) -->
           <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-10 lg:pl-10">
             <div class="space-y-4">
@@ -671,12 +714,12 @@
         <!-- Bottom Legal & Copyright Strip -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div class="flex items-center gap-3">
-            <span class="font-display font-semibold tracking-[0.2em] text-white uppercase">ESTATE LUXE</span>
+            <span class="font-display font-semibold tracking-[0.2em] text-white uppercase">{{ $agencyName }}</span>
             <span>·</span>
             <span>Architectural Real Estate</span>
           </div>
           <div>
-            &copy; <span id="currentYear">2026</span> ESTATE LUXE. All rights reserved.
+            &copy; <span id="currentYear">2026</span> {{ $agencyName }}. All rights reserved.
           </div>
         </div>
       </div>
@@ -1031,7 +1074,7 @@
       // Modal Management (Dossier, Viewing Request, Sign In, List Property)
       // -----------------------------------------------------------------------
       function openModal({ eyebrow, title, htmlContent }) {
-        modalEyebrow.textContent = eyebrow || 'ESTATE LUXE';
+        modalEyebrow.textContent = eyebrow || @json($agencyName);
         modalTitle.textContent = title || '';
         modalBody.innerHTML = htmlContent;
         modalBackdrop.classList.remove('hidden');

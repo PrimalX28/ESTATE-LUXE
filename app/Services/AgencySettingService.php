@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class AgencySettingService
 {
+    public const DEFAULT_AGENCY_NAME = 'ESTATE LUXE';
+
     public function __construct(
         private AgencySettingInterface $repository
     ) {
@@ -16,6 +18,13 @@ class AgencySettingService
     public function get(): ?AgencySetting
     {
         return $this->repository->getSingleton();
+    }
+
+    public function resolveAgencyName(?AgencySetting $setting): string
+    {
+        $agencyName = trim((string) ($setting?->agency_name ?? ''));
+
+        return $agencyName !== '' ? $agencyName : self::DEFAULT_AGENCY_NAME;
     }
 
     public function update(array $attributes): AgencySetting

@@ -164,11 +164,12 @@
             <label for="currency" class="field-label">
                 Currency <span class="text-rose-600" aria-hidden="true">*</span>
             </label>
+            @php($selectedCurrency = old('currency', $defaultCurrency ?? 'MMK'))
             <select id="currency" name="currency" class="input-control" required>
-                <option value="MMK" @selected(old('currency', 'MMK') === 'MMK')>MMK (Ks)</option>
-                <option value="USD" @selected(old('currency') === 'USD')>USD ($)</option>
-                <option value="SGD" @selected(old('currency') === 'SGD')>SGD (S$)</option>
-                <option value="THB" @selected(old('currency') === 'THB')>THB</option>
+                <option value="MMK" @selected($selectedCurrency === 'MMK')>MMK (Ks)</option>
+                <option value="USD" @selected($selectedCurrency === 'USD')>USD ($)</option>
+                <option value="SGD" @selected($selectedCurrency === 'SGD')>SGD (S$)</option>
+                <option value="THB" @selected($selectedCurrency === 'THB')>THB</option>
             </select>
             <x-input-error :messages="$errors->get('currency')" />
         </div>

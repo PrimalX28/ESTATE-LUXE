@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AgencySettingService;
 use App\Services\TwoFactorCodeVerifier;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,7 @@ use PragmaRX\Google2FAQRCode\Google2FA;
 
 class TwoFactorController extends Controller
 {
-    public function setup(Request $request): View|RedirectResponse
+    public function setup(Request $request, AgencySettingService $agencySettingService): View|RedirectResponse
     {
         if ($redirect = $this->redirectToActiveRoleRoute($request, 'setup')) {
             return $redirect;
@@ -30,7 +31,7 @@ class TwoFactorController extends Controller
         }
 
         $qrCode = $google2fa->getQRCodeInline(
-            config('app.name'),
+            $this->authenticatorIssuer($request, $agencySettingService),
             $user->email,
             $user->google2fa_secret
         );
@@ -60,7 +61,7 @@ class TwoFactorController extends Controller
         // 3. Only generate QR if 2FA is not yet enabled
         if (! $user->two_factor_enabled) {
             $qrCode = $google2fa->getQRCodeInline(
-                config('app.name'),
+                $this->authenticatorIssuer(request(), app(AgencySettingService::class)),
                 $user->email,
                 $user->google2fa_secret
             );
@@ -68,6 +69,17 @@ class TwoFactorController extends Controller
 
         // Pass it to the index view
         return view('profile.index', compact('user', 'qrCode'));
+    }
+
+    private function authenticatorIssuer(Request $request, AgencySettingService $agencySettingService): string
+    {
+        $attribute = '_public_agency_setting';
+
+        if (! $request->attributes->has($attribute)) {
+            $request->attributes->set($attribute, $agencySettingService->get());
+        }
+
+        return $agencySettingService->resolveAgencyName($request->attributes->get($attribute));
     }
 
     public function enable(Request $request)

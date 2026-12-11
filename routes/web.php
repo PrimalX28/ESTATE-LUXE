@@ -19,6 +19,7 @@ use App\Http\Controllers\Web\AddressLocationController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\DealController;
 use App\Http\Controllers\Admin\AppointmentController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
@@ -167,10 +168,52 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->whereNumber('id')
                     ->name('status.update');
 
+                Route::post('/{id}/agreement/customer', [InquiryController::class, 'confirmAgreementAsCustomer'])
+                    ->whereNumber('id')
+                    ->name('agreement.customer.confirm');
+
+                Route::post('/{id}/agreement/agent', [InquiryController::class, 'confirmAgreementAsAgent'])
+                    ->whereNumber('id')
+                    ->name('agreement.agent.confirm');
+
                 Route::post('/{id}/messages', [InquiryController::class, 'sendMessage'])
                     ->whereNumber('id')
                     ->name('messages.store');
             });
+
+        Route::get('/deals/admin', [DealController::class, 'management'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->name('deals.index');
+
+        Route::get('/deals/agent', [DealController::class, 'agentListing'])
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-deals.index');
+
+        Route::get('/deals/agent/create', [DealController::class, 'createAgent'])
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-deals.create');
+
+        Route::get('/deals/customer', [DealController::class, 'customerListing'])
+            ->where('roleSlug', 'customer(?:--[0-9]+)?')
+            ->name('customer-deals.index');
+
+        Route::get('/deals/create', [DealController::class, 'create'])
+            ->where('roleSlug', 'admin(?:--[0-9]+)?')
+            ->name('deals.create');
+
+        Route::get('/deals/{deal}', [DealController::class, 'show'])
+            ->whereNumber('deal')
+            ->where('roleSlug', '(?:admin|agent|customer)(?:--[0-9]+)?')
+            ->name('deals.show');
+
+        Route::post('/deals', [DealController::class, 'store'])
+            ->where('roleSlug', '(?:admin|agent)(?:--[0-9]+)?')
+            ->name('deals.store');
+
+        Route::match(['put', 'patch'], '/deals/{deal}', [DealController::class, 'update'])
+            ->whereNumber('deal')
+            ->where('roleSlug', '(?:admin|agent)(?:--[0-9]+)?')
+            ->name('deals.update');
 
         Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])
             ->name('agent-appointments.index');

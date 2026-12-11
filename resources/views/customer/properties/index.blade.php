@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Discover Properties — ESTATE LUXE</title>
+    <title>Discover Properties — {{ $documentTitleBrand }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -322,10 +322,10 @@
         <div class="mx-auto max-w-[1360px] px-4 py-12 sm:px-8">
             <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div>
-                    <p class="font-display text-sm font-bold uppercase tracking-[0.18em]">ESTATE LUXE</p>
+                    <p class="font-display text-sm font-bold uppercase tracking-[0.18em]">{{ $agencyName }}</p>
                     <p class="mt-2 text-sm text-[#A1A1AA]">Explore approved property listings currently available.</p>
                 </div>
-                <p class="text-xs text-[#71717A]">© {{ now()->year }} ESTATE LUXE. All rights reserved.</p>
+                <p class="text-xs text-[#71717A]">© {{ now()->year }} {{ $agencyName }}. All rights reserved.</p>
             </div>
         </div>
     </footer>

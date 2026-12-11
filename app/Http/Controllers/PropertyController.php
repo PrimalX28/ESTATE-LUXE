@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Property;
 use App\Models\Role;
 use App\Models\PropertyCategory;
+use App\Models\AgencySetting;
 use App\Models\User;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
@@ -55,6 +56,7 @@ class PropertyController extends Controller
         $this->authorize('create', \App\Models\Property::class);
 
         return view($this->getBladePath(), [
+            'defaultCurrency' => AgencySetting::singleton()?->currency ?? 'MMK',
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
                 ->pluck('name', 'id'),
@@ -76,6 +78,7 @@ class PropertyController extends Controller
         );
 
         return view('admin.admin_add_property_page', [
+            'defaultCurrency' => AgencySetting::singleton()?->currency ?? 'MMK',
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
                 ->pluck('name', 'id'),

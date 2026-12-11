@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Home') - {{ config('app.name', 'Access Management') }}</title>
+    <title>@yield('title', 'Home') - {{ $documentTitleBrand }}</title>
     <script>
         (function () {
             const dark = localStorage.getItem('theme') === 'dark';
@@ -25,7 +25,7 @@
                     <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
                         <x-icon name="layers" class="h-[18px] w-[18px]" />
                     </span>
-                    <span class="sr-only text-sm font-semibold tracking-tight text-slate-900 sm:not-sr-only sm:inline">{{ config('app.name', 'Access Management') }}</span>
+                    <span class="sr-only text-sm font-semibold tracking-tight text-slate-900 sm:not-sr-only sm:inline">{{ $agencyName }}</span>
                 </a>
 
                 <div class="flex items-center gap-2 sm:gap-4">
@@ -110,9 +110,9 @@
 
         <footer class="border-t border-slate-200 bg-slate-50">
             <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-                <p class="font-medium text-slate-700">{{ config('app.name', 'Access Management') }}</p>
+                <p class="font-medium text-slate-700">{{ $agencyName }}</p>
                 <p>User management and role-based access control.</p>
-                <p>&copy; {{ now()->year }} {{ config('app.name', 'Access Management') }}</p>
+                <p>&copy; {{ now()->year }} {{ $agencyName }}</p>
             </div>
         </footer>
     </div>

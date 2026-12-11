@@ -96,6 +96,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ClientProfile::class);
     }
 
+    public function deals(): HasMany
+    {
+        return $this->hasMany(Deal::class, 'agent_id');
+    }
+
     public function organizations()
     {
         return $this->belongsToMany(

@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\AgencySetting;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AgencySettingService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use PragmaRX\Google2FAQRCode\Google2FA;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -139,8 +142,10 @@ class AuthenticationTest extends TestCase
     public function test_two_factor_setup_generates_a_qr_code_with_the_configured_renderer(): void
     {
         $user = User::factory()->create();
+        config(['app.name' => 'Configured Application']);
+        $this->mockAgencySetting(null);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get(route('twofactor.setup'))
             ->assertOk()
             ->assertSee('Scan with your authenticator app')
@@ -148,6 +153,50 @@ class AuthenticationTest extends TestCase
             ->assertSee('alt="Authenticator setup QR code"', false);
 
         $this->assertNotEmpty($user->fresh()->google2fa_secret);
+        $this->assertSame(
+            (new Google2FA)->getQRCodeInline(
+                'Configured Application',
+                $user->email,
+                $user->fresh()->google2fa_secret
+            ),
+            $response->viewData('qrCode')
+        );
+    }
+
+    public function test_two_factor_setup_uses_the_saved_agency_name_as_the_authenticator_issuer(): void
+    {
+        $user = User::factory()->create();
+        $agencySetting = new AgencySetting(['agency_name' => 'Saved Agency']);
+        $this->mockAgencySetting($agencySetting);
+
+        $response = $this->actingAs($user)->get(route('twofactor.setup'))->assertOk();
+
+        $this->assertSame(
+            (new Google2FA)->getQRCodeInline(
+                'Saved Agency',
+                $user->email,
+                $user->fresh()->google2fa_secret
+            ),
+            $response->viewData('qrCode')
+        );
+    }
+
+    public function test_two_factor_setup_falls_back_to_the_official_agency_name_for_an_empty_setting(): void
+    {
+        $user = User::factory()->create();
+        config(['app.name' => 'Configured Application']);
+        $this->mockAgencySetting(new AgencySetting(['agency_name' => '  ']));
+
+        $response = $this->actingAs($user)->get(route('twofactor.setup'))->assertOk();
+
+        $this->assertSame(
+            (new Google2FA)->getQRCodeInline(
+                'ESTATE LUXE',
+                $user->email,
+                $user->fresh()->google2fa_secret
+            ),
+            $response->viewData('qrCode')
+        );
     }
 
     public function test_authenticator_code_can_complete_two_factor_enrollment(): void
@@ -425,5 +474,16 @@ class AuthenticationTest extends TestCase
     public function test_profile_routes_require_authentication(): void
     {
         $this->get(route('profile.edit'))->assertRedirect(route('login'));
+    }
+
+    private function mockAgencySetting(?AgencySetting $setting): void
+    {
+        $this->mock(AgencySettingService::class, function ($mock) use ($setting): void {
+            $mock->shouldReceive('applyConfiguredTimezone')->once();
+            $mock->shouldReceive('get')->once()->andReturn($setting);
+            $mock->shouldReceive('resolveAgencyName')
+                ->with($setting)
+                ->andReturn(trim((string) ($setting?->agency_name ?? '')) ?: AgencySettingService::DEFAULT_AGENCY_NAME);
+        });
     }
 }

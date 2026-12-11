@@ -110,7 +110,7 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm" x-data="agencyAddressForm()">
             <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
@@ -121,50 +121,151 @@
                     </span>
                     <div>
                         <h2 class="font-heading text-sm font-semibold text-luxe-primary">Agency Address</h2>
-                        <p class="mt-0.5 text-xs text-luxe-muted">Choose a registered address from the location directory.</p>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Enter the registered address and select its location hierarchy.</p>
                     </div>
                 </div>
             </div>
 
-            <div class="px-5 py-5 sm:px-6 sm:py-6">
-                <label for="address_id" class="field-label">
-                    Registered Address <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
-                </label>
-                <select
-                    id="address_id"
-                    name="address_id"
-                    class="input-control min-h-11 w-full @error('address_id') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror"
-                    required
-                    aria-describedby="address-id-help address-id-error"
-                >
-                    <option value="">Select an address</option>
-                    @foreach ($addresses as $address)
-                        @php
-                            $ward = $address->ward;
-                            $township = $ward?->township;
-                            $district = $township?->district;
-                            $state = $district?->stateRegion;
-                            $country = $state?->country;
-                            $parts = array_filter([
-                                $address->address_line,
-                                $address->house_number ? 'No. '.$address->house_number : null,
-                                $ward?->name,
-                                $township?->name,
-                                $district?->name,
-                                $state?->name,
-                                $country?->name,
-                            ]);
-                        @endphp
-                        <option value="{{ $address->id }}" @selected((int) old('address_id', $setting->address_id) === (int) $address->id)>
-                            {{ implode(', ', $parts) ?: 'Address '.$address->id }}
-                        </option>
-                    @endforeach
-                </select>
-                <p id="address-id-help" class="mt-2 text-xs leading-5 text-luxe-muted">The complete country, state, district, township, and ward hierarchy is shown for reference.</p>
-                <div id="address-id-error">
-                    <x-input-error :messages="$errors->get('address_id')" />
+            <div class="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6 sm:py-6">
+                <div>
+                    <label for="house_number" class="field-label">House / Building Number</label>
+                    <input id="house_number" name="house_number" type="text" maxlength="50" value="{{ old('house_number', $address->house_number) }}" class="input-control min-h-11 @error('house_number') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('house_number')" />
                 </div>
+                <div>
+                    <label for="building_name" class="field-label">Building Name</label>
+                    <input id="building_name" name="building_name" type="text" maxlength="150" value="{{ old('building_name', $address->building_name) }}" class="input-control min-h-11 @error('building_name') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('building_name')" />
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="address_line" class="field-label">
+                        Street / Address Line <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <input id="address_line" name="address_line" type="text" maxlength="255" value="{{ old('address_line', $address->address_line) }}" class="input-control min-h-11 @error('address_line') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror" required aria-describedby="address-line-help address-line-error">
+                    <p id="address-line-help" class="mt-1 text-xs text-luxe-muted">Enter the street or address details. Do not include the location hierarchy below.</p>
+                    <div id="address-line-error">
+                        <x-input-error :messages="$errors->get('address_line')" />
+                    </div>
+                </div>
+                <div>
+                    <label for="unit" class="field-label">Unit / Apartment</label>
+                    <input id="unit" name="unit" type="text" maxlength="50" value="{{ old('unit', $address->unit) }}" class="input-control min-h-11 @error('unit') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('unit')" />
+                </div>
+                <div>
+                    <label for="postal_code" class="field-label">Postal Code</label>
+                    <input id="postal_code" name="postal_code" type="text" maxlength="20" value="{{ old('postal_code', $address->postal_code) }}" class="input-control min-h-11 @error('postal_code') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('postal_code')" />
+                </div>
+
+                <div>
+                    <label for="country_id" class="field-label">
+                        Country <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <select id="country_id" name="country_id" class="input-control min-h-11 @error('country_id') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror" required @change="loadLocation('states', $event.target.value, 'state_id')">
+                        <option value="">Select a country</option>
+                        @foreach ($countries as $country)
+                            <option value="{{ $country->id }}" @selected((string) $locationIds['country_id'] === (string) $country->id)>{{ $country->name }}</option>
+                        @endforeach
+                    </select>
+                    <x-input-error :messages="$errors->get('country_id')" />
+                </div>
+                @foreach ([
+                    'state_id' => ['State / Region', 'states', 'country_id', 'districts', 'district_id'],
+                    'district_id' => ['District', 'districts', 'state_id', 'townships', 'township_id'],
+                    'township_id' => ['Township', 'townships', 'district_id', 'wards', 'ward_id'],
+                    'ward_id' => ['Ward', 'wards', 'township_id', null, null],
+                ] as $field => [$label, $endpoint, $parentField, $changeEndpoint, $childField])
+                    <div>
+                        <label for="{{ $field }}" class="field-label">
+                            {{ $label }} <span class="ml-1 text-rose-600" aria-hidden="true">*</span>
+                        </label>
+                        <select
+                            id="{{ $field }}"
+                            name="{{ $field }}"
+                            class="input-control min-h-11 @error($field) border-red-400 focus:border-red-500 focus:ring-red-100 @enderror"
+                            required
+                            @disabled(! $locationIds[$parentField])
+                            @if ($childField)
+                                @change="loadLocation('{{ $changeEndpoint }}', $event.target.value, '{{ $childField }}')"
+                            @endif
+                        >
+                            <option value="">Select {{ strtolower($label) }}</option>
+                            @foreach ($locationOptions[$field] as $option)
+                                <option value="{{ $option->id }}" @selected((string) $locationIds[$field] === (string) $option->id)>{{ $option->name }}</option>
+                            @endforeach
+                        </select>
+                        <x-input-error :messages="$errors->get($field)" />
+                    </div>
+                @endforeach
+                <p x-show="locationError" x-text="locationError" role="alert" class="sm:col-span-2 text-sm text-red-700"></p>
             </div>
+            <div class="border-t border-luxe-border bg-luxe-bg/60 px-5 py-3 sm:px-6">
+                <p class="text-xs leading-5 text-luxe-muted">The selected ward retains the existing township, district, state / region, and country relationships.</p>
+            </div>
+            <script>
+                function agencyAddressForm() {
+                    const dependentFields = {
+                        state_id: ['district_id', 'township_id', 'ward_id'],
+                        district_id: ['township_id', 'ward_id'],
+                        township_id: ['ward_id'],
+                        ward_id: [],
+                    };
+                    const labels = {
+                        state_id: 'Select state / region',
+                        district_id: 'Select district',
+                        township_id: 'Select township',
+                        ward_id: 'Select ward',
+                    };
+
+                    return {
+                        locationError: '',
+                        clearFields(field) {
+                            (dependentFields[field] || []).forEach((id) => {
+                                const select = document.getElementById(id);
+                                select.replaceChildren(new Option(labels[id], ''));
+                                select.disabled = true;
+                            });
+                        },
+                        async loadLocation(endpoint, parentId, field) {
+                            this.locationError = '';
+                            this.clearFields(field);
+
+                            const select = document.getElementById(field);
+                            select.replaceChildren(new Option(parentId ? 'Loading...' : labels[field], ''));
+                            select.disabled = true;
+
+                            if (!parentId) {
+                                return;
+                            }
+
+                            const routes = {
+                                states: `/address-locations/countries/${encodeURIComponent(parentId)}/states`,
+                                districts: `/address-locations/states/${encodeURIComponent(parentId)}/districts`,
+                                townships: `/address-locations/districts/${encodeURIComponent(parentId)}/townships`,
+                                wards: `/address-locations/townships/${encodeURIComponent(parentId)}/wards`,
+                            };
+
+                            try {
+                                const response = await fetch(routes[endpoint], {
+                                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                });
+                                if (!response.ok) {
+                                    throw new Error('Location lookup failed.');
+                                }
+
+                                const options = await response.json();
+                                select.replaceChildren(new Option(labels[field], ''));
+                                options.forEach((option) => select.add(new Option(option.name, option.id)));
+                                select.disabled = false;
+                            } catch (error) {
+                                select.replaceChildren(new Option('Unable to load options', ''));
+                                this.locationError = 'Location options could not be loaded. Please try again.';
+                            }
+                        },
+                    };
+                }
+            </script>
         </section>
 
         <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">

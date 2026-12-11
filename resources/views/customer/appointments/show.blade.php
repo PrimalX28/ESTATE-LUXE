@@ -207,7 +207,7 @@
             </div>
 
             <p class="cw-detail-note">
-                Appointment changes are managed by ESTATE LUXE. Contact your advisor if you need
+                Appointment changes are managed by {{ $agencyName }}. Contact your advisor if you need
                 to adjust the schedule or location.
             </p>
         </div>

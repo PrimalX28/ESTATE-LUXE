@@ -430,7 +430,7 @@
                     @if (filled($property['description']))
                         {!! nl2br(e($property['description'])) !!}
                     @else
-                        A private residence offered through the ESTATE LUXE collection.
+                        A private residence offered through the {{ $agencyName }} collection.
                         Full details are available on request.
                     @endif
                 </p>

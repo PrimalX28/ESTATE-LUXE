@@ -2010,6 +2010,31 @@ class AppointmentManagementTest extends TestCase
         $this->assertDatabaseCount('appointment_history', 0);
     }
 
+    public function test_agent_cannot_cancel_or_set_unsupported_statuses(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'status' => 'pending',
+        ]);
+        $route = route('role.agent-appointments.status.update', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]);
+
+        foreach (['cancelled', 'rescheduled'] as $status) {
+            $this->actingAs($agent)
+                ->patch($route, ['status' => $status])
+                ->assertSessionHasErrors('status');
+
+            $this->assertSame('pending', $appointment->fresh()->status);
+        }
+
+        $this->assertDatabaseCount('appointment_history', 0);
+    }
+
     public function test_another_agent_cannot_update_the_appointment(): void
     {
         $admin = $this->createUserWithRole('Admin');

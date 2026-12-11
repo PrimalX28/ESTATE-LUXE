@@ -135,6 +135,65 @@ class InquiryService extends Common
         return $this->inquiryRepository->updateStatus($inquiryId, $status, $reason);
     }
 
+    public function confirmAgreementAsCustomer(
+        int $inquiryId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry {
+        if ($this->resolveActiveRole() !== CustomerRole::NAME) {
+            abort(403);
+        }
+
+        $customer = Auth::user();
+
+        if (! $customer instanceof User) {
+            abort(403);
+        }
+
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+        Gate::authorize('confirmAgreementAsCustomer', $inquiry);
+
+        return $this->inquiryRepository->confirmAgreementAsCustomer(
+            $inquiryId,
+            (int) $customer->getKey(),
+            $agreedAmount,
+            $agreedCurrency
+        );
+    }
+
+    public function confirmAgreementAsAgent(
+        int $inquiryId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry {
+        if ($this->resolveActiveRole() !== 'Agent') {
+            abort(403);
+        }
+
+        $agent = Auth::user();
+
+        if (! $agent instanceof User) {
+            abort(403);
+        }
+
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+        Gate::authorize('confirmAgreementAsAgent', $inquiry);
+
+        $assignment = $inquiry->currentAssignment()->first();
+
+        if ($assignment === null || (int) $assignment->agent_id !== (int) $agent->getKey()) {
+            abort(403);
+        }
+
+        return $this->inquiryRepository->confirmAgreementAsAgent(
+            $inquiryId,
+            (int) $agent->getKey(),
+            (int) $assignment->getKey(),
+            $agreedAmount,
+            $agreedCurrency
+        );
+    }
+
     public function getMessages(int $inquiryId): Collection
     {
         $this->resolveActiveRole();

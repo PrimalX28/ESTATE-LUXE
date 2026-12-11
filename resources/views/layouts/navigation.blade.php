@@ -37,7 +37,7 @@
             <a href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="flex min-w-0 items-center gap-3">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-luxe-accent/50 bg-luxe-secondary font-heading text-sm font-bold text-luxe-accent">EL</span>
                 <span class="min-w-0" :class="{ 'lg:hidden': sidebarCollapsed }">
-                    <span class="block truncate font-heading text-sm font-bold leading-none tracking-wider text-white">ESTATE LUXE</span>
+                    <span class="block truncate font-heading text-sm font-bold leading-none tracking-wider text-white">{{ $agencyName }}</span>
                     <span class="mt-1 block text-[10px] font-medium uppercase tracking-widest text-luxe-accent">Executive Suite</span>
                 </span>
             </a>
@@ -46,7 +46,7 @@
                 <x-icon name="layers" class="h-[18px] w-[18px]" />
             </span>
             <span class="truncate text-sm font-semibold tracking-wide text-white" :class="{ 'lg:hidden': sidebarCollapsed }">
-                {{ config('app.name', 'Workspace') }}
+                {{ $agencyName }}
             </span>
         @endif
     </div>

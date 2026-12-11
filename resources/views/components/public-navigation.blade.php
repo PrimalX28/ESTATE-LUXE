@@ -22,7 +22,7 @@
         href="{{ route('home') }}"
         id="brandLogoLink"
         class="group flex items-center gap-3 shrink-0 focus:outline-none"
-        aria-label="ESTATE LUXE Home"
+        aria-label="{{ $agencyName }} Home"
       >
         <svg
           width="20"
@@ -38,7 +38,7 @@
           <rect x="14" y="10" width="8" height="11" stroke="currentColor" stroke-width="1.35" />
         </svg>
         <span class="font-display text-sm font-bold tracking-[0.24em] uppercase">
-          ESTATE LUXE
+          {{ $agencyName }}
         </span>
       </a>
 

@@ -278,6 +278,8 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                 ]);
             }
 
+            $this->clearAgentAgreementConfirmation($inquiry);
+
             InquiryAssignment::create([
                 'inquiry_id' => $inquiry->id,
                 'agent_id' => $agent->id,
@@ -314,6 +316,8 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                     'unassigned_at' => now(),
                 ]);
             }
+
+            $this->clearAgentAgreementConfirmation($inquiry);
 
             return $this->refreshInquiry($inquiry);
         });
@@ -379,6 +383,39 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         });
     }
 
+    public function confirmAgreementAsCustomer(
+        int $inquiryId,
+        int $customerId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry {
+        return $this->recordAgreementConfirmation(
+            $inquiryId,
+            'customer',
+            $customerId,
+            null,
+            $agreedAmount,
+            $agreedCurrency
+        );
+    }
+
+    public function confirmAgreementAsAgent(
+        int $inquiryId,
+        int $agentId,
+        int $assignmentId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry {
+        return $this->recordAgreementConfirmation(
+            $inquiryId,
+            'agent',
+            $agentId,
+            $assignmentId,
+            $agreedAmount,
+            $agreedCurrency
+        );
+    }
+
     public function getMessages(int $inquiryId): Collection
     {
         return InquiryMessage::query()
@@ -414,6 +451,146 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         ]);
 
         return $createdMessage->load('sender:id,name,email');
+    }
+
+    private function recordAgreementConfirmation(
+        int $inquiryId,
+        string $party,
+        int $actorId,
+        ?int $assignmentId,
+        string $agreedAmount,
+        string $agreedCurrency
+    ): Inquiry {
+        return DB::transaction(function () use (
+            $inquiryId,
+            $party,
+            $actorId,
+            $assignmentId,
+            $agreedAmount,
+            $agreedCurrency
+        ): Inquiry {
+            $inquiry = $this->model->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+
+            $activeAssignment = null;
+
+            if ($party === 'customer') {
+                if ((int) $inquiry->customer_id !== $actorId) {
+                    abort(403);
+                }
+            } else {
+                $activeAssignment = InquiryAssignment::query()
+                    ->whereKey($assignmentId)
+                    ->where('inquiry_id', $inquiry->id)
+                    ->where('agent_id', $actorId)
+                    ->whereNull('unassigned_at')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($activeAssignment === null) {
+                    abort(403);
+                }
+            }
+
+            $normalizedAmount = $this->normalizeAgreedAmount($agreedAmount);
+            $partyConfirmationField = $party === 'customer'
+                ? 'customer_agreed_at'
+                : 'agent_agreed_at';
+            $partyHasConfirmed = $inquiry->{$partyConfirmationField} !== null;
+            $hasAnyConfirmation = $inquiry->customer_agreed_at !== null
+                || $inquiry->agent_agreed_at !== null;
+            $storedAmount = $inquiry->agreed_amount;
+            $storedCurrency = $inquiry->agreed_currency;
+
+            if ($hasAnyConfirmation && ($storedAmount === null || $storedCurrency === null)) {
+                throw ValidationException::withMessages([
+                    'agreed_amount' => 'The recorded agreement terms are incomplete.',
+                    'agreed_currency' => 'The recorded agreement terms are incomplete.',
+                ]);
+            }
+
+            $sameAmount = $storedAmount !== null
+                && $this->normalizeAgreedAmount((string) $storedAmount) === $normalizedAmount;
+            $sameTerms = $sameAmount && $storedCurrency === $agreedCurrency;
+
+            if ($hasAnyConfirmation && ! $sameTerms && ! $partyHasConfirmed) {
+                $errors = [];
+
+                if (! $sameAmount) {
+                    $errors['agreed_amount'] = 'The agreed amount must match the other party\'s confirmation.';
+                }
+
+                if ($storedCurrency !== $agreedCurrency) {
+                    $errors['agreed_currency'] = 'The agreed currency must match the other party\'s confirmation.';
+                }
+
+                throw ValidationException::withMessages($errors);
+            }
+
+            if ($hasAnyConfirmation && ! $sameTerms) {
+                $inquiry->customer_agreed_at = null;
+                $inquiry->agent_agreed_at = null;
+                $inquiry->agent_agreed_assignment_id = null;
+            }
+
+            $inquiry->agreed_amount = $normalizedAmount;
+            $inquiry->agreed_currency = $agreedCurrency;
+
+            if ($party === 'customer') {
+                $inquiry->customer_agreed_at = now();
+            } else {
+                $inquiry->agent_agreed_at = now();
+                $inquiry->agent_agreed_assignment_id = $activeAssignment->getKey();
+            }
+
+            $inquiry->save();
+
+            return $this->refreshInquiry($inquiry);
+        });
+    }
+
+    private function normalizeAgreedAmount(string $amount): string
+    {
+        if (preg_match('/\A([0-9]+)(?:\.([0-9]{1,2}))?\z/', $amount, $matches) !== 1) {
+            throw ValidationException::withMessages([
+                'agreed_amount' => 'The agreed amount must be greater than zero and fit DECIMAL(15,2).',
+            ]);
+        }
+
+        $wholeAmount = ltrim($matches[1], '0');
+        $wholeAmount = $wholeAmount === '' ? '0' : $wholeAmount;
+
+        if (
+            strlen($wholeAmount) > 13
+            || (strlen($wholeAmount) === 13 && strcmp($wholeAmount, '9999999999999') > 0)
+        ) {
+            throw ValidationException::withMessages([
+                'agreed_amount' => 'The agreed amount must be greater than zero and fit DECIMAL(15,2).',
+            ]);
+        }
+
+        $fractionalAmount = str_pad($matches[2] ?? '', 2, '0');
+
+        if ($wholeAmount === '0' && $fractionalAmount === '00') {
+            throw ValidationException::withMessages([
+                'agreed_amount' => 'The agreed amount must be greater than zero and fit DECIMAL(15,2).',
+            ]);
+        }
+
+        return $wholeAmount.'.'.$fractionalAmount;
+    }
+
+    private function clearAgentAgreementConfirmation(Inquiry $inquiry): void
+    {
+        if ($inquiry->agent_agreed_at === null && $inquiry->agent_agreed_assignment_id === null) {
+            return;
+        }
+
+        $inquiry->update([
+            'agent_agreed_at' => null,
+            'agent_agreed_assignment_id' => null,
+        ]);
     }
 
     private function applyRoleVisibilityScope(Builder $query, string $role): void
