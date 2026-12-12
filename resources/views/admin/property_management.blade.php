@@ -1,48 +1,17 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ $documentTitleBrand }} — {{ ($activeRole?->name ?? null) === 'Agent' ? 'My Properties' : 'Property Management' }}</title>
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+@extends('layouts.app')
+
+@section('title', ($activeRole?->name ?? null) === 'Agent' ? 'My Properties' : 'Property Management')
+@section('description', ($activeRole?->name ?? null) === 'Agent' ? 'Your assigned property portfolio.' : 'Manage property records, review submissions, and monitor property listings.')
+
+@push('head')
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    @if (($activeRole?->name ?? null) === 'Agent')
-      @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @endif
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['"Inter"', "system-ui", "sans-serif"],
-              display: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "sans-serif"],
-            },
-            colors: {
-              luxe: {
-                primary: "#0F172A",
-                secondary: "#1E293B",
-                bg: "#F8F9FA",
-                surface: "#FFFFFF",
-                accent: "#B49155",
-                accentDark: "#9A7A42",
-                textPrimary: "#0F172A",
-                textSecondary: "#64748B",
-                border: "#E2E8F0",
-              },
-            },
-          },
-        },
-      };
-    </script>
     <style>
-      :root {
+      .property-management-page {
         --color-primary: #0f172a;
         --color-secondary: #1e293b;
         --color-bg: #f8f9fa;
@@ -51,9 +20,6 @@
         --color-text-primary: #0f172a;
         --color-text-secondary: #64748b;
         --color-border: #e2e8f0;
-      }
-
-      body {
         font-family: "Inter", system-ui, sans-serif;
         background-color: var(--color-bg);
         color: var(--color-text-primary);
@@ -61,55 +27,40 @@
         -moz-osx-font-smoothing: grayscale;
       }
 
-      h1, h2, h3, h4, .font-heading {
+      .property-management-page h1,
+      .property-management-page h2,
+      .property-management-page h3,
+      .property-management-page h4,
+      .property-management-page .font-heading {
         font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
       }
 
-      .tabular-nums {
+      .property-management-page .tabular-nums {
         font-variant-numeric: tabular-nums;
       }
 
       /* Precision scrollbars */
-      ::-webkit-scrollbar {
+      .property-management-page ::-webkit-scrollbar {
         width: 5px;
         height: 5px;
       }
-      ::-webkit-scrollbar-track {
+      .property-management-page ::-webkit-scrollbar-track {
         background: transparent;
       }
-      ::-webkit-scrollbar-thumb {
+      .property-management-page ::-webkit-scrollbar-thumb {
         background: #cbd5e1;
         border-radius: 3px;
       }
-      ::-webkit-scrollbar-thumb:hover {
+      .property-management-page ::-webkit-scrollbar-thumb:hover {
         background: #94a3b8;
       }
-
-      /* Collapsible Desktop Sidebar Transitions */
-      
     </style>
-  </head>
+@endpush
 
-  <body class="bg-[#F8F9FA] text-[#0F172A] min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+@section('content')
+  <div class="property-management-page w-full">
     @if (($activeRole?->name ?? null) === 'Agent')
-      <div x-data="{ sidebarOpen: false, sidebarCollapsed: false }" class="min-h-screen flex w-full bg-[#F8F9FA]">
-        <x-agent.sidebar mode="standalone" />
-
-        <div class="flex min-w-0 flex-1 flex-col">
-          <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 sm:px-6 lg:px-8">
-            <div class="flex min-w-0 items-center gap-3">
-              <button type="button" @click="sidebarOpen = true" class="-ml-2 rounded-lg p-2 text-[#64748B] hover:bg-[#F8F9FA] hover:text-[#0F172A] lg:hidden" aria-label="Open Agent navigation">
-                <x-icon name="panel-left" class="h-5 w-5" />
-              </button>
-              <div class="min-w-0">
-                <p class="truncate text-xs font-medium text-[#64748B]">Agent Workspace</p>
-                <p class="truncate text-sm font-semibold text-[#0F172A]">My Properties</p>
-              </div>
-            </div>
-            <span class="hidden text-xs text-[#64748B] sm:block">{{ now()->format('l, F j, Y') }}</span>
-          </header>
-
-          <main class="mx-auto w-full max-w-[1520px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <div class="w-full space-y-6">
             @php
               $hasAgentPropertyFilters = filled($filters['search'])
                   || $filters['approval_status'] !== 'ALL'
@@ -117,10 +68,6 @@
                   || filled($filters['category_id'])
                   || $filters['purpose'] !== 'ALL';
             @endphp
-
-            @if (session('success'))
-              <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
-            @endif
 
             @if ($errors->any())
               <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -132,10 +79,9 @@
               </div>
             @endif
 
-            <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end" aria-labelledby="agent-properties-heading">
+            <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end" aria-label="Agent property actions">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Property portfolio</p>
-                <h1 id="agent-properties-heading" class="mt-1 font-heading text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">My Properties</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">Review properties currently assigned to you.</p>
               </div>
               <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]">
@@ -403,9 +349,7 @@
                 </footer>
               @endif
             </section>
-          </main>
-        </div>
-      </div>
+          </div>
     @else
     @php
       $listingUpdateUrlTemplate = route('properties.listings.update', [
@@ -424,192 +368,8 @@
       ];
     @endphp
 
-    <!-- Left Navigation Sidebar -->
-    <x-admin.sidebar />
-
-    <!-- Main Workspace Shell -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Top Navigation Bar -->
-      <header class="bg-white border-b border-[#E2E8F0] sticky top-0 z-30 h-16 flex items-center">
-        <div class="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <!-- Left: Mobile Trigger + Breadcrumb + Page Context -->
-          <div class="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onclick="toggleMobileSidebar(true)"
-              class="lg:hidden p-2 rounded-[4px] border border-[#E2E8F0] text-slate-700 hover:bg-slate-50"
-              aria-label="Open menu"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-
-            <div class="min-w-0">
-              <nav class="flex items-center gap-1.5 text-xs text-[#64748B]" aria-label="Breadcrumb">
-                <a href="#overview" onclick="handleNavToast(event, 'Overview')" class="hover:text-[#0F172A] transition-colors">Dashboard</a>
-                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-                <span class="font-medium text-[#0F172A] truncate">Property Management</span>
-              </nav>
-              <p class="text-[11px] text-[#64748B] hidden sm:block truncate mt-0.5">
-                Portfolio Inventory, Approval Queue &amp; Listing Lifecycle
-              </p>
-            </div>
-          </div>
-
-          <!-- Right: Notification Icon & Authenticated Profile Menu -->
-          <div class="flex items-center gap-2.5 shrink-0">
-            <!-- Notification Bell -->
-            <div class="relative" id="notificationWrapper">
-              <button
-                type="button"
-                onclick="togglePopover('notificationPopover')"
-                class="relative p-2 rounded-[4px] border border-[#E2E8F0] bg-white text-slate-600 hover:text-[#0F172A] hover:bg-slate-50 transition-colors"
-                aria-label="Notifications"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-                <span id="notifIndicator" class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#B49155]"></span>
-              </button>
-
-              <!-- Notifications Popover -->
-              <div
-                id="notificationPopover"
-                class="hidden absolute right-0 mt-2 w-80 bg-white rounded-[6px] border border-[#E2E8F0] shadow-sm z-40 overflow-hidden"
-              >
-                <div class="px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8F9FA] flex items-center justify-between">
-                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-700">Approval &amp; Listing Alerts</span>
-                  <button type="button" onclick="markAllRead()" class="text-xs font-medium text-[#9A7A42] hover:underline">Mark read</button>
-                </div>
-                <div class="divide-y divide-[#E2E8F0] max-h-64 overflow-y-auto text-xs">
-                  <div class="p-3.5 hover:bg-slate-50">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-[#0F172A]">Submission Awaiting Review</span>
-                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Pending</span>
-                    </div>
-                    <p class="text-[#64748B] mt-1">EL-2026-014 (Villa Aurelia, Lake Como) submitted by Agent Isabella Rossi.</p>
-                    <span class="text-[11px] text-slate-400 mt-1 block tabular-nums">18 mins ago</span>
-                  </div>
-                  <div class="p-3.5 hover:bg-slate-50">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-[#0F172A]">Listing Status Updated</span>
-                      <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">Reserved</span>
-                    </div>
-                    <p class="text-[#64748B] mt-1">EL-2026-004 moved to Reserved following escrow deposit confirmation.</p>
-                    <span class="text-[11px] text-slate-400 mt-1 block tabular-nums">2 hours ago</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Authenticated User Profile Menu -->
-            <div class="relative" id="profileMenuWrapper">
-              <button
-                type="button"
-                onclick="togglePopover('profilePopover')"
-                class="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-[4px] border border-[#E2E8F0] bg-white hover:bg-slate-50 transition-colors"
-                aria-expanded="false"
-              >
-                <div id="headerAvatar" class="w-7 h-7 rounded-[4px] bg-[#0F172A] text-[#B49155] text-xs font-semibold flex items-center justify-center shrink-0">
-                  VS
-                </div>
-                <div class="hidden sm:block text-left leading-tight">
-                  <div id="headerUserName" class="text-xs font-semibold text-[#0F172A]">Victoria Sterling</div>
-                  <div id="headerUserRole" class="text-[11px] text-[#64748B]">Super Admin</div>
-                </div>
-                <svg class="w-3.5 h-3.5 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              <!-- Profile Dropdown with Policy Context Switcher & Logout -->
-              <div
-                id="profilePopover"
-                class="hidden absolute right-0 mt-2 w-64 bg-white rounded-[6px] border border-[#E2E8F0] shadow-sm z-40 overflow-hidden"
-              >
-                <div class="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8F9FA]">
-                  <p id="dropdownUserName" class="text-xs font-semibold text-[#0F172A]">Victoria Sterling</p>
-                  <p id="dropdownUserEmail" class="text-[11px] text-[#64748B] truncate">v.sterling@estateluxe.com</p>
-                  <span id="dropdownRoleBadge" class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#0F172A] text-white">
-                    Super Admin · Single Authority
-                  </span>
-                </div>
-
-                <!-- Session Role Previewer (Demonstrates Laravel Policy Authorization Enforcement) -->
-                <div class="p-2 border-b border-[#E2E8F0]">
-                  <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Preview Policy Context
-                  </div>
-                  <button
-                    type="button"
-                    onclick="switchAuthenticatedRole('Super Admin')"
-                    id="roleOptSuperAdmin"
-                    class="w-full text-left px-2.5 py-1.5 rounded-[4px] text-xs flex items-center justify-between hover:bg-slate-100 text-[#0F172A] font-medium"
-                  >
-                    <span>Super Admin (1 Account)</span>
-                    <span class="text-[10px] text-[#9A7A42] font-semibold">Active</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="switchAuthenticatedRole('Admin')"
-                    id="roleOptAdmin"
-                    class="w-full text-left px-2.5 py-1.5 rounded-[4px] text-xs flex items-center justify-between hover:bg-slate-100 text-slate-600"
-                  >
-                    <span>Admin (Operations)</span>
-                    <span class="text-[10px] text-slate-400">Switch</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="switchAuthenticatedRole('Agent')"
-                    id="roleOptAgent"
-                    class="w-full text-left px-2.5 py-1.5 rounded-[4px] text-xs flex items-center justify-between hover:bg-slate-100 text-slate-600"
-                  >
-                    <span>Agent (Julian Vance)</span>
-                    <span class="text-[10px] text-slate-400">Switch</span>
-                  </button>
-                </div>
-
-                <div class="p-1.5">
-                  <button
-                    type="button"
-                    onclick="handleNavToast(event, 'Settings')"
-                    class="w-full text-left px-3 py-2 rounded-[4px] text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-                  >
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="3" />
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                    </svg>
-                    <span>Account Preferences</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="handleLogout()"
-                    class="w-full text-left px-3 py-2 rounded-[4px] text-xs font-medium text-red-700 hover:bg-red-50 flex items-center gap-2"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-                    </svg>
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <!-- Main Operational Content -->
-      <main class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        @if (session('success'))
-          <div id="propertySuccessMessage" role="status" class="rounded-[4px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {{ session('success') }}
-          </div>
-        @endif
-
+    <!-- Main Operational Content -->
+    <div class="w-full space-y-6">
         @if ($errors->any())
           <div role="alert" class="rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <ul class="list-inside list-disc space-y-1">
@@ -622,19 +382,9 @@
 
         <!-- 5. Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h1 class="font-heading text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
-                Property Management
-              </h1>
-              <span id="policyModePill" class="text-[11px] font-medium px-2 py-0.5 rounded-[4px] bg-slate-100 text-slate-700 border border-[#E2E8F0]">
-                Full Governance
-              </span>
-            </div>
-            <p class="text-sm text-[#64748B] mt-1">
-              Manage property records, review submissions, and monitor property listings.
-            </p>
-          </div>
+          <span id="policyModePill" class="text-[11px] font-medium px-2 py-0.5 rounded-[4px] bg-slate-100 text-slate-700 border border-[#E2E8F0]">
+            Admin Operations
+          </span>
 
           <div class="flex items-center gap-2.5 shrink-0">
             <button
@@ -978,7 +728,6 @@
             </div>
           </div>
         </section>
-      </main>
     </div>
 
     <!-- Slide-Over Drawer: Property Record Details, Policy Actions & Approval Review -->
@@ -1303,26 +1052,6 @@
         },
       };
 
-      // 16 Required Sidebar Navigation Modules
-      const SIDEBAR_MODULES = [
-        { section: "Core" },
-        { id: "overview", label: "Overview", icon: "grid" },
-        { id: "users", label: "User Management", icon: "users" },
-        { id: "properties", label: "Property Management", icon: "building", active: true },
-        { id: "categories", label: "Property Categories", icon: "tag" },
-        { id: "owners", label: "Property Owners", icon: "briefcase" },
-        { section: "Client Pipeline" },
-        { id: "inquiries", label: "Inquiries", icon: "message" },
-        { id: "appointments", label: "Appointments", icon: "calendar" },
-        { id: "deals", label: "Deals", icon: "handshake" },
-        { id: "contracts", label: "Contracts", icon: "file" },
-        { section: "Governance" },
-        { id: "notifications", label: "Notifications", icon: "bell" },
-        { id: "reports", label: "Reports", icon: "chart" },
-        { id: "settings", label: "Settings", icon: "sliders" },
-        { id: "audit-logs", label: "Audit Logs", icon: "shield" },
-      ];
-
       // Property records are server-provided; listing writes use the backend routes.
       let propertiesData = @json($propertyRecords);
       const propertyStatistics = @json($statistics);
@@ -1332,7 +1061,7 @@
 
       // Application State
       const state = {
-        currentRole: "Super Admin", // 'Super Admin' | 'Admin' | 'Agent'
+        currentRole: @json($activeRole?->name ?? 'Admin'),
         search: "",
         approvalStatus: "ALL",
         listingStatus: "ALL",
@@ -1369,64 +1098,6 @@
           );
         },
       };
-
-      // Render Minimal Line Icons for Sidebar
-      function getSidebarIcon(name) {
-        const icons = {
-          grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
-          users: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-          building: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1"/>',
-          tag: '<path stroke-linecap="round" stroke-linejoin="round" d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7" stroke-linecap="round"/>',
-          briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
-          message: '<path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-          calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
-          handshake: '<path stroke-linecap="round" stroke-linejoin="round" d="M16 11l2 2 4-4M2 12l5-5 4 4 5-5"/>',
-          file: '<path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
-          receipt: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/>',
-          credit: '<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
-          percent: '<line x1="19" y1="5" x2="5" y2="19" stroke-linecap="round"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
-          bell: '<path stroke-linecap="round" stroke-linejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 0 1-3.46 0"/>',
-          chart: '<line x1="18" y1="20" x2="18" y2="10" stroke-linecap="round"/><line x1="12" y1="20" x2="12" y2="4" stroke-linecap="round"/><line x1="6" y1="20" x2="6" y2="14" stroke-linecap="round"/>',
-          sliders: '<circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-          shield: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-        };
-        return `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">${icons[name] || icons.grid}</svg>`;
-      }
-
-      // Build 16-Item Sidebar Navigation
-      function renderSidebar() {
-        const nav = document.getElementById("sidebarNav");
-        nav.innerHTML = SIDEBAR_MODULES.map((item) => {
-          if (item.section) {
-            return `<div class="sidebar-section-title px-2.5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">${item.section}</div>`;
-          }
-          if (item.active) {
-            return `
-              <a
-                href="#${item.id}"
-                aria-current="page"
-                title="${item.label}"
-                class="sidebar-nav-item relative flex items-center gap-2.5 px-2.5 py-2 rounded-[4px] text-xs font-semibold text-white bg-[#1E293B] border border-slate-700/80"
-              >
-                <span class="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#B49155]"></span>
-                <span class="text-[#B49155]">${getSidebarIcon(item.icon)}</span>
-                <span class="sidebar-label truncate">${item.label}</span>
-              </a>
-            `;
-          }
-          return `
-            <a
-              href="#${item.id}"
-              onclick="handleNavToast(event, '${item.label}')"
-              title="${item.label}"
-              class="sidebar-nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-[4px] text-xs font-medium text-slate-400 hover:text-white hover:bg-[#1E293B]/60 transition-colors"
-            >
-              ${getSidebarIcon(item.icon)}
-              <span class="sidebar-label truncate">${item.label}</span>
-            </a>
-          `;
-        }).join("");
-      }
 
       // Format Currency
       function formatCurrency(amount, currency, purpose) {
@@ -2380,88 +2051,6 @@
         }
       }
 
-      // Role Switcher (Demonstrates Super Admin / Admin / Agent Authorization Enforcement)
-      function switchAuthenticatedRole(role) {
-        state.currentRole = role;
-        const profile = AUTH_PROFILES[role];
-
-        document.getElementById("headerAvatar").textContent = profile.initials;
-        document.getElementById("headerUserName").textContent = profile.name;
-        document.getElementById("headerUserRole").textContent = profile.role;
-        document.getElementById("dropdownUserName").textContent = profile.name;
-        document.getElementById("dropdownUserEmail").textContent = profile.email;
-        document.getElementById("dropdownRoleBadge").textContent = profile.badgeText;
-        document.getElementById("sidebarPolicyCaption").textContent = profile.policyCaption;
-
-        const modePill = document.getElementById("policyModePill");
-        modePill.textContent =
-          role === "Super Admin"
-            ? "Super Admin Authority"
-            : role === "Admin"
-            ? "Admin Operations"
-            : "Agent Policy Scope";
-
-        // Update active state in dropdown
-        ["Super Admin", "Admin", "Agent"].forEach((r) => {
-          const btnId =
-            r === "Super Admin" ? "roleOptSuperAdmin" : r === "Admin" ? "roleOptAdmin" : "roleOptAgent";
-          const el = document.getElementById(btnId);
-          const tag = el.querySelector("span:last-child");
-          if (r === role) {
-            el.classList.add("text-[#0F172A]", "font-medium", "bg-slate-50");
-            el.classList.remove("text-slate-600");
-            tag.textContent = "Active";
-            tag.className = "text-[10px] text-[#9A7A42] font-semibold";
-          } else {
-            el.classList.remove("text-[#0F172A]", "font-medium", "bg-slate-50");
-            el.classList.add("text-slate-600");
-            tag.textContent = "Switch";
-            tag.className = "text-[10px] text-slate-400";
-          }
-        });
-
-        document.getElementById("profilePopover").classList.add("hidden");
-        renderTable();
-        if (state.activeDrawerPropertyId) {
-          openPropertyDrawer(state.activeDrawerPropertyId);
-        }
-        showToast(`Policy context switched to ${profile.name} (${role}).`, "neutral");
-      }
-
-      // Navigation, Popovers, Sidebar Collapse & Toast Utilities
-      function toggleMobileSidebar(open) {
-        const sidebar = document.getElementById("sidebar");
-        const backdrop = document.getElementById("sidebar-backdrop");
-        if (open) {
-          sidebar.classList.remove("-translate-x-full");
-          backdrop.classList.remove("hidden");
-        } else {
-          sidebar.classList.add("-translate-x-full");
-          backdrop.classList.add("hidden");
-        }
-      }
-      document.getElementById("close-sidebar").addEventListener("click", () => toggleMobileSidebar(false));
-      document.getElementById("sidebar-backdrop").addEventListener("click", () => toggleMobileSidebar(false));
-
-      function togglePopover(id) {
-        const target = document.getElementById(id);
-        const isHidden = target.classList.contains("hidden");
-        document.getElementById("notificationPopover").classList.add("hidden");
-        document.getElementById("profilePopover").classList.add("hidden");
-        if (isHidden) target.classList.remove("hidden");
-      }
-
-      function markAllRead() {
-        document.getElementById("notifIndicator").classList.add("hidden");
-        document.getElementById("notificationPopover").classList.add("hidden");
-        showToast("All notifications marked as read.", "neutral");
-      }
-
-      function handleLogout() {
-        document.getElementById("profilePopover").classList.add("hidden");
-        showToast("Session terminated. Redirecting to ESTATE LUXE SSO...", "neutral");
-      }
-
       function showToast(message, type = "neutral") {
         const container = document.getElementById("toastContainer");
         const toast = document.createElement("div");
@@ -2476,21 +2065,6 @@
           setTimeout(() => toast.remove(), 200);
         }, 3200);
       }
-
-      const propertySuccessMessage = document.getElementById("propertySuccessMessage");
-      if (propertySuccessMessage) {
-        window.setTimeout(() => propertySuccessMessage.remove(), 4500);
-      }
-
-      // Close popovers on outside click & Escape key
-      document.addEventListener("click", (e) => {
-        if (!document.getElementById("notificationWrapper").contains(e.target)) {
-          document.getElementById("notificationPopover").classList.add("hidden");
-        }
-        if (!document.getElementById("profileMenuWrapper").contains(e.target)) {
-          document.getElementById("profilePopover").classList.add("hidden");
-        }
-      });
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
@@ -2509,5 +2083,5 @@
       });
     </script>
     @endif
-  </body>
-</html>
+  </div>
+@endsection

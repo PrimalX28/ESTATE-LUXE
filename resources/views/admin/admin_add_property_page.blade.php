@@ -1,9 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Add New Property — {{ $documentTitleBrand }} Admin</title>
+@extends('layouts.app')
+
+@section('title', 'Add New Property')
+@section('description', 'Register a new property in the ESTATE LUXE system.')
+
+@push('head')
 
   <!-- Google Fonts: Plus Jakarta Sans (Headings) & Inter (Body / Inputs) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,8 +40,6 @@
       },
     };
   </script>
-  @vite('resources/js/app.js')
-
   <style>
     /* Typography & Base Rules */
     body {
@@ -49,6 +47,7 @@
       background-color: #F8F9FA;
       color: #0F172A;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     h1, h2, h3, h4, .font-heading {
@@ -143,89 +142,22 @@
       border-radius: 9999px;
     }
   </style>
-</head>
-<body class="min-h-screen bg-luxe-bg text-luxe-text overflow-x-hidden">
-  <!-- ======================================================================= -->
-  <!-- BLADE LAYOUT SHELL: @@extends('layouts.admin')                           -->
-  <!-- Preserves existing ESTATE LUXE Admin Sidebar & Top Navigation           -->
-  <!-- ======================================================================= -->
-  <div class="min-h-screen flex" x-data="{ sidebarOpen: false, sidebarCollapsed: false }">
-    <x-admin.sidebar />
+@endpush
 
-    <!-- Main Content Wrapper -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Existing Top Navigation Bar -->
-      <header class="sticky top-0 z-30 h-16 bg-white border-b border-luxe-border px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onclick="toggleSidebar(true)"
-            class="lg:hidden p-2 rounded-lg border border-luxe-border text-luxe-text hover:bg-slate-50"
-            aria-label="Open navigation"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <span class="text-xs font-medium text-luxe-muted hidden sm:inline">
-            Admin Console &middot; Property Registry
-          </span>
-        </div>
-
-        <div class="flex items-center gap-2 sm:gap-3">
-          <div class="flex items-center gap-2 text-xs text-luxe-muted">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span class="hidden sm:inline">Role: <strong class="font-medium text-luxe-text">Admin</strong></span>
-          </div>
-        </div>
-      </header>
-
-      <!-- =================================================================== -->
-      <!-- @@section('content') — ADMIN ADD PROPERTY PAGE                       -->
-      <!-- =================================================================== -->
-      <main class="flex-1 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-5xl mx-auto">
+@section('content')
+  <div class="mx-auto max-w-5xl py-2 sm:py-2 lg:py-0">
           <!-- A. Page Header -->
-          <div class="mb-6 sm:mb-8">
-            <!-- Breadcrumb -->
-            <nav aria-label="Breadcrumb" class="mb-3">
-              <ol class="flex flex-wrap items-center gap-1.5 text-xs text-luxe-muted">
-                <li>
-                  <a href="#dashboard" class="hover:text-luxe-text transition-colors">Dashboard</a>
-                </li>
-                <li aria-hidden="true" class="text-slate-300">/</li>
-                <li>
-                  <a href="#properties" class="hover:text-luxe-text transition-colors">Property Management</a>
-                </li>
-                <li aria-hidden="true" class="text-slate-300">/</li>
-                <li class="font-medium text-luxe-text" aria-current="page">Add Property</li>
-              </ol>
-            </nav>
-
-            <!-- Title, Description & Back Action -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 class="font-heading text-2xl sm:text-[26px] font-bold tracking-tight text-luxe-text">
-                  Add New Property
-                </h1>
-                <p class="mt-1 text-sm text-luxe-muted">
-                  Register a new property in the ESTATE LUXE system.
-                </p>
-              </div>
-
-              <div class="shrink-0">
-                <a
-                  href="#properties"
-                  onclick="handleBackToProperties(event)"
-                  class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg border border-luxe-border bg-white text-sm font-medium text-luxe-text hover:bg-slate-50 transition-colors w-full sm:w-auto"
-                >
-                  <svg class="w-4 h-4 text-luxe-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                  </svg>
-                  <span>Back to Properties</span>
-                </a>
-              </div>
-            </div>
+          <div class="mb-6 sm:mb-8 flex justify-end">
+            <a
+              href="#properties"
+              onclick="handleBackToProperties(event)"
+              class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg border border-luxe-border bg-white text-sm font-medium text-luxe-text hover:bg-slate-50 transition-colors w-full sm:w-auto"
+            >
+              <svg class="w-4 h-4 text-luxe-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              <span>Back to Properties</span>
+            </a>
           </div>
 
           @if ($errors->any())
@@ -989,11 +921,6 @@
               </div>
             </div>
           </form>
-        </div>
-      </main>
-    </div>
-  </div>
-
   <!-- Non-intrusive Toast Notification -->
   <div
     id="luxe-toast"
@@ -1006,25 +933,14 @@
       <span id="luxe-toast-message">Action completed.</span>
     </div>
   </div>
+  </div>
+@endsection
 
+@section('scripts')
   <!-- ======================================================================= -->
   <!-- LIGHTWEIGHT VANILLA JS (Blade-compatible, zero framework dependencies)  -->
   <!-- ======================================================================= -->
   <script>
-    // -------------------------------------------------------------------------
-    // 1. Mobile Sidebar Drawer Toggle
-    // -------------------------------------------------------------------------
-    function toggleSidebar(open) {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      const closeButton = document.getElementById('close-sidebar');
-      if (!sidebar || !backdrop || !closeButton || !window.Alpine) {
-        throw new Error('The Admin sidebar is not available.');
-      }
-
-      window.Alpine.$data(sidebar).sidebarOpen = open;
-    }
-
     // Description live character counter
     const descriptionInput = document.getElementById('description');
     const charCountLabel = document.getElementById('description-char-count');
@@ -1368,5 +1284,4 @@
       toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
     }
   </script>
-</body>
-</html>
+@endsection

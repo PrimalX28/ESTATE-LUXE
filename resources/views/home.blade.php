@@ -7,14 +7,6 @@
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>{{ $documentTitleBrand }} — Contemporary Architectural Real Estate</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans (headings 400-700) & Inter (body 400-600) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-
   <!-- Tailwind CSS CDN for responsive grid, spacing, and utility styling -->
   <script src="https://cdn.tailwindcss.com"></script>
 

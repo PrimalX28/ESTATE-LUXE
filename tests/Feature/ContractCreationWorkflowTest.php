@@ -407,6 +407,28 @@ class ContractCreationWorkflowTest extends TestCase
             'roleSlug' => 'admin',
             'contract' => $contract->id,
         ]))->assertForbidden();
+
+        $legacyRole = Role::query()->firstOrCreate([
+            'name' => 'super-admin',
+            'guard_name' => 'web',
+        ]);
+        $legacyRole->givePermissionTo($permission);
+        $legacySuperAdmin = User::factory()->create();
+        $legacySuperAdmin->assignRole($legacyRole);
+
+        $this->actingAs($legacySuperAdmin)
+            ->withSession(['active_role_id' => $legacyRole->id]);
+        $this->get(route('role.contracts.index', ['roleSlug' => 'admin']))
+            ->assertForbidden();
+        $this->get(route('role.contracts.show', [
+            'roleSlug' => 'admin',
+            'contract' => $contract->id,
+        ]))->assertForbidden();
+
+        $customer = $this->createUserWithRole('Customer');
+        $this->actingAsRole($customer, 'Customer');
+        $this->get(route('role.contracts.index', ['roleSlug' => 'admin']))
+            ->assertForbidden();
     }
 
     public function test_customer_owner_can_acknowledge_once_without_spoofable_signer_fields(): void

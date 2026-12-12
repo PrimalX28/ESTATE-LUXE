@@ -2,108 +2,23 @@
     $isAdminInquiryView = ($activeRole?->name ?? null) === 'Admin';
     $isAgentInquiryView = ($activeRole?->name ?? null) === 'Agent';
 @endphp
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $isAgentInquiryView ? "My Inquiries — {$documentTitleBrand} Agent" : "Inquiry Management — {$documentTitleBrand} Admin" }}</title>
 
+@extends('layouts.app')
+
+@section('title', $isAgentInquiryView ? 'My Inquiries' : 'Inquiry Management')
+@section('description', $isAgentInquiryView
+    ? 'Follow up with customers who have inquiries about your assigned properties.'
+    : 'Manage customer inquiries, review property interests, and assign agents.')
+
+@push('head')
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-    @if ($isAgentInquiryView)
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @endif
+@endpush
 
-    <!-- Tailwind CSS (In production Laravel 11, replace this CDN setup with the Laravel Vite assets.) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        heading: ['Plus Jakarta Sans', 'sans-serif'],
-                    },
-                    colors: {
-                        luxe: {
-                            primary: '#0F172A',
-                            secondary: '#1E293B',
-                            bg: '#F8F9FA',
-                            accent: '#B49155',
-                            surface: '#FFFFFF',
-                            text: '#0F172A',
-                            muted: '#64748B',
-                            border: '#E2E8F0',
-                            success: '#16A34A',
-                            warning: '#D97706',
-                            danger: '#DC2626',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-</head>
-<body class="bg-[#F8F9FA] text-[#0F172A] font-sans antialiased selection:bg-[#B49155]/20 selection:text-[#0F172A]">
-
-    <!-- Admin page shell -->
-    <div
-        @if ($isAgentInquiryView) x-data="{ sidebarOpen: false, sidebarCollapsed: false }" @endif
-        class="min-h-screen flex bg-[#F8F9FA]"
-    >
-
-        @if ($isAgentInquiryView)
-            <x-agent.sidebar mode="standalone" />
-        @else
-            <x-admin.sidebar />
-        @endif
-
-        <!-- Main Column -->
-        <div class="flex-1 flex flex-col min-w-0">
-
-            <!-- Existing Top Navigation Bar (Preserved from layouts.app) -->
-            <header class="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
-                <div class="flex items-center gap-3">
-                    <button type="button" @if ($isAgentInquiryView) @click="sidebarOpen = true" @else onclick="toggleMobileSidebar(true)" @endif class="lg:hidden p-2 -ml-2 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA]" aria-label="Open navigation">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
-                    </button>
-                    <span class="text-xs font-medium text-[#64748B] hidden sm:inline">{{ $agencyName }} {{ $isAgentInquiryView ? 'Agent Workspace' : 'Administration' }}</span>
-                </div>
-                <!-- Right Utility Controls (Includes Demo State Switcher for UI Review) -->
-                <div class="flex items-center gap-2 sm:gap-3">
-                    @unless ($isAgentInquiryView)
-                        <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
-                            <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"/>
-                            </svg>
-                            <span id="empty-demo-label">Preview Empty State</span>
-                        </button>
-
-                        <div class="h-5 w-px bg-[#E2E8F0]"></div>
-                    @endunless
-
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-xs font-medium text-[#0F172A] hidden md:inline">
-                            {{ $isAgentInquiryView ? auth()->user()->name : 'System Administrator' }}
-                        </span>
-                        <div class="w-8 h-8 rounded-full bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center">
-                            {{ $isAgentInquiryView ? strtoupper(substr(auth()->user()->name ?: 'A', 0, 1)) : 'SA' }}
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            <!-- ======================================================================
-                 MAIN CONTENT AREA
-                 resources/views/admin/inquiries/index.blade.php
-                 ====================================================================== -->
-            <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto space-y-6">
+@section('content')
+    <div class="inquiry-management-page space-y-6 bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#B49155]/20 selection:text-[#0F172A]">
 
                 <!-- Flash Alert Banner (Session Success / Validation Feedback) -->
                 <div id="flash-banner" class="hidden rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-all" role="status">
@@ -118,12 +33,6 @@
                     </button>
                 </div>
 
-                @if (session('success'))
-                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-                        {{ session('success') }}
-                    </div>
-                @endif
-
                 @if ($errors->any())
                     <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
                         <p class="font-semibold">The agreement confirmation could not be submitted.</p>
@@ -135,29 +44,18 @@
                     </div>
                 @endif
 
-                <!-- 4A. PAGE HEADER -->
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <!-- Breadcrumb: Dashboard / Customer Operations / Inquiries -->
-                        <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-xs text-[#64748B] mb-1.5">
-                            <a href="{{ $isAgentInquiryView ? route('role.dashboard', ['roleSlug' => request()->route('roleSlug')]) : '#' }}" class="hover:text-[#0F172A] transition-colors">Dashboard</a>
-                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                <!-- Page-specific utility controls -->
+                <div class="flex items-center justify-end gap-3">
+                    @if ($isAdminInquiryView)
+                        <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
+                            <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"/>
                             </svg>
-                            <span>{{ $isAgentInquiryView ? 'Agent Workspace' : 'Customer Operations' }}</span>
-                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                            </svg>
-                            <span class="font-medium text-[#0F172A]">Inquiries</span>
-                        </nav>
-
-                        <h1 class="font-heading text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
-                            {{ $isAgentInquiryView ? 'My Inquiries' : 'Inquiry Management' }}
-                        </h1>
-                        <p class="text-sm text-[#64748B] mt-0.5">
-                            {{ $isAgentInquiryView ? 'Follow up with customers who have inquiries about your assigned properties.' : 'Manage customer inquiries, review property interests, and assign agents.' }}
-                        </p>
-                    </div>
+                            <span id="empty-demo-label">Preview Empty State</span>
+                        </button>
+                    @elseif ($isAgentInquiryView)
+                        <span class="hidden text-xs text-[#64748B] sm:block">{{ now()->format('l, F j, Y') }}</span>
+                    @endif
                 </div>
 
                 @if ($isAgentInquiryView)
@@ -466,10 +364,6 @@
                         </div>
                     </div>
                 </section>
-
-            </main>
-        </div>
-    </div>
 
     <!-- ======================================================================
          4F. INQUIRY DETAILS VIEW (Slide-Over Panel)
@@ -910,6 +804,10 @@
     @endphp
     <script type="application/json" id="inquiry-message-data">@json($inquiryMessageRows)</script>
     <script type="application/json" id="inquiry-status-history-data">@json($inquiryStatusHistoryRows)</script>
+    </div>
+@endsection
+
+@section('scripts')
     <script>
         // Real agents passed from InquiryController::management()
         @php
@@ -2192,7 +2090,7 @@
         }
 
         // ======================================================================
-        // FLASH MESSAGES, MOBILE SIDEBAR & EMPTY STATE DEMO TOGGLE
+        // FLASH MESSAGES & EMPTY STATE DEMO TOGGLE
         // ======================================================================
         function showFlash(type, text) {
             const banner = document.getElementById('flash-banner');
@@ -2216,23 +2114,6 @@
             document.getElementById('flash-banner').classList.add('hidden');
         }
 
-        function toggleMobileSidebar(open) {
-            const sidebar = document.getElementById('sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            if (!sidebar) return;
-            if (open) {
-                sidebar.classList.remove('-translate-x-full');
-                if (backdrop) backdrop.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                if (backdrop) backdrop.classList.add('hidden');
-            }
-        }
-        const closeSidebar = document.getElementById('close-sidebar');
-        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
-        if (closeSidebar) closeSidebar.addEventListener('click', () => toggleMobileSidebar(false));
-        if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => toggleMobileSidebar(false));
-
         function toggleEmptyStateDemo() {
             forceZeroRecordsDemo = !forceZeroRecordsDemo;
             document.getElementById('empty-demo-label').textContent = forceZeroRecordsDemo
@@ -2253,5 +2134,4 @@
         // Initial Render
         document.addEventListener('DOMContentLoaded', renderInquiries);
     </script>
-</body>
-</html>
+@endsection

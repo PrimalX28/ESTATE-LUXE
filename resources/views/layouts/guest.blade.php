@@ -18,13 +18,6 @@
     <link rel="icon" type="image/png" href="{{ asset('rbac-logo.png') }}?v=1">
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
-    <button type="button" class="icon-button fixed right-4 top-4 z-50 bg-white shadow-sm"
-        x-data="{ dark: document.documentElement.dataset.theme === 'dark' }"
-        @click="dark = !dark; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('theme', dark ? 'dark' : 'light')"
-        :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'">
-        <x-icon name="sun" class="h-5 w-5" x-show="dark" />
-        <x-icon name="moon" class="h-5 w-5" x-show="!dark" />
-    </button>
     <main class="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.82fr)]">
         <section class="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
             <div class="absolute -right-36 -top-32 h-[28rem] w-[28rem] rounded-full border border-white/[0.06]"></div>

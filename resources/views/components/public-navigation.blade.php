@@ -1,27 +1,111 @@
   <!-- =====================================================================
        1. NAVIGATION HEADER
-       Lightweight top bar: ESTATE LUXE wordmark, Discover Properties,
-       About Us, Contact, Sign In, and single Explore Properties CTA.
+       Floating glass pill: ESTATE LUXE wordmark, public links,
+       Guest actions, or Customer account navigation.
   ====================================================================== -->
+  @php
+    $navbarUser = auth()->user();
+    $navbarActiveRole = isset($activeRole) && $activeRole instanceof \App\Models\Role
+        ? $activeRole
+        : ($navbarUser
+            ? \App\Support\AdminDashboardAccess::activeRole($navbarUser)
+            : null);
+    $isCustomerNavigation = $navbarActiveRole?->name === \App\Support\CustomerRole::NAME;
+    $usesPublicNavigationTypography = ! $navbarUser || $isCustomerNavigation;
+  @endphp
+  @if (request()->routeIs('home') || $usesPublicNavigationTypography)
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  @endif
+  <style>
+    #mainHeader {
+      z-index: 40;
+    }
+
+    #mainHeader[data-typography-context="public"] #brandLogoLink > span {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+      letter-spacing: 3.36px;
+      text-transform: uppercase;
+    }
+
+    #mainHeader[data-typography-context="public"] #navPill,
+    #mainHeader[data-typography-context="public"] #mobileDrawer {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    #mainHeader[data-typography-context="public"] #navPill > nav[aria-label="Primary Navigation"] a,
+    #mainHeader[data-typography-context="public"] #navPill > nav[aria-label="Public navigation"] a {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16.5px;
+      letter-spacing: 1.32px;
+      text-transform: uppercase;
+    }
+
+    #mainHeader[data-typography-context="public"] #navPill > details > summary {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 16.5px;
+      letter-spacing: 1.32px;
+    }
+
+    #mainHeader[data-typography-context="public"] #navPill > details > div a,
+    #mainHeader[data-typography-context="public"] #navPill > details > div form button {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 1.2px;
+    }
+
+    #mainHeader[data-typography-context="public"] #mobileDrawer .mobile-nav-link {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    #navPill {
+      width: 100%;
+      max-width: 1280px;
+      height: 64px;
+      margin-inline: auto;
+      background: rgba(255, 255, 255, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.70);
+      box-shadow: 0 10px 35px rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    #navPill [aria-current="page"] {
+      color: #9A7A40;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    @media (max-width: 639px) {
+      #navPill {
+        height: 56px;
+      }
+    }
+  </style>
   <header
     id="mainHeader"
     data-homepage="{{ request()->routeIs('home') ? 'true' : 'false' }}"
-    class="fixed top-0 left-0 right-0 z-40 transition-all duration-300 border-b border-transparent text-white"
+    data-typography-context="{{ $usesPublicNavigationTypography ? 'public' : 'workspace' }}"
+    class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-5 pt-3 text-primary transition-all duration-300"
   >
-    <div class="arch-container h-20 flex items-center justify-between gap-6">
-      @php
-        $navbarUser = auth()->user();
-        $navbarActiveRole = $navbarUser
-            ? \App\Support\AdminDashboardAccess::activeRole($navbarUser)
-            : null;
-        $isCustomerNavigation = $navbarActiveRole?->name === \App\Support\CustomerRole::NAME;
-      @endphp
-
+    <div
+      id="navPill"
+      class="arch-container h-14 sm:h-16 flex items-center justify-between gap-4 rounded-full border border-white/70 bg-white/80 px-4 sm:px-5 text-primary shadow-[0_10px_35px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all duration-300"
+    >
       <!-- ESTATE LUXE Architectural Wordmark -->
       <a
         href="{{ route('home') }}"
         id="brandLogoLink"
-        class="group flex items-center gap-3 shrink-0 focus:outline-none"
+        class="group flex items-center gap-2.5 shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label="{{ $agencyName }} Home"
       >
         <svg
@@ -44,45 +128,51 @@
 
       @auth
         @if ($isCustomerNavigation)
-          <nav aria-label="Public navigation" class="hidden xl:flex items-center gap-6 text-[11px] font-medium tracking-[0.12em] uppercase">
-            <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item hover:text-accent transition-colors py-2">
-              Discover
+          <nav aria-label="Public navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
+            <a href="{{ route('home') }}" data-nav-filter="ALL" @if(request()->routeIs('home')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+              Home
             </a>
-            <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="nav-item hover:text-accent transition-colors py-1">
+            <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Properties
             </a>
-            <a href="{{ route('home') }}#about" class="nav-item hover:text-accent transition-colors py-2">
+            <a href="{{ route('home') }}#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               About
             </a>
-            <a href="{{ route('home') }}#contact" class="nav-item hover:text-accent transition-colors py-2">
+            <a href="{{ route('home') }}#contact" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Contact
             </a>
           </nav>
 
-          <details class="relative hidden xl:block shrink-0">
-            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/60 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-current transition-colors hover:border-accent hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <details class="relative hidden xl:flex shrink-0">
+            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/35 bg-primary/[0.04] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent/70 hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               My Account
               <x-icon name="chevron-down" class="h-4 w-4 text-accent" />
             </summary>
-            <div class="absolute right-0 z-50 mt-3 w-64 rounded-xl border border-accent/30 bg-primary p-2 text-white shadow-xl shadow-black/20">
-              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+            <div class="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur-xl">
+              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 Overview
               </a>
-              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 My Inquiries
               </a>
-              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 My Appointments
               </a>
-              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+              <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                My Deals
+              </a>
+              <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                My Contracts
+              </a>
+              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 My Favorites
               </a>
-              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="block rounded-lg px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-white/10 hover:text-accent">
+              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 Profile
               </a>
-              <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-white/10 pt-1">
+              <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-primary/10 pt-1">
                 @csrf
-                <button type="submit" class="w-full rounded-lg px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-white/80 transition-colors hover:bg-white/10 hover:text-accent">
+                <button type="submit" class="w-full rounded-xl px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-primary/70 transition-colors hover:bg-primary/[0.05] hover:text-accent">
                   Logout
                 </button>
               </form>
@@ -90,30 +180,30 @@
           </details>
         @else
           <!-- Admin / Agent Desktop Navigation -->
-          <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-7 text-[11px] font-medium tracking-[0.12em] uppercase">
-            <a href="#discover" data-nav-filter="ALL" class="nav-item hover:text-accent transition-colors py-1">
+          <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
+            <a href="#discover" data-nav-filter="ALL" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Discover Properties
             </a>
-            <a href="#about" class="nav-item hover:text-accent transition-colors py-1">
+            <a href="#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               About Us
             </a>
-            <a href="#contact" class="nav-item hover:text-accent transition-colors py-1">
+            <a href="#contact" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Contact
             </a>
           </nav>
 
-          <div class="hidden xl:flex items-center gap-6 shrink-0">
+          <div class="hidden xl:flex items-center gap-3 shrink-0">
             <a
               href="{{ auth()->check() ? route('profile.edit') : route('login') }}"
               id="openSignInBtn"
-              class="text-[11px] font-medium tracking-[0.12em] uppercase hover:text-accent transition-colors py-1"
+              class="rounded-full px-3 py-2 text-[11px] font-medium tracking-[0.12em] uppercase hover:bg-white/70 hover:text-accent transition-colors"
             >
               {{ auth()->check() ? 'My Account' : 'Sign In' }}
             </a>
             <a
               href="#discover"
               id="headerExploreCta"
-              class="text-[11px] font-semibold tracking-[0.12em] uppercase px-5 py-2.5 bg-white text-primary hover:bg-canvas rounded-none transition-colors"
+              class="text-[11px] font-semibold tracking-[0.12em] uppercase px-4 py-2.5 bg-primary text-white hover:bg-primary/90 rounded-full shadow-sm transition-colors"
             >
               Explore Properties
             </a>
@@ -121,33 +211,33 @@
         @endif
       @else
         <!-- Guest Desktop Navigation -->
-        <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-7 text-[11px] font-medium tracking-[0.12em] uppercase">
-          <a href="{{ route('home') }}" class="nav-item hover:text-accent transition-colors py-1">
+        <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
+          <a href="{{ route('home') }}" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Home
           </a>
-          <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item hover:text-accent transition-colors py-1">
+          <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Properties
           </a>
-          <a href="{{ route('home') }}#about" class="nav-item hover:text-accent transition-colors py-1">
+          <a href="{{ route('home') }}#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             About
           </a>
-          <a href="{{ route('home') }}#contact" class="nav-item hover:text-accent transition-colors py-1">
+          <a href="{{ route('home') }}#contact" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Contact
           </a>
         </nav>
 
-        <div class="hidden xl:flex items-center gap-6 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 shrink-0">
           <a
             href="{{ route('login') }}"
             id="openSignInBtn"
-            class="text-[11px] font-medium tracking-[0.12em] uppercase hover:text-accent transition-colors py-1"
+            class="rounded-full px-3 py-2.5 text-[11px] font-medium tracking-[0.12em] uppercase hover:bg-white/70 hover:text-accent transition-colors"
           >
             Login
           </a>
           <a
             href="{{ route('register') }}"
             id="openRegisterBtn"
-            class="text-[11px] font-semibold tracking-[0.12em] uppercase px-5 py-2.5 bg-white text-primary hover:bg-canvas rounded-none transition-colors"
+            class="text-[11px] font-semibold tracking-[0.12em] uppercase px-4 py-2.5 bg-primary text-white hover:bg-primary/90 rounded-full shadow-sm transition-colors"
           >
             Register
           </a>
@@ -160,7 +250,8 @@
         id="mobileMenuToggle"
         aria-label="Open Navigation Menu"
         aria-expanded="false"
-        class="xl:hidden p-2.5 rounded-none border border-current/25 hover:border-accent transition-colors"
+        aria-controls="mobileDrawer"
+        class="xl:hidden inline-flex h-9 w-9 items-center justify-center shrink-0 rounded-full border border-primary/10 bg-white/60 text-primary hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
       >
         <svg id="mobileMenuIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
           <path stroke-linecap="square" d="M4 7h16M4 12h16M4 17h16" />
@@ -174,17 +265,17 @@
       <!-- Mobile / Tablet Navigation Drawer -->
     <div
       id="mobileDrawer"
-      class="hidden xl:hidden bg-surface text-primary border-t border-hairline arch-container py-6 space-y-5"
+      class="hidden xl:hidden arch-container mt-2 max-h-[calc(100vh-5.25rem)] overflow-y-auto rounded-2xl border border-white/70 bg-white/95 px-5 py-5 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur-xl space-y-5"
     >
       @auth
         @if ($isCustomerNavigation)
           <section aria-labelledby="mobile-public-heading">
             <h2 id="mobile-public-heading" class="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Explore</h2>
             <nav aria-label="Public navigation" class="flex flex-col divide-y divide-hairline/70 text-xs font-medium uppercase tracking-[0.12em]">
-              <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="mobile-nav-link py-3">
-                Discover
+              <a href="{{ route('home') }}" data-nav-filter="ALL" @if(request()->routeIs('home')) aria-current="page" @endif class="mobile-nav-link py-3">
+                Home
               </a>
-              <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3">
+              <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="mobile-nav-link py-3">
                 Properties
               </a>
               <a href="{{ route('home') }}#about" class="mobile-nav-link py-3">
@@ -195,28 +286,34 @@
               </a>
             </nav>
           </section>
-          <section aria-labelledby="mobile-account-heading" class="rounded-xl border border-accent/30 bg-primary p-4 text-white">
+          <section aria-labelledby="mobile-account-heading" class="rounded-2xl border border-primary/10 bg-primary/[0.04] p-4 text-primary">
             <h2 id="mobile-account-heading" class="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">My Account</h2>
-            <nav aria-label="Customer account navigation" class="flex flex-col divide-y divide-white/10 text-xs font-medium uppercase tracking-[0.12em]">
-              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+            <nav aria-label="Customer account navigation" class="flex flex-col divide-y divide-primary/10 text-xs font-medium uppercase tracking-[0.12em]">
+              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 Overview
               </a>
-              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Inquiries
               </a>
-              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Appointments
               </a>
-              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+              <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                My Deals
+              </a>
+              <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                My Contracts
+              </a>
+              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Favorites
               </a>
-              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" class="mobile-nav-link py-3 transition-colors hover:text-accent">
+              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 Profile
               </a>
             </nav>
-            <form method="POST" action="{{ route('logout') }}" class="mt-2 border-t border-white/10 pt-2">
+            <form method="POST" action="{{ route('logout') }}" class="mt-2 border-t border-primary/10 pt-2">
               @csrf
-              <button type="submit" class="mobile-nav-link w-full py-2 text-left text-xs font-medium uppercase tracking-[0.12em] text-white/80 transition-colors hover:text-accent">
+              <button type="submit" class="mobile-nav-link w-full py-2 text-left text-xs font-medium uppercase tracking-[0.12em] text-primary/70 transition-colors hover:text-accent">
                 Logout
               </button>
             </form>
@@ -237,13 +334,13 @@
             <a
               href="{{ auth()->check() ? route('profile.edit') : route('login') }}"
               id="mobileSignInBtn"
-              class="flex-1 text-center py-3 px-4 text-xs font-medium uppercase tracking-[0.12em] border border-hairline text-primary hover:border-primary rounded-none transition-colors"
+              class="flex-1 text-center py-3 px-4 text-xs font-medium uppercase tracking-[0.12em] border border-primary/10 text-primary hover:border-accent/60 hover:text-accent rounded-full transition-colors"
             >
               {{ auth()->check() ? 'My Account' : 'Sign In' }}
             </a>
             <a
               href="#discover"
-              class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-primary text-white rounded-none"
+              class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-primary text-white rounded-full"
             >
               Explore Properties
             </a>
@@ -268,13 +365,13 @@
           <a
             href="{{ route('login') }}"
             id="mobileSignInBtn"
-            class="flex-1 text-center py-3 px-4 text-xs font-medium uppercase tracking-[0.12em] border border-hairline text-primary hover:border-primary rounded-none transition-colors"
+            class="flex-1 text-center py-3 px-4 text-xs font-medium uppercase tracking-[0.12em] border border-primary/10 text-primary hover:border-accent/60 hover:text-accent rounded-full transition-colors"
           >
             Login
           </a>
           <a
             href="{{ route('register') }}"
-            class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-primary text-white rounded-none"
+            class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-primary text-white rounded-full"
           >
             Register
           </a>
@@ -286,23 +383,30 @@
   <script>
     (() => {
       const mainHeader = document.getElementById('mainHeader');
+      const navPill = document.getElementById('navPill');
       const mobileMenuToggle = document.getElementById('mobileMenuToggle');
       const mobileDrawer = document.getElementById('mobileDrawer');
       const mobileMenuIconOpen = document.getElementById('mobileMenuIconOpen');
       const mobileMenuIconClose = document.getElementById('mobileMenuIconClose');
 
-      if (!mainHeader || !mobileMenuToggle || !mobileDrawer) {
+      if (!mainHeader || !navPill || !mobileMenuToggle || !mobileDrawer) {
         return;
       }
 
       function updateHeaderOnScroll() {
         const isScrolled = mainHeader.dataset.homepage !== 'true' || window.scrollY > 48;
         if (isScrolled) {
-          mainHeader.classList.remove('text-white', 'border-transparent');
-          mainHeader.classList.add('bg-surface/95', 'text-primary', 'border-hairline', 'backdrop-blur-sm');
+          navPill.style.background = 'rgba(255, 255, 255, 0.95)';
+          navPill.style.borderColor = '#E2E8F0';
+          navPill.style.boxShadow = '0 12px 38px rgba(15, 23, 42, 0.16)';
+          navPill.classList.remove('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
+          navPill.classList.add('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
         } else {
-          mainHeader.classList.remove('bg-surface/95', 'text-primary', 'border-hairline', 'backdrop-blur-sm');
-          mainHeader.classList.add('text-white', 'border-transparent');
+          navPill.style.background = 'rgba(255, 255, 255, 0.80)';
+          navPill.style.borderColor = 'rgba(255, 255, 255, 0.70)';
+          navPill.style.boxShadow = '0 10px 35px rgba(15, 23, 42, 0.12)';
+          navPill.classList.remove('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
+          navPill.classList.add('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
         }
       }
 
@@ -311,6 +415,7 @@
         mobileMenuIconOpen.classList.toggle('hidden', open);
         mobileMenuIconClose.classList.toggle('hidden', !open);
         mobileMenuToggle.setAttribute('aria-expanded', String(open));
+        mobileMenuToggle.setAttribute('aria-label', open ? 'Close Navigation Menu' : 'Open Navigation Menu');
       }
 
       window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
@@ -329,6 +434,29 @@
           window.dispatchEvent(new CustomEvent('estate-luxe:navigate-filter', {
             detail: { filter: link.getAttribute('data-nav-filter') }
           }));
+        });
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!mobileDrawer.classList.contains('hidden') && !mainHeader.contains(event.target)) {
+          setMobileMenuOpen(false);
+        }
+
+        document.querySelectorAll('details[open]').forEach((details) => {
+          if (!details.contains(event.target)) {
+            details.removeAttribute('open');
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') {
+          return;
+        }
+
+        setMobileMenuOpen(false);
+        document.querySelectorAll('details[open]').forEach((details) => {
+          details.removeAttribute('open');
         });
       });
     })();

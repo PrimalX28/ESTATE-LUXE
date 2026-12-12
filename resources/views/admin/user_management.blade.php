@@ -1,9 +1,9 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ $documentTitleBrand }} — Admin User Management</title>
+@extends('layouts.app')
+
+@section('title', 'User Management')
+@section('description', 'Manage administrator, agent, and customer accounts.')
+
+@push('head')
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,28 +41,27 @@
       };
     </script>
     <style>
-      body {
+      .user-management-page {
         font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-        background-color: #f8f9fa;
         color: #0f172a;
         -webkit-font-smoothing: antialiased;
       }
-      .tabular-nums {
+      .user-management-page .tabular-nums {
         font-variant-numeric: tabular-nums;
       }
       /* Custom subtle scrollbars for tables and drawers */
-      ::-webkit-scrollbar {
+      .user-management-page ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
       }
-      ::-webkit-scrollbar-track {
+      .user-management-page ::-webkit-scrollbar-track {
         background: transparent;
       }
-      ::-webkit-scrollbar-thumb {
+      .user-management-page ::-webkit-scrollbar-thumb {
         background: #cbd5e1;
         border-radius: 9999px;
       }
-      ::-webkit-scrollbar-thumb:hover {
+      .user-management-page ::-webkit-scrollbar-thumb:hover {
         background: #94a3b8;
       }
       /* Shimmer loading skeleton */
@@ -75,148 +74,14 @@
           opacity: 0.45;
         }
       }
-      .skeleton-pulse {
+      .user-management-page .skeleton-pulse {
         animation: pulseSubtle 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
       }
     </style>
-  </head>
-  <body
-    class="bg-[#F8F9FA] text-[#0F172A] min-h-screen flex flex-col lg:flex-row overflow-x-hidden"
-  >
-    {{-- Side Bar --}}
-    <x-admin.sidebar />
+@endpush
 
-    <!-- Main Content Shell -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Top Header -->
-      <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div
-          class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4"
-        >
-          <!-- Left: Mobile Menu Trigger + Breadcrumb + Page Title -->
-          <div class="flex items-start sm:items-center gap-3 min-w-0">
-            <button
-              onclick="toggleMobileSidebar(true)"
-              class="lg:hidden mt-0.5 sm:mt-0 p-2 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50"
-              aria-label="Open menu"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              </svg>
-            </button>
-            <div class="min-w-0">
-              <!-- Breadcrumb -->
-              <nav
-                class="flex items-center gap-1.5 text-xs text-slate-500 mb-1"
-                aria-label="Breadcrumb"
-              >
-                <a
-                  href="{{ route('role.dashboard') }}"
-                  class="hover:text-slate-800"
-                  >Dashboard</a
-                >
-                <svg
-                  class="w-3.5 h-3.5 text-slate-400"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-                <span class="font-medium text-[#9E7B41]">User Management</span>
-              </nav>
-              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h1
-                  class="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]"
-                >
-                  User Management
-                </h1>
-                <p class="text-xs sm:text-sm text-slate-500 truncate">
-                  Manage administrator, agent, and customer accounts.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Notification Bell & Admin Profile -->
-          <div class="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              disabled
-              title="No notification feed is configured"
-              aria-label="Notifications unavailable"
-              class="p-2.5 rounded-lg border border-slate-200 bg-white text-slate-400 cursor-not-allowed"
-            >
-              <svg
-                class="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.9"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"
-                />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M13.73 21a2 2 0 0 1-3.46 0"
-                />
-              </svg>
-            </button>
-
-            <!-- Admin Profile Pill -->
-            @php($currentUser = auth()->user())
-            @php($currentProfileImage = $currentUser->profileImage())
-            <a
-              href="{{ route('role.profile') }}"
-              class="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-lg border border-slate-200 bg-[#FAF9F6]"
-            >
-              @if ($currentProfileImage)
-                <img
-                  src="{{ route('profile.image', ['user' => $currentUser]) }}"
-                  alt="{{ $currentUser->name }}"
-                  class="w-8 h-8 rounded-full object-cover border border-[#B49155]/50"
-                />
-              @else
-                <span
-                  class="w-8 h-8 rounded-full bg-[#0F172A] text-[#B49155] text-xs font-semibold flex items-center justify-center border border-[#B49155]/40"
-                >{{ strtoupper(substr($currentUser->name ?: $currentUser->email, 0, 1)) }}</span>
-              @endif
-              <span class="hidden sm:block text-left leading-tight">
-                <span class="block text-xs font-semibold text-[#0F172A]">
-                  {{ $currentUser->name ?: $currentUser->email }}
-                </span>
-                <span class="block text-[11px] text-[#9E7B41] font-medium">
-                  {{ ($activeRole ?? null)?->name ?? 'Account' }}
-                </span>
-              </span>
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <!-- Main Workspace Area -->
-      <main
-        class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
-      >
+@section('content')
+    <div class="user-management-page space-y-6">
         <!-- 3. Dynamic Summary Statistics Row (6 Cards) -->
         <section
           aria-label="Account Summary Statistics"
@@ -724,9 +589,6 @@
             </div>
           </div>
         </section>
-      </main>
-    </div>
-
     <!-- 6A. User Details Slide-Over Drawer -->
     <div
       id="userDetailOverlay"
@@ -1052,22 +914,14 @@
       id="toastContainer"
       class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"
     ></div>
-    @if (session('success'))
-      <span id="serverFeedback" hidden data-type="success">{{ session('success') }}</span>
-    @elseif ($errors->any())
+    @if ($errors->any())
       <span id="serverFeedback" hidden data-type="warning">{{ $errors->first() }}</span>
     @endif
+    </div>
+@endsection
 
+@section('scripts')
     <script>
-      function toggleMobileSidebar(open) {
-        const sidebar = document.getElementById("sidebar");
-        const backdrop = document.getElementById("sidebar-backdrop");
-        sidebar.classList.toggle("-translate-x-full", !open);
-        backdrop.classList.toggle("hidden", !open);
-      }
-      document.getElementById("close-sidebar").addEventListener("click", () => toggleMobileSidebar(false));
-      document.getElementById("sidebar-backdrop").addEventListener("click", () => toggleMobileSidebar(false));
-
       function openUserDetailDrawer(userId) {
         const template = document.getElementById("userDetails" + userId);
         if (!template) return;
@@ -1179,5 +1033,4 @@
         if (feedback) showToast(feedback.textContent.trim(), feedback.dataset.type);
       });
     </script>
-  </body>
-</html>
+@endsection

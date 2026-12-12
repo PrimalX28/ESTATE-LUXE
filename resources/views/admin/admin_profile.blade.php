@@ -1,10 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $documentTitleBrand }} — My Profile</title>
-    
+@extends('layouts.app')
+
+@section('title', 'My Profile')
+@section('description', 'Manage your personal information and account settings.')
+
+@push('head')
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,133 +35,10 @@
             }
         }
     </script>
-</head>
-<body class="bg-luxe-bg text-luxe-text font-sans antialiased selection:bg-luxe-accent/20 selection:text-luxe-primary">
+@endpush
 
-    <div class="min-h-screen flex">
-        <x-admin.sidebar />
-
-        <!-- MAIN CONTENT WRAPPER                                           -->
-        <!-- ============================================================== -->
-        <div class="flex-1 flex flex-col min-w-0">
-
-            <!-- ========================================================== -->
-            <!-- B. TOP NAVIGATION BAR (Blade: @@include('layouts.topbar'))   -->
-            <!-- ========================================================== -->
-            <header class="h-16 bg-luxe-card border-b border-luxe-border px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20">
-                
-                    <!-- Left: Sidebar Toggle & Current Page Title -->
-                <div class="flex items-center gap-3">
-                    <button id="sidebar-toggle" type="button" class="p-2 rounded-lg text-luxe-muted hover:text-luxe-primary hover:bg-luxe-bg focus:outline-none focus:ring-2 focus:ring-luxe-border" aria-label="Toggle Sidebar">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-                    <h1 class="font-heading font-semibold text-base sm:text-lg text-luxe-primary tracking-tight">My Profile</h1>
-                </div>
-
-                <!-- Right: Notifications & Admin Profile Dropdown -->
-                <div class="flex items-center gap-3 sm:gap-4">
-                    
-                    <!-- Notification Bell -->
-                    <div class="relative">
-                        <button id="notif-btn" type="button" class="relative p-2 rounded-lg text-luxe-muted hover:text-luxe-primary hover:bg-luxe-bg focus:outline-none focus:ring-2 focus:ring-luxe-border" aria-label="Notifications">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-luxe-accent"></span>
-                        </button>
-                        
-                        <!-- Notification Dropdown -->
-                        <div id="notif-menu" class="hidden absolute right-0 mt-2 w-72 bg-luxe-card rounded-lg shadow-sm border border-luxe-border py-2 z-30">
-                            <div class="px-4 py-2 border-b border-luxe-border flex items-center justify-between">
-                                <span class="text-xs font-semibold text-luxe-primary">Notifications</span>
-                                <span class="text-[11px] text-luxe-accent font-medium">2 New</span>
-                            </div>
-                            <div class="divide-y divide-luxe-border max-h-60 overflow-y-auto">
-                                <a href="#" class="block px-4 py-2.5 hover:bg-luxe-bg">
-                                    <p class="text-xs font-medium text-luxe-primary">New Property Submission</p>
-                                    <p class="text-[11px] text-luxe-muted mt-0.5">Awaiting approval from assigned agent.</p>
-                                </a>
-                                <a href="#" class="block px-4 py-2.5 hover:bg-luxe-bg">
-                                    <p class="text-xs font-medium text-luxe-primary">Pending Customer Inquiry</p>
-                                    <p class="text-[11px] text-luxe-muted mt-0.5">Requires agent assignment.</p>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="h-5 w-px bg-luxe-border hidden sm:block"></div>
-
-                    <!-- Admin Profile Dropdown -->
-                    <div class="relative">
-                        <button id="profile-btn" type="button" class="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-luxe-bg focus:outline-none focus:ring-2 focus:ring-luxe-border">
-                            <!-- Avatar -->
-                            <div class="w-8 h-8 rounded-full bg-luxe-primary text-white flex items-center justify-center text-xs font-heading font-semibold border border-luxe-accent/40">
-                                {{ $profileInitials }}
-                            </div>
-                            <!-- Admin Name -->
-                            <div class="hidden sm:block text-left">
-                                <p class="text-xs font-semibold text-luxe-primary leading-tight">{{ $user->name ?: '—' }}</p>
-                                <p class="text-[11px] text-luxe-muted leading-tight">{{ \Illuminate\Support\Str::headline($activeRole->name) }}</p>
-                            </div>
-                            <svg class="w-4 h-4 text-luxe-muted hidden sm:block" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </button>
-
-                        <!-- Dropdown Menu -->
-                        <div id="profile-menu" class="hidden absolute right-0 mt-2 w-48 bg-luxe-card rounded-lg shadow-sm border border-luxe-border py-1.5 z-30">
-                            <div class="px-4 py-2 border-b border-luxe-border sm:hidden">
-                                <p class="text-xs font-semibold text-luxe-primary">{{ $user->name ?: '—' }}</p>
-                                <p class="text-[11px] text-luxe-muted">{{ \Illuminate\Support\Str::headline($activeRole->name) }}</p>
-                            </div>
-                            <a href="#" class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-luxe-primary bg-luxe-bg">
-                                <svg class="w-4 h-4 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                                <span>My Profile</span>
-                            </a>
-                            <a href="#" class="flex items-center gap-2.5 px-4 py-2 text-xs text-luxe-text hover:bg-luxe-bg">
-                                <svg class="w-4 h-4 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                </svg>
-                                <span>Account Settings</span>
-                            </a>
-                            <div class="my-1 border-t border-luxe-border"></div>
-                            <!-- Laravel POST Logout Form Pattern -->
-                            <form method="POST" action="#logout" onsubmit="event.preventDefault(); showToast('Logged out successfully.');">
-                                <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-600 hover:bg-red-50 text-left">
-                                    <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                    </svg>
-                                    <span>Logout</span>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                </div>
-            </header>
-
-            <!-- ========================================================== -->
-            <!-- 4. ADMIN PROFILE MAIN CONTENT (Blade: @yield('content'))   -->
-            <!-- ========================================================== -->
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
-
-                <!-- 4A. Page Header & Breadcrumb -->
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-luxe-muted mb-1.5">
-                            <a href="#" class="hover:text-luxe-primary transition-colors">Dashboard</a>
-                            <span>/</span>
-                            <span class="text-luxe-primary font-medium">My Profile</span>
-                        </nav>
-                        <h2 class="font-heading font-bold text-xl sm:text-2xl text-luxe-primary tracking-tight">My Profile</h2>
-                        <p class="text-sm text-luxe-muted mt-1">Manage your personal information and account settings.</p>
-                    </div>
-                </div>
-
+@section('content')
+    <div class="mx-auto w-full max-w-6xl space-y-6 font-sans selection:bg-luxe-accent/20 selection:text-luxe-primary">
                 <!-- 4B. Profile Overview Card -->
                 <section class="bg-luxe-card rounded-lg border border-luxe-border p-5 sm:p-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -413,69 +289,14 @@
 
                 </div>
 
-            </main>
-
-        </div>
-    </div>
-
-    <!-- Simple Toast Message Box (Replaces alert) -->
+        <!-- Simple Toast Message Box (Replaces alert) -->
     <div id="toast-box" class="fixed bottom-4 right-4 bg-luxe-primary text-white text-xs font-medium px-4 py-3 rounded-lg shadow-md border border-luxe-secondary hidden z-50"></div>
+    </div>
+@endsection
 
-    <!-- Lightweight Vanilla JS for Sidebar, Dropdowns, Profile Edit Toggle & Password Visibility -->
+@section('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const sidebar = document.getElementById('sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            const sidebarToggle = document.getElementById('sidebar-toggle');
-            const closeSidebar = document.getElementById('close-sidebar');
-
-            const profileBtn = document.getElementById('profile-btn');
-            const profileMenu = document.getElementById('profile-menu');
-            const notifBtn = document.getElementById('notif-btn');
-            const notifMenu = document.getElementById('notif-menu');
-
-            // Toggle Sidebar on Mobile/Tablet & Desktop Collapse
-            function toggleSidebar() {
-                const isMobile = window.innerWidth < 1024;
-                if (isMobile) {
-                    const isClosed = sidebar.classList.contains('-translate-x-full');
-                    if (isClosed) {
-                        sidebar.classList.remove('-translate-x-full');
-                        backdrop.classList.remove('hidden');
-                    } else {
-                        sidebar.classList.add('-translate-x-full');
-                        backdrop.classList.add('hidden');
-                    }
-                } else {
-                    sidebar.classList.toggle('hidden');
-                }
-            }
-
-            sidebarToggle.addEventListener('click', toggleSidebar);
-            closeSidebar.addEventListener('click', toggleSidebar);
-            backdrop.addEventListener('click', toggleSidebar);
-
-            // Profile Dropdown Toggle
-            profileBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                notifMenu.classList.add('hidden');
-                profileMenu.classList.toggle('hidden');
-            });
-
-            // Notification Dropdown Toggle
-            notifBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                profileMenu.classList.add('hidden');
-                notifMenu.classList.toggle('hidden');
-            });
-
-            // Close dropdowns on outside click
-            document.addEventListener('click', () => {
-                profileMenu.classList.add('hidden');
-                notifMenu.classList.add('hidden');
-            });
-
-            // ----------------------------------------------------------
             // Profile View / Edit Toggle & Validation
             // ----------------------------------------------------------
             const viewMode = document.getElementById('profile-view-mode');
@@ -603,7 +424,7 @@
             });
         });
 
-        // Toast Helper
+// Toast Helper
         function showToast(message) {
             const toast = document.getElementById('toast-box');
             toast.textContent = message;
@@ -613,5 +434,4 @@
             }, 3000);
         }
     </script>
-</body>
-</html>
+@endsection

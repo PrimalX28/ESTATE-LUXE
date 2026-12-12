@@ -45,12 +45,12 @@ final class AdminDashboardAccess
             return false;
         }
 
-        return true;
+        return $activeRole->name === 'Admin';
     }
 
     public static function isAdminDashboardRole(?Role $role): bool
     {
-        return in_array(Str::lower($role?->name ?? ''), ['admin', 'super-admin'], true);
+        return Str::lower($role?->name ?? '') === 'admin';
     }
 
     /**
@@ -255,10 +255,17 @@ final class AdminDashboardAccess
         $allRoles ??= Role::query()
             ->where('guard_name', 'web')
             ->get(['id', 'name', 'guard_name']);
-        $counts = $allRoles->countBy(fn (Role $candidate): string => self::baseSlug($candidate));
+        $applicationRoles = $allRoles->reject(
+            fn (Role $candidate): bool => Str::lower($candidate->name) === 'super-admin'
+        );
+        $counts = $applicationRoles->countBy(fn (Role $candidate): string => self::baseSlug($candidate));
 
         return $roles->mapWithKeys(function (Role $role) use ($counts): array {
             $base = self::baseSlug($role);
+
+            if (Str::lower($role->name) === 'super-admin') {
+                return [$role->getKey() => 'admin'];
+            }
 
             return [$role->getKey() => $counts->get($base) > 1 ? "{$base}--{$role->getKey()}" : $base];
         })->all();
@@ -273,6 +280,17 @@ final class AdminDashboardAccess
             ->where('guard_name', 'web')
             ->get(['id', 'name', 'guard_name']);
         $slugs = self::slugsForRoles($roles, $roles);
+        if (Str::lower($slug) === 'admin') {
+            $adminRole = $roles->first(
+                fn (Role $candidate): bool => Str::lower($candidate->name) === 'admin'
+            );
+
+            return [
+                'role' => $adminRole,
+                'allRoles' => $roles,
+            ];
+        }
+
         $role = $roles->first(fn (Role $candidate): bool => ($slugs[$candidate->getKey()] ?? null) === $slug);
 
         return ['role' => $role, 'allRoles' => $roles];
