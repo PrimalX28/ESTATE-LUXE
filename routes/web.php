@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\Web\AppNotificationController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
@@ -61,6 +62,17 @@ Route::post('/active-role', function (Request $request) {
         'roleSlug' => AdminDashboardAccess::slugFor($role),
     ]);
 })->middleware(['auth', 'active.account'])->name('active-role.update');
+
+Route::middleware(['auth', 'active.account'])
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+        Route::get('/', [AppNotificationController::class, 'listing'])->name('index');
+        Route::post('/read-all', [AppNotificationController::class, 'markAllAsRead'])->name('read-all');
+        Route::post('/{notification}/read', [AppNotificationController::class, 'markAsRead'])
+            ->whereNumber('notification')
+            ->name('read');
+    });
 
 Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.active.role'])
     ->prefix('{roleSlug}')
