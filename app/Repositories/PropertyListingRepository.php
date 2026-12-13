@@ -24,7 +24,11 @@ class PropertyListingRepository extends BaseRepository implements PropertyListin
         int $listingId,
         array $data
     ): PropertyListing {
-        $listing = $this->findForProperty($propertyId, $listingId);
+        $listing = $this->model->newQuery()
+            ->where('property_id', $propertyId)
+            ->whereKey($listingId)
+            ->lockForUpdate()
+            ->firstOrFail();
         $listing->update($data);
 
         return $listing;

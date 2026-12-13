@@ -430,6 +430,7 @@ class DashboardController extends Controller
             ->limit(6)
             ->get()
             ->map(fn ($notification): array => [
+                'id' => (int) $notification->id,
                 'title' => $notification->title,
                 'message' => $notification->message,
                 'read' => $notification->read_at !== null,

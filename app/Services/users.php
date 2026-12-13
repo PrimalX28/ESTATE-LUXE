@@ -46,8 +46,7 @@ class users extends common
     public function paginateForAdministration(
         array $filters,
         bool $includeDetails = false
-    ): LengthAwarePaginator
-    {
+    ): LengthAwarePaginator {
         $columns = [
             'id',
             'name',

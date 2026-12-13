@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\User;
+use App\Support\CustomerRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CustomerNotificationNavigationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_customer_sees_desktop_and_mobile_notification_controls(): void
+    {
+        [$customer, $role] = $this->createUserWithRole(CustomerRole::NAME);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-customer-notification-ui="desktop"', false)
+            ->assertSee('data-customer-notification-ui="mobile"', false)
+            ->assertSee('Customer notifications', false)
+            ->assertSee(route('notifications.index'), false);
+    }
+
+    public function test_customer_notifications_render_with_dashboard_and_standalone_catalog_navigation(): void
+    {
+        [$customer, $role] = $this->createUserWithRole(CustomerRole::NAME);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get(route('role.dashboard', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('data-customer-notification-ui="desktop"', false)
+            ->assertSee('data-customer-notification-ui="mobile"', false);
+
+        $this->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('data-customer-notification-ui="desktop"', false)
+            ->assertSee('data-customer-notification-ui="mobile"', false);
+    }
+
+    public function test_guest_does_not_see_customer_notification_controls(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('data-customer-notification-ui', false)
+            ->assertDontSee('Customer notifications');
+    }
+
+    public function test_admin_and_agent_do_not_see_customer_notification_controls(): void
+    {
+        foreach (['Admin', 'Agent'] as $roleName) {
+            [$user, $role] = $this->createUserWithRole($roleName);
+
+            $this->actingAs($user)
+                ->withSession(['active_role_id' => $role->getKey()])
+                ->get(route('home'))
+                ->assertOk()
+                ->assertDontSee('data-customer-notification-ui', false)
+                ->assertDontSee('Customer notifications');
+        }
+    }
+
+    /**
+     * @return array{User, Role}
+     */
+    private function createUserWithRole(string $roleName): array
+    {
+        $role = Role::query()->firstOrCreate([
+            'name' => $roleName,
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return [$user, $role];
+    }
+}

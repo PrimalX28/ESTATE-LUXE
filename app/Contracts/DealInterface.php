@@ -2,6 +2,7 @@
 
 namespace App\Contracts;
 
+use Closure;
 use App\Models\Deal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -14,9 +15,9 @@ interface DealInterface extends BaseInterface
 
     public function getEligibleInquiriesForDealCreation(?int $agentId = null): Collection;
 
-    public function create(array $data): Deal;
+    public function create(array $data, ?Closure $afterCreate = null): Deal;
 
-    public function update(int $id, array $data): Deal;
+    public function update(int $id, array $data, ?Closure $afterUpdate = null): Deal;
 
     public function getPaginatedDealsForAdmin(
         array $filters = [],

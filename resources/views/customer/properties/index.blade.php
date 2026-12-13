@@ -65,6 +65,7 @@
             background-size: 15px 15px;
         }
     </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-white pt-[76px] text-[#09090B]">
     @include('components.public-navigation')

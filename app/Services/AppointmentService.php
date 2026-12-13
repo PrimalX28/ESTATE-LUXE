@@ -3,10 +3,15 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\Inquiry;
 use App\Models\User;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
+use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,19 +20,24 @@ class AppointmentService
 {
     protected AppointmentRepositoryInterface $appointmentRepository;
 
-    public function __construct(AppointmentRepositoryInterface $appointmentRepository)
-    {
+    protected AppNotificationService $appNotificationService;
+
+    public function __construct(
+        AppointmentRepositoryInterface $appointmentRepository,
+        AppNotificationService $appNotificationService
+    ) {
         $this->appointmentRepository = $appointmentRepository;
+        $this->appNotificationService = $appNotificationService;
     }
 
     /**
      * @return array{
-     *     appointments: \Illuminate\Contracts\Pagination\LengthAwarePaginator,
-     *     statuses: \Illuminate\Support\Collection,
-     *     appointmentTypes: \Illuminate\Support\Collection,
-     *     agents: \Illuminate\Support\Collection,
-     *     statistics: array{total: int, by_status: \Illuminate\Support\Collection},
-     *     selectedAppointment: \App\Models\Appointment|null
+     *     appointments: LengthAwarePaginator,
+     *     statuses: Collection,
+     *     appointmentTypes: Collection,
+     *     agents: Collection,
+     *     statistics: array{total: int, by_status: Collection},
+     *     selectedAppointment: Appointment|null
      * }
      */
     public function getAdminListing(array $filters, ?int $appointmentId = null): array
@@ -46,8 +56,8 @@ class AppointmentService
 
     /**
      * @return array{
-     *     eligibleInquiries: \Illuminate\Support\Collection,
-     *     selectableAgents: \Illuminate\Support\Collection
+     *     eligibleInquiries: Collection,
+     *     selectableAgents: Collection
      * }
      */
     public function getCreateFormData(): array
@@ -65,9 +75,9 @@ class AppointmentService
 
     /**
      * @return array{
-     *     appointments: \Illuminate\Contracts\Pagination\LengthAwarePaginator,
-     *     statuses: \Illuminate\Support\Collection,
-     *     appointmentTypes: \Illuminate\Support\Collection
+     *     appointments: LengthAwarePaginator,
+     *     statuses: Collection,
+     *     appointmentTypes: Collection
      * }
      */
     public function getAgentListing(User $agent, array $filters): array
@@ -98,9 +108,9 @@ class AppointmentService
 
     /**
      * @return array{
-     *     appointments: \Illuminate\Contracts\Pagination\LengthAwarePaginator,
-     *     statuses: \Illuminate\Support\Collection,
-     *     appointmentTypes: \Illuminate\Support\Collection
+     *     appointments: LengthAwarePaginator,
+     *     statuses: Collection,
+     *     appointmentTypes: Collection
      * }
      */
     public function getCustomerListing(User $customer, array $filters): array
@@ -127,9 +137,9 @@ class AppointmentService
 
     /**
      * @return array{
-     *     appointment: \App\Models\Appointment,
-     *     selectableAgents: \Illuminate\Support\Collection,
-     *     appointmentTypes: \Illuminate\Support\Collection
+     *     appointment: Appointment,
+     *     selectableAgents: Collection,
+     *     appointmentTypes: Collection
      * }
      */
     public function getEditFormData(int $id): array
@@ -214,6 +224,7 @@ class AppointmentService
             ]);
 
             $agentChanged = $previousAgentId !== (int) $agent->id;
+            $persistedAssignment = $activeAssignment;
             if ($activeAssignment === null || $agentChanged) {
                 if ($activeAssignment !== null) {
                     $this->appointmentRepository->endAppointmentAssignment(
@@ -222,7 +233,7 @@ class AppointmentService
                     );
                 }
 
-                $this->appointmentRepository->createAppointmentAssignment([
+                $persistedAssignment = $this->appointmentRepository->createAppointmentAssignment([
                     'appointment_id' => $appointment->id,
                     'agent_id' => $agent->id,
                     'assigned_by' => $admin->id,
@@ -250,6 +261,48 @@ class AppointmentService
                     $agent,
                 ),
             ]);
+
+            $assignmentChanged = $previousAgentId !== (int) $agent->id;
+            $detailsChanged = $previousType !== (string) $appointment->appointment_type
+                || $this->timestampChanged($previousScheduledAt, $appointment->scheduled_at)
+                || $previousDuration !== (int) $appointment->duration_minutes
+                || $previousLocation !== $appointment->location
+                || $previousNotes !== $appointment->notes;
+
+            if ($assignmentChanged) {
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $persistedAssignment?->agent()->first(),
+                    $admin,
+                    'appointment.reassigned',
+                    'Appointment agent reassigned',
+                    'The assigned Agent for your appointment has changed.',
+                    array_filter([
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'assignment_id' => $persistedAssignment !== null
+                            ? (int) $persistedAssignment->getKey()
+                            : null,
+                        'previous_agent_id' => $previousAgentId,
+                        'agent_id' => (int) $agent->getKey(),
+                    ], static fn ($value): bool => $value !== null)
+                );
+            } elseif ($detailsChanged) {
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $persistedAssignment?->agent()->first(),
+                    $admin,
+                    'appointment.updated',
+                    'Appointment updated',
+                    'Your appointment details or schedule have been updated.',
+                    array_filter([
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'previous_scheduled_at' => $previousScheduledAt?->toIso8601String(),
+                        'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
+                    ], static fn ($value): bool => $value !== null)
+                );
+            }
 
             return $this->getAppointmentDetails((int) $appointment->id);
         });
@@ -297,6 +350,22 @@ class AppointmentService
                 'new_scheduled_at' => $scheduledAt,
                 'remarks' => $reason,
             ]);
+
+            $currentAgent = $appointment->activeAssignment?->agent;
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                $currentAgent,
+                $admin,
+                'appointment.cancelled',
+                'Appointment cancelled',
+                'The appointment has been cancelled.',
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $appointment->inquiry_id,
+                    'previous_status' => $previousStatus,
+                    'status' => Appointment::STATUS_CANCELLED,
+                ]
+            );
 
             return $this->getAppointmentDetails((int) $appointment->id);
         });
@@ -356,13 +425,28 @@ class AppointmentService
                     .' by the assigned Agent.',
             ]);
 
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                null,
+                $agent,
+                'appointment.status_changed',
+                'Appointment status updated',
+                "Appointment status changed from {$previousStatus} to {$expectedStatus}.",
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $appointment->inquiry_id,
+                    'previous_status' => $previousStatus,
+                    'status' => $expectedStatus,
+                ]
+            );
+
             return $this->getAgentAppointmentDetails($agent, (int) $appointment->id);
         });
     }
 
     private function buildUpdateRemarks(
         Appointment $appointment,
-        ?\Carbon\CarbonInterface $previousScheduledAt,
+        ?CarbonInterface $previousScheduledAt,
         string $previousType,
         ?int $previousDuration,
         ?string $previousLocation,
@@ -416,7 +500,7 @@ class AppointmentService
             .' '.implode(' ', $changes));
     }
 
-    private function formatDateTime(?\Carbon\CarbonInterface $dateTime): string
+    private function formatDateTime(?CarbonInterface $dateTime): string
     {
         return $dateTime?->format('M j, Y g:i A') ?? 'Not scheduled';
     }
@@ -479,7 +563,7 @@ class AppointmentService
                 'created_by' => $creator->id,
             ]);
 
-            $this->appointmentRepository->createAppointmentAssignment([
+            $persistedAssignment = $this->appointmentRepository->createAppointmentAssignment([
                 'appointment_id' => $appointment->id,
                 'agent_id' => $agent->id,
                 'assigned_by' => $creator->id,
@@ -497,6 +581,21 @@ class AppointmentService
                 'remarks' => 'Appointment created.',
             ]);
 
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                $persistedAssignment->agent()->first(),
+                $creator,
+                'appointment.created',
+                'Appointment created',
+                'A new appointment has been scheduled.',
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $appointment->inquiry_id,
+                    'assignment_id' => (int) $persistedAssignment->getKey(),
+                    'agent_id' => (int) $agent->getKey(),
+                ]
+            );
+
             return $appointment;
         });
     }
@@ -508,5 +607,60 @@ class AppointmentService
             && $user->can('manage appointments'),
             403
         );
+    }
+
+    private function timestampChanged(?CarbonInterface $previous, ?CarbonInterface $current): bool
+    {
+        return $previous?->getTimestamp() !== $current?->getTimestamp();
+    }
+
+    private function notifyCustomerAndAgent(
+        Appointment $appointment,
+        ?User $agent,
+        User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data
+    ): void {
+        $customer = Inquiry::query()
+            ->whereKey($appointment->inquiry_id)
+            ->with('customer')
+            ->first()?->customer;
+
+        if ($agent !== null) {
+            $agent = $appointment->activeAssignment()
+                ->with('agent')
+                ->first()?->agent ?? $agent;
+        }
+
+        $recipients = collect([$customer, $agent])
+            ->filter(static fn ($recipient): bool => $recipient instanceof User)
+            ->filter(static fn (User $recipient): bool => (bool) $recipient->is_active)
+            ->reject(static fn (User $recipient) => (int) $recipient->getKey() === (int) $actor->getKey())
+            ->unique(static fn (User $recipient): int => (int) $recipient->getKey());
+
+        $recipients->each(function (User $recipient) use (
+            $agent,
+            $type,
+            $title,
+            $message,
+            $data
+        ): void {
+            if (
+                $agent !== null
+                && (int) $recipient->getKey() === (int) $agent->getKey()
+                && ! $recipient->hasRole('Agent')
+            ) {
+                return;
+            }
+
+            $this->appNotificationService->createForRecipient($recipient, [
+                'type' => $type,
+                'title' => $title,
+                'message' => $message,
+                'data' => $data,
+            ]);
+        });
     }
 }

@@ -50,8 +50,8 @@ class LocalRbacSeederTest extends TestCase
         $this->seed(LocalRbacSeeder::class);
 
         $this->assertSame(5, User::query()->count());
-        $this->assertSame(6, Role::query()->count());
-        $this->assertSame(5, Permission::query()->count());
+        $this->assertSame(7, Role::query()->count());
+        $this->assertSame(8, Permission::query()->count());
 
         $this->assertTrue(
             Hash::check('changed-local-password', $admin->fresh()->password)

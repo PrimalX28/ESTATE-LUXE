@@ -1991,7 +1991,7 @@
           btn.textContent = "Reject Submission";
         } else {
           title.textContent = `Delete ${p.code}`;
-          desc.textContent = `Permanently remove "${p.title}" from active property records? This action is recorded in Audit Logs.`;
+          desc.textContent = `Permanently remove "${p.title}" from active property records? This action cannot be undone.`;
           btn.className = "px-4 py-2 rounded-[4px] text-xs font-semibold text-white bg-red-700 hover:bg-red-800";
           btn.textContent = "Delete Property";
         }

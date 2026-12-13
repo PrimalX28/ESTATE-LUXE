@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AppNotification;
 use App\Models\User;
 use App\Services\AppNotificationService;
+use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,29 +13,41 @@ class AppNotificationManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_authenticated_user_can_view_their_notifications(): void
+    public function test_authenticated_customer_can_list_their_notifications(): void
     {
-        $user = User::factory()->create();
-        $notification = $this->createNotification($user, [
+        $customer = $this->createCustomerUser();
+        $notification = $this->createNotification($customer, [
             'title' => 'Your inquiry was updated',
         ]);
 
-        $this->actingAs($user)
+        $this->actingAs($customer)
             ->getJson(route('notifications.index'))
             ->assertOk()
+            ->assertJsonStructure([
+                'data' => [[
+                    'id',
+                    'title',
+                    'message',
+                    'read_at',
+                    'created_at',
+                ]],
+                'unread_count',
+            ])
             ->assertJsonPath('data.0.id', $notification->id)
             ->assertJsonPath('data.0.title', 'Your inquiry was updated')
+            ->assertJsonPath('data.0.message', 'An inquiry has been updated.')
+            ->assertJsonPath('data.0.read_at', null)
             ->assertJsonPath('unread_count', 1);
     }
 
-    public function test_user_sees_only_their_own_notifications(): void
+    public function test_customer_cannot_list_another_users_notifications(): void
     {
-        $user = User::factory()->create();
+        $customer = $this->createCustomerUser();
         $otherUser = User::factory()->create();
-        $ownNotification = $this->createNotification($user, ['title' => 'Visible']);
+        $ownNotification = $this->createNotification($customer, ['title' => 'Visible']);
         $this->createNotification($otherUser, ['title' => 'Private to another user']);
 
-        $this->actingAs($user)
+        $this->actingAs($customer)
             ->getJson(route('notifications.index'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -42,12 +55,12 @@ class AppNotificationManagementTest extends TestCase
             ->assertDontSee('Private to another user');
     }
 
-    public function test_user_can_mark_their_own_notification_as_read(): void
+    public function test_customer_can_mark_their_own_notification_as_read(): void
     {
-        $user = User::factory()->create();
-        $notification = $this->createNotification($user);
+        $customer = $this->createCustomerUser();
+        $notification = $this->createNotification($customer);
 
-        $this->actingAs($user)
+        $this->actingAs($customer)
             ->postJson(route('notifications.read', $notification->id))
             ->assertOk()
             ->assertJsonPath('notification.id', $notification->id)
@@ -56,29 +69,29 @@ class AppNotificationManagementTest extends TestCase
         $this->assertNotNull($notification->fresh()->read_at);
     }
 
-    public function test_user_cannot_mark_another_users_notification_as_read(): void
+    public function test_customer_cannot_mark_another_users_notification_as_read(): void
     {
-        $user = User::factory()->create();
+        $customer = $this->createCustomerUser();
         $otherUser = User::factory()->create();
         $notification = $this->createNotification($otherUser);
 
-        $this->actingAs($user)
+        $this->actingAs($customer)
             ->postJson(route('notifications.read', $notification->id))
             ->assertNotFound();
 
         $this->assertNull($notification->fresh()->read_at);
     }
 
-    public function test_user_can_mark_all_their_unread_notifications_as_read(): void
+    public function test_customer_mark_all_action_only_updates_their_notifications(): void
     {
-        $user = User::factory()->create();
+        $customer = $this->createCustomerUser();
         $otherUser = User::factory()->create();
-        $unreadOne = $this->createNotification($user);
-        $unreadTwo = $this->createNotification($user);
-        $alreadyRead = $this->createNotification($user, ['read_at' => now()]);
+        $unreadOne = $this->createNotification($customer);
+        $unreadTwo = $this->createNotification($customer);
+        $alreadyRead = $this->createNotification($customer, ['read_at' => now()]);
         $otherUnread = $this->createNotification($otherUser);
 
-        $this->actingAs($user)
+        $this->actingAs($customer)
             ->postJson(route('notifications.read-all'))
             ->assertOk()
             ->assertJsonPath('updated', 2)
@@ -128,6 +141,34 @@ class AppNotificationManagementTest extends TestCase
         $this->post(route('notifications.read-all'))->assertRedirect(route('login'));
     }
 
+    public function test_authenticated_inactive_user_cannot_access_notification_routes(): void
+    {
+        $customer = $this->createCustomerUser();
+        $unreadOne = $this->createNotification($customer);
+        $unreadTwo = $this->createNotification($customer);
+
+        $this->actingAs($customer);
+        $customer->forceFill(['is_active' => false])->save();
+
+        $this->getJson(route('notifications.index'))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        $this->actingAs($customer)
+            ->postJson(route('notifications.read-all'))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        $this->actingAs($customer)
+            ->postJson(route('notifications.read', $unreadOne->id))
+            ->assertForbidden()
+            ->assertJsonPath('success', false);
+
+        $this->assertNull($unreadOne->fresh()->read_at);
+        $this->assertNull($unreadTwo->fresh()->read_at);
+        $this->assertDatabaseCount('notifications', 2);
+    }
+
     private function createNotification(User $user, array $attributes = []): AppNotification
     {
         return AppNotification::query()->create(array_merge([
@@ -139,5 +180,14 @@ class AppNotificationManagementTest extends TestCase
         ], $attributes, [
             'user_id' => $user->getKey(),
         ]));
+    }
+
+    private function createCustomerUser(): User
+    {
+        $customer = User::factory()->create();
+        CustomerRole::assignTo($customer);
+        $this->withSession(['active_role_id' => CustomerRole::ensureExists()->getKey()]);
+
+        return $customer;
     }
 }

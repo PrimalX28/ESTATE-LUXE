@@ -95,6 +95,14 @@
     id="mainHeader"
     data-homepage="{{ request()->routeIs('home') ? 'true' : 'false' }}"
     data-typography-context="{{ $usesPublicNavigationTypography ? 'public' : 'workspace' }}"
+    @if ($isCustomerNavigation)
+      x-data="customerNotificationMenu"
+      @click.outside="notificationsOpen = false"
+      @keydown.escape.window="notificationsOpen = false"
+      data-notifications-url="{{ route('notifications.index') }}"
+      data-notification-read-url-template="{{ route('notifications.read', ['notification' => '__notification__']) }}"
+      data-notifications-read-all-url="{{ route('notifications.read-all') }}"
+    @endif
     class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-5 pt-3 text-primary transition-all duration-300"
   >
     <div
@@ -178,6 +186,39 @@
               </form>
             </div>
           </details>
+
+          <div class="relative hidden xl:block" data-customer-notification-ui="desktop">
+            <button
+              type="button"
+              @click.stop="toggleNotifications()"
+              :aria-expanded="notificationsOpen"
+              :aria-label="unreadNotificationCount > 0 ? 'Customer notifications, ' + unreadNotificationCount + ' unread' : 'Customer notifications'"
+              aria-controls="customerNotificationsDesktop"
+              class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary/10 bg-white/70 text-primary transition-colors hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+              </svg>
+              <span
+                x-cloak
+                x-show="unreadNotificationCount > 0"
+                x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
+                aria-label="Unread notifications"
+              ></span>
+            </button>
+            <div
+              id="customerNotificationsDesktop"
+              x-cloak
+              x-show="notificationsOpen"
+              x-transition
+              role="region"
+              aria-label="Customer notifications"
+              class="absolute right-0 z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-primary/10 bg-white text-primary shadow-[0_16px_40px_rgba(15,23,42,0.18)]"
+            >
+              @include('components.customer-notification-list')
+            </div>
+          </div>
         @else
           <!-- Admin / Agent Desktop Navigation -->
           <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
@@ -288,6 +329,41 @@
           </section>
           <section aria-labelledby="mobile-account-heading" class="rounded-2xl border border-primary/10 bg-primary/[0.04] p-4 text-primary">
             <h2 id="mobile-account-heading" class="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">My Account</h2>
+            <div class="relative mb-3 xl:hidden" data-customer-notification-ui="mobile">
+              <button
+                type="button"
+                @click.stop="toggleNotifications()"
+                :aria-expanded="notificationsOpen"
+                :aria-label="unreadNotificationCount > 0 ? 'Customer notifications, ' + unreadNotificationCount + ' unread' : 'Customer notifications'"
+                aria-controls="customerNotificationsMobile"
+                class="relative inline-flex min-h-11 w-full items-center justify-between rounded-xl border border-primary/10 bg-white px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-primary transition-colors hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span class="inline-flex items-center gap-2">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+                  </svg>
+                  Notifications
+                </span>
+                <span
+                  x-cloak
+                  x-show="unreadNotificationCount > 0"
+                  x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                  class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
+                  aria-label="Unread notifications"
+                ></span>
+              </button>
+              <div
+                id="customerNotificationsMobile"
+                x-cloak
+                x-show="notificationsOpen"
+                x-transition
+                role="region"
+                aria-label="Customer notifications"
+                class="mt-2 w-full overflow-hidden rounded-xl border border-primary/10 bg-white text-primary shadow-sm"
+              >
+                @include('components.customer-notification-list')
+              </div>
+            </div>
             <nav aria-label="Customer account navigation" class="flex flex-col divide-y divide-primary/10 text-xs font-medium uppercase tracking-[0.12em]">
               <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 Overview
@@ -379,6 +455,158 @@
       @endauth
     </div>
   </header>
+
+  @if ($isCustomerNavigation)
+    <script>
+      document.addEventListener('alpine:init', () => {
+        window.Alpine.data('customerNotificationMenu', () => ({
+          notificationItems: [],
+          unreadNotificationCount: 0,
+          notificationsOpen: false,
+          notificationsLoading: false,
+          notificationActionInProgress: null,
+          notificationError: '',
+          notificationRetry: null,
+
+          init() {
+            this.loadNotifications();
+          },
+
+          toggleNotifications() {
+            this.notificationsOpen = !this.notificationsOpen;
+            if (this.notificationsOpen) {
+              this.loadNotifications();
+            }
+          },
+
+          async loadNotifications() {
+            if (this.notificationsLoading) return;
+
+            this.notificationsLoading = true;
+            this.notificationError = '';
+            this.notificationRetry = null;
+
+            try {
+              const response = await fetch(`${this.$root.dataset.notificationsUrl}?per_page=15`, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+              });
+              if (!response.ok) throw new Error(`Notification request failed (${response.status}).`);
+
+              const result = await response.json();
+              if (!Array.isArray(result.data) || !Number.isFinite(Number(result.unread_count))) {
+                throw new Error('Notification response was invalid.');
+              }
+
+              this.notificationItems = result.data;
+              this.unreadNotificationCount = Number(result.unread_count);
+              this.syncDashboardSummary();
+            } catch (error) {
+              this.notificationError = 'Could not load notifications. Please try again.';
+              this.notificationRetry = () => this.loadNotifications();
+            } finally {
+              this.notificationsLoading = false;
+            }
+          },
+
+          async markNotificationRead(notification) {
+            if (notification.read_at || this.notificationActionInProgress !== null) return;
+
+            this.notificationActionInProgress = notification.id;
+            this.notificationError = '';
+            this.notificationRetry = null;
+
+            try {
+              const response = await fetch(
+                this.$root.dataset.notificationReadUrlTemplate.replace('__notification__', encodeURIComponent(notification.id)),
+                this.postOptions()
+              );
+              if (!response.ok) throw new Error(`Notification update failed (${response.status}).`);
+
+              const result = await response.json();
+              if (!result.notification || !Number.isFinite(Number(result.unread_count))) {
+                throw new Error('Notification update response was invalid.');
+              }
+
+              this.notificationItems = this.notificationItems.map((item) =>
+                item.id === result.notification.id ? result.notification : item
+              );
+              this.unreadNotificationCount = Number(result.unread_count);
+              this.syncDashboardSummary(result.notification.id, false);
+            } catch (error) {
+              this.notificationError = 'Could not update this notification. Please try again.';
+              this.notificationRetry = () => this.markNotificationRead(notification);
+            } finally {
+              this.notificationActionInProgress = null;
+            }
+          },
+
+          async markAllNotificationsRead() {
+            if (this.unreadNotificationCount === 0 || this.notificationActionInProgress !== null) return;
+
+            this.notificationActionInProgress = 'all';
+            this.notificationError = '';
+            this.notificationRetry = null;
+
+            try {
+              const response = await fetch(this.$root.dataset.notificationsReadAllUrl, this.postOptions());
+              if (!response.ok) throw new Error(`Notification update failed (${response.status}).`);
+
+              const result = await response.json();
+              if (!Number.isFinite(Number(result.unread_count))) {
+                throw new Error('Notification update response was invalid.');
+              }
+
+              const markedAt = new Date().toISOString();
+              this.notificationItems = this.notificationItems.map((item) => ({
+                ...item,
+                read_at: item.read_at || markedAt,
+              }));
+              this.unreadNotificationCount = Number(result.unread_count);
+              this.syncDashboardSummary(null, true);
+            } catch (error) {
+              this.notificationError = 'Could not update notifications. Please try again.';
+              this.notificationRetry = () => this.markAllNotificationsRead();
+            } finally {
+              this.notificationActionInProgress = null;
+            }
+          },
+
+          postOptions() {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+            return {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken || '',
+              },
+            };
+          },
+
+          formatNotificationTime(value) {
+            if (!value) return 'Time unavailable';
+
+            const date = new Date(value);
+            return Number.isNaN(date.getTime())
+              ? 'Time unavailable'
+              : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+          },
+
+          syncDashboardSummary(notificationId = null, all = false) {
+            window.dispatchEvent(new CustomEvent('estate-luxe:notifications-updated', {
+              detail: {
+                unreadCount: this.unreadNotificationCount,
+                notificationId,
+                all,
+              },
+            }));
+          },
+        }));
+      });
+    </script>
+  @endif
 
   <script>
     (() => {

@@ -20,7 +20,7 @@
         id="estate-luxe-dashboard-navbar"
         class="sticky top-0 z-30 h-[68px] w-full border-b border-luxe-border bg-white"
     >
-        <div class="grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,24rem)_minmax(0,1fr)]">
+        <div class="grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-3">
                 <button
                     type="button"
@@ -66,31 +66,25 @@
                 </div>
             </div>
 
-            @if ($isAdminNavbar)
-                <div
-                    aria-hidden="true"
-                    class="hidden h-10 max-w-96 items-center gap-2.5 rounded-lg border border-luxe-border bg-luxe-bg px-3.5 text-sm text-luxe-muted xl:flex"
-                >
-                    <x-icon name="search" class="h-4 w-4 shrink-0" />
-                    <span>Search...</span>
-                </div>
-            @else
-                <div class="hidden xl:block" aria-hidden="true"></div>
-            @endif
-
-            <div class="flex items-center justify-end gap-2 sm:gap-3 xl:col-start-3">
+            <div class="flex items-center justify-end gap-2 sm:gap-3">
                 @if ($isAdminNavbar || $isAgentNavbar)
                     <div class="relative">
                         <button
                             type="button"
-                            @click="notificationsOpen = !notificationsOpen; userMenuOpen = false"
+                            @click="notificationsOpen = !notificationsOpen; userMenuOpen = false; if (notificationsOpen) loadNotifications()"
                             @click.outside="notificationsOpen = false"
                             :aria-expanded="notificationsOpen"
                             aria-label="Notifications"
                             class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-luxe-muted transition-colors hover:border-luxe-border hover:bg-luxe-bg hover:text-luxe-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent/40"
                         >
                             <x-icon name="bell" class="h-[18px] w-[18px]" />
-                            <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-luxe-accent ring-2 ring-white" aria-hidden="true"></span>
+                            <span
+                                x-cloak
+                                x-show="unreadNotificationCount > 0"
+                                x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                                class="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-luxe-accent px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white"
+                                aria-label="Unread notifications"
+                            ></span>
                         </button>
 
                         <div
@@ -98,14 +92,89 @@
                             x-show="notificationsOpen"
                             x-transition.origin.top.right
                             @click.outside="notificationsOpen = false"
-                            class="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-luxe-border bg-white py-1.5 shadow-lg shadow-slate-900/5 sm:w-80"
+                            class="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-luxe-border bg-white shadow-lg shadow-slate-900/5 sm:w-80"
                         >
-                            <div class="border-b border-luxe-border px-4 py-3">
-                                <h2 class="text-sm font-semibold text-luxe-primary">Notifications</h2>
+                            <div class="flex items-center justify-between gap-3 border-b border-luxe-border px-4 py-3">
+                                <div class="min-w-0">
+                                    <h2 class="text-sm font-semibold text-luxe-primary">Notifications</h2>
+                                    <p class="mt-0.5 text-[11px] text-luxe-muted" x-text="`${unreadNotificationCount} unread`"></p>
+                                </div>
+                                <button
+                                    type="button"
+                                    x-show="unreadNotificationCount > 0"
+                                    @click="markAllNotificationsAsRead()"
+                                    :disabled="notificationActionInProgress !== null"
+                                    class="shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold text-luxe-primary transition-colors hover:bg-luxe-bg disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <span x-text="notificationActionInProgress === 'all' ? 'Marking...' : 'Mark all as read'"></span>
+                                </button>
                             </div>
-                            <div class="px-4 py-6 text-center">
-                                <p class="text-sm font-medium text-luxe-primary">No notifications available</p>
-                                <p class="mt-1 text-xs text-luxe-muted">Notifications are not available in this workspace.</p>
+
+                            <div class="max-h-96 overflow-y-auto">
+                                <div
+                                    x-show="notificationError"
+                                    role="alert"
+                                    class="mx-3 mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+                                >
+                                    <p x-text="notificationError"></p>
+                                    <button
+                                        type="button"
+                                        @click="loadNotifications()"
+                                        :disabled="notificationsLoading"
+                                        class="mt-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+
+                                <div
+                                    x-show="notificationsLoading"
+                                    class="flex items-center justify-center gap-2 px-4 py-8 text-xs text-luxe-muted"
+                                    role="status"
+                                >
+                                    <span class="h-4 w-4 animate-spin rounded-full border-2 border-luxe-border border-t-luxe-accent" aria-hidden="true"></span>
+                                    <span>Loading notifications...</span>
+                                </div>
+
+                                <div
+                                    x-show="!notificationsLoading && !notificationError && notificationItems.length === 0"
+                                    class="px-4 py-8 text-center"
+                                >
+                                    <p class="text-sm font-medium text-luxe-primary">You're all caught up</p>
+                                    <p class="mt-1 text-xs text-luxe-muted">No notifications to display.</p>
+                                </div>
+
+                                <ul x-show="!notificationsLoading && notificationItems.length > 0" class="divide-y divide-luxe-border">
+                                    <template x-for="notification in notificationItems" :key="notification.id">
+                                        <li
+                                            class="px-4 py-3 transition-colors"
+                                            :class="notification.read_at ? 'bg-white' : 'bg-luxe-bg/60'"
+                                        >
+                                            <div class="flex items-start justify-between gap-3">
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex items-center gap-2">
+                                                        <span
+                                                            class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                                            :class="notification.read_at ? 'bg-transparent' : 'bg-luxe-accent'"
+                                                            aria-hidden="true"
+                                                        ></span>
+                                                        <p class="truncate text-xs font-semibold text-luxe-primary" x-text="notification.title"></p>
+                                                    </div>
+                                                    <p class="mt-1 pl-3.5 text-xs leading-5 text-luxe-muted" x-text="notification.message"></p>
+                                                    <p class="mt-1.5 pl-3.5 text-[10px] text-slate-400" x-text="formatNotificationDate(notification.created_at)"></p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    x-show="!notification.read_at"
+                                                    @click="markNotificationAsRead(notification)"
+                                                    :disabled="notificationActionInProgress !== null"
+                                                    class="shrink-0 rounded-md px-1.5 py-1 text-[10px] font-semibold text-luxe-primary transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                                                    x-text="notificationActionInProgress === notification.id ? 'Saving...' : 'Mark read'"
+                                                ></button>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
                             </div>
                         </div>
                     </div>

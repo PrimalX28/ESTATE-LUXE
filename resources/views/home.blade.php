@@ -203,6 +203,7 @@
       border-radius: 0px;
     }
   </style>
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body class="bg-canvas text-primary selection:bg-accent/20 selection:text-primary">

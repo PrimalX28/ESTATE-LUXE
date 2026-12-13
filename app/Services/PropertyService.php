@@ -7,7 +7,9 @@ use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\PropertyRepository;
+use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -20,11 +22,16 @@ use Throwable;
 class PropertyService extends Common
 {
     protected PropertyRepository $propertyRepository;
+    protected AppNotificationService $appNotificationService;
 
-    public function __construct(PropertyRepository $propertyRepository)
+    public function __construct(
+        PropertyRepository $propertyRepository,
+        AppNotificationService $appNotificationService
+    )
     {
         parent::__construct($propertyRepository);
         $this->propertyRepository = $propertyRepository;
+        $this->appNotificationService = $appNotificationService;
     }
 
     protected function isAdmin(User $user): bool
@@ -87,7 +94,6 @@ class PropertyService extends Common
         return $this->propertyRepository->findAvailableProperty($id);
     }
 
-
     public function getAvailableAgents()
     {
         return User::role('Agent')
@@ -99,7 +105,7 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$this->isAdmin($user)) {
+        if (! $user instanceof User || ! $this->isAdmin($user)) {
             abort(403, 'Only Admin can assign agents.');
         }
 
@@ -120,6 +126,8 @@ class PropertyService extends Common
                 return $property;
             }
 
+            $previousAgent = $activeAssignment?->agent()->first();
+
             if ($activeAssignment) {
                 $activeAssignment->update([
                     'unassigned_at' => now(),
@@ -133,6 +141,29 @@ class PropertyService extends Common
                 'assigned_at' => now(),
             ]);
 
+            $event = $activeAssignment === null
+                ? 'property.assigned'
+                : 'property.reassigned';
+            $this->notifyActiveRecipient(
+                $agent,
+                'Agent',
+                $user,
+                $event,
+                $event === 'property.assigned'
+                    ? 'Property assigned'
+                    : 'Property reassigned',
+                $event === 'property.assigned'
+                    ? 'A Property has been assigned to you.'
+                    : 'A Property has been reassigned to you.',
+                [
+                    'property_id' => (int) $property->getKey(),
+                    'agent_id' => (int) $agent->getKey(),
+                    'previous_agent_id' => $previousAgent instanceof User
+                        ? (int) $previousAgent->getKey()
+                        : null,
+                ]
+            );
+
             return $property->fresh();
         });
     }
@@ -141,11 +172,11 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$this->isAdmin($user)) {
+        if (! $user instanceof User || ! $this->isAdmin($user)) {
             abort(403, 'Only Admin can unassign agents.');
         }
 
-        return DB::transaction(function () use ($propertyId) {
+        return DB::transaction(function () use ($propertyId, $user) {
             $property = $this->propertyRepository
                 ->query()
                 ->lockForUpdate()
@@ -157,23 +188,36 @@ class PropertyService extends Common
                 ->first();
 
             if ($assignment) {
+                $formerAgent = $assignment->agent()->first();
                 $assignment->update([
                     'unassigned_at' => now(),
                 ]);
+                $this->notifyActiveRecipient(
+                    $formerAgent,
+                    'Agent',
+                    $user,
+                    'property.unassigned',
+                    'Property unassigned',
+                    'You are no longer assigned to this Property.',
+                    [
+                        'property_id' => (int) $property->getKey(),
+                        'former_agent_id' => $formerAgent instanceof User
+                            ? (int) $formerAgent->getKey()
+                            : null,
+                    ]
+                );
             }
 
             return $property->fresh();
         });
     }
 
-
-    
     public function create(array $data): Property
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
-            throw new \Illuminate\Auth\AuthenticationException();
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
         }
 
         $listingData = Arr::only($data, [
@@ -236,11 +280,11 @@ class PropertyService extends Common
 
         $data['created_by'] = $user->id;
 
-        $data['property_code'] = 'PROP-' . now()->format('ymdHis')
-            . strtoupper(Str::random(4));
+        $data['property_code'] = 'PROP-'.now()->format('ymdHis')
+            .strtoupper(Str::random(4));
 
         $data['slug'] = Str::slug($data['title'])
-            . '-' . strtolower(Str::random(6));
+            .'-'.strtolower(Str::random(6));
 
         $data['approval_status'] = $isAdmin ? 'approved' : 'pending';
         $data['reviewed_at'] = $isAdmin ? now() : null;
@@ -256,7 +300,7 @@ class PropertyService extends Common
                 $images,
                 $primaryImageIndex,
                 $listingData,
-                &$storedImagePaths
+                &$storedImagePaths,
             ) {
                 /** @var Property $property */
                 $property = parent::create($data);
@@ -279,6 +323,18 @@ class PropertyService extends Common
                         'new_status' => 'approved',
                         'remarks' => 'Automatically approved on creation.',
                     ]);
+                } else {
+                    $this->notifyAdminUsers(
+                        $user,
+                        'property.submitted_for_approval',
+                        'Property submitted for approval',
+                        'A new Property is waiting for approval.',
+                        [
+                            'property_id' => (int) $property->getKey(),
+                            'previous_status' => null,
+                            'status' => 'pending',
+                        ]
+                    );
                 }
 
                 return $property;
@@ -288,8 +344,8 @@ class PropertyService extends Common
                 $this->deleteStoredMediaFiles($storedImagePaths);
             } catch (Throwable $cleanupException) {
                 throw new \RuntimeException(
-                    'Property creation failed: ' . $exception->getMessage()
-                    . '; uploaded image cleanup failed: ' . $cleanupException->getMessage(),
+                    'Property creation failed: '.$exception->getMessage()
+                    .'; uploaded image cleanup failed: '.$cleanupException->getMessage(),
                     0,
                     $cleanupException
                 );
@@ -299,75 +355,92 @@ class PropertyService extends Common
         }
     }
 
-
-
     public function update(int $id, array $data): Property
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
-            throw new \Illuminate\Auth\AuthenticationException();
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
         }
 
-        $property = $this->propertyRepository->findById($id);
+        return DB::transaction(function () use ($id, $data, $user) {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($id);
 
-        $isAdmin = $this->isAdmin($user);
+            $isAdmin = $this->isAdmin($user);
 
-        $significantFields = [
-            'category_id',
-            'owner_id',
-            'title',
-            'description',
-            'area',
-            'area_unit',
-            'bedrooms',
-            'bathrooms',
-            'garage_spaces',
-            'address_id',
-        ];
+            $significantFields = [
+                'category_id',
+                'owner_id',
+                'title',
+                'description',
+                'area',
+                'area_unit',
+                'bedrooms',
+                'bathrooms',
+                'garage_spaces',
+                'address_id',
+            ];
 
-        $requiresReapproval = false;
+            $requiresReapproval = false;
 
-        if (!$isAdmin && $property->approval_status === 'approved') {
-            foreach ($significantFields as $field) {
-                if (
-                    array_key_exists($field, $data)
-                    && $property->getAttribute($field) != $data[$field]
-                ) {
-                    $requiresReapproval = true;
-                    break;
+            if (! $isAdmin && $property->approval_status === 'approved') {
+                foreach ($significantFields as $field) {
+                    if (
+                        array_key_exists($field, $data)
+                        && $property->getAttribute($field) != $data[$field]
+                    ) {
+                        $requiresReapproval = true;
+                        break;
+                    }
                 }
             }
-        }
 
-        // Prevent users from changing system-controlled fields.
-        unset(
-            $data['created_by'],
-            $data['property_code'],
-            $data['slug'],
-            $data['approval_status'],
-            $data['reviewed_at'],
-            $data['rejection_reason']
-        );
+            // Prevent users from changing system-controlled fields.
+            unset(
+                $data['created_by'],
+                $data['property_code'],
+                $data['slug'],
+                $data['approval_status'],
+                $data['reviewed_at'],
+                $data['rejection_reason']
+            );
 
-        if ($requiresReapproval) {
-            $data['approval_status'] = 'pending';
-            $data['reviewed_at'] = null;
-            $data['rejection_reason'] = null;
-        }
+            if ($requiresReapproval) {
+                $data['approval_status'] = 'pending';
+                $data['reviewed_at'] = null;
+                $data['rejection_reason'] = null;
+            }
 
-        /** @var Property $updatedProperty */
-        $updatedProperty = parent::update($id, $data);
+            /** @var Property $updatedProperty */
+            $updatedProperty = parent::update($id, $data);
+            $updatedProperty = $updatedProperty->fresh() ?? $updatedProperty;
 
-        return $updatedProperty;
+            if ($requiresReapproval) {
+                $this->notifyAdminUsers(
+                    $user,
+                    'property.submitted_for_approval',
+                    'Property submitted for approval',
+                    'A Property has been returned to pending approval.',
+                    [
+                        'property_id' => (int) $updatedProperty->getKey(),
+                        'previous_status' => 'approved',
+                        'status' => 'pending',
+                    ]
+                );
+            }
+
+            return $updatedProperty;
+        });
     }
-
 
     public function approveProperty(int $id, ?string $remarks = null): Property
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$this->isAdmin($user)) {
+        if (! $user instanceof User || ! $this->isAdmin($user)) {
             abort(403, 'Only Admin can approve properties.');
         }
 
@@ -393,6 +466,21 @@ class PropertyService extends Common
                 'remarks' => $remarks,
             ]);
 
+            if ($previousStatus !== 'approved') {
+                $this->notifyPropertyCreatorAndAgent(
+                    $property,
+                    $user,
+                    'property.approved',
+                    'Property approved',
+                    'The Property has been approved.',
+                    [
+                        'property_id' => (int) $property->getKey(),
+                        'previous_status' => $previousStatus,
+                        'status' => 'approved',
+                    ]
+                );
+            }
+
             return $property->fresh();
         });
     }
@@ -401,7 +489,7 @@ class PropertyService extends Common
     {
         $user = Auth::user();
 
-        if (!$user instanceof User || !$this->isAdmin($user)) {
+        if (! $user instanceof User || ! $this->isAdmin($user)) {
             abort(403, 'Only Admin can reject properties.');
         }
 
@@ -435,8 +523,118 @@ class PropertyService extends Common
                 'remarks' => $reason,
             ]);
 
+            if ($previousStatus !== 'rejected') {
+                $this->notifyPropertyCreatorAndAgent(
+                    $property,
+                    $user,
+                    'property.rejected',
+                    'Property rejected',
+                    'The Property has been rejected.',
+                    [
+                        'property_id' => (int) $property->getKey(),
+                        'previous_status' => $previousStatus,
+                        'status' => 'rejected',
+                        'reason' => $reason,
+                    ]
+                );
+            }
+
             return $property->fresh();
         });
+    }
+
+    private function notifyAdminUsers(
+        User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data
+    ): void {
+        User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($query) => $query
+                ->where('roles.name', 'Admin')
+                ->where('roles.guard_name', 'web'))
+            ->get()
+            ->reject(fn (User $admin): bool =>
+                (int) $admin->getKey() === (int) $actor->getKey())
+            ->unique(fn (User $admin): int => (int) $admin->getKey())
+            ->each(function (User $admin) use ($type, $title, $message, $data): void {
+                $this->appNotificationService->createForRecipient($admin, [
+                    'type' => $type,
+                    'title' => $title,
+                    'message' => $message,
+                    'data' => $data,
+                ]);
+            });
+    }
+
+    private function notifyActiveRecipient(
+        ?User $recipient,
+        string $role,
+        ?User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data
+    ): void {
+        if (
+            ! $recipient instanceof User
+            || ! (bool) $recipient->is_active
+            || ! $recipient->hasRole($role, 'web')
+            || ($actor instanceof User
+                && (int) $recipient->getKey() === (int) $actor->getKey())
+        ) {
+            return;
+        }
+
+        $this->appNotificationService->createForRecipient($recipient, [
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'data' => $data,
+        ]);
+    }
+
+    private function notifyPropertyCreatorAndAgent(
+        Property $property,
+        User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data,
+        ?User $creator = null,
+        ?User $agent = null
+    ): void {
+        $creator ??= $property->creator()->first();
+        $agent ??= PropertyAssignment::query()
+            ->where('property_id', $property->getKey())
+            ->whereNull('unassigned_at')
+            ->with('agent')
+            ->first()?->agent;
+
+        if (
+            $agent instanceof User
+            && (! (bool) $agent->is_active
+                || ! $agent->hasRole('Agent', 'web'))
+        ) {
+            $agent = null;
+        }
+
+        collect([$creator, $agent])
+            ->filter(fn ($recipient): bool => $recipient instanceof User)
+            ->filter(fn (User $recipient): bool => (bool) $recipient->is_active)
+            ->reject(fn (User $recipient): bool =>
+                (int) $recipient->getKey() === (int) $actor->getKey())
+            ->unique(fn (User $recipient): int => (int) $recipient->getKey())
+            ->each(function (User $recipient) use ($type, $title, $message, $data): void {
+                $this->appNotificationService->createForRecipient($recipient, [
+                    'type' => $type,
+                    'title' => $title,
+                    'message' => $message,
+                    'data' => $data,
+                ]);
+            });
     }
 
     public function removeImage(int $id): void
@@ -448,11 +646,23 @@ class PropertyService extends Common
 
     public function delete(int $id): bool
     {
-        return DB::transaction(function () use ($id) {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
+        }
+
+        return DB::transaction(function () use ($id, $user) {
             $property = $this->propertyRepository
                 ->query()
                 ->lockForUpdate()
                 ->findOrFail($id);
+            $creator = $property->creator()->first();
+            $activeAssignment = PropertyAssignment::where('property_id', $property->id)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+            $agent = $activeAssignment?->agent()->first();
 
             // Close the active assignment but preserve its history.
             PropertyAssignment::where('property_id', $property->id)
@@ -463,11 +673,24 @@ class PropertyService extends Common
                 ]);
 
             // Soft-delete the property.
-            return (bool) $this->propertyRepository->delete($id);
+            $deleted = (bool) $this->propertyRepository->delete($id);
+
+            if ($deleted) {
+                $this->notifyPropertyCreatorAndAgent(
+                    $property,
+                    $user,
+                    'property.deleted',
+                    'Property deleted',
+                    'The Property has been deleted.',
+                    [
+                        'property_id' => (int) $property->getKey(),
+                    ],
+                    $creator,
+                    $agent
+                );
+            }
+
+            return $deleted;
         });
     }
-
-    
-
-
 }

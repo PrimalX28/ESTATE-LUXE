@@ -637,15 +637,17 @@
                         <p class="elx-eyebrow">Updates</p>
                         <h3 id="notifications-heading" class="elx-heading">Notifications</h3>
                     </div>
-                    @if ($unreadNotifications > 0)
-                        <span class="elx-count-badge">{{ $unreadNotifications }} unread</span>
-                    @endif
+                    <span
+                        class="elx-count-badge"
+                        data-customer-unread-count
+                        @if ($unreadNotifications === 0) hidden @endif
+                    >{{ $unreadNotifications }} unread</span>
                 </div>
 
                 @if ($notifications->isNotEmpty())
                     <ul class="elx-list">
                         @foreach ($notifications as $notification)
-                            <li class="elx-list-item">
+                            <li class="elx-list-item" data-customer-notification-id="{{ $notification['id'] }}">
                                 <span class="elx-list-icon">
                                     <x-icon name="bell" class="h-4 w-4" />
                                 </span>
@@ -653,7 +655,7 @@
                                     <div class="elx-list-head">
                                         <p class="elx-list-title">
                                             @unless ($notification['read'])
-                                                <span class="elx-notification-unread" aria-label="Unread"></span>
+                                                <span class="elx-notification-unread" data-customer-notification-unread aria-label="Unread"></span>
                                             @endunless
                                             {{ $notification['title'] }}
                                         </p>
@@ -676,4 +678,27 @@
             </section>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('estate-luxe:notifications-updated', (event) => {
+            const summary = document.querySelector('[aria-labelledby="notifications-heading"]');
+            if (!summary) return;
+
+            const badge = summary.querySelector('[data-customer-unread-count]');
+            if (badge) {
+                badge.textContent = `${event.detail.unreadCount} unread`;
+                badge.hidden = event.detail.unreadCount === 0;
+            }
+
+            if (event.detail.all) {
+                summary.querySelectorAll('[data-customer-notification-unread]').forEach((marker) => marker.remove());
+                return;
+            }
+
+            const notification = summary.querySelector(
+                `[data-customer-notification-id="${event.detail.notificationId}"]`
+            );
+            notification?.querySelector('[data-customer-notification-unread]')?.remove();
+        });
+    </script>
 @endsection

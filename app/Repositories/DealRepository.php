@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Contracts\DealInterface;
+use Closure;
 use App\Models\Deal;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
@@ -89,7 +90,7 @@ class DealRepository extends BaseRepository implements DealInterface
             ->get();
     }
 
-    public function create(array $data): Deal
+    public function create(array $data, ?Closure $afterCreate = null): Deal
     {
         $actor = Auth::user();
         if (! $actor instanceof User || ! (bool) $actor->is_active) {
@@ -107,100 +108,105 @@ class DealRepository extends BaseRepository implements DealInterface
 
         $actorId = (int) $actor->getKey();
 
-        try {
-            return DB::transaction(function () use ($data, $actorId, $actorRole): Deal {
-                $actorIsActiveWithRole = User::query()
-                    ->whereKey($actorId)
-                    ->where('is_active', true)
-                    ->whereHas('roles', static function ($roles) use ($actorRole): void {
-                        $roles
-                            ->where('name', $actorRole)
-                            ->where('guard_name', 'web');
-                    })
-                    ->exists();
+        return DB::transaction(function () use ($data, $actorId, $actorRole, $afterCreate): Deal {
+            $actorIsActiveWithRole = User::query()
+                ->whereKey($actorId)
+                ->where('is_active', true)
+                ->whereHas('roles', static function ($roles) use ($actorRole): void {
+                    $roles
+                        ->where('name', $actorRole)
+                        ->where('guard_name', 'web');
+                })
+                ->exists();
 
-                if (! $actorIsActiveWithRole) {
-                    abort(403);
-                }
+            if (! $actorIsActiveWithRole) {
+                abort(403);
+            }
 
-                $inquiryId = $this->positiveInteger($data['inquiry_id'] ?? null);
+            $inquiryId = $this->positiveInteger($data['inquiry_id'] ?? null);
 
-                if ($inquiryId === null) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => 'Select a valid inquiry.',
-                    ]);
-                }
-
-                $inquiry = Inquiry::query()
-                    ->lockForUpdate()
-                    ->find($inquiryId);
-
-                if ($inquiry === null) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => 'The selected inquiry is no longer available.',
-                    ]);
-                }
-
-                $existingDeal = $this->model->newQuery()
-                    ->where('inquiry_id', $inquiryId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($existingDeal !== null) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => 'The selected inquiry already has a Deal.',
-                    ]);
-                }
-
-                $assignment = $this->currentActiveAgentAssignment($inquiry);
-
-                if ($actorRole === 'Agent' && (int) $assignment->agent_id !== $actorId) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => 'You can create a Deal only for an inquiry currently assigned to you.',
-                    ]);
-                }
-
-                $this->validateAgreementConfirmation(
-                    $inquiry,
-                    (int) $assignment->agent_id,
-                    $inquiry->agreed_amount,
-                    $inquiry->agreed_currency,
-                    $assignment
-                );
-
-                $agreedAmount = $this->normalizeAmount($inquiry->agreed_amount);
-                $agreedCurrency = $inquiry->agreed_currency;
-
-                if ($agreedAmount === null || ! is_string($agreedCurrency)) {
-                    throw ValidationException::withMessages([
-                        'inquiry_id' => 'The inquiry does not have valid confirmed transaction terms.',
-                    ]);
-                }
-
-                $deal = $this->model->newInstance();
-                $deal->fill([
-                    'inquiry_id' => $inquiryId,
-                    'agent_id' => (int) $assignment->agent_id,
-                    'agreed_amount' => $agreedAmount,
-                    'currency' => $agreedCurrency,
-                    'status' => 'pending',
-                    'completed_at' => null,
-                    'notes' => $data['notes'] ?? null,
+            if ($inquiryId === null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'Select a valid inquiry.',
                 ]);
-                $deal->save();
+            }
 
-                return $deal->fresh($this->dealRelations()) ?? $deal;
-            });
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([
-                'inquiry_id' => 'The selected inquiry already has a Deal.',
+            $inquiry = Inquiry::query()
+                ->lockForUpdate()
+                ->find($inquiryId);
+
+            if ($inquiry === null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The selected inquiry is no longer available.',
+                ]);
+            }
+
+            $existingDeal = $this->model->newQuery()
+                ->where('inquiry_id', $inquiryId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingDeal !== null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The selected inquiry already has a Deal.',
+                ]);
+            }
+
+            $assignment = $this->currentActiveAgentAssignment($inquiry);
+
+            if ($actorRole === 'Agent' && (int) $assignment->agent_id !== $actorId) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'You can create a Deal only for an inquiry currently assigned to you.',
+                ]);
+            }
+
+            $this->validateAgreementConfirmation(
+                $inquiry,
+                (int) $assignment->agent_id,
+                $inquiry->agreed_amount,
+                $inquiry->agreed_currency,
+                $assignment
+            );
+
+            $agreedAmount = $this->normalizeAmount($inquiry->agreed_amount);
+            $agreedCurrency = $inquiry->agreed_currency;
+
+            if ($agreedAmount === null || ! is_string($agreedCurrency)) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The inquiry does not have valid confirmed transaction terms.',
+                ]);
+            }
+
+            $deal = $this->model->newInstance();
+            $deal->fill([
+                'inquiry_id' => $inquiryId,
+                'agent_id' => (int) $assignment->agent_id,
+                'agreed_amount' => $agreedAmount,
+                'currency' => $agreedCurrency,
+                'status' => 'pending',
+                'completed_at' => null,
+                'notes' => $data['notes'] ?? null,
             ]);
-        }
+            try {
+                $deal->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The selected inquiry already has a Deal.',
+                ]);
+            }
+
+            $deal = $deal->fresh($this->dealRelations()) ?? $deal;
+            if ($afterCreate !== null) {
+                $afterCreate($deal);
+            }
+
+            return $deal;
+        });
     }
 
-    public function update(int $id, array $data): Deal
+    public function update(int $id, array $data, ?Closure $afterUpdate = null): Deal
     {
-        return DB::transaction(function () use ($id, $data): Deal {
+        return DB::transaction(function () use ($id, $data, $afterUpdate): Deal {
             foreach (['inquiry_id', 'agent_id', 'agreed_amount', 'currency', 'completed_at'] as $protectedField) {
                 if (array_key_exists($protectedField, $data)) {
                     throw ValidationException::withMessages([
@@ -216,6 +222,8 @@ class DealRepository extends BaseRepository implements DealInterface
             $inquiry = Inquiry::query()
                 ->lockForUpdate()
                 ->findOrFail((int) $deal->inquiry_id);
+
+            $previousStatus = (string) $deal->status;
 
             $this->validateAgreementConfirmation(
                 $inquiry,
@@ -246,7 +254,12 @@ class DealRepository extends BaseRepository implements DealInterface
             $deal->fill($updates);
             $deal->save();
 
-            return $deal->fresh($this->dealRelations()) ?? $deal;
+            $deal = $deal->fresh($this->dealRelations()) ?? $deal;
+            if ($afterUpdate !== null) {
+                $afterUpdate($deal, $previousStatus);
+            }
+
+            return $deal;
         });
     }
 
@@ -501,8 +514,8 @@ class DealRepository extends BaseRepository implements DealInterface
     private function dealRelations(): array
     {
         return [
-            'agent:id,name,email',
-            'inquiry.customer:id,name,email',
+            'agent:id,name,email,is_active',
+            'inquiry.customer:id,name,email,is_active',
             'inquiry.propertyListing.property:id,title',
             'inquiry.currentAssignment:id,inquiry_id,agent_id,unassigned_at',
         ];

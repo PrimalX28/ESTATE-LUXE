@@ -9,6 +9,7 @@ use App\Models\Deal;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\User;
+use App\Services\AppNotificationService;
 use App\Support\AdminContractAccess;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
@@ -23,7 +24,7 @@ use Illuminate\Validation\ValidationException;
 
 class ContractRepository extends BaseRepository implements ContractInterface
 {
-    public function __construct()
+    public function __construct(private readonly AppNotificationService $appNotificationService)
     {
         parent::__construct('Contract');
     }
@@ -186,6 +187,63 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     'status' => 'signed',
                     'signed_at' => $signedAt,
                 ])->save();
+
+                $this->notifyContractParties(
+                    $contract,
+                    $inquiry,
+                    $currentAssignment,
+                    $actor,
+                    'contract.signed',
+                    'Contract signed',
+                    'Both parties have signed the Contract.',
+                    [
+                        'contract_id' => (int) $contract->getKey(),
+                        'deal_id' => (int) $contract->deal_id,
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'contract_number' => (string) $contract->contract_number,
+                        'version_number' => (int) $contract->version_number,
+                        'status' => 'signed',
+                        'signed_at' => $signedAt->toIso8601String(),
+                    ]
+                );
+            } elseif ($signerRole === CustomerRole::NAME) {
+                $this->notifyActiveRecipient(
+                    $currentAssignment?->agent,
+                    'Agent',
+                    $actor,
+                    'contract.customer_signed',
+                    'Customer signed the Contract',
+                    'The Customer has signed the Contract.',
+                    [
+                        'contract_id' => (int) $contract->getKey(),
+                        'deal_id' => (int) $contract->deal_id,
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'contract_number' => (string) $contract->contract_number,
+                        'version_number' => (int) $contract->version_number,
+                        'status' => 'draft',
+                        'signed_role' => CustomerRole::NAME,
+                        'signed_at' => $signedAt->toIso8601String(),
+                    ]
+                );
+            } elseif ($signerRole === 'Agent') {
+                $this->notifyActiveRecipient(
+                    $inquiry->customer,
+                    CustomerRole::NAME,
+                    $actor,
+                    'contract.agent_signed',
+                    'Agent signed the Contract',
+                    'The Agent has signed the Contract.',
+                    [
+                        'contract_id' => (int) $contract->getKey(),
+                        'deal_id' => (int) $contract->deal_id,
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'contract_number' => (string) $contract->contract_number,
+                        'version_number' => (int) $contract->version_number,
+                        'status' => 'draft',
+                        'signed_role' => 'Agent',
+                        'signed_at' => $signedAt->toIso8601String(),
+                    ]
+                );
             }
 
             return $contract->fresh($this->contractSigningRelations()) ?? $contract;
@@ -267,6 +325,34 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     );
                     $amendment->save();
 
+                    $inquiry = Inquiry::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $deal->inquiry_id);
+                    $currentAssignment = InquiryAssignment::query()
+                        ->where('inquiry_id', $inquiry->getKey())
+                        ->whereNull('unassigned_at')
+                        ->lockForUpdate()
+                        ->first();
+
+                    $this->notifyContractParties(
+                        $amendment,
+                        $inquiry,
+                        $currentAssignment,
+                        Auth::user(),
+                        'contract.amendment_created',
+                        'Contract amendment created',
+                        'A new Contract amendment is ready for review.',
+                        [
+                            'contract_id' => (int) $amendment->getKey(),
+                            'source_contract_id' => (int) $source->getKey(),
+                            'deal_id' => (int) $deal->getKey(),
+                            'inquiry_id' => (int) $inquiry->getKey(),
+                            'contract_number' => (string) $amendment->contract_number,
+                            'version_number' => (int) $amendment->version_number,
+                            'status' => 'draft',
+                        ]
+                    );
+
                     return $amendment->fresh($this->contractDetailRelations()) ?? $amendment;
                 }, 3);
             } catch (UniqueConstraintViolationException) {
@@ -343,6 +429,35 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     );
                     $contract->save();
 
+                    $inquiry = Inquiry::query()
+                        ->with('customer')
+                        ->lockForUpdate()
+                        ->findOrFail((int) $deal->inquiry_id);
+                    $currentAssignment = InquiryAssignment::query()
+                        ->where('inquiry_id', $inquiry->getKey())
+                        ->whereNull('unassigned_at')
+                        ->with('agent')
+                        ->lockForUpdate()
+                        ->first();
+
+                    $this->notifyContractParties(
+                        $contract,
+                        $inquiry,
+                        $currentAssignment,
+                        Auth::user(),
+                        'contract.created',
+                        'Contract created',
+                        'A Contract has been created for this Deal.',
+                        [
+                            'contract_id' => (int) $contract->getKey(),
+                            'deal_id' => (int) $deal->getKey(),
+                            'inquiry_id' => (int) $inquiry->getKey(),
+                            'contract_number' => (string) $contract->contract_number,
+                            'version_number' => (int) $contract->version_number,
+                            'status' => 'draft',
+                        ]
+                    );
+
                     return $contract->fresh($this->contractRelations()) ?? $contract;
                 }, 3);
             } catch (UniqueConstraintViolationException) {
@@ -366,6 +481,78 @@ class ContractRepository extends BaseRepository implements ContractInterface
         throw ValidationException::withMessages([
             'deal_id' => 'A unique Contract number could not be generated. Please try again.',
         ]);
+    }
+
+    private function notifyContractParties(
+        Contract $contract,
+        Inquiry $inquiry,
+        ?InquiryAssignment $currentAssignment,
+        ?User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data
+    ): void {
+        $customer = $this->activeRecipient(
+            $inquiry->customer()->first(),
+            CustomerRole::NAME
+        );
+        $agent = $this->activeRecipient(
+            $currentAssignment?->agent()->first(),
+            'Agent'
+        );
+
+        collect([$customer, $agent])
+            ->filter(fn ($recipient): bool => $recipient instanceof User)
+            ->reject(fn (User $recipient): bool => $actor instanceof User
+                && (int) $recipient->getKey() === (int) $actor->getKey())
+            ->unique(fn (User $recipient): int => (int) $recipient->getKey())
+            ->each(function (User $recipient) use ($type, $title, $message, $data): void {
+                $this->appNotificationService->createForRecipient($recipient, [
+                    'type' => $type,
+                    'title' => $title,
+                    'message' => $message,
+                    'data' => $data,
+                ]);
+            });
+    }
+
+    private function notifyActiveRecipient(
+        ?User $recipient,
+        string $role,
+        ?User $actor,
+        string $type,
+        string $title,
+        string $message,
+        array $data
+    ): void {
+        $recipient = $this->activeRecipient($recipient, $role);
+
+        if (
+            $recipient instanceof User
+            && (! $actor instanceof User
+                || (int) $recipient->getKey() !== (int) $actor->getKey())
+        ) {
+            $this->appNotificationService->createForRecipient($recipient, [
+                'type' => $type,
+                'title' => $title,
+                'message' => $message,
+                'data' => $data,
+            ]);
+        }
+    }
+
+    private function activeRecipient(?User $user, string $role): ?User
+    {
+        if (
+            ! $user instanceof User
+            || ! (bool) $user->is_active
+            || ! $user->hasRole($role, 'web')
+        ) {
+            return null;
+        }
+
+        return $user;
     }
 
     private function contractRelations(): array

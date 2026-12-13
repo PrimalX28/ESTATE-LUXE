@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
 use App\Models\InquiryMessage;
 use App\Models\Property;
 use App\Models\User;
@@ -12,16 +13,22 @@ use App\Support\CustomerRole;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class InquiryService extends Common
 {
     protected InquiryRepository $inquiryRepository;
 
-    public function __construct(InquiryRepository $inquiryRepository)
-    {
+    protected AppNotificationService $appNotificationService;
+
+    public function __construct(
+        InquiryRepository $inquiryRepository,
+        AppNotificationService $appNotificationService
+    ) {
         parent::__construct($inquiryRepository);
         $this->inquiryRepository = $inquiryRepository;
+        $this->appNotificationService = $appNotificationService;
     }
 
     public function getPaginatedInquiriesByRole(
@@ -70,12 +77,33 @@ class InquiryService extends Common
 
         Gate::authorize('create', Inquiry::class);
 
-        return $this->inquiryRepository->createForCustomer(
-            (int) $property->getKey(),
-            (int) $customer->getKey(),
-            $subject,
-            $message
-        );
+        return DB::transaction(function () use ($property, $customer, $subject, $message): Inquiry {
+            $inquiry = $this->inquiryRepository->createForCustomer(
+                (int) $property->getKey(),
+                (int) $customer->getKey(),
+                $subject,
+                $message
+            );
+
+            User::query()
+                ->where('is_active', true)
+                ->whereHas('roles', fn ($query) => $query
+                    ->where('roles.name', 'Admin')
+                    ->where('roles.guard_name', 'web'))
+                ->get()
+                ->each(function (User $admin) use ($inquiry): void {
+                    $this->appNotificationService->createForRecipient($admin, [
+                        'type' => 'inquiry.created',
+                        'title' => 'New inquiry received',
+                        'message' => 'A customer submitted a new inquiry.',
+                        'data' => [
+                            'inquiry_id' => (int) $inquiry->getKey(),
+                        ],
+                    ]);
+                });
+
+            return $inquiry;
+        });
     }
 
     public function getAvailableAgents(): Collection
@@ -101,11 +129,50 @@ class InquiryService extends Common
     public function assignAgent(int $inquiryId, int $agentId): Inquiry
     {
         $this->resolveActiveRole();
-        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
 
-        Gate::authorize('assign', $inquiry);
+        return DB::transaction(function () use ($inquiryId, $agentId): Inquiry {
+            $this->loadInquiryForAuthorization($inquiryId);
+            $lockedInquiry = Inquiry::query()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+            Gate::authorize('assign', $lockedInquiry);
 
-        return $this->inquiryRepository->assignAgent($inquiryId, $agentId);
+            $actor = Auth::user();
+            if (! $actor instanceof User) {
+                abort(403);
+            }
+
+            $previousAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiryId)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+            $previousAssignmentId = $previousAssignment?->getKey();
+            $assignedInquiry = $this->inquiryRepository->assignAgent($inquiryId, $agentId);
+            $currentAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiryId)
+                ->whereNull('unassigned_at')
+                ->with('agent')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $currentAssignment->getKey() !== (int) $previousAssignmentId) {
+                $this->appNotificationService->createForRecipient(
+                    $currentAssignment->agent()->firstOrFail(),
+                    [
+                        'type' => 'inquiry.assigned',
+                        'title' => 'Inquiry assigned to you',
+                        'message' => 'You have been assigned an inquiry.',
+                        'data' => [
+                            'inquiry_id' => (int) $inquiryId,
+                            'assignment_id' => (int) $currentAssignment->getKey(),
+                        ],
+                    ]
+                );
+            }
+
+            return $assignedInquiry;
+        });
     }
 
     public function unassignAgent(int $inquiryId): Inquiry
@@ -115,7 +182,26 @@ class InquiryService extends Common
 
         Gate::authorize('assign', $inquiry);
 
-        return $this->inquiryRepository->unassignAgent($inquiryId);
+        $actor = Auth::user();
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        return DB::transaction(function () use ($inquiryId): Inquiry {
+            $lockedInquiry = Inquiry::query()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+
+            $activeAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiryId)
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->first();
+
+            $unassignedInquiry = $this->inquiryRepository->unassignAgent($inquiryId);
+
+            return $unassignedInquiry;
+        });
     }
 
     public function updateStatus(
@@ -128,11 +214,53 @@ class InquiryService extends Common
             abort(403);
         }
 
-        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+        $actor = Auth::user();
+        if (! $actor instanceof User) {
+            abort(403);
+        }
 
-        Gate::authorize('updateStatus', $inquiry);
+        return DB::transaction(function () use ($inquiryId, $status, $reason, $actor): Inquiry {
+            $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+            Gate::authorize('updateStatus', $inquiry);
 
-        return $this->inquiryRepository->updateStatus($inquiryId, $status, $reason);
+            $lockedInquiry = Inquiry::query()
+                ->lockForUpdate()
+                ->findOrFail($inquiryId);
+            $previousStatus = $lockedInquiry->status;
+
+            $updatedInquiry = $this->inquiryRepository->updateStatus($inquiryId, $status, $reason);
+
+            if ($previousStatus !== $updatedInquiry->status) {
+                $currentAssignment = InquiryAssignment::query()
+                    ->where('inquiry_id', $inquiryId)
+                    ->whereNull('unassigned_at')
+                    ->with('agent')
+                    ->lockForUpdate()
+                    ->first();
+
+                collect([
+                    $updatedInquiry->customer,
+                    $currentAssignment?->agent,
+                ])
+                    ->filter(fn ($recipient): bool => $recipient instanceof User)
+                    ->reject(fn (User $recipient): bool => (int) $recipient->getKey() === (int) $actor->getKey())
+                    ->unique(fn (User $recipient): int => (int) $recipient->getKey())
+                    ->each(function (User $recipient) use ($inquiryId, $previousStatus, $updatedInquiry): void {
+                        $this->appNotificationService->createForRecipient($recipient, [
+                            'type' => 'inquiry.status_changed',
+                            'title' => 'Inquiry status updated',
+                            'message' => "Inquiry status changed from {$previousStatus} to {$updatedInquiry->status}.",
+                            'data' => [
+                                'inquiry_id' => (int) $inquiryId,
+                                'previous_status' => $previousStatus,
+                                'status' => $updatedInquiry->status,
+                            ],
+                        ]);
+                    });
+            }
+
+            return $updatedInquiry;
+        });
     }
 
     public function confirmAgreementAsCustomer(

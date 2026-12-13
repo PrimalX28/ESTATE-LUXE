@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Contracts\ContractInterface;
 use App\Models\Contract;
+use App\Models\Deal;
+use App\Models\Inquiry;
 use App\Models\User;
+use App\Services\AppNotificationService;
 use App\Support\AdminContractAccess;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
@@ -13,13 +16,17 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class ContractService
 {
-    public function __construct(private ContractInterface $contractRepository) {}
+    public function __construct(
+        private ContractInterface $contractRepository,
+        private readonly AppNotificationService $appNotificationService
+    ) {}
 
     public function getPaginatedContractsForAdmin(int $perPage = 10): LengthAwarePaginator
     {
@@ -100,24 +107,78 @@ class ContractService
             throw new RuntimeException('The Contract document could not be stored.');
         }
 
-        $attached = false;
-
         try {
-            $attached = $this->contractRepository->attachDocumentIfMissing($contractId, $path);
+            return DB::transaction(function () use ($contractId, $path): Contract {
+                $attached = $this->contractRepository->attachDocumentIfMissing($contractId, $path);
 
-            if (! $attached) {
-                throw ValidationException::withMessages([
-                    'document' => 'A document has already been uploaded for this Contract.',
-                ]);
-            }
-
-            return $this->contractRepository->getContractDetailsForAdmin($contractId);
-        } finally {
-            if (! $attached) {
-                if (! Storage::disk('private')->delete($path)) {
-                    throw new RuntimeException('The unlinked Contract document could not be removed.');
+                if (! $attached) {
+                    throw ValidationException::withMessages([
+                        'document' => 'A document has already been uploaded for this Contract.',
+                    ]);
                 }
+
+                $contract = $this->contractRepository->getContractDetailsForAdmin($contractId);
+                $deal = Deal::query()
+                    ->with('inquiry.customer')
+                    ->findOrFail((int) $contract->deal_id);
+                $inquiry = Inquiry::query()
+                    ->with('customer')
+                    ->findOrFail((int) $deal->inquiry_id);
+                $currentAssignment = \App\Models\InquiryAssignment::query()
+                    ->where('inquiry_id', $inquiry->getKey())
+                    ->whereNull('unassigned_at')
+                    ->with('agent')
+                    ->first();
+
+                $customer = $inquiry?->customer;
+                $agent = $currentAssignment?->agent;
+                $actor = Auth::user();
+
+                $recipients = collect([
+                    $customer instanceof User
+                        && (bool) $customer->is_active
+                        && $customer->hasRole(CustomerRole::NAME, 'web')
+                        ? $customer
+                        : null,
+                    $agent instanceof User
+                        && (bool) $agent->is_active
+                        && $agent->hasRole('Agent', 'web')
+                        ? $agent
+                        : null,
+                ])
+                    ->filter(fn ($recipient): bool => $recipient instanceof User)
+                    ->reject(fn (User $recipient): bool => $actor instanceof User
+                        && (int) $recipient->getKey() === (int) $actor->getKey())
+                    ->unique(fn (User $recipient): int => (int) $recipient->getKey());
+
+                $recipients->each(function (User $recipient) use ($contract): void {
+                    $this->appNotificationService->createForRecipient($recipient, [
+                        'type' => 'contract.document_uploaded',
+                        'title' => 'Contract PDF uploaded',
+                        'message' => 'A PDF has been uploaded for the Contract.',
+                        'data' => [
+                            'contract_id' => (int) $contract->getKey(),
+                            'deal_id' => (int) $contract->deal_id,
+                            'contract_number' => (string) $contract->contract_number,
+                            'version_number' => (int) $contract->version_number,
+                            'document_path' => (string) $contract->document_path,
+                            'status' => (string) $contract->status,
+                        ],
+                    ]);
+                });
+
+                return $contract;
+            }, 3);
+        } catch (\Throwable $exception) {
+            if (! Storage::disk('private')->delete($path)) {
+                throw new RuntimeException(
+                    'The unlinked Contract document could not be removed.',
+                    0,
+                    $exception
+                );
             }
+
+            throw $exception;
         }
     }
 
