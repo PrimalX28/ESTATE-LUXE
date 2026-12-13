@@ -207,6 +207,25 @@
             <p class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500" :class="{ 'lg:hidden': sidebarCollapsed }">Account</p>
             <div class="space-y-1">
                 <a
+                    href="{{ route('role.notifications.index', ['roleSlug' => $agentRoleSlug]) }}"
+                    @click="sidebarOpen = false"
+                    @class([
+                        'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                        'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.notifications.*'),
+                        'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.notifications.*'),
+                    ])
+                    @if (request()->routeIs('role.notifications.*')) aria-current="page" @endif
+                    :title="sidebarCollapsed ? 'Notifications' : null"
+                >
+                    <x-icon name="bell" @class([
+                        'h-[18px] w-[18px] shrink-0',
+                        'text-[#D2B77E]' => request()->routeIs('role.notifications.*'),
+                        'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('role.notifications.*'),
+                    ]) />
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Notifications</span>
+                </a>
+
+                <a
                     href="{{ $profileUrl }}"
                     @click="sidebarOpen = false"
                     @class([

@@ -3,6 +3,7 @@
 @php
     $isAppLayout = $mode === 'app';
     $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
+    $isNotificationsActive = request()->routeIs('role.notifications.*');
     $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
@@ -102,6 +103,28 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                         </svg>
                         <span :class="{ 'lg:hidden': sidebarCollapsed }">Dashboard</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a
+                        href="{{ route('role.notifications.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isNotificationsActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isNotificationsActive,
+                        ])
+                        @if ($isNotificationsActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#B49155]' => $isNotificationsActive,
+                            'text-slate-400' => ! $isNotificationsActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Notifications</span>
                     </a>
                 </li>
             </ul>

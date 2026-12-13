@@ -11,6 +11,9 @@
             ? \App\Support\AdminDashboardAccess::activeRole($navbarUser)
             : null);
     $isCustomerNavigation = $navbarActiveRole?->name === \App\Support\CustomerRole::NAME;
+    $customerNotificationsUrl = $isCustomerNavigation && $navbarActiveRole
+        ? route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)])
+        : null;
     $usesPublicNavigationTypography = ! $navbarUser || $isCustomerNavigation;
   @endphp
   @if (request()->routeIs('home') || $usesPublicNavigationTypography)
@@ -172,6 +175,9 @@
               <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 My Contracts
               </a>
+              <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                Notifications
+              </a>
               <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                 My Favorites
               </a>
@@ -216,7 +222,7 @@
               aria-label="Customer notifications"
               class="absolute right-0 z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-primary/10 bg-white text-primary shadow-[0_16px_40px_rgba(15,23,42,0.18)]"
             >
-              @include('components.customer-notification-list')
+              @include('components.customer-notification-list', ['viewAllNotificationsUrl' => $customerNotificationsUrl])
             </div>
           </div>
         @else
@@ -361,7 +367,7 @@
                 aria-label="Customer notifications"
                 class="mt-2 w-full overflow-hidden rounded-xl border border-primary/10 bg-white text-primary shadow-sm"
               >
-                @include('components.customer-notification-list')
+                @include('components.customer-notification-list', ['viewAllNotificationsUrl' => $customerNotificationsUrl])
               </div>
             </div>
             <nav aria-label="Customer account navigation" class="flex flex-col divide-y divide-primary/10 text-xs font-medium uppercase tracking-[0.12em]">
@@ -379,6 +385,9 @@
               </a>
               <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Contracts
+              </a>
+              <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
+                Notifications
               </a>
               <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Favorites

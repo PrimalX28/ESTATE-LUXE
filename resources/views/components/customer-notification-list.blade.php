@@ -100,4 +100,15 @@
       </li>
     </template>
   </ul>
+
+  @if (! empty($viewAllNotificationsUrl))
+    <div class="border-t border-primary/10 px-4 py-3">
+      <a
+        href="{{ $viewAllNotificationsUrl }}"
+        class="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent transition-colors hover:bg-accent/10 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        View all notifications
+      </a>
+    </div>
+  @endif
 </div>

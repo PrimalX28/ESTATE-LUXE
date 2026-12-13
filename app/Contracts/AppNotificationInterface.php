@@ -7,7 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface AppNotificationInterface
 {
-    public function paginateForUser(int $userId, int $perPage): LengthAwarePaginator;
+    public function paginateForUser(int $userId, int $perPage, ?string $state = null): LengthAwarePaginator;
 
     public function unreadCountForUser(int $userId): int;
 

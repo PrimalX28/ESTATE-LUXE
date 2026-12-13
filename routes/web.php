@@ -84,6 +84,20 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->middleware('verified')
             ->name('dashboard');
 
+        Route::prefix('notifications')
+            ->name('notifications.')
+            ->group(function () {
+                Route::get('/', [AppNotificationController::class, 'center'])
+                    ->name('index');
+
+                Route::post('/read-all', [AppNotificationController::class, 'markAllAsReadPage'])
+                    ->name('read-all');
+
+                Route::post('/{notification}/read', [AppNotificationController::class, 'markAsReadPage'])
+                    ->whereNumber('notification')
+                    ->name('read');
+            });
+
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -7,7 +7,9 @@ use App\Http\Requests\ListAppNotificationsRequest;
 use App\Models\AppNotification;
 use App\Models\User;
 use App\Services\AppNotificationService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class AppNotificationController extends Controller
@@ -52,6 +54,59 @@ class AppNotificationController extends Controller
             'updated' => $updated,
             'unread_count' => $this->appNotificationService->unreadCountForUser($user),
         ]);
+    }
+
+    public function center(ListAppNotificationsRequest $request, string $roleSlug): View
+    {
+        $user = $this->authenticatedUser($request);
+
+        $perPage = (int) ($request->validated('per_page') ?? 15);
+        $state = (string) $request->validated('state', 'all');
+
+        return view('notifications.index', [
+            'notifications' => $this->appNotificationService->listForUser($user, $perPage, $state),
+            'unreadCount' => $this->appNotificationService->unreadCountForUser($user),
+            'state' => $state,
+            'roleSlug' => $roleSlug,
+        ]);
+    }
+
+    public function markAsReadPage(Request $request, string $roleSlug, int $notification): RedirectResponse
+    {
+        $user = $this->authenticatedUser($request);
+        $this->appNotificationService->markAsRead($user, $notification);
+
+        return $this->redirectToCenter($request, $roleSlug);
+    }
+
+    public function markAllAsReadPage(Request $request, string $roleSlug): RedirectResponse
+    {
+        $user = $this->authenticatedUser($request);
+        $this->appNotificationService->markAllAsRead($user);
+
+        return $this->redirectToCenter($request, $roleSlug);
+    }
+
+    private function redirectToCenter(Request $request, string $roleSlug): RedirectResponse
+    {
+        $state = $request->input('state');
+
+        if (! is_string($state) || ! in_array($state, ['all', 'unread', 'read'], true)) {
+            $state = 'all';
+        }
+
+        $parameters = [
+            'roleSlug' => $roleSlug,
+            'state' => $state,
+        ];
+
+        $page = $request->integer('page');
+
+        if ($page > 0) {
+            $parameters['page'] = $page;
+        }
+
+        return redirect()->route('role.notifications.index', $parameters);
     }
 
     private function authenticatedUser(Request $request): User

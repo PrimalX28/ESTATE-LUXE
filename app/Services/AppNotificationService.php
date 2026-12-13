@@ -14,11 +14,12 @@ class AppNotificationService
         private readonly AppNotificationInterface $appNotificationRepository
     ) {}
 
-    public function listForUser(User $user, int $perPage = 15): LengthAwarePaginator
+    public function listForUser(User $user, int $perPage = 15, ?string $state = null): LengthAwarePaginator
     {
         return $this->appNotificationRepository->paginateForUser(
             (int) $user->getKey(),
-            $perPage
+            $perPage,
+            $state
         );
     }
 

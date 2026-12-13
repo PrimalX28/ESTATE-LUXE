@@ -637,11 +637,19 @@
                         <p class="elx-eyebrow">Updates</p>
                         <h3 id="notifications-heading" class="elx-heading">Notifications</h3>
                     </div>
-                    <span
-                        class="elx-count-badge"
-                        data-customer-unread-count
-                        @if ($unreadNotifications === 0) hidden @endif
-                    >{{ $unreadNotifications }} unread</span>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span
+                            class="elx-count-badge"
+                            data-customer-unread-count
+                            @if ($unreadNotifications === 0) hidden @endif
+                        >{{ $unreadNotifications }} unread</span>
+                        <a
+                            href="{{ route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
+                            class="elx-link"
+                        >
+                            View all
+                        </a>
+                    </div>
                 </div>
 
                 @if ($notifications->isNotEmpty())

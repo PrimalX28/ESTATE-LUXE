@@ -8,10 +8,12 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AppNotificationRepository implements AppNotificationInterface
 {
-    public function paginateForUser(int $userId, int $perPage): LengthAwarePaginator
+    public function paginateForUser(int $userId, int $perPage, ?string $state = null): LengthAwarePaginator
     {
         return AppNotification::query()
             ->where('user_id', $userId)
+            ->when($state === 'unread', fn ($query) => $query->whereNull('read_at'))
+            ->when($state === 'read', fn ($query) => $query->whereNotNull('read_at'))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage);

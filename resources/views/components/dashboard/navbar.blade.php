@@ -13,6 +13,9 @@
     $dashboardInitial = strtoupper(substr($dashboardUser->name ?: $dashboardUser->email, 0, 1));
     $dashboardPageTitle = trim($pageTitle ?: '') ?: 'Dashboard';
     $dashboardBreadcrumb = $isAdminNavbar ? 'Dashboard' : 'Agent Workspace';
+    $dashboardNotificationsUrl = ($activeRole ?? null)
+        ? route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)])
+        : null;
 @endphp
 
 @if ($isAdminNavbar || $isAgentNavbar)
@@ -176,6 +179,17 @@
                                     </template>
                                 </ul>
                             </div>
+
+                            @if ($dashboardNotificationsUrl)
+                                <div class="border-t border-luxe-border p-2">
+                                    <a
+                                        href="{{ $dashboardNotificationsUrl }}"
+                                        class="flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-luxe-primary transition-colors hover:bg-luxe-bg hover:text-luxe-accent"
+                                    >
+                                        View all notifications
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
