@@ -246,9 +246,18 @@
                     <article class="property-card flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white transition-all duration-300 hover:border-[#111111] hover:shadow-card">
                         <div>
                             <div class="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-stone-100 to-slate-200">
-                                <svg class="property-photo h-20 w-20 text-slate-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-                                    <path d="M8 54h48M13 54V24l19-14 19 14v30M24 54V39h16v15M20 29h.01M32 29h.01M44 29h.01"/>
-                                </svg>
+                                @if (! empty($property['image']))
+                                    <img
+                                        src="{{ $property['image']['url'] }}"
+                                        alt="{{ $property['image']['alt'] }}"
+                                        class="property-photo h-full w-full object-cover"
+                                        loading="lazy"
+                                    >
+                                @else
+                                    <svg class="property-photo h-20 w-20 text-slate-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                                        <path d="M8 54h48M13 54V24l19-14 19 14v30M24 54V39h16v15M20 29h.01M32 29h.01M44 29h.01"/>
+                                    </svg>
+                                @endif
                                 <div class="absolute left-3.5 top-3.5 flex items-center gap-2">
                                     <span class="rounded-md bg-[#111111] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white">{{ $property['purpose_label'] ?? 'Available' }}</span>
                                     <span class="rounded-md bg-white/95 px-2.5 py-1 text-[10.5px] font-medium text-[#27272A]">{{ $property['category'] }}</span>

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passport\Passport;
+use Closure;
 
 class users extends common
 {
@@ -28,14 +29,17 @@ class users extends common
 
     public function assignRoleToUser($userId, $roleId)
     {
-        $user = User::find($userId);
-        $role = Role::find($roleId);
+        return DB::transaction(function () use ($userId, $roleId): ?User {
+            AdminDashboardAccess::lockAdminMembershipCoordination();
+            $user = User::query()->lockForUpdate()->find($userId);
+            $role = Role::find($roleId);
 
-        if ($user && $role) {
-            $user->assignRole($role);
-        }
+            if ($user && $role) {
+                $user->assignRole($role);
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     public function getByEmail($email)
@@ -230,6 +234,7 @@ class users extends common
     public function createForAdministration(array $data): User
     {
         return DB::transaction(function () use ($data): User {
+            AdminDashboardAccess::lockAdminMembershipCoordination();
             $roles = $data['roles'] ?? [];
 
             unset($data['roles'], $data['roles_present']);
@@ -252,7 +257,7 @@ class users extends common
     public function updateForAdministration(User $user, array $data): User
     {
         return DB::transaction(function () use ($user, $data): User {
-            AdminDashboardAccess::lockSystemAdminCapability();
+            AdminDashboardAccess::lockAdminMembershipCoordination();
             $user = User::query()
                 ->lockForUpdate()
                 ->findOrFail($user->getKey());
@@ -285,6 +290,23 @@ class users extends common
 
             $willRemainSuperAdmin = $hasDirectSystemPermission
                 || $hasRoleSystemPermission;
+            $willRemainAdmin = $roleModels->contains(
+                fn (Role $role): bool => $role->guard_name === 'web'
+                    && $role->name === 'Admin'
+            );
+
+            if (
+                $user->is_active
+                && $user->hasRole('Admin', 'web')
+                && ! $willRemainAdmin
+                && AdminDashboardAccess::activeAdminCount(
+                    excludingUserId: (int) $user->getKey()
+                ) === 0
+            ) {
+                throw ValidationException::withMessages([
+                    'roles' => 'The last active Admin cannot lose Admin role membership.',
+                ]);
+            }
 
             if (
                 $user->is_active
@@ -331,13 +353,51 @@ class users extends common
         bool $isActive,
         ?string $reason = null
     ): User {
+        return $this->changeStatusWithinTransaction(
+            $user,
+            $actor,
+            $isActive,
+            $reason,
+            'admin',
+            false
+        );
+    }
+
+    public function deactivateSelf(
+        User $authenticatedUser,
+        ?string $reason = null,
+        ?Closure $beforeDeactivation = null
+    ): User {
+        return $this->changeStatusWithinTransaction(
+            $authenticatedUser,
+            $authenticatedUser,
+            false,
+            $reason,
+            'self-service',
+            true,
+            $beforeDeactivation
+        );
+    }
+
+    private function changeStatusWithinTransaction(
+        User $user,
+        User $actor,
+        bool $isActive,
+        ?string $reason,
+        string $changeSource,
+        bool $isSelfDeactivation,
+        ?Closure $beforeDeactivation = null
+    ): User {
         return DB::transaction(function () use (
             $user,
             $actor,
             $isActive,
-            $reason
+            $reason,
+            $changeSource,
+            $isSelfDeactivation,
+            $beforeDeactivation
         ): User {
-            AdminDashboardAccess::lockSystemAdminCapability();
+            AdminDashboardAccess::lockAdminMembershipCoordination();
             $user = User::query()
                 ->lockForUpdate()
                 ->findOrFail($user->getKey());
@@ -346,6 +406,10 @@ class users extends common
 
             if ($oldStatus === $isActive) {
                 return $user;
+            }
+
+            if (! $isActive && $isSelfDeactivation && $beforeDeactivation !== null) {
+                $beforeDeactivation($user);
             }
 
             if (
@@ -367,13 +431,24 @@ class users extends common
                                 ->where('permissions.guard_name', 'web')
                         );
                     })
-                    ->orderBy('users.id')
-                    ->lockForUpdate()
-                    ->get(['users.id']);
+                    ->count();
 
-                if ($activeSuperAdmins->count() <= 1) {
+                if ($activeSuperAdmins <= 1) {
                     throw ValidationException::withMessages([
                         'status' => 'The last active Super Admin cannot be deactivated.',
+                    ]);
+                }
+            }
+
+            if (
+                $isSelfDeactivation
+                && ! $isActive
+                && $user->hasRole('Admin', 'web')
+            ) {
+                $activeAdminCount = AdminDashboardAccess::activeAdminCount();
+                if ($activeAdminCount <= 1) {
+                    throw ValidationException::withMessages([
+                        'status' => 'The last active Admin cannot be deactivated.',
                     ]);
                 }
             }
@@ -401,7 +476,7 @@ class users extends common
                 'changed_by' => $actor->getKey(),
                 'old_status' => $oldStatus,
                 'new_status' => $isActive,
-                'change_source' => 'admin',
+                'change_source' => $changeSource,
                 'reason' => $reason,
             ]);
 

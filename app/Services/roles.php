@@ -24,14 +24,17 @@ class roles extends common
     // Role-specific logic, not CRUD
     public function assignRoleToUser($userId, $roleId)
     {
-        $user = User::find($userId);
-        $role = Role::find($roleId);
+        return DB::transaction(function () use ($userId, $roleId): ?User {
+            AdminDashboardAccess::lockAdminMembershipCoordination();
+            $user = User::query()->lockForUpdate()->find($userId);
+            $role = Role::find($roleId);
 
-        if ($user && $role) {
-            $user->assignRole($role);
-        }
+            if ($user && $role) {
+                $user->assignRole($role);
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     public function getRoleById($id)
@@ -96,7 +99,7 @@ class roles extends common
             $data,
             $preservePermissionsWhenOmitted
         ) {
-            AdminDashboardAccess::lockSystemAdminCapability();
+            AdminDashboardAccess::lockAdminMembershipCoordination();
             $role = Role::query()->lockForUpdate()->findOrFail($role->getKey());
             $this->ensureWebGuard($role);
             $hadSystemCapability = $role->permissions()
@@ -114,6 +117,20 @@ class roles extends common
                     fn (Permission $permission): bool => $permission->guard_name === 'web'
                         && $permission->name === AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION
                 );
+
+            if (
+                $role->name === 'Admin'
+                && $data['name'] !== 'Admin'
+                && AdminDashboardAccess::activeAdminCount(
+                    excludingRoleId: (int) $role->getKey()
+                ) === 0
+                && AdminDashboardAccess::activeAdminCount() > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'name' => 'The last active Admin role cannot be renamed.',
+                ]);
+            }
+
             $role->update(['name' => $data['name']]);
 
             if ($shouldSyncPermissions) {
@@ -196,13 +213,26 @@ class roles extends common
     public function deleteRole(Role $role): bool
     {
         return DB::transaction(function () use ($role): bool {
-            AdminDashboardAccess::lockSystemAdminCapability();
+            AdminDashboardAccess::lockAdminMembershipCoordination();
             $role = Role::query()->lockForUpdate()->findOrFail($role->getKey());
             $this->ensureWebGuard($role);
             $providedSystemCapability = $role->permissions()
                 ->where('permissions.guard_name', 'web')
                 ->where('permissions.name', AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION)
                 ->exists();
+
+            if (
+                $role->name === 'Admin'
+                && AdminDashboardAccess::activeAdminCount(
+                    excludingRoleId: (int) $role->getKey()
+                ) === 0
+                && AdminDashboardAccess::activeAdminCount() > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'role' => 'The last active Admin role cannot be deleted.',
+                ]);
+            }
+
             $deleted = $role->delete();
 
             if ($providedSystemCapability && $deleted) {

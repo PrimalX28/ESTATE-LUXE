@@ -42,13 +42,13 @@ class ContractService
         return $this->contractRepository->getContractDetailsForAdmin($contractId);
     }
 
-    public function getContractsForCurrentSigner(): LengthAwarePaginator
+    public function getContractsForCurrentSigner(int $perPage = 10): LengthAwarePaginator
     {
         [$user, $role] = $this->currentSigner();
 
         return $role === CustomerRole::NAME
-            ? $this->contractRepository->getContractsForCustomerSigning((int) $user->getKey())
-            : $this->contractRepository->getContractsForAgentSigning((int) $user->getKey());
+            ? $this->contractRepository->getContractsForCustomerSigning((int) $user->getKey(), $perPage)
+            : $this->contractRepository->getContractsForAgentSigning((int) $user->getKey(), $perPage);
     }
 
     public function getContractForCurrentSigner(int $contractId): Contract

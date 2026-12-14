@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Requests\StoreCustomerInquiryRequest;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyCategory;
 use App\Services\InquiryService;
@@ -10,6 +11,7 @@ use App\Services\PropertyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class CustomerPropertyController
@@ -89,6 +91,32 @@ class CustomerPropertyController
         ]);
     }
 
+    public function image(string $roleSlug, string $property, string $media)
+    {
+        $record = $this->propertyService->findAvailableProperty((int) $property);
+
+        abort_if($record === null, 404);
+
+        $image = $record->media()
+            ->whereKey((int) $media)
+            ->where('disk', 'private')
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+            ->first();
+
+        abort_if($image === null, 404);
+
+        $disk = Storage::disk($image->disk);
+
+        abort_unless($disk->exists($image->file_path), 404);
+
+        return response()->file($disk->path($image->file_path), [
+            'Content-Type' => $image->mime_type,
+            'Content-Disposition' => 'inline; filename="'.addslashes((string) $image->original_name).'"',
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function storeInquiry(
         StoreCustomerInquiryRequest $request,
         string $roleSlug,
@@ -114,7 +142,8 @@ class CustomerPropertyController
 
     /**
      * Map a property to the customer-safe fields rendered by the catalog.
-     * Owner, creator, agent assignments, audit history and media are omitted.
+     * Owner, creator, agent assignments and audit history are omitted. Only
+     * image media belonging to this eligible property is exposed.
      *
      * @return array<string, mixed>
      */
@@ -122,6 +151,18 @@ class CustomerPropertyController
     {
         $listing = $property->listings->first();
         $purpose = strtolower((string) $listing?->purpose);
+        $images = $property->media
+            ->map(fn (Media $media): array => [
+                'id' => $media->id,
+                'url' => route('role.properties.images.show', [
+                    'roleSlug' => $roleSlug,
+                    'property' => $property->id,
+                    'media' => $media->id,
+                ]),
+                'alt' => $media->alt_text ?: $property->title,
+            ])
+            ->values()
+            ->all();
 
         $data = [
             'id' => $property->id,
@@ -143,6 +184,8 @@ class CustomerPropertyController
                 'roleSlug' => $roleSlug,
                 'property' => $property->id,
             ]),
+            'image' => $images[0] ?? null,
+            'images' => $images,
         ];
 
         if ($withDetail) {

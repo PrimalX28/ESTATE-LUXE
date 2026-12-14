@@ -72,6 +72,13 @@ class OAuthController extends Controller
         $user = User::where('email', $providerUser->email)->first();
 
         if ($user) {
+            if (! (bool) $user->is_active) {
+                return redirect()->route('login')
+                    ->withErrors([
+                        'oauth' => 'This account has been deactivated. Please contact an administrator.',
+                    ]);
+            }
+
             $action = 'login';
         } else {
             // New user → register

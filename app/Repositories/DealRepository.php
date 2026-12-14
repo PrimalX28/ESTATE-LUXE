@@ -293,6 +293,50 @@ class DealRepository extends BaseRepository implements DealInterface
             ->withQueryString();
     }
 
+    public function getAgentDashboardData(int $agentId): array
+    {
+        $query = $this->model->newQuery()
+            ->where('agent_id', $agentId);
+
+        $statistics = (clone $query)
+            ->selectRaw('COUNT(*) AS total_deals')
+            ->selectRaw(
+                'COUNT(CASE WHEN status = ? THEN 1 END) AS pending_deals',
+                ['pending']
+            )
+            ->selectRaw(
+                'COUNT(CASE WHEN status = ? THEN 1 END) AS completed_deals',
+                ['completed']
+            )
+            ->selectRaw(
+                'COUNT(CASE WHEN status = ? THEN 1 END) AS cancelled_deals',
+                ['cancelled']
+            )
+            ->first();
+
+        $recentDeals = (clone $query)
+            ->with([
+                'inquiry:id,customer_id,property_listing_id',
+                'inquiry.customer:id,name',
+                'inquiry.propertyListing:id,property_id',
+                'inquiry.propertyListing.property:id,title',
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
+        return [
+            'statistics' => [
+                'total_deals' => (int) ($statistics?->total_deals ?? 0),
+                'pending_deals' => (int) ($statistics?->pending_deals ?? 0),
+                'completed_deals' => (int) ($statistics?->completed_deals ?? 0),
+                'cancelled_deals' => (int) ($statistics?->cancelled_deals ?? 0),
+            ],
+            'recent_deals' => $recentDeals,
+        ];
+    }
+
     public function getPaginatedDealsForCustomer(
         int $customerId,
         array $filters = [],

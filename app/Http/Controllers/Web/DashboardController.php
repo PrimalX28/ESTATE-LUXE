@@ -3,13 +3,22 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
+use App\Models\Contract;
+use App\Models\Deal;
+use App\Models\Inquiry;
+use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Property;
+use App\Services\DealService;
+use App\Services\InquiryService;
 use App\Services\PropertyService;
+use App\Services\ContractService;
 use App\Services\users as UserAdministrationService;
 use App\Services\AppointmentService;
+use App\Support\AdminContractAccess;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -23,7 +32,10 @@ class DashboardController extends Controller
     public function __construct(
         private readonly PropertyService $propertyService,
         private readonly UserAdministrationService $userAdministrationService,
-        private readonly AppointmentService $appointmentService
+        private readonly AppointmentService $appointmentService,
+        private readonly DealService $dealService,
+        private readonly InquiryService $inquiryService,
+        private readonly ContractService $contractService
     ) {
         parent::__construct($propertyService);
     }
@@ -103,16 +115,88 @@ class DashboardController extends Controller
             $propertyStatistics = $this->propertyService->getManagementStatisticsByRole($activeRole->name);
         }
 
+        // Admin workflow statistics and recent activity are permission-aware.
+        // Each dataset is only queried when the active Admin can access its
+        // corresponding module, so the dashboard never leaks a hidden module.
+        $canViewInquiries = $isAdminDashboardRole && $user->can('viewAny', Inquiry::class);
+        $inquiryStatistics = null;
+        $recentInquiries = collect();
+        if ($canViewInquiries && $activeRole instanceof Role) {
+            $inquiryStatistics = $this->inquiryService->getManagementStatisticsByRole($activeRole->name);
+            $inquiryStatistics['open_inquiries'] = max(
+                0,
+                $inquiryStatistics['total_inquiries'] - $inquiryStatistics['closed_inquiries']
+            );
+
+            $recentInquiries = Inquiry::query()
+                ->with([
+                    'customer:id,name',
+                    'propertyListing:id,property_id',
+                    'propertyListing.property:id,title',
+                    'currentAssignment.agent:id,name',
+                ])
+                ->latest('created_at')
+                ->limit(5)
+                ->get(['id', 'customer_id', 'property_listing_id', 'subject', 'status', 'created_at']);
+        }
+
+        $canViewAppointments = $isAdminDashboardRole && $user->can('viewAny', Appointment::class);
+        $appointmentStatistics = null;
+        $upcomingAppointments = collect();
+        if ($canViewAppointments) {
+            $appointmentStatistics = Appointment::query()
+                ->selectRaw('COUNT(*) AS total_appointments')
+                ->selectRaw(
+                    'COUNT(CASE WHEN scheduled_at > ? AND status NOT IN (?, ?) THEN 1 END) AS upcoming_appointments',
+                    [now(), Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED]
+                )
+                ->first();
+
+            $upcomingAppointments = Appointment::query()
+                ->with([
+                    'inquiry:id,customer_id,property_listing_id',
+                    'inquiry.customer:id,name',
+                    'inquiry.propertyListing:id,property_id',
+                    'inquiry.propertyListing.property:id,title',
+                    'activeAssignment.agent:id,name',
+                ])
+                ->where('scheduled_at', '>', now())
+                ->whereNotIn('status', [Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED])
+                ->orderBy('scheduled_at')
+                ->limit(5)
+                ->get(['id', 'inquiry_id', 'scheduled_at', 'status']);
+        }
+
+        $dealStatistics = $isAdminDashboardRole
+            ? Deal::query()->selectRaw('COUNT(*) AS total_deals')->first()
+            : null;
+
+        $canViewContracts = $isAdminDashboardRole && AdminContractAccess::allows($user);
+        $contractStatistics = $canViewContracts
+            ? Contract::query()->selectRaw('COUNT(*) AS total_contracts')->first()
+            : null;
+
         $isActiveAgent = $activeRole?->name === 'Agent';
         $recentProperties = collect();
         $appointmentSummary = null;
         $appointmentStats = [];
+        $agentInquiryStatistics = null;
+        $recentAgentInquiries = collect();
+        $agentDealStatistics = null;
+        $recentAgentDeals = collect();
 
         // Agent appointment summary only counts appointments with an active
         // assignment belonging to the authenticated Agent. Admin dashboards
         // keep their existing metrics untouched.
         if ($isActiveAgent) {
             $appointmentSummary = $this->appointmentService->getAgentAppointmentSummary($user);
+            $agentInquiryStatistics = $this->inquiryService->getManagementStatisticsByRole($activeRole->name);
+            $recentAgentInquiries = $this->inquiryService
+                ->getPaginatedInquiriesByRole($activeRole->name, [], 5)
+                ->getCollection();
+            $agentDealData = $this->dealService->getAgentDashboardData($user);
+            $agentDealStatistics = $agentDealData['statistics'];
+            $recentAgentDeals = $agentDealData['recent_deals'];
 
             $appointmentStats = [
                 [
@@ -153,34 +237,18 @@ class DashboardController extends Controller
             ];
         }
 
-        // Admin: Recent Properties
+        // Admin: Recent Properties. The dashboard table only renders the
+        // category, creator and approval fields, so relationships that are
+        // not displayed are intentionally not eager loaded.
         if ($canViewAdminProperties && ! $isActiveAgent) {
             $propertyQuery = Property::query()
-                ->with([
-                    'category:id,name',
-                    'address:id,address_line',
-                    'assignments' => function ($query) {
-                        $query->whereNull('unassigned_at')
-                            ->with('agent:id,name');
-                    },
-                    'media' => function ($query) {
-                        $query->select(
-                            'id',
-                            'mediable_id',
-                            'mediable_type',
-                            'file_path',
-                            'disk',
-                            'mime_type'
-                        )->latest();
-                    },
-                ]);
+                ->with('category:id,name');
             $propertyColumns = [
                 'id',
                 'title',
                 'property_code',
                 'approval_status',
                 'category_id',
-                'address_id',
                 'created_at',
             ];
 
@@ -247,8 +315,14 @@ class DashboardController extends Controller
                             'mediable_type',
                             'file_path',
                             'disk',
-                            'mime_type'
-                        )->latest();
+                            'mime_type',
+                            'alt_text',
+                            'is_primary',
+                            'sort_order'
+                        )
+                            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                            ->orderByDesc('is_primary')
+                            ->orderBy('sort_order');
                     },
                 ])
                 ->latest()
@@ -283,6 +357,10 @@ class DashboardController extends Controller
         if ($isActiveAgent) {
             $viewData['appointmentSummary'] = $appointmentSummary;
             $viewData['appointmentStats'] = $appointmentStats;
+            $viewData['agentInquiryStatistics'] = $agentInquiryStatistics;
+            $viewData['recentAgentInquiries'] = $recentAgentInquiries;
+            $viewData['agentDealStatistics'] = $agentDealStatistics;
+            $viewData['recentAgentDeals'] = $recentAgentDeals;
             $viewData['agentAppointmentsUrl'] = route('role.agent-appointments.index', [
                 'roleSlug' => AdminDashboardAccess::slugFor($activeRole),
             ]);
@@ -298,8 +376,21 @@ class DashboardController extends Controller
             $viewData += [
                 'dashboardUser' => $user,
                 'profileInitials' => $profileInitials !== '' ? $profileInitials : '—',
+                'roleSlug' => $activeRole instanceof Role
+                    ? AdminDashboardAccess::slugFor($activeRole)
+                    : 'admin',
                 'propertyStatistics' => $propertyStatistics,
                 'userAdministrationSummary' => $userAdministrationSummary,
+                'canViewAdminProperties' => $canViewAdminProperties,
+                'canViewInquiries' => $canViewInquiries,
+                'inquiryStatistics' => $inquiryStatistics,
+                'recentInquiries' => $recentInquiries,
+                'canViewAppointments' => $canViewAppointments,
+                'appointmentStatistics' => $appointmentStatistics,
+                'upcomingAppointments' => $upcomingAppointments,
+                'canViewContracts' => $canViewContracts,
+                'dealStatistics' => $dealStatistics,
+                'contractStatistics' => $contractStatistics,
             ];
         }
 
@@ -314,20 +405,51 @@ class DashboardController extends Controller
     private function customerDashboard(User $user, ?Role $activeRole): View
     {
         $userId = (int) $user->getKey();
+        $roleSlug = $activeRole
+            ? AdminDashboardAccess::slugFor($activeRole)
+            : CustomerRole::NAME;
 
-        $inquiryIds = DB::table('inquiries')->where('customer_id', $userId)->pluck('id');
-        $dealIds = $inquiryIds->isEmpty()
-            ? collect()
-            : DB::table('deals')->whereIn('inquiry_id', $inquiryIds)->pluck('id');
+        $inquiries = $this->inquiryService
+            ->getPaginatedInquiriesByRole(CustomerRole::NAME, [], 6);
+        $appointments = $this->appointmentService
+            ->getCustomerListing($user, [], 6)['appointments'];
+        $deals = $this->dealService
+            ->getPaginatedDealsForCustomer($userId, [], 6);
+        $contracts = $this->contractService
+            ->getContractsForCurrentSigner(6);
 
         $summary = [
             [
                 'label' => 'Total inquiries',
-                'value' => DB::table('inquiries')
-                    ->where('customer_id', $userId)
-                    ->count(),
+                'value' => $inquiries->total(),
                 'icon' => 'message-square',
                 'hint' => 'Inquiries submitted from your account',
+                'empty' => 'No inquiries yet',
+                'url' => route('role.inquiries.index', ['roleSlug' => $roleSlug]),
+            ],
+            [
+                'label' => 'Total appointments',
+                'value' => $appointments->total(),
+                'icon' => 'calendar-check',
+                'hint' => 'Viewings and consultations booked',
+                'empty' => 'No appointments yet',
+                'url' => route('role.customer-appointments.index', ['roleSlug' => $roleSlug]),
+            ],
+            [
+                'label' => 'Total deals',
+                'value' => $deals->total(),
+                'icon' => 'handshake',
+                'hint' => 'Deals linked to your inquiries',
+                'empty' => 'No deals yet',
+                'url' => route('role.customer-deals.index', ['roleSlug' => $roleSlug]),
+            ],
+            [
+                'label' => 'Total contracts',
+                'value' => $contracts->total(),
+                'icon' => 'file-text',
+                'hint' => 'Contracts awaiting or recording your signature',
+                'empty' => 'No contracts yet',
+                'url' => route('role.contract-signing.index', ['roleSlug' => $roleSlug]),
             ],
         ];
 
@@ -367,50 +489,46 @@ class DashboardController extends Controller
 
         $activities = collect();
 
-        foreach (DB::table('inquiries')->where('customer_id', $userId)->latest('created_at')->limit(5)->get() as $inquiry) {
+        foreach ($inquiries->getCollection() as $inquiry) {
             $activities->push([
                 'icon' => 'message-square',
                 'title' => 'Inquiry submitted',
                 'description' => $inquiry->subject ?: 'Property inquiry',
-                'status' => $inquiry->status,
+                'status' => $this->activityStatusLabel($inquiry->status),
                 'at' => $inquiry->created_at,
             ]);
         }
 
-        if ($inquiryIds->isNotEmpty()) {
-            foreach (DB::table('appointments')->whereIn('inquiry_id', $inquiryIds)->latest('created_at')->limit(5)->get() as $appointment) {
-                $activities->push([
-                    'icon' => 'calendar-check',
-                    'title' => 'Appointment '.$appointment->status,
-                    'description' => $appointment->scheduled_at
-                        ? 'Viewing scheduled for '.Carbon::parse($appointment->scheduled_at)->format('M j, Y g:i A')
-                        : 'Property viewing request',
-                    'status' => $appointment->status,
-                    'at' => $appointment->updated_at ?? $appointment->created_at,
-                ]);
-            }
-
-            foreach (DB::table('deals')->whereIn('inquiry_id', $inquiryIds)->latest('created_at')->limit(5)->get() as $deal) {
-                $activities->push([
-                    'icon' => 'handshake',
-                    'title' => 'Deal '.$deal->status,
-                    'description' => 'Agreed amount '.($deal->currency ?: 'MMK').' '.number_format((float) $deal->agreed_amount),
-                    'status' => $deal->status,
-                    'at' => $deal->updated_at ?? $deal->created_at,
-                ]);
-            }
+        foreach ($appointments->getCollection() as $appointment) {
+            $activities->push([
+                'icon' => 'calendar-check',
+                'title' => 'Appointment',
+                'description' => $appointment->scheduled_at
+                    ? 'Scheduled for '.$appointment->scheduled_at->format('M j, Y g:i A')
+                    : 'Property viewing request',
+                'status' => $this->activityStatusLabel($appointment->status),
+                'at' => $appointment->updated_at ?? $appointment->created_at,
+            ]);
         }
 
-        if ($dealIds->isNotEmpty()) {
-            foreach (DB::table('contracts')->whereIn('deal_id', $dealIds)->latest('created_at')->limit(5)->get() as $contract) {
-                $activities->push([
-                    'icon' => 'file-text',
-                    'title' => 'Contract '.$contract->status,
-                    'description' => 'Contract '.$contract->contract_number,
-                    'status' => $contract->status,
-                    'at' => $contract->updated_at ?? $contract->created_at,
-                ]);
-            }
+        foreach ($deals->getCollection() as $deal) {
+            $activities->push([
+                'icon' => 'handshake',
+                'title' => 'Deal',
+                'description' => 'Agreed amount '.($deal->currency ?: 'MMK').' '.number_format((float) $deal->agreed_amount),
+                'status' => $this->activityStatusLabel($deal->status),
+                'at' => $deal->updated_at ?? $deal->created_at,
+            ]);
+        }
+
+        foreach ($contracts->getCollection() as $contract) {
+            $activities->push([
+                'icon' => 'file-text',
+                'title' => 'Contract',
+                'description' => 'Contract '.$contract->contract_number,
+                'status' => $this->activityStatusLabel($contract->status),
+                'at' => $contract->updated_at ?? $contract->created_at,
+            ]);
         }
 
         $activities = $activities
@@ -420,6 +538,8 @@ class DashboardController extends Controller
             ->values()
             ->map(function (array $activity): array {
                 $activity['time'] = Carbon::parse($activity['at'])->diffForHumans();
+                $activity['date'] = Carbon::parse($activity['at'])->format('M j, Y');
+                $activity['iso_at'] = Carbon::parse($activity['at'])->toIso8601String();
 
                 return $activity;
             });
@@ -459,4 +579,10 @@ class DashboardController extends Controller
                 : route('home'),
         ]);
     }
+
+    private function activityStatusLabel(?string $status): string
+    {
+        return ucwords(str_replace('_', ' ', (string) $status));
+    }
+
 }

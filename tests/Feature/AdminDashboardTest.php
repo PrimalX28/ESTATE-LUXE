@@ -2,14 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Models\Address;
+use App\Models\Appointment;
+use App\Models\AppointmentAssignment;
+use App\Models\Contract;
+use App\Models\Country;
+use App\Models\Deal;
+use App\Models\District;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
 use App\Models\Permission;
+use App\Models\Property;
+use App\Models\PropertyCategory;
+use App\Models\PropertyListing;
+use App\Models\PropertyOwner;
 use App\Models\Role;
+use App\Models\State;
+use App\Models\Township;
 use App\Models\User;
+use App\Models\Ward;
 use App\Services\users as UserManagementService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
@@ -76,10 +93,13 @@ class AdminDashboardTest extends TestCase
                 ->get(route('role.dashboard', ['roleSlug' => AdminDashboardAccess::slugFor($adminRole)]))
                 ->assertOk()
                 ->assertViewIs('admin.admin_dashboard')
+                ->assertSee('Welcome back, '.$admin->name)
                 ->assertSee('Executive Suite')
                 ->assertSee('Recent Property Submissions')
                 ->assertSee('Recent Registrations')
-                ->assertSee('Pending Customer Inquiry');
+                ->assertSee('Recent Inquiries')
+                ->assertSee('No inquiries yet.')
+                ->assertDontSee('Pending Customer Inquiry');
         }
 
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
@@ -115,7 +135,7 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Recent registrations');
     }
 
-    public function test_generic_dashboard_redirects_to_the_active_role_without_permissions(): void
+    public function test_generic_dashboard_is_forbidden_for_agents_and_redirects_admins(): void
     {
         $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
         $agent = User::factory()->create();
@@ -125,7 +145,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
             ->get(route('dashboard'))
-            ->assertRedirect('/agent/dashboard');
+            ->assertForbidden();
 
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
         $admin = User::factory()->create();
@@ -450,6 +470,325 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Showing 16–18 of 18');
     }
 
+    public function test_admin_dashboard_renders_database_backed_recent_inquiries(): void
+    {
+        $admin = $this->createAdminUser();
+        $agent = User::factory()->create(['name' => 'Assigned Agent Name']);
+        $customer = User::factory()->create(['name' => 'Genuine Customer Name']);
+        $inquiry = $this->createInquiry($customer, [
+            'status' => 'in_progress',
+        ], 'Genuine Property Title');
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Genuine Customer Name')
+            ->assertSee('Genuine Property Title')
+            ->assertSee('Assigned Agent Name')
+            ->assertSee('In Progress')
+            ->assertSee('Total Inquiries')
+            ->assertSee('Open Inquiries')
+            ->assertDontSee('Customer #412')
+            ->assertDontSee('Oakridge Manor Residence');
+
+        $response->assertViewHas('recentInquiries', function ($inquiries) use ($inquiry): bool {
+            return $inquiries->count() === 1
+                && $inquiries->first()->is($inquiry);
+        })->assertViewHas('inquiryStatistics', function (array $statistics): bool {
+            return $statistics['total_inquiries'] === 1
+                && $statistics['open_inquiries'] === 1
+                && $statistics['closed_inquiries'] === 0;
+        });
+    }
+
+    public function test_admin_dashboard_renders_database_backed_upcoming_appointments(): void
+    {
+        $admin = $this->createAdminUser('Admin', ['manage appointments']);
+        $agent = User::factory()->create(['name' => 'Appointment Agent Name']);
+        $customer = User::factory()->create(['name' => 'Appointment Customer Name']);
+        $inquiry = $this->createInquiry($customer, [], 'Appointment Property Title');
+
+        $upcoming = Appointment::create([
+            'inquiry_id' => $inquiry->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => now()->addDays(2)->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => 'confirmed',
+            'location' => 'Main entrance',
+            'created_by' => $admin->id,
+        ]);
+
+        AppointmentAssignment::create([
+            'appointment_id' => $upcoming->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        Appointment::create([
+            'inquiry_id' => $inquiry->id,
+            'appointment_type' => 'consultation',
+            'scheduled_at' => now()->subDay(),
+            'duration_minutes' => 30,
+            'status' => 'completed',
+            'location' => 'Office',
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Appointment Customer Name')
+            ->assertSee('Appointment Property Title')
+            ->assertSee('Appointment Agent Name')
+            ->assertSee('Confirmed')
+            ->assertSee($upcoming->fresh()->scheduled_at->format('M d, Y \a\t g:i A'))
+            ->assertDontSee('Harborview Penthouse Suite');
+
+        $response->assertViewHas('upcomingAppointments', function ($appointments) use ($upcoming): bool {
+            return $appointments->count() === 1
+                && $appointments->first()->is($upcoming);
+        })->assertViewHas('appointmentStatistics', function ($statistics): bool {
+            return (int) $statistics->total_appointments === 2
+                && (int) $statistics->upcoming_appointments === 1;
+        });
+    }
+
+    public function test_admin_dashboard_property_statistics_are_accurate_for_the_active_admin(): void
+    {
+        $admin = $this->createAdminUser('Admin', [AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION]);
+
+        $this->createPropertyFixture('pending');
+        $this->createPropertyFixture('approved', [
+            ['purpose' => 'sale', 'listing_status' => 'available'],
+        ]);
+        $this->createPropertyFixture('approved', [
+            ['purpose' => 'rent', 'listing_status' => 'sold'],
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Total Properties')
+            ->assertSee('Pending Properties')
+            ->assertSee('Approved Properties')
+            ->assertSee('Available Listings');
+
+        $response->assertViewHas('propertyStatistics', function (array $statistics): bool {
+            return $statistics['total_properties'] === 3
+                && $statistics['pending_properties'] === 1
+                && $statistics['approved_properties'] === 2
+                && $statistics['available_listings'] === 1
+                && $statistics['closed_listings'] === 1;
+        });
+    }
+
+    public function test_admin_dashboard_shows_professional_empty_states_instead_of_fabricated_rows(): void
+    {
+        $admin = $this->createAdminUser('Admin', [
+            'manage appointments',
+            AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('No property submissions yet.')
+            ->assertSee('No inquiries yet.')
+            ->assertSee('No upcoming appointments.')
+            ->assertDontSee('Customer #412')
+            ->assertDontSee('Harborview Penthouse Suite')
+            ->assertDontSee('Cedar Grove Townhouse');
+    }
+
+    public function test_admin_dashboard_shortcuts_target_existing_named_routes(): void
+    {
+        $admin = $this->createAdminUser('Admin', [
+            'manage appointments',
+            AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('href="'.route('role.add-property', ['roleSlug' => 'admin']).'"', false)
+            ->assertSee('href="'.route('role.users.create', ['roleSlug' => 'admin']).'"', false)
+            ->assertSee('href="'.route('role.property-management', ['roleSlug' => 'admin']).'"', false)
+            ->assertSee('href="'.route('role.inquiries.index', ['roleSlug' => 'admin']).'"', false)
+            ->assertSee('href="'.route('role.appointments.index', ['roleSlug' => 'admin']).'"', false)
+            ->assertDontSee('href="#"', false);
+    }
+
+    public function test_admin_dashboard_hides_modules_the_active_admin_cannot_access(): void
+    {
+        $admin = $this->createAdminUser();
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk()
+            ->assertDontSee('Total Properties')
+            ->assertDontSee('No property submissions yet.')
+            ->assertDontSee('No upcoming appointments.')
+            ->assertViewHas('canViewAdminProperties', false)
+            ->assertViewHas('propertyStatistics', null)
+            ->assertViewHas('showRecentProperties', false)
+            ->assertViewHas('recentProperties', fn ($properties) => $properties->isEmpty())
+            ->assertViewHas('canViewAppointments', false)
+            ->assertViewHas('appointmentStatistics', null)
+            ->assertViewHas('canViewContracts', false)
+            ->assertViewHas('contractStatistics', null);
+    }
+
+    public function test_admin_dashboard_displays_database_backed_deal_and_contract_counts(): void
+    {
+        $admin = $this->createAdminUser('Admin', ['manage contracts']);
+        $agent = User::factory()->create();
+        $customer = User::factory()->create();
+        $inquiry = $this->createInquiry($customer);
+
+        $deal = Deal::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'agreed_amount' => 500000,
+            'currency' => 'MMK',
+            'status' => 'pending',
+        ]);
+
+        Contract::create([
+            'deal_id' => $deal->id,
+            'contract_number' => 'DASH-CONTRACT-'.Str::upper(Str::random(6)),
+            'contract_type' => 'sale',
+            'status' => 'draft',
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Deals')
+            ->assertSee('Contracts')
+            ->assertViewHas('dealStatistics', fn ($statistics): bool => (int) $statistics->total_deals === 1)
+            ->assertViewHas('contractStatistics', fn ($statistics): bool => (int) $statistics->total_contracts === 1);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $listings
+     */
+    private function createPropertyFixture(string $approvalStatus, array $listings = []): Property
+    {
+        $suffix = Str::lower(Str::random(8));
+
+        $category = PropertyCategory::create([
+            'name' => 'Dashboard Category '.$suffix,
+            'slug' => 'dashboard-category-'.$suffix,
+            'is_active' => true,
+        ]);
+
+        $owner = PropertyOwner::create(['name' => 'Dashboard Owner '.$suffix]);
+
+        $property = Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => User::factory()->create()->id,
+            'property_code' => 'DASH-'.Str::upper($suffix),
+            'title' => 'Dashboard Property '.$suffix,
+            'slug' => 'dashboard-property-'.$suffix,
+            'address_id' => $this->createAddress()->id,
+            'approval_status' => $approvalStatus,
+            'reviewed_at' => $approvalStatus === 'approved' ? now() : null,
+        ]);
+
+        foreach ($listings as $listing) {
+            PropertyListing::create(array_merge([
+                'property_id' => $property->id,
+                'price' => 100000,
+                'currency' => 'MMK',
+            ], $listing));
+        }
+
+        return $property;
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    private function createInquiry(
+        User $customer,
+        array $overrides = [],
+        string $propertyTitle = 'Dashboard Test Residence'
+    ): Inquiry {
+        $suffix = Str::lower(Str::random(8));
+
+        $category = PropertyCategory::create([
+            'name' => 'Inquiry Category '.$suffix,
+            'slug' => 'inquiry-category-'.$suffix,
+            'is_active' => true,
+        ]);
+
+        $owner = PropertyOwner::create(['name' => 'Inquiry Owner '.$suffix]);
+
+        $property = Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => User::factory()->create()->id,
+            'property_code' => 'INQ-'.Str::upper($suffix),
+            'title' => $propertyTitle,
+            'slug' => 'inquiry-property-'.$suffix,
+            'address_id' => $this->createAddress()->id,
+            'approval_status' => 'approved',
+            'reviewed_at' => now(),
+        ]);
+
+        $listing = PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 100000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        return Inquiry::create(array_replace([
+            'property_listing_id' => $listing->id,
+            'customer_id' => $customer->id,
+            'subject' => 'Dashboard inquiry '.$suffix,
+            'status' => 'new',
+            'source' => 'test',
+        ], $overrides));
+    }
+
+    private function createAddress(): Address
+    {
+        $suffix = Str::lower(Str::random(8));
+        $country = Country::create(['name' => 'Dashboard Country '.$suffix]);
+        $state = State::create([
+            'country_id' => $country->id,
+            'name' => 'Dashboard State '.$suffix,
+        ]);
+        $district = District::create([
+            'state_region_id' => $state->id,
+            'name' => 'Dashboard District '.$suffix,
+        ]);
+        $township = Township::create([
+            'district_id' => $district->id,
+            'name' => 'Dashboard Township '.$suffix,
+        ]);
+        $ward = Ward::create([
+            'township_id' => $township->id,
+            'name' => 'Dashboard Ward '.$suffix,
+        ]);
+
+        return Address::create([
+            'ward_id' => $ward->id,
+            'address_line' => 'Dashboard Avenue '.$suffix,
+        ]);
+    }
+
     private function createUserManager(): User
     {
         $permission = Permission::create([
@@ -490,13 +829,16 @@ class AdminDashboardTest extends TestCase
         return $user;
     }
 
-    private function createAdminUser(string $roleName = 'Admin'): User
+    /**
+     * @param array<int, string> $extraPermissions
+     */
+    private function createAdminUser(string $roleName = 'Admin', array $extraPermissions = []): User
     {
-        $permissions = collect([
+        $permissions = collect(array_merge([
             'manage users',
             'manage roles',
             'manage permissions',
-        ])->map(fn (string $name) => Permission::create([
+        ], $extraPermissions))->unique()->map(fn (string $name) => Permission::create([
             'name' => $name,
             'guard_name' => 'web',
         ]));

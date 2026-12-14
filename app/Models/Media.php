@@ -10,6 +10,18 @@ class Media extends BaseModel
 {
     use HasFactory;
 
+    /**
+     * Raster image types accepted by the property upload workflow and safe to
+     * expose through the customer-facing image endpoint.
+     *
+     * @var array<int, string>
+     */
+    public const IMAGE_MIME_TYPES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+    ];
+
     protected $table = 'media';
 
     protected $fillable = [

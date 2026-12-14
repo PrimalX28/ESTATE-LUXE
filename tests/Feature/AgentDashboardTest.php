@@ -1,0 +1,409 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Address;
+use App\Models\Appointment;
+use App\Models\AppointmentAssignment;
+use App\Models\Country;
+use App\Models\Deal;
+use App\Models\District;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
+use App\Models\Media;
+use App\Models\Property;
+use App\Models\PropertyAssignment;
+use App\Models\PropertyCategory;
+use App\Models\PropertyListing;
+use App\Models\PropertyOwner;
+use App\Models\Role;
+use App\Models\State;
+use App\Models\Township;
+use App\Models\User;
+use App\Models\Ward;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class AgentDashboardTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_agent_dashboard_shows_only_inquiries_with_its_active_assignment(): void
+    {
+        $agent = $this->createAgent('Assigned Inquiry Agent');
+        $otherAgent = $this->createAgent('Other Inquiry Agent');
+        $customer = User::factory()->create();
+
+        $assignedInquiry = $this->createInquiry($customer, 'Assigned Inquiry Residence');
+        $otherInquiry = $this->createInquiry($customer, 'Other Agent Inquiry Residence');
+        $unassignedInquiry = $this->createInquiry($customer, 'Unassigned Inquiry Residence');
+
+        $this->assignInquiry($assignedInquiry, $agent);
+        $this->assignInquiry($otherInquiry, $otherAgent);
+        $this->assignInquiry($unassignedInquiry, $agent, false);
+
+        $response = $this->dashboardAs($agent);
+
+        $response->assertOk()
+            ->assertSee('Assigned Inquiry Residence')
+            ->assertDontSee('Other Agent Inquiry Residence')
+            ->assertDontSee('Unassigned Inquiry Residence')
+            ->assertViewHas('agentInquiryStatistics', function (array $statistics): bool {
+                return $statistics['total_inquiries'] === 1
+                    && $statistics['new_inquiries'] === 1
+                    && $statistics['closed_inquiries'] === 0;
+            })
+            ->assertViewHas('recentAgentInquiries', function ($inquiries) use ($assignedInquiry): bool {
+                return $inquiries->count() === 1
+                    && $inquiries->first()->is($assignedInquiry);
+            });
+    }
+
+    public function test_agent_dashboard_deals_follow_persisted_agent_ownership_after_inquiry_reassignment(): void
+    {
+        $agent = $this->createAgent('Assigned Deal Agent');
+        $otherAgent = $this->createAgent('Other Deal Agent');
+        $customer = User::factory()->create();
+
+        $pendingInquiry = $this->createInquiry($customer, 'Assigned Pending Deal Residence');
+        $completedInquiry = $this->createInquiry($customer, 'Assigned Completed Deal Residence');
+        $otherInquiry = $this->createInquiry($customer, 'Other Agent Deal Residence');
+        $unassignedInquiry = $this->createInquiry($customer, 'Unassigned Deal Residence');
+        $reassignedInquiry = $this->createInquiry($customer, 'Reassigned Deal Residence');
+
+        $this->assignInquiry($pendingInquiry, $agent);
+        $this->assignInquiry($completedInquiry, $agent);
+        $this->assignInquiry($otherInquiry, $otherAgent);
+
+        $pendingDeal = $this->createDeal($pendingInquiry, $agent, 'pending');
+        $completedDeal = $this->createDeal($completedInquiry, $agent, 'completed');
+        $otherAgentDeal = $this->createDeal($otherInquiry, $otherAgent, 'pending');
+
+        $unassignedAssignment = $this->assignInquiry($unassignedInquiry, $agent);
+        $unassignedDeal = $this->createDeal($unassignedInquiry, $agent, 'pending');
+        $unassignedAssignment->update(['unassigned_at' => now()]);
+
+        $previousAssignment = $this->assignInquiry($reassignedInquiry, $agent);
+        $reassignedDeal = $this->createDeal($reassignedInquiry, $agent, 'pending');
+        $previousAssignment->update(['unassigned_at' => now()]);
+        $this->assignInquiry($reassignedInquiry, $otherAgent);
+
+        $response = $this->dashboardAs($agent);
+
+        $response->assertOk()
+            ->assertSee('Assigned Pending Deal Residence')
+            ->assertSee('Assigned Completed Deal Residence')
+            ->assertSee('Unassigned Deal Residence')
+            ->assertSee('Reassigned Deal Residence')
+            ->assertDontSee('Other Agent Deal Residence')
+            ->assertViewHas('agentDealStatistics', function (array $statistics): bool {
+                return $statistics['total_deals'] === 4
+                    && $statistics['pending_deals'] === 3
+                    && $statistics['completed_deals'] === 1
+                    && $statistics['cancelled_deals'] === 0;
+            })
+            ->assertViewHas('recentAgentDeals', function ($deals) use (
+                $pendingDeal,
+                $completedDeal,
+                $unassignedDeal,
+                $reassignedDeal
+            ): bool {
+                return $deals->count() === 4
+                    && $deals->contains(fn (Deal $deal): bool => $deal->is($pendingDeal))
+                    && $deals->contains(fn (Deal $deal): bool => $deal->is($completedDeal))
+                    && $deals->contains(fn (Deal $deal): bool => $deal->is($unassignedDeal))
+                    && $deals->contains(fn (Deal $deal): bool => $deal->is($reassignedDeal));
+            });
+
+        $otherAgentResponse = $this->dashboardAs($otherAgent);
+
+        $otherAgentResponse->assertOk()
+            ->assertViewHas('agentDealStatistics', function (array $statistics): bool {
+                return $statistics['total_deals'] === 1
+                    && $statistics['pending_deals'] === 1;
+            })
+            ->assertViewHas('recentAgentDeals', function ($deals) use ($otherAgentDeal, $reassignedDeal): bool {
+                return $deals->count() === 1
+                    && $deals->first()->is($otherAgentDeal)
+                    && ! $deals->contains(fn (Deal $deal): bool => $deal->is($reassignedDeal));
+            });
+    }
+
+    public function test_agent_dashboard_shows_empty_states_and_functional_workflow_links(): void
+    {
+        $agent = $this->createAgent('New Agent');
+        $response = $this->dashboardAs($agent);
+
+        $response->assertOk()
+            ->assertSee('No assigned inquiries yet')
+            ->assertSee('No assigned deals yet')
+            ->assertSee('No properties found')
+            ->assertSee('View My Appointments')
+            ->assertSee('href="'.route('role.inquiries.index', ['roleSlug' => 'agent']).'"', false)
+            ->assertSee('href="'.route('role.agent-deals.index', ['roleSlug' => 'agent']).'"', false)
+            ->assertSee('href="'.route('role.agent-appointments.index', ['roleSlug' => 'agent']).'"', false)
+            ->assertDontSee('href="#"', false)
+            ->assertViewHas('agentInquiryStatistics', fn (array $statistics): bool => $statistics['total_inquiries'] === 0)
+            ->assertViewHas('agentDealStatistics', fn (array $statistics): bool => $statistics['total_deals'] === 0)
+            ->assertViewHas('recentAgentInquiries', fn ($inquiries): bool => $inquiries->isEmpty())
+            ->assertViewHas('recentAgentDeals', fn ($deals): bool => $deals->isEmpty())
+            ->assertViewHas('appointmentSummary', fn (array $summary): bool => $summary['total'] === 0)
+            ->assertViewHas('recentProperties', fn ($properties): bool => $properties->isEmpty());
+    }
+
+    public function test_agent_property_and_appointment_summaries_remain_scoped_to_active_assignments(): void
+    {
+        $agent = $this->createAgent('Property Appointment Agent');
+        $otherAgent = $this->createAgent('Other Property Appointment Agent');
+        $customer = User::factory()->create();
+
+        $assignedProperty = $this->createProperty($agent, 'My Assigned Dashboard Property');
+        $otherProperty = $this->createProperty($otherAgent, 'Other Agent Dashboard Property');
+        $unassignedProperty = $this->createProperty($agent, 'Unassigned Dashboard Property');
+        $this->assignProperty($assignedProperty, $agent);
+        $this->assignProperty($otherProperty, $otherAgent);
+        $this->assignProperty($unassignedProperty, $agent, false);
+
+        $assignedInquiry = $this->createInquiry($customer, 'My Appointment Residence');
+        $otherInquiry = $this->createInquiry($customer, 'Other Agent Appointment Residence');
+        $this->assignInquiry($assignedInquiry, $agent);
+        $this->assignInquiry($otherInquiry, $otherAgent);
+        $this->createAppointment($assignedInquiry, $agent);
+        $this->createAppointment($otherInquiry, $otherAgent);
+        $unassignedAppointment = $this->createAppointment($assignedInquiry, $agent, false);
+
+        $this->assertNotNull($unassignedAppointment->assignments()->first()->unassigned_at);
+
+        $response = $this->dashboardAs($agent);
+
+        $response->assertOk()
+            ->assertSee('My Assigned Dashboard Property')
+            ->assertDontSee('Other Agent Dashboard Property')
+            ->assertDontSee('Unassigned Dashboard Property')
+            ->assertViewHas('appointmentSummary', fn (array $summary): bool => $summary['total'] === 1)
+            ->assertViewHas('recentProperties', function ($properties) use ($assignedProperty): bool {
+                return $properties->count() === 1
+                    && $properties->first()->is($assignedProperty);
+            })
+            ->assertViewHas('stats', function (array $stats): bool {
+                return collect($stats)->contains(
+                    fn (array $stat): bool => $stat['label'] === 'My Properties' && $stat['value'] === 1
+                );
+            });
+    }
+
+    public function test_agent_dashboard_uses_image_media_only_and_keeps_private_assignment_authorization(): void
+    {
+        Storage::fake('private');
+
+        $agent = $this->createAgent('Private Image Agent');
+        $otherAgent = $this->createAgent('Private Image Other Agent');
+        $imageProperty = $this->createProperty($agent, 'Image and PDF Property');
+        $documentOnlyProperty = $this->createProperty($agent, 'PDF Only Property');
+        $otherProperty = $this->createProperty($otherAgent, 'Other Agent Private Property');
+
+        $this->assignProperty($imageProperty, $agent);
+        $this->assignProperty($documentOnlyProperty, $agent);
+        $this->assignProperty($otherProperty, $otherAgent);
+
+        $this->attachMedia($imageProperty, 'agent/dashboard-primary.pdf', 'application/pdf', true, 0);
+        $this->attachMedia($imageProperty, 'agent/dashboard-photo.jpg', 'image/jpeg', false, 1);
+        $this->attachMedia($documentOnlyProperty, 'agent/document-only.pdf', 'application/pdf', true, 0);
+        $gifOnlyProperty = $this->createProperty($agent, 'GIF Only Property');
+        $this->assignProperty($gifOnlyProperty, $agent);
+        $this->attachMedia($gifOnlyProperty, 'agent/gif-only.gif', 'image/gif', true, 0);
+        $this->attachMedia($otherProperty, 'agent/other-agent.jpg', 'image/jpeg', true, 0);
+
+        $this->dashboardAs($agent)
+            ->assertOk()
+            ->assertSee(route('properties.image', ['id' => $imageProperty->id]), false)
+            ->assertDontSee(route('properties.image', ['id' => $documentOnlyProperty->id]), false)
+            ->assertDontSee(route('properties.image', ['id' => $gifOnlyProperty->id]), false)
+            ->assertDontSee('Other Agent Private Property');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agent->roles()->where('roles.name', 'Agent')->value('roles.id')])
+            ->get(route('properties.image', ['id' => $imageProperty->id]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+
+        $this->get(route('properties.image', ['id' => $documentOnlyProperty->id]))
+            ->assertNotFound();
+
+        $this->get(route('properties.image', ['id' => $gifOnlyProperty->id]))
+            ->assertNotFound();
+
+        $this->get(route('properties.image', ['id' => $otherProperty->id]))
+            ->assertForbidden();
+    }
+
+    private function createAgent(string $name): User
+    {
+        $role = Role::query()->firstOrCreate([
+            'name' => 'Agent',
+            'guard_name' => 'web',
+        ]);
+        $agent = User::factory()->create(['name' => $name]);
+        $agent->assignRole($role);
+
+        return $agent;
+    }
+
+    private function dashboardAs(User $agent): TestResponse
+    {
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+
+        return $this->actingAs($agent)
+            ->withSession(['active_role_id' => $roleId])
+            ->get(route('role.dashboard', ['roleSlug' => 'agent']));
+    }
+
+    private function createInquiry(User $customer, string $propertyTitle): Inquiry
+    {
+        $property = $this->createProperty($customer, $propertyTitle);
+        $listing = PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 250000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        return Inquiry::create([
+            'property_listing_id' => $listing->id,
+            'customer_id' => $customer->id,
+            'subject' => 'Inquiry for '.$propertyTitle,
+            'status' => 'new',
+            'source' => 'test',
+        ]);
+    }
+
+    private function createProperty(User $creator, string $title): Property
+    {
+        $suffix = Str::lower(Str::random(8));
+        $category = PropertyCategory::create([
+            'name' => 'Agent Dashboard Category '.$suffix,
+            'slug' => 'agent-dashboard-category-'.$suffix,
+            'is_active' => true,
+        ]);
+        $owner = PropertyOwner::create(['name' => 'Agent Dashboard Owner '.$suffix]);
+
+        return Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => $creator->id,
+            'property_code' => 'AGENT-'.Str::upper($suffix),
+            'title' => $title,
+            'slug' => 'agent-dashboard-'.$suffix,
+            'address_id' => $this->createAddress()->id,
+            'approval_status' => 'approved',
+            'reviewed_at' => now(),
+        ]);
+    }
+
+    private function assignInquiry(Inquiry $inquiry, User $agent, bool $active = true): InquiryAssignment
+    {
+        return InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $agent->id,
+            'assigned_at' => now(),
+            'unassigned_at' => $active ? null : now(),
+        ]);
+    }
+
+    private function assignProperty(Property $property, User $agent, bool $active = true): PropertyAssignment
+    {
+        return PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $agent->id,
+            'assigned_at' => now(),
+            'unassigned_at' => $active ? null : now(),
+        ]);
+    }
+
+    private function createDeal(Inquiry $inquiry, User $agent, string $status): Deal
+    {
+        return Deal::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'agreed_amount' => 250000,
+            'currency' => 'MMK',
+            'status' => $status,
+        ]);
+    }
+
+    private function createAppointment(Inquiry $inquiry, User $agent, bool $active = true): Appointment
+    {
+        $appointment = Appointment::create([
+            'inquiry_id' => $inquiry->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => now()->addDays(2),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_CONFIRMED,
+            'location' => 'Main entrance',
+            'created_by' => $agent->id,
+        ]);
+
+        AppointmentAssignment::create([
+            'appointment_id' => $appointment->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $agent->id,
+            'assigned_at' => now(),
+            'unassigned_at' => $active ? null : now(),
+        ]);
+
+        return $appointment;
+    }
+
+    private function attachMedia(
+        Property $property,
+        string $path,
+        string $mimeType,
+        bool $primary,
+        int $sortOrder
+    ): Media {
+        Storage::disk('private')->put($path, 'media bytes');
+
+        return $property->media()->create([
+            'disk' => 'private',
+            'file_path' => $path,
+            'original_name' => basename($path),
+            'mime_type' => $mimeType,
+            'file_size' => 11,
+            'is_primary' => $primary,
+            'sort_order' => $sortOrder,
+        ]);
+    }
+
+    private function createAddress(): Address
+    {
+        $suffix = Str::lower(Str::random(8));
+        $country = Country::create(['name' => 'Agent Dashboard Country '.$suffix]);
+        $state = State::create([
+            'country_id' => $country->id,
+            'name' => 'Agent Dashboard State '.$suffix,
+        ]);
+        $district = District::create([
+            'state_region_id' => $state->id,
+            'name' => 'Agent Dashboard District '.$suffix,
+        ]);
+        $township = Township::create([
+            'district_id' => $district->id,
+            'name' => 'Agent Dashboard Township '.$suffix,
+        ]);
+        $ward = Ward::create([
+            'township_id' => $township->id,
+            'name' => 'Agent Dashboard Ward '.$suffix,
+        ]);
+
+        return Address::create([
+            'ward_id' => $ward->id,
+            'address_line' => 'Agent Dashboard Avenue '.$suffix,
+        ]);
+    }
+}

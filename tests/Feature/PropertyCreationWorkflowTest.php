@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -196,6 +197,13 @@ class PropertyCreationWorkflowTest extends TestCase
             ->post(route('properties.approve', ['id' => $property->id]))
             ->assertForbidden();
 
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('properties.reject', ['id' => $property->id]), [
+                'reason' => 'Not authorized.',
+            ])
+            ->assertForbidden();
+
         try {
             app(PropertyService::class)->assignAgent($property->id, $agent->id);
             $this->fail('An Admin role must not authorize property assignment outside Admin context.');
@@ -214,6 +222,134 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('approved', $property->fresh()->approval_status);
+    }
+
+    public function test_admin_can_approve_and_reject_properties_through_management_actions(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$creator] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($creator);
+        $managementUrl = route('role.property-management', ['roleSlug' => 'admin']);
+        $approveUrl = route('properties.approve', ['id' => $property->id]);
+        $rejectUrl = route('properties.reject', ['id' => $property->id]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee('const propertyApproveUrlTemplate', false)
+            ->assertSee('const propertyRejectUrlTemplate', false)
+            ->assertSee('propertyApprovalActionForm', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($managementUrl)
+            ->post($rejectUrl, ['reason' => ''])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHasErrors(['reason']);
+
+        $this->assertSame('pending', $property->fresh()->approval_status);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($managementUrl)
+            ->post($approveUrl, ['reason' => 'Documents verified.'])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('properties', [
+            'id' => $property->id,
+            'approval_status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('property_approval_history', [
+            'property_id' => $property->id,
+            'new_status' => 'approved',
+            'remarks' => 'Documents verified.',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($managementUrl)
+            ->post($rejectUrl, ['reason' => 'Incomplete documentation.'])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('properties', [
+            'id' => $property->id,
+            'approval_status' => 'rejected',
+            'rejection_reason' => 'Incomplete documentation.',
+        ]);
+        $this->assertDatabaseHas('property_approval_history', [
+            'property_id' => $property->id,
+            'new_status' => 'rejected',
+            'remarks' => 'Incomplete documentation.',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee($property->title)
+            ->assertSee('rejected');
+    }
+
+    public function test_only_admin_can_delete_properties_through_service_and_http_route(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+
+        $agentProperty = $this->createProperty($admin);
+        $assignment = $this->assignProperty($agentProperty, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id]);
+        $this->get(route('properties.index'))->assertOk();
+
+        try {
+            app(PropertyService::class)->delete($agentProperty->id);
+            $this->fail('An Agent must not delete a property through the service.');
+        } catch (AuthorizationException) {
+            $this->assertNotSoftDeleted('properties', ['id' => $agentProperty->id]);
+        }
+
+        $this->delete(route('properties.destroy', ['id' => $agentProperty->id]))
+            ->assertForbidden();
+
+        $this->assertNotSoftDeleted('properties', ['id' => $agentProperty->id]);
+        $this->assertNull($assignment->fresh()->unassigned_at);
+
+        $directDeleteProperty = $this->createProperty($admin);
+        $routeDeleteProperty = $this->createProperty($admin);
+        $routeDeleteAssignment = $this->assignProperty($routeDeleteProperty, $agent, $admin);
+        $managementUrl = route('role.property-management', ['roleSlug' => 'admin']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id]);
+        $this->get($managementUrl)
+            ->assertOk()
+            ->assertSee('const propertyDeleteUrlTemplate', false)
+            ->assertSee(
+                'propertyDeleteUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(propertyId)))',
+                false
+            )
+            ->assertSee('id="propertyDeleteActionForm"', false)
+            ->assertSee('name="_method" value="DELETE"', false);
+        $this->get(route('properties.index'))->assertOk();
+
+        $this->assertTrue(app(PropertyService::class)->delete($directDeleteProperty->id));
+        $this->assertSoftDeleted('properties', ['id' => $directDeleteProperty->id]);
+
+        $this->delete(route('properties.destroy', ['id' => $routeDeleteProperty->id]))
+            ->assertRedirect($managementUrl);
+
+        $this->assertSoftDeleted('properties', ['id' => $routeDeleteProperty->id]);
+        $this->assertNotNull($routeDeleteAssignment->fresh()->unassigned_at);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertDontSee($routeDeleteProperty->title);
     }
 
     public function test_property_assignment_link_is_limited_to_active_admin_context(): void
@@ -256,6 +392,79 @@ class PropertyCreationWorkflowTest extends TestCase
         }
     }
 
+    public function test_admin_can_assign_and_reassign_agent_from_property_management(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$firstAgent] = $this->createUserWithRoles('Agent');
+        [$secondAgent] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($admin);
+        $assignUrl = route('properties.assign', ['id' => $property->id]);
+        $assignStoreUrl = route('properties.assign.store', ['id' => $property->id]);
+        $managementUrl = route('role.property-management', ['roleSlug' => 'admin']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee('const propertyAssignmentUrlTemplate', false)
+            ->assertSee(
+                'propertyAssignmentUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))',
+                false
+            )
+            ->assertDontSee('reassignAgent', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($assignUrl)
+            ->assertOk()
+            ->assertSee($assignStoreUrl, false)
+            ->assertSee($firstAgent->email);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($assignUrl)
+            ->post($assignStoreUrl, ['agent_id' => 'not-an-agent-id'])
+            ->assertRedirect($assignUrl)
+            ->assertSessionHasErrors(['agent_id']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post($assignStoreUrl, ['agent_id' => $firstAgent->id])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHas('success');
+
+        $firstAssignment = PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $firstAgent->id)
+            ->firstOrFail();
+        $this->assertNull($firstAssignment->unassigned_at);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee($firstAgent->name);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post($assignStoreUrl, ['agent_id' => $secondAgent->id])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHas('success');
+
+        $this->assertNotNull($firstAssignment->fresh()->unassigned_at);
+        $this->assertDatabaseHas('property_assignments', [
+            'property_id' => $property->id,
+            'agent_id' => $secondAgent->id,
+            'unassigned_at' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee($secondAgent->name);
+    }
+
     public function test_admin_can_edit_a_property_created_by_another_user(): void
     {
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');
@@ -264,13 +473,49 @@ class PropertyCreationWorkflowTest extends TestCase
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('const propertyEditUrlTemplate', false)
+            ->assertSee(
+                'propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))',
+                false
+            );
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('properties.edit', ['id' => $property->id]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee(route('properties.update', ['id' => $property->id]), false)
+            ->assertSee('name="_method" value="PUT"', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['title' => '']
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHasErrors(['title']);
+
+        $this->assertSame($property->title, $property->fresh()->title);
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
             ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
-            ->assertRedirect();
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $updatedTitle = $this->updatePayload($property)['title'];
+        $this->assertDatabaseHas('properties', [
+            'id' => $property->id,
+            'title' => $updatedTitle,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee($updatedTitle);
     }
 
     public function test_active_agent_cannot_access_a_property_they_created_without_an_assignment(): void

@@ -26,6 +26,88 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_agent_role_profile_renders_deactivation_form_and_assignment_notice(): void
+    {
+        $role = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent = User::factory()->create();
+        $agent->assignRole($role);
+
+        $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'agent');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $role->id])
+            ->get($this->roleRoute('role.profile', 'agent'))
+            ->assertOk()
+            ->assertSee('Deactivate account')
+            ->assertSee('does not permanently delete it')
+            ->assertSee('An Admin can reactivate your account')
+            ->assertSee('All active property assignments will be released')
+            ->assertSee('preserved as history')
+            ->assertSee($deactivationUrl, false)
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertSee('name="current_password"', false)
+            ->assertSee('name="confirmation"', false)
+            ->assertSee('pattern="DEACTIVATE"', false);
+    }
+
+    public function test_customer_role_profile_renders_deactivation_form_without_agent_details(): void
+    {
+        $role = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        $customer = User::factory()->create();
+        $customer->assignRole($role);
+
+        $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'customer');
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->id])
+            ->get($this->roleRoute('role.profile', 'customer'))
+            ->assertOk()
+            ->assertSee('Deactivate account')
+            ->assertSee('does not permanently delete it')
+            ->assertSee('An Admin can reactivate your account')
+            ->assertDontSee('All active property assignments will be released')
+            ->assertDontSee('preserved as history')
+            ->assertSee($deactivationUrl, false)
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertSee('name="current_password"', false)
+            ->assertSee('name="confirmation"', false);
+    }
+
+    public function test_deactivation_validation_errors_render_on_the_role_profile(): void
+    {
+        $role = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        $customer = User::factory()->create();
+        $customer->assignRole($role);
+        $profileUrl = $this->roleRoute('role.profile', 'customer');
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->id])
+            ->from($profileUrl)
+            ->delete($this->roleRoute('role.profile.deactivation', 'customer'), [
+                'current_password' => 'incorrect-password',
+                'confirmation' => 'deactivate',
+            ])
+            ->assertRedirect($profileUrl)
+            ->assertSessionHasErrors(['confirmation']);
+
+        $this->get($profileUrl)
+            ->assertOk()
+            ->assertSee('Type DEACTIVATE to confirm account deactivation.');
+
+        $this->from($profileUrl)
+            ->delete($this->roleRoute('role.profile.deactivation', 'customer'), [
+                'current_password' => 'incorrect-password',
+                'confirmation' => 'DEACTIVATE',
+            ])
+            ->assertRedirect($profileUrl)
+            ->assertSessionHasErrors(['current_password']);
+
+        $this->get($profileUrl)
+            ->assertOk()
+            ->assertSee('The provided password does not match your current password.');
+        $this->assertTrue((bool) $customer->fresh()->is_active);
+    }
+
     public function test_saved_address_profile_feature_is_deferred(): void
     {
         $user = User::factory()->create();
@@ -209,5 +291,239 @@ class ProfileTest extends TestCase
         $this->assertFalse($user->fresh()->hasRole($adminRole));
         $this->assertFalse($user->fresh()->hasPermissionTo($manageUsers));
         $this->assertNotSame('Updated Profile', $otherUser->fresh()->name);
+    }
+
+    public function test_admin_can_update_their_own_profile_name_email_and_phone(): void
+    {
+        $admin = User::factory()->create();
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->patch($this->roleRoute('role.profile.update', 'admin'), [
+                'name' => 'Updated Administrator',
+                'email' => 'updated-admin@example.com',
+                'phone' => '+95 9 123 456 789',
+            ])
+            ->assertRedirect($this->roleRoute('role.profile', 'admin'))
+            ->assertSessionHas('status', 'profile-updated')
+            ->assertSessionHasNoErrors();
+
+        $admin->refresh();
+        $this->assertSame('Updated Administrator', $admin->name);
+        $this->assertSame('updated-admin@example.com', $admin->email);
+        $this->assertSame('+95 9 123 456 789', $admin->phone);
+        $this->assertNull($admin->email_verified_at);
+    }
+
+    public function test_admin_profile_duplicate_email_is_rejected(): void
+    {
+        $admin = User::factory()->create();
+        $otherUser = User::factory()->create(['email' => 'taken@example.com']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->patch($this->roleRoute('role.profile.update', 'admin'), [
+                'name' => 'Changed Admin',
+                'email' => $otherUser->email,
+                'phone' => '+95 912345678',
+            ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertNotSame('Changed Admin', $admin->fresh()->name);
+        $this->assertNotSame('+95 912345678', $admin->fresh()->phone);
+    }
+
+    public function test_admin_profile_invalid_input_is_rejected(): void
+    {
+        $admin = User::factory()->create();
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->patch($this->roleRoute('role.profile.update', 'admin'), [
+                'name' => '',
+                'email' => 'not-an-email',
+                'phone' => '12',
+            ])
+            ->assertSessionHasErrors(['name', 'email', 'phone']);
+
+        $this->assertNotSame('', $admin->fresh()->name);
+    }
+
+    public function test_admin_profile_request_cannot_modify_another_user(): void
+    {
+        $admin = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->patch($this->roleRoute('role.profile.update', 'admin'), [
+                'name' => 'Admin Updated Name',
+                'email' => 'admin-updated@example.com',
+                'phone' => '+95 912345678',
+                'user_id' => $otherUser->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Admin Updated Name', $admin->fresh()->name);
+        $this->assertNotSame('Admin Updated Name', $otherUser->fresh()->name);
+    }
+
+    public function test_admin_profile_renders_deactivation_form_with_role_route_and_preserves_existing_forms(): void
+    {
+        $admin = User::factory()->create();
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+        $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'admin');
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($this->roleRoute('role.profile', 'admin'))
+            ->assertOk()
+            ->assertSee('Personal Information')
+            ->assertSee('Change Password')
+            ->assertSee('id="profile-edit-form"', false)
+            ->assertSee('id="password-form"', false)
+            ->assertSee('Another active Admin must remain in the system.')
+            ->assertSee('You cannot deactivate your own account if you are the last active Admin.')
+            ->assertSee('Another authorized Admin can reactivate your account through account management.');
+
+        $deactivationForm = $this->extractAdminDeactivationForm($response->getContent());
+
+        $this->assertStringContainsString('method="POST"', $deactivationForm);
+        $this->assertStringContainsString('action="' . $deactivationUrl . '"', $deactivationForm);
+        $this->assertStringContainsString('name="_token"', $deactivationForm);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $deactivationForm);
+        $this->assertStringContainsString('name="current_password"', $deactivationForm);
+        $this->assertStringContainsString('type="password"', $deactivationForm);
+        $this->assertStringContainsString('name="confirmation"', $deactivationForm);
+        $this->assertStringContainsString('pattern="DEACTIVATE"', $deactivationForm);
+        $this->assertStringNotContainsString('name="user_id"', $deactivationForm);
+        $this->assertStringNotContainsString('name="email"', $deactivationForm);
+    }
+
+    public function test_admin_deactivation_validation_errors_render_without_deactivating_the_admin(): void
+    {
+        $admin = User::factory()->create();
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+        $profileUrl = $this->roleRoute('role.profile', 'admin');
+        $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'admin');
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($profileUrl)
+            ->delete($deactivationUrl, [
+                'current_password' => 'incorrect-password',
+                'confirmation' => 'deactivate',
+            ])
+            ->assertRedirect($profileUrl)
+            ->assertSessionHasErrors(['confirmation']);
+
+        $this->get($profileUrl)
+            ->assertOk()
+            ->assertSee('Type DEACTIVATE to confirm account deactivation.');
+
+        $this->from($profileUrl)
+            ->delete($deactivationUrl, [
+                'current_password' => 'incorrect-password',
+                'confirmation' => 'DEACTIVATE',
+            ])
+            ->assertRedirect($profileUrl)
+            ->assertSessionHasErrors(['current_password']);
+
+        $this->get($profileUrl)
+            ->assertOk()
+            ->assertSee('The provided password does not match your current password.')
+            ->assertSee('id="profile-edit-form"', false)
+            ->assertSee('id="password-form"', false);
+
+        $this->assertTrue((bool) $admin->fresh()->is_active);
+    }
+
+    public function test_admin_profile_photo_uses_existing_private_photo_routes_and_fallback(): void
+    {
+        $admin = User::factory()->create(['name' => 'Alex Admin']);
+        $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $admin->assignRole($adminRole);
+        $profileUrl = $this->roleRoute('role.profile', 'admin');
+        $uploadUrl = $this->roleRoute('role.profile.image.update', 'admin');
+        $removeUrl = $this->roleRoute('role.profile.image.delete', 'admin');
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($profileUrl)
+            ->assertOk()
+            ->assertSee('Profile Photo')
+            ->assertSee('id="admin-profile-photo-fallback"', false)
+            ->assertSee('AA')
+            ->assertSee('id="profile-edit-form"', false)
+            ->assertSee('id="password-form"', false);
+
+        $uploadForm = $this->extractAdminProfilePhotoForm(
+            $response->getContent(),
+            'admin-profile-photo-upload-form'
+        );
+        $this->assertStringContainsString('method="POST"', $uploadForm);
+        $this->assertStringContainsString('action="' . $uploadUrl . '"', $uploadForm);
+        $this->assertStringContainsString('enctype="multipart/form-data"', $uploadForm);
+        $this->assertStringContainsString('name="_token"', $uploadForm);
+        $this->assertStringContainsString('name="image"', $uploadForm);
+        $this->assertStringContainsString('accept="image/jpeg,image/png,image/webp"', $uploadForm);
+
+        $admin->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/admin-avatar.png',
+            'original_name' => 'admin-avatar.png',
+            'mime_type' => 'image/png',
+            'file_size' => 100,
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $response = $this->get($profileUrl)
+            ->assertOk()
+            ->assertSee(route('profile.image', ['user' => $admin]), false)
+            ->assertDontSee('id="admin-profile-photo-fallback"', false)
+            ->assertSee('Replace Photo')
+            ->assertSee('Remove current photo');
+
+        $removalForm = $this->extractAdminProfilePhotoForm(
+            $response->getContent(),
+            'admin-profile-photo-removal-form'
+        );
+        $this->assertStringContainsString('method="POST"', $removalForm);
+        $this->assertStringContainsString('action="' . $removeUrl . '"', $removalForm);
+        $this->assertStringContainsString('name="_token"', $removalForm);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $removalForm);
+    }
+
+    private function extractAdminDeactivationForm(string $html): string
+    {
+        $matched = preg_match(
+            '/<form\b(?=[^>]*\bid="admin-account-deactivation-form")[^>]*>.*?<\/form>/s',
+            $html,
+            $matches
+        );
+
+        $this->assertSame(1, $matched, 'The Admin deactivation form should render exactly once.');
+
+        return $matches[0];
+    }
+
+    private function extractAdminProfilePhotoForm(string $html, string $formId): string
+    {
+        $pattern = '/<form\b(?=[^>]*\bid="' . preg_quote($formId, '/') . '")[^>]*>.*?<\/form>/s';
+        $matched = preg_match($pattern, $html, $matches);
+
+        $this->assertSame(1, $matched, "The Admin profile photo form [{$formId}] should render exactly once.");
+
+        return $matches[0];
     }
 }

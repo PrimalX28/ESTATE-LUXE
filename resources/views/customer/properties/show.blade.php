@@ -81,6 +81,36 @@
             border-color: rgba(248, 249, 250, 0.08);
         }
 
+        .customer-property .cpd-hero-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .customer-property .cpd-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+            gap: 0.75rem;
+        }
+
+        .customer-property .cpd-gallery-item {
+            aspect-ratio: 4 / 3;
+            margin: 0;
+            overflow: hidden;
+            border-radius: 0.75rem;
+            border: 1px solid var(--el-line);
+            background: #F8F9FA;
+        }
+
+        .customer-property .cpd-gallery-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
         .customer-property .cpd-summary {
             display: flex;
             flex-direction: column;
@@ -389,8 +419,16 @@
         </a>
 
         <section class="cpd-hero" aria-labelledby="property-heading">
-            <div class="cpd-visual" aria-hidden="true">
-                <x-icon name="house" class="h-12 w-12" />
+            <div class="cpd-visual" @if (empty($property['image'])) aria-hidden="true" @endif>
+                @if (! empty($property['image']))
+                    <img
+                        src="{{ $property['image']['url'] }}"
+                        alt="{{ $property['image']['alt'] }}"
+                        class="cpd-hero-image"
+                    >
+                @else
+                    <x-icon name="house" class="h-12 w-12" />
+                @endif
             </div>
 
             <div class="cpd-summary">
@@ -419,6 +457,25 @@
                 @endif
             </div>
         </section>
+
+        @if (! empty($property['images']))
+            <section class="cpd-panel cpd-gallery" aria-labelledby="gallery-heading">
+                <h3 id="gallery-heading" class="cpd-heading">Property gallery</h3>
+
+                <div class="cpd-gallery-grid">
+                    @foreach ($property['images'] as $image)
+                        <figure class="cpd-gallery-item">
+                            <img
+                                src="{{ $image['url'] }}"
+                                alt="{{ $image['alt'] }}"
+                                class="cpd-gallery-image"
+                                loading="lazy"
+                            >
+                        </figure>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <div class="cpd-columns">
             <section class="cpd-panel" aria-labelledby="about-heading">

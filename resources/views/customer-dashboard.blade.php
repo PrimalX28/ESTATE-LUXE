@@ -150,6 +150,15 @@
             border: 1px solid var(--el-line);
             background: #FFFFFF;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            color: inherit;
+            text-decoration: none;
+            transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+
+        .customer-dashboard .elx-stat:hover {
+            border-color: #D6C5A5;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+            transform: translateY(-1px);
         }
 
         .customer-dashboard .elx-stat-icon {
@@ -514,16 +523,16 @@
 
         <div class="elx-stats" aria-label="Account summary">
             @foreach ($summary as $card)
-                <article class="elx-stat">
+                <a href="{{ $card['url'] }}" class="elx-stat" aria-label="{{ $card['label'] }}: {{ $card['value'] }}">
                     <span class="elx-stat-icon">
                         <x-icon :name="$card['icon']" class="h-5 w-5" />
                     </span>
                     <p class="elx-stat-label">{{ $card['label'] }}</p>
                     <p class="elx-stat-value">{{ number_format($card['value']) }}</p>
                     <p class="elx-stat-hint">
-                        {{ $card['value'] > 0 ? $card['hint'] : 'No records yet' }}
+                        {{ $card['value'] > 0 ? $card['hint'] : $card['empty'] }}
                     </p>
-                </article>
+                </a>
             @endforeach
         </div>
 
@@ -613,9 +622,16 @@
                                 <div class="elx-list-body">
                                     <div class="elx-list-head">
                                         <p class="elx-list-title">{{ $activity['title'] }}</p>
-                                        <span class="elx-list-time">{{ $activity['time'] }}</span>
+                                        <time class="elx-list-time" datetime="{{ $activity['iso_at'] }}">
+                                            {{ $activity['date'] }}
+                                        </time>
                                     </div>
                                     <p class="elx-list-text">{{ $activity['description'] }}</p>
+                                    <p class="elx-list-text">
+                                        Status: <strong>{{ $activity['status'] }}</strong>
+                                        <span aria-hidden="true"> · </span>
+                                        {{ $activity['time'] }}
+                                    </p>
                                 </div>
                             </li>
                         @endforeach

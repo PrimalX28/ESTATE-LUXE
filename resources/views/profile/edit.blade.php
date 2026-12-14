@@ -95,6 +95,67 @@
         <section class="surface-card p-5 sm:p-6">
             @include('profile.partials.update-password-form')
         </section>
+        @if (
+            ($roleDashboard ?? false)
+            && isset($activeRole)
+            && in_array($activeRole->name, ['Agent', \App\Support\CustomerRole::NAME], true)
+        )
+            <section class="surface-card overflow-hidden border border-amber-200">
+                <div class="border-l-4 border-amber-400 bg-amber-50/60 p-5 sm:p-6">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-amber-800">Account access</p>
+                    <h2 class="mt-1 text-lg font-semibold text-slate-900">Deactivate account</h2>
+                    <p class="mt-2 text-sm leading-6 text-slate-700">
+                        Deactivation disables access to your account but does not permanently delete it.
+                        An Admin can reactivate your account.
+                    </p>
+                    @if ($activeRole->name === 'Agent')
+                        <p class="mt-2 text-sm leading-6 text-slate-700">
+                            All active property assignments will be released, and their records will be preserved as history.
+                        </p>
+                    @endif
+
+                    <form
+                        method="POST"
+                        action="{{ route('role.profile.deactivation', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
+                        class="mt-5 space-y-4"
+                    >
+                        @csrf
+                        @method('DELETE')
+
+                        <div>
+                            <x-input-label for="deactivation_current_password" :value="__('Current password')" required />
+                            <x-text-input
+                                id="deactivation_current_password"
+                                name="current_password"
+                                type="password"
+                                class="mt-1 block w-full"
+                                autocomplete="current-password"
+                                required
+                            />
+                            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="deactivation_confirmation" value="Type DEACTIVATE to confirm" required />
+                            <x-text-input
+                                id="deactivation_confirmation"
+                                name="confirmation"
+                                type="text"
+                                class="mt-1 block w-full sm:max-w-sm"
+                                pattern="DEACTIVATE"
+                                placeholder="DEACTIVATE"
+                                autocomplete="off"
+                                spellcheck="false"
+                                required
+                            />
+                            <x-input-error :messages="$errors->get('confirmation')" class="mt-2" />
+                        </div>
+
+                        <x-danger-button>{{ __('Deactivate my account') }}</x-danger-button>
+                    </form>
+                </div>
+            </section>
+        @endif
     </div>
 </section>
 @endsection

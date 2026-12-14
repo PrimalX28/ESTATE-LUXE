@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class ConfirmablePasswordController
@@ -48,26 +49,29 @@ class ConfirmablePasswordController
     /**
      * Confirm the user's password.
      */
-    public function passwordchange(Request $request): RedirectResponse
+    public function passwordchange(Request $request): JsonResponse
     {
-        // $validated = $request->validate([
-        //     'email' => 'required|email',
-        //     'password' => ['required', 'confirmed'],
-        // ]);
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', Password::defaults(), 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
+        ]);
 
-        // Find user by email
-        $user = User::where('email', $request->email)->first();
-        // dd($user);
-        // if (!$user) {
-        //     return back()->withErrors(['email' => 'Email not found.']);
-        // }
+        $user = $request->user();
 
-        // Update password
-        $user->password = Hash::make($request->password);
-        $user->save();
-        // dd('hi');
+        if (! $user || ! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'The provided password does not match your current password.',
+            ]);
+        }
 
-        // Redirect to login
-        return redirect()->route('login')->with('success', 'Password updated successfully.');
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password updated successfully.',
+        ]);
     }
 }

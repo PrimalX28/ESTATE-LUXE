@@ -41,76 +41,175 @@
                 <!-- 5A. Welcome Section & 5F. Quick Actions -->
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                        <h2 class="font-heading font-bold text-xl sm:text-2xl text-luxe-primary tracking-tight">Welcome back, Admin</h2>
+                        <h2 class="font-heading font-bold text-xl sm:text-2xl text-luxe-primary tracking-tight">Welcome back, {{ $dashboardUser->name ?? 'Admin' }}</h2>
                         <p class="text-sm text-luxe-muted mt-1">Here's an overview of your agency's activities.</p>
                     </div>
 
                     <!-- 5F. Quick Actions -->
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <a href="#" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-primary text-white text-xs font-medium hover:bg-luxe-secondary transition-colors shadow-sm">
-                            <svg class="w-4 h-4 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                            </svg>
-                            <span>Add Property</span>
-                        </a>
-                        <a href="#" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
-                            <svg class="w-4 h-4 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                            </svg>
-                            <span>Add User</span>
-                        </a>
-                        <a href="#" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
-                            <span>View Properties</span>
-                        </a>
-                        <a href="#" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
-                            <span>View Inquiries</span>
-                        </a>
+                        @if ($canViewAdminProperties)
+                            <a href="{{ route('role.add-property', ['roleSlug' => $roleSlug]) }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-primary text-white text-xs font-medium hover:bg-luxe-secondary transition-colors shadow-sm">
+                                <svg class="w-4 h-4 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Add Property</span>
+                            </a>
+                        @endif
+                        @if ($canManageUsers)
+                            <a href="{{ route('role.users.create', ['roleSlug' => $roleSlug]) }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
+                                <svg class="w-4 h-4 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                </svg>
+                                <span>Add User</span>
+                            </a>
+                        @endif
+                        @if ($canViewAdminProperties)
+                            <a href="{{ route('role.property-management', ['roleSlug' => $roleSlug]) }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
+                                <span>View Properties</span>
+                            </a>
+                        @endif
+                        @if ($canViewInquiries)
+                            <a href="{{ route('role.inquiries.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-luxe-card text-luxe-primary border border-luxe-border text-xs font-medium hover:bg-luxe-bg transition-colors shadow-sm">
+                                <span>View Inquiries</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 
-                <!-- 5B. Four Summary Cards -->
+                <!-- 5B. Agency Summary Metrics -->
                 <section aria-label="Agency Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                    
-                    <!-- Card 1: Total Properties -->
-                    <div class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Properties</p>
-                            <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ $propertyStatistics['total_properties'] ?? '—' }}</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                    </div>
+                    @if ($propertyStatistics !== null)
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Properties</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($propertyStatistics['total_properties']) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="house" class="w-5 h-5" />
+                            </div>
+                        </article>
+                    @endif
 
-                    <!-- Card 2: Total Agents -->
-                    <div class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Agents</p>
-                            <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ $userAdministrationSummary['agents'] ?? '—' }}</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            </svg>
-                        </div>
-                    </div>
+                    @if ($userAdministrationSummary !== null)
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Agents</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($userAdministrationSummary['agents'] ?? 0) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="users-round" class="w-5 h-5" />
+                            </div>
+                        </article>
 
-                    <!-- Card 3: Total Customers -->
-                    <div class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
-                        <div>
-                            <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Customers</p>
-                            <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ $userAdministrationSummary['customers'] ?? '—' }}</p>
-                        </div>
-                        <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                        </div>
-                    </div>
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Customers</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($userAdministrationSummary['customers'] ?? 0) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="users" class="w-5 h-5" />
+                            </div>
+                        </article>
+                    @endif
 
+                    @if ($inquiryStatistics !== null)
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Total Inquiries</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($inquiryStatistics['total_inquiries']) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="message-square" class="w-5 h-5" />
+                            </div>
+                        </article>
+                    @endif
                 </section>
+
+                @if ($propertyStatistics !== null)
+                    <section aria-label="Property portfolio statistics" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Pending Properties</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($propertyStatistics['pending_properties']) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="clock-3" class="w-5 h-5" />
+                            </div>
+                        </article>
+
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Approved Properties</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($propertyStatistics['approved_properties']) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="check-circle" class="w-5 h-5" />
+                            </div>
+                        </article>
+
+                        <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Available Listings</p>
+                                <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($propertyStatistics['available_listings']) }}</p>
+                            </div>
+                            <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                <x-icon name="layers" class="w-5 h-5" />
+                            </div>
+                        </article>
+                    </section>
+                @endif
+
+                @if ($inquiryStatistics !== null || $appointmentStatistics !== null || $dealStatistics !== null || $contractStatistics !== null)
+                    <section aria-label="Workflow statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                        @if ($inquiryStatistics !== null)
+                            <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Open Inquiries</p>
+                                    <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($inquiryStatistics['open_inquiries']) }}</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                    <x-icon name="message-square" class="w-5 h-5" />
+                                </div>
+                            </article>
+                        @endif
+
+                        @if ($appointmentStatistics !== null)
+                            <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Upcoming Appointments</p>
+                                    <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($appointmentStatistics->upcoming_appointments ?? 0) }}</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                    <x-icon name="calendar-check" class="w-5 h-5" />
+                                </div>
+                            </article>
+                        @endif
+
+                        @if ($dealStatistics !== null)
+                            <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Deals</p>
+                                    <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($dealStatistics->total_deals ?? 0) }}</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                    <x-icon name="handshake" class="w-5 h-5" />
+                                </div>
+                            </article>
+                        @endif
+
+                        @if ($contractStatistics !== null)
+                            <article class="bg-luxe-card rounded-lg border border-luxe-border p-5 shadow-sm flex items-start justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-luxe-muted uppercase tracking-wider">Contracts</p>
+                                    <p class="font-heading font-bold text-2xl sm:text-3xl text-luxe-primary mt-2">{{ number_format($contractStatistics->total_contracts ?? 0) }}</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-lg bg-luxe-bg border border-luxe-border flex items-center justify-center text-luxe-primary shrink-0">
+                                    <x-icon name="file-text" class="w-5 h-5" />
+                                </div>
+                            </article>
+                        @endif
+                    </section>
+                @endif
 
                 @if (count($stats))
                     <section aria-label="User administration statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -129,53 +228,59 @@
                 @endif
 
                 <!-- 5C. Recent Property Submissions Table -->
-                <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden">
-                    <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
-                        <div>
-                            <h3 class="font-heading font-semibold text-base text-luxe-primary">Recent Property Submissions</h3>
-                            <p class="text-xs text-luxe-muted mt-0.5">Latest property listings submitted for administrative review.</p>
+                @if ($canViewAdminProperties)
+                    <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
+                            <div>
+                                <h3 class="font-heading font-semibold text-base text-luxe-primary">Recent Property Submissions</h3>
+                                <p class="text-xs text-luxe-muted mt-0.5">Latest property listings submitted for administrative review.</p>
+                            </div>
+                            <a href="{{ route('role.property-management', ['roleSlug' => $roleSlug]) }}" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
                         </div>
-                        <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
-                    </div>
 
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-luxe-bg border-b border-luxe-border text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
-                                    <th class="py-3 px-5">Property Name</th>
-                                    <th class="py-3 px-5">Property Type</th>
-                                    <th class="py-3 px-5">Submitted By</th>
-                                    <th class="py-3 px-5">Submission Date</th>
-                                    <th class="py-3 px-5">Approval Status</th>
-                                    <th class="py-3 px-5 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-luxe-border text-sm">
-                                @foreach ($recentProperties as $property)
-                                <tr class="hover:bg-luxe-bg/60 transition-colors">
-                                    <td class="py-3.5 px-5 font-medium text-luxe-primary whitespace-nowrap">{{ $property->title ?: '—' }}@if ($property->property_code) ({{ $property->property_code }})@endif</td>
-                                    <td class="py-3.5 px-5 text-luxe-muted whitespace-nowrap">{{ $property->category?->name ?? '—' }}</td>
-                                    <td class="py-3.5 px-5 text-luxe-text whitespace-nowrap">{{ $property->creator?->name ?? '—' }}</td>
-                                    <td class="py-3.5 px-5 text-luxe-muted whitespace-nowrap">{{ $property->created_at?->format('M d, Y') ?? '—' }}</td>
-                                    <td class="py-3.5 px-5 whitespace-nowrap">
-                                        <span @class([
-                                            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                                            'bg-emerald-50 text-emerald-700 border border-emerald-200' => $property->approval_status === 'approved',
-                                            'bg-red-50 text-red-700 border border-red-200' => $property->approval_status === 'rejected',
-                                            'bg-amber-50 text-amber-700 border border-amber-200' => ! in_array($property->approval_status, ['approved', 'rejected'], true),
-                                        ])>
-                                            {{ $property->approval_status ? ucfirst($property->approval_status) : '—' }}
-                                        </span>
-                                    </td>
-                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                        <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent underline underline-offset-4">{{ $property->approval_status === 'pending' ? 'Review' : 'View' }}</a>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                        @if ($recentProperties->isEmpty())
+                            <div class="px-6 py-10 text-center text-sm text-luxe-muted">No property submissions yet.</div>
+                        @else
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-luxe-bg border-b border-luxe-border text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
+                                            <th class="py-3 px-5">Property Name</th>
+                                            <th class="py-3 px-5">Property Type</th>
+                                            <th class="py-3 px-5">Submitted By</th>
+                                            <th class="py-3 px-5">Submission Date</th>
+                                            <th class="py-3 px-5">Approval Status</th>
+                                            <th class="py-3 px-5 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-luxe-border text-sm">
+                                        @foreach ($recentProperties as $property)
+                                        <tr class="hover:bg-luxe-bg/60 transition-colors">
+                                            <td class="py-3.5 px-5 font-medium text-luxe-primary whitespace-nowrap">{{ $property->title ?: '—' }}@if ($property->property_code) ({{ $property->property_code }})@endif</td>
+                                            <td class="py-3.5 px-5 text-luxe-muted whitespace-nowrap">{{ $property->category?->name ?? '—' }}</td>
+                                            <td class="py-3.5 px-5 text-luxe-text whitespace-nowrap">{{ $property->creator?->name ?? '—' }}</td>
+                                            <td class="py-3.5 px-5 text-luxe-muted whitespace-nowrap">{{ $property->created_at?->format('M d, Y') ?? '—' }}</td>
+                                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                                <span @class([
+                                                    'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
+                                                    'bg-emerald-50 text-emerald-700 border border-emerald-200' => $property->approval_status === 'approved',
+                                                    'bg-red-50 text-red-700 border border-red-200' => $property->approval_status === 'rejected',
+                                                    'bg-amber-50 text-amber-700 border border-amber-200' => ! in_array($property->approval_status, ['approved', 'rejected'], true),
+                                                ])>
+                                                    {{ $property->approval_status ? ucfirst($property->approval_status) : '—' }}
+                                                </span>
+                                            </td>
+                                            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent underline underline-offset-4">{{ $property->approval_status === 'pending' ? 'Review' : 'View' }}</a>
+                                            </td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </section>
+                @endif
 
                 @if ($canManageUsers)
                     <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden">
@@ -216,168 +321,118 @@
                 @endif
 
                 <!-- Lower Two-Column Grid: 5D. Recent Inquiries & 5E. Upcoming Appointments -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
-                    <!-- 5D. Recent Inquiries -->
-                    <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden flex flex-col">
-                        <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
-                            <div>
-                                <h3 class="font-heading font-semibold text-base text-luxe-primary">Recent Inquiries</h3>
-                                <p class="text-xs text-luxe-muted mt-0.5">Latest customer property inquiries.</p>
-                            </div>
-                            <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
-                        </div>
+                @if ($canViewInquiries || $canViewAppointments)
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                        <div class="overflow-x-auto flex-1">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-luxe-bg border-b border-luxe-border text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
-                                        <th class="py-3 px-4">Customer / Property</th>
-                                        <th class="py-3 px-4">Assigned Agent</th>
-                                        <th class="py-3 px-4">Date</th>
-                                        <th class="py-3 px-4">Status</th>
-                                        <th class="py-3 px-4 text-right">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-luxe-border text-sm">
-                                    <tr class="hover:bg-luxe-bg/60 transition-colors">
-                                        <td class="py-3 px-4">
-                                            <p class="font-medium text-luxe-primary text-xs">Customer #412</p>
-                                            <p class="text-[11px] text-luxe-muted truncate max-w-[160px]">Oakridge Manor Residence</p>
-                                        </td>
-                                        <td class="py-3 px-4 text-xs text-luxe-text whitespace-nowrap">Unassigned</td>
-                                        <td class="py-3 px-4 text-xs text-luxe-muted whitespace-nowrap">Dec 07, 2026</td>
-                                        <td class="py-3 px-4 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                                Pending
-                                            </span>
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap">
-                                            <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent">Assign</a>
-                                        </td>
-                                    </tr>
-
-                                    <tr class="hover:bg-luxe-bg/60 transition-colors">
-                                        <td class="py-3 px-4">
-                                            <p class="font-medium text-luxe-primary text-xs">Customer #398</p>
-                                            <p class="text-[11px] text-luxe-muted truncate max-w-[160px]">Harborview Penthouse Suite</p>
-                                        </td>
-                                        <td class="py-3 px-4 text-xs text-luxe-text whitespace-nowrap">Agent #102</td>
-                                        <td class="py-3 px-4 text-xs text-luxe-muted whitespace-nowrap">Dec 06, 2026</td>
-                                        <td class="py-3 px-4 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-                                                In Progress
-                                            </span>
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap">
-                                            <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent">View</a>
-                                        </td>
-                                    </tr>
-
-                                    <tr class="hover:bg-luxe-bg/60 transition-colors">
-                                        <td class="py-3 px-4">
-                                            <p class="font-medium text-luxe-primary text-xs">Customer #385</p>
-                                            <p class="text-[11px] text-luxe-muted truncate max-w-[160px]">Cedar Grove Townhouse</p>
-                                        </td>
-                                        <td class="py-3 px-4 text-xs text-luxe-text whitespace-nowrap">Agent #101</td>
-                                        <td class="py-3 px-4 text-xs text-luxe-muted whitespace-nowrap">Dec 05, 2026</td>
-                                        <td class="py-3 px-4 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                Resolved
-                                            </span>
-                                        </td>
-                                        <td class="py-3 px-4 text-right whitespace-nowrap">
-                                            <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent">View</a>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <!-- 5E. Upcoming Appointments -->
-                    <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden flex flex-col">
-                        <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
-                            <div>
-                                <h3 class="font-heading font-semibold text-base text-luxe-primary">Upcoming Appointments</h3>
-                                <p class="text-xs text-luxe-muted mt-0.5">Scheduled property viewings and consultations.</p>
-                            </div>
-                            <a href="#" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
-                        </div>
-
-                        <div class="divide-y divide-luxe-border flex-1">
-                            <!-- Appointment Item 1 -->
-                            <div class="p-4 hover:bg-luxe-bg/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs font-semibold text-luxe-primary">Customer #398</span>
-                                        <span class="text-luxe-muted text-xs">&bull;</span>
-                                        <span class="text-xs text-luxe-muted">Agent #102</span>
+                        @if ($canViewInquiries)
+                            <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden flex flex-col">
+                                <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
+                                    <div>
+                                        <h3 class="font-heading font-semibold text-base text-luxe-primary">Recent Inquiries</h3>
+                                        <p class="text-xs text-luxe-muted mt-0.5">Latest customer property inquiries.</p>
                                     </div>
-                                    <p class="text-xs text-luxe-text font-medium">Harborview Penthouse Suite</p>
-                                    <div class="flex items-center gap-1.5 text-[11px] text-luxe-muted">
-                                        <svg class="w-3.5 h-3.5 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <span>Dec 08, 2026 &mdash; 10:30 AM</span>
-                                    </div>
+                                    <a href="{{ route('role.inquiries.index', ['roleSlug' => $roleSlug]) }}" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
                                 </div>
-                                <div class="shrink-0">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Confirmed
-                                    </span>
-                                </div>
-                            </div>
 
-                            <!-- Appointment Item 2 -->
-                            <div class="p-4 hover:bg-luxe-bg/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs font-semibold text-luxe-primary">Customer #410</span>
-                                        <span class="text-luxe-muted text-xs">&bull;</span>
-                                        <span class="text-xs text-luxe-muted">Agent #104</span>
+                                @if ($recentInquiries->isEmpty())
+                                    <div class="px-6 py-10 text-center text-sm text-luxe-muted">No inquiries yet.</div>
+                                @else
+                                    <div class="overflow-x-auto flex-1">
+                                        <table class="w-full text-left border-collapse">
+                                            <thead>
+                                                <tr class="bg-luxe-bg border-b border-luxe-border text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
+                                                    <th class="py-3 px-4">Customer / Property</th>
+                                                    <th class="py-3 px-4">Assigned Agent</th>
+                                                    <th class="py-3 px-4">Date</th>
+                                                    <th class="py-3 px-4">Status</th>
+                                                    <th class="py-3 px-4 text-right">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-luxe-border text-sm">
+                                                @foreach ($recentInquiries as $inquiry)
+                                                    @php($inquiryUrl = route('role.inquiries.show', ['roleSlug' => $roleSlug, 'id' => $inquiry->id]))
+                                                    <tr class="hover:bg-luxe-bg/60 transition-colors">
+                                                        <td class="py-3 px-4">
+                                                            <p class="font-medium text-luxe-primary text-xs">{{ $inquiry->customer?->name ?? 'Unknown customer' }}</p>
+                                                            <p class="text-[11px] text-luxe-muted truncate max-w-[160px]">{{ $inquiry->propertyListing?->property?->title ?? $inquiry->subject ?? 'Property inquiry' }}</p>
+                                                        </td>
+                                                        <td class="py-3 px-4 text-xs text-luxe-text whitespace-nowrap">{{ $inquiry->currentAssignment?->agent?->name ?? 'Unassigned' }}</td>
+                                                        <td class="py-3 px-4 text-xs text-luxe-muted whitespace-nowrap">{{ $inquiry->created_at?->format('M d, Y') ?? '—' }}</td>
+                                                        <td class="py-3 px-4 whitespace-nowrap">
+                                                            <span @class([
+                                                                'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border',
+                                                                'bg-amber-50 text-amber-700 border-amber-200' => $inquiry->status === 'new',
+                                                                'bg-blue-50 text-blue-700 border-blue-200' => $inquiry->status === 'in_progress',
+                                                                'bg-violet-50 text-violet-700 border-violet-200' => $inquiry->status === 'waiting_for_customer',
+                                                                'bg-emerald-50 text-emerald-700 border-emerald-200' => $inquiry->status === 'closed',
+                                                                'bg-slate-50 text-slate-700 border-slate-200' => ! in_array($inquiry->status, ['new', 'in_progress', 'waiting_for_customer', 'closed'], true),
+                                                            ])>
+                                                                {{ $inquiry->status ? ucwords(str_replace('_', ' ', $inquiry->status)) : '—' }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                            <a href="{{ $inquiryUrl }}" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent">{{ $inquiry->currentAssignment ? 'View' : 'Assign' }}</a>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
                                     </div>
-                                    <p class="text-xs text-luxe-text font-medium">Oakridge Manor Residence</p>
-                                    <div class="flex items-center gap-1.5 text-[11px] text-luxe-muted">
-                                        <svg class="w-3.5 h-3.5 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <span>Dec 09, 2026 &mdash; 02:00 PM</span>
-                                    </div>
-                                </div>
-                                <div class="shrink-0">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                        Scheduled
-                                    </span>
-                                </div>
-                            </div>
+                                @endif
+                            </section>
+                        @endif
 
-                            <!-- Appointment Item 3 -->
-                            <div class="p-4 hover:bg-luxe-bg/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs font-semibold text-luxe-primary">Customer #374</span>
-                                        <span class="text-luxe-muted text-xs">&bull;</span>
-                                        <span class="text-xs text-luxe-muted">Agent #101</span>
+                        @if ($canViewAppointments)
+                            <section class="bg-luxe-card rounded-lg border border-luxe-border shadow-sm overflow-hidden flex flex-col">
+                                <div class="px-5 py-4 border-b border-luxe-border flex items-center justify-between">
+                                    <div>
+                                        <h3 class="font-heading font-semibold text-base text-luxe-primary">Upcoming Appointments</h3>
+                                        <p class="text-xs text-luxe-muted mt-0.5">Scheduled property viewings and consultations.</p>
                                     </div>
-                                    <p class="text-xs text-luxe-text font-medium">Cedar Grove Townhouse</p>
-                                    <div class="flex items-center gap-1.5 text-[11px] text-luxe-muted">
-                                        <svg class="w-3.5 h-3.5 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <span>Dec 10, 2026 &mdash; 11:00 AM</span>
-                                    </div>
+                                    <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="text-xs font-medium text-luxe-primary hover:text-luxe-accent transition-colors">View All &rarr;</a>
                                 </div>
-                                <div class="shrink-0">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Confirmed
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
 
-                </div>
+                                @if ($upcomingAppointments->isEmpty())
+                                    <div class="px-6 py-10 text-center text-sm text-luxe-muted">No upcoming appointments.</div>
+                                @else
+                                    <div class="divide-y divide-luxe-border flex-1">
+                                        @foreach ($upcomingAppointments as $appointment)
+                                            <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="p-4 hover:bg-luxe-bg/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div class="space-y-1">
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="text-xs font-semibold text-luxe-primary">{{ $appointment->inquiry?->customer?->name ?? 'Unknown customer' }}</span>
+                                                        <span class="text-luxe-muted text-xs">&bull;</span>
+                                                        <span class="text-xs text-luxe-muted">{{ $appointment->activeAssignment?->agent?->name ?? 'Unassigned' }}</span>
+                                                    </div>
+                                                    <p class="text-xs text-luxe-text font-medium">{{ $appointment->inquiry?->propertyListing?->property?->title ?? 'Property appointment' }}</p>
+                                                    <div class="flex items-center gap-1.5 text-[11px] text-luxe-muted">
+                                                        <svg class="w-3.5 h-3.5 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <span>{{ $appointment->scheduled_at?->format('M d, Y \a\t g:i A') ?? 'Schedule pending' }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="shrink-0">
+                                                    <span @class([
+                                                        'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border',
+                                                        'bg-amber-50 text-amber-700 border-amber-200' => $appointment->status === 'pending',
+                                                        'bg-emerald-50 text-emerald-700 border-emerald-200' => $appointment->status === 'confirmed',
+                                                        'bg-blue-50 text-blue-700 border-blue-200' => $appointment->status === 'rescheduled',
+                                                        'bg-slate-50 text-slate-700 border-slate-200' => $appointment->status === 'completed',
+                                                        'bg-red-50 text-red-700 border-red-200' => $appointment->status === 'cancelled',
+                                                    ])>
+                                                        {{ $appointment->status ? ucfirst($appointment->status) : '—' }}
+                                                    </span>
+                                                </div>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </section>
+                        @endif
+
+                    </div>
+                @endif
 
         <!-- Simple Toast Message Box (Replaces alert) -->
     <div id="toast-box" class="fixed bottom-4 right-4 bg-luxe-primary text-white text-xs font-medium px-4 py-3 rounded-lg shadow-md border border-luxe-secondary hidden z-50"></div>

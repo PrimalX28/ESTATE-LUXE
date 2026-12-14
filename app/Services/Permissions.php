@@ -79,15 +79,19 @@ class Permissions extends Common
 
     public function assignPermissionToRole(int $roleId, int $permissionId): Role
     {
-        $role = Role::query()
-            ->where('guard_name', 'web')
-            ->findOrFail($roleId);
-        $permission = Permission::query()
-            ->where('guard_name', 'web')
-            ->findOrFail($permissionId);
-        $role->givePermissionTo($permission);
+        return DB::transaction(function () use ($roleId, $permissionId): Role {
+            AdminDashboardAccess::lockSystemAdminCapability();
+            $role = Role::query()
+                ->where('guard_name', 'web')
+                ->lockForUpdate()
+                ->findOrFail($roleId);
+            $permission = Permission::query()
+                ->where('guard_name', 'web')
+                ->findOrFail($permissionId);
+            $role->givePermissionTo($permission);
 
-        return $role;
+            return $role;
+        });
     }
 
     public function getPermissionById(int $id): ?Permission

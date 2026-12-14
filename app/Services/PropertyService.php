@@ -15,6 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -209,6 +210,76 @@ class PropertyService extends Common
             }
 
             return $property->fresh();
+        });
+    }
+
+    public function unassignAllActiveAssignmentsForAgent(
+        User $agent,
+        User $authenticatedUser
+    ): int {
+        if (! $agent->is($authenticatedUser)) {
+            throw new AuthenticationException(
+                'The Agent account must match the authenticated account.'
+            );
+        }
+
+        if (! $agent->hasRole('Agent', 'web')) {
+            throw ValidationException::withMessages([
+                'account' => 'The authenticated account is not an Agent.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($agent, $authenticatedUser): int {
+            $propertyIds = PropertyAssignment::query()
+                ->where('agent_id', $agent->getKey())
+                ->whereNull('unassigned_at')
+                ->orderBy('property_id')
+                ->pluck('property_id')
+                ->unique()
+                ->values();
+
+            foreach ($propertyIds as $propertyId) {
+                $this->propertyRepository
+                    ->query()
+                    ->lockForUpdate()
+                    ->findOrFail($propertyId);
+            }
+
+            $assignments = PropertyAssignment::query()
+                ->where('agent_id', $agent->getKey())
+                ->whereNull('unassigned_at')
+                ->whereIn('property_id', $propertyIds)
+                ->orderBy('property_id')
+                ->lockForUpdate()
+                ->get();
+
+            $unassignedCount = 0;
+            $unassignedAt = now();
+
+            foreach ($assignments as $assignment) {
+                $property = $assignment->property()->firstOrFail();
+
+                $assignment->update([
+                    'unassigned_at' => $unassignedAt,
+                ]);
+
+                $this->notifyActiveRecipient(
+                    $agent,
+                    'Agent',
+                    $authenticatedUser,
+                    'property.unassigned',
+                    'Property unassigned',
+                    'You are no longer assigned to this Property.',
+                    [
+                        'property_id' => (int) $property->getKey(),
+                        'former_agent_id' => (int) $agent->getKey(),
+                    ]
+                );
+
+                $unassignedCount++;
+            }
+
+            return $unassignedCount;
         });
     }
 
@@ -657,6 +728,8 @@ class PropertyService extends Common
                 ->query()
                 ->lockForUpdate()
                 ->findOrFail($id);
+            Gate::forUser($user)->authorize('delete', $property);
+
             $creator = $property->creator()->first();
             $activeAssignment = PropertyAssignment::where('property_id', $property->id)
                 ->whereNull('unassigned_at')

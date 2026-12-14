@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Contracts\PropertyInterface;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyListing;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -171,6 +172,13 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             'listings' => function ($listingQuery) use ($filters): void {
                 $this->applyAvailableListingFilters($listingQuery, $filters);
                 $listingQuery->orderBy('price');
+            },
+            'media' => function ($mediaQuery): void {
+                $mediaQuery
+                    ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                    ->orderByDesc('is_primary')
+                    ->orderBy('sort_order')
+                    ->orderBy('id');
             },
         ]);
     }

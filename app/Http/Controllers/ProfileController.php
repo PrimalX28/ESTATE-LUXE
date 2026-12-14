@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Http\Requests\DeactivateAccountRequest;
 use App\Models\User;
 use App\Support\AdminDashboardAccess;
+use App\Services\AccountDeactivationService;
 use App\Traits\HasMedia;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -106,6 +109,27 @@ class ProfileController extends Controller
         $this->deleteMedia($user);
 
         return Redirect::to($this->profileUrl($roleSlug))->with('status', 'profile-image-removed');
+    }
+
+    public function deactivate(
+        DeactivateAccountRequest $request,
+        AccountDeactivationService $deactivationService,
+        ?string $roleSlug = null
+    ): RedirectResponse {
+        $authenticatedUser = $request->user();
+
+        $deactivationService->deactivateSelf(
+            $authenticatedUser,
+            (string) $request->validated()['current_password'],
+            'Self-service account deactivation'
+        );
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return Redirect::to(route('home'))
+            ->with('status', 'account-deactivated');
     }
 
     

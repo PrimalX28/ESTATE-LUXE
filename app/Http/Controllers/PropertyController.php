@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Role;
 use App\Models\PropertyCategory;
 use App\Models\AgencySetting;
+use App\Models\Media;
 use App\Models\User;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
@@ -21,16 +22,20 @@ class PropertyController extends Controller
         parent::__construct($propertyService);
     }
 
-    public function approve(int $id): RedirectResponse
+    public function approve(Request $request, int $id): RedirectResponse
     {
         $property = $this->service->findById($id);
 
         $this->authorize('approve', $property);
 
-        $this->service->approveProperty($id);
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $this->service->approveProperty($id, $validated['reason'] ?? null);
 
         return redirect()
-            ->back()
+            ->route('role.property-management', ['roleSlug' => 'admin'])
             ->with('success', 'Property approved successfully.');
     }
 
@@ -47,7 +52,7 @@ class PropertyController extends Controller
         $this->service->rejectProperty($id, $validated['reason']);
 
         return redirect()
-            ->back()
+            ->route('role.property-management', ['roleSlug' => 'admin'])
             ->with('success', 'Property rejected successfully.');
     }
 
@@ -160,7 +165,7 @@ class PropertyController extends Controller
         $this->service->assignAgent($id, (int) $validated['agent_id']);
 
         return redirect()
-            ->route('properties.index')
+            ->route('role.property-management', ['roleSlug' => 'admin'])
             ->with('success', 'Agent assigned successfully.');
     }
 
@@ -188,6 +193,7 @@ class PropertyController extends Controller
         $this->authorize('view', $property);
 
         $media = $property->media()
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
             ->orderByDesc('is_primary')
             ->orderBy('sort_order')
             ->first();
@@ -216,6 +222,40 @@ class PropertyController extends Controller
 
         if (! $this->isApiRequest() && $response instanceof RedirectResponse) {
             $response->setTargetUrl(route('role.property-management'));
+        }
+
+        return $response;
+    }
+
+    public function update(Request $request)
+    {
+        $response = parent::update($request);
+        $user = $request->user();
+
+        if (
+            ! $this->isApiRequest()
+            && $response instanceof RedirectResponse
+            && $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin')
+        ) {
+            $response->setTargetUrl(route('role.property-management', ['roleSlug' => 'admin']));
+        }
+
+        return $response;
+    }
+
+    public function destroy($id = null)
+    {
+        $response = parent::destroy($id);
+        $user = request()->user();
+
+        if (
+            ! $this->isApiRequest()
+            && $response instanceof RedirectResponse
+            && $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin')
+        ) {
+            $response->setTargetUrl(route('role.property-management', ['roleSlug' => 'admin']));
         }
 
         return $response;

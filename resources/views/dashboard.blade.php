@@ -284,6 +284,115 @@
             </div>
         </section>
 
+        @if ($agentInquiryStatistics !== null)
+            <section aria-label="Assigned inquiry statistics">
+                <div class="mb-3">
+                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#B49155]">Inquiry activity</p>
+                    <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Your assigned inquiries</h3>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                    @foreach ([
+                        ['label' => 'Assigned', 'value' => $agentInquiryStatistics['total_inquiries']],
+                        ['label' => 'New', 'value' => $agentInquiryStatistics['new_inquiries']],
+                        ['label' => 'In Progress', 'value' => $agentInquiryStatistics['in_progress_inquiries']],
+                        ['label' => 'Waiting for Customer', 'value' => $agentInquiryStatistics['waiting_for_customer_inquiries']],
+                        ['label' => 'Closed', 'value' => $agentInquiryStatistics['closed_inquiries']],
+                    ] as $inquiryStat)
+                        <article class="min-h-[88px] rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                            <p class="text-[11px] font-semibold leading-4 text-[#64748B]">{{ $inquiryStat['label'] }}</p>
+                            <p class="mt-2 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none text-[#0F172A]">{{ number_format($inquiryStat['value']) }}</p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if ($agentDealStatistics !== null)
+            <section aria-label="Assigned deal statistics">
+                <div class="mb-3">
+                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#B49155]">Deal activity</p>
+                    <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Your assigned deals</h3>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    @foreach ([
+                        ['label' => 'Total Deals', 'value' => $agentDealStatistics['total_deals']],
+                        ['label' => 'Pending', 'value' => $agentDealStatistics['pending_deals']],
+                        ['label' => 'Completed', 'value' => $agentDealStatistics['completed_deals']],
+                        ['label' => 'Cancelled', 'value' => $agentDealStatistics['cancelled_deals']],
+                    ] as $dealStat)
+                        <article class="min-h-[88px] rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                            <p class="text-[11px] font-semibold leading-4 text-[#64748B]">{{ $dealStat['label'] }}</p>
+                            <p class="mt-2 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none text-[#0F172A]">{{ number_format($dealStat['value']) }}</p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {{-- Recent assigned inquiries --}}
+            <section class="min-w-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="recent-inquiries-heading">
+                <div class="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
+                    <div>
+                        <h3 id="recent-inquiries-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Recent Assigned Inquiries</h3>
+                        <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Latest inquiries currently assigned to you</p>
+                    </div>
+                    <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="shrink-0 text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#9A7A40]">View all</a>
+                </div>
+
+                @if ($recentAgentInquiries->isNotEmpty())
+                    <div class="divide-y divide-[#E2E8F0]">
+                        @foreach ($recentAgentInquiries as $inquiry)
+                            <article class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                                <div class="min-w-0">
+                                    <p class="truncate text-[13px] font-semibold text-[#0F172A]">{{ $inquiry->customer?->name ?? 'Unknown customer' }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-[#64748B]">{{ $inquiry->propertyListing?->property?->title ?? $inquiry->subject ?? 'Property inquiry' }}</p>
+                                    <p class="mt-1 text-[11px] text-[#64748B]">{{ $inquiry->created_at?->format('M j, Y') ?? '—' }} · {{ ucwords(str_replace('_', ' ', (string) $inquiry->status)) }}</p>
+                                </div>
+                                <a href="{{ route('role.inquiries.show', ['roleSlug' => $agentRoleSlug, 'id' => $inquiry->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="px-5 py-12 text-center">
+                        <h4 class="text-sm font-semibold text-[#0F172A]">No assigned inquiries yet</h4>
+                        <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#64748B]">New inquiries assigned to you will appear here.</p>
+                    </div>
+                @endif
+            </section>
+
+            {{-- Recent assigned deals --}}
+            <section class="min-w-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="recent-deals-heading">
+                <div class="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
+                    <div>
+                        <h3 id="recent-deals-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Recent Assigned Deals</h3>
+                        <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Latest deals linked to your active assignments</p>
+                    </div>
+                    <a href="{{ route('role.agent-deals.index', ['roleSlug' => $agentRoleSlug]) }}" class="shrink-0 text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#9A7A40]">View all</a>
+                </div>
+
+                @if ($recentAgentDeals->isNotEmpty())
+                    <div class="divide-y divide-[#E2E8F0]">
+                        @foreach ($recentAgentDeals as $deal)
+                            <article class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                                <div class="min-w-0">
+                                    <p class="truncate text-[13px] font-semibold text-[#0F172A]">{{ $deal->inquiry?->customer?->name ?? 'Unknown customer' }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-[#64748B]">{{ $deal->inquiry?->propertyListing?->property?->title ?? 'Property deal' }}</p>
+                                    <p class="mt-1 text-[11px] text-[#64748B]">{{ number_format((float) $deal->agreed_amount, 2) }} {{ $deal->currency }} · {{ ucfirst((string) $deal->status) }}</p>
+                                </div>
+                                <a href="{{ route('role.deals.show', ['roleSlug' => $agentRoleSlug, 'deal' => $deal->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="px-5 py-12 text-center">
+                        <h4 class="text-sm font-semibold text-[#0F172A]">No assigned deals yet</h4>
+                        <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#64748B]">Deals for inquiries currently assigned to you will appear here.</p>
+                    </div>
+                @endif
+            </section>
+        </div>
+
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
             {{-- Recent Properties --}}
             <section class="min-w-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]" aria-labelledby="recent-properties-heading">
@@ -427,6 +536,10 @@
                             <span>My Inquiries</span>
                         </a>
                     @endif
+                    <a href="{{ route('role.agent-deals.index', ['roleSlug' => $agentRoleSlug]) }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="handshake" class="h-[17px] w-[17px]" /></span>
+                        <span>My Deals</span>
+                    </a>
                     <a href="{{ $agentAppointmentsUrl }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA]">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="calendar-check" class="h-[17px] w-[17px]" /></span>
                         <span>My Appointments</span>

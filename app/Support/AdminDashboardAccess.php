@@ -80,6 +80,40 @@ final class AdminDashboardAccess
             ->first();
     }
 
+    /**
+     * Lock order for account-role coordination: system capability, Admin role,
+     * then the affected user or role row.
+     */
+    public static function lockAdminMembershipCoordination(): void
+    {
+        self::lockSystemAdminCapability();
+
+        Role::query()
+            ->where('guard_name', 'web')
+            ->where('name', 'Admin')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public static function activeAdminCount(
+        ?int $excludingUserId = null,
+        ?int $excludingRoleId = null
+    ): int {
+        return User::query()
+            ->where('is_active', true)
+            ->when($excludingUserId !== null, fn ($query) => $query
+                ->where('users.id', '!=', $excludingUserId))
+            ->whereHas('roles', function ($roles) use ($excludingRoleId): void {
+                $roles->where('roles.guard_name', 'web')
+                    ->where('roles.name', 'Admin')
+                    ->when($excludingRoleId !== null, fn ($query) => $query
+                        ->where('roles.id', '!=', $excludingRoleId));
+            })
+            ->distinct('users.id')
+            ->count('users.id');
+    }
+
     public static function assertActiveSystemAdministratorExists(string $field = 'permissions'): void
     {
         $exists = User::query()

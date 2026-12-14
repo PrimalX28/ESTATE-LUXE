@@ -222,21 +222,21 @@ class DealService
         array $filters = [],
         int $perPage = 10
     ): LengthAwarePaginator {
-        if ($this->resolveActiveRole() !== 'Agent') {
-            abort(403);
-        }
-
-        $this->ensureAuthenticatedAgentCanReadDeals();
-
-        if ($agentId !== $this->authenticatedUserId()) {
-            abort(403);
-        }
+        $this->authorizeAgentDataAccess($agentId);
 
         return $this->dealRepository->getPaginatedDealsForAgent(
             $agentId,
             $filters,
             $perPage
         );
+    }
+
+    public function getAgentDashboardData(User $agent): array
+    {
+        $agentId = (int) $agent->getKey();
+        $this->authorizeAgentDataAccess($agentId);
+
+        return $this->dealRepository->getAgentDashboardData($agentId);
     }
 
     public function getPaginatedDealsForCustomer(
@@ -292,6 +292,19 @@ class DealService
         if (! $user instanceof User
             || ! (bool) $user->is_active
             || ! $user->hasRole('Agent', 'web')) {
+            abort(403);
+        }
+    }
+
+    private function authorizeAgentDataAccess(int $agentId): void
+    {
+        if ($this->resolveActiveRole() !== 'Agent') {
+            abort(403);
+        }
+
+        $this->ensureAuthenticatedAgentCanReadDeals();
+
+        if ($agentId !== $this->authenticatedUserId()) {
             abort(403);
         }
     }

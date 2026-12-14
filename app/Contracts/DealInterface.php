@@ -30,6 +30,14 @@ interface DealInterface extends BaseInterface
         int $perPage = 10
     ): LengthAwarePaginator;
 
+    /**
+     * @return array{
+     *     statistics: array{total_deals: int, pending_deals: int, completed_deals: int, cancelled_deals: int},
+     *     recent_deals: Collection<int, Deal>
+     * }
+     */
+    public function getAgentDashboardData(int $agentId): array;
+
     public function getPaginatedDealsForCustomer(
         int $customerId,
         array $filters = [],

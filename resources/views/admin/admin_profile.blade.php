@@ -39,14 +39,55 @@
 
 @section('content')
     <div class="mx-auto w-full max-w-6xl space-y-6 font-sans selection:bg-luxe-accent/20 selection:text-luxe-primary">
+        @if (session('status') === 'profile-updated')
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                Profile information updated successfully.
+            </div>
+        @endif
+
+        @if ($errors->has('name') || $errors->has('email') || $errors->has('phone'))
+            <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                Please correct the highlighted profile information and try again.
+            </div>
+        @endif
+        @if (session('status') === 'password-updated')
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                Password updated successfully.
+            </div>
+        @endif
+        @if ($errors->updatePassword->isNotEmpty())
+            <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                Please correct the password fields and try again.
+            </div>
+        @endif
+        @if (session('status') === 'profile-image-updated')
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                Profile photo uploaded successfully.
+            </div>
+        @elseif (session('status') === 'profile-image-removed')
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                Profile photo removed successfully.
+            </div>
+        @endif
+        @php
+            $profileMedia = $user->profileImage();
+        @endphp
                 <!-- 4B. Profile Overview Card -->
                 <section class="bg-luxe-card rounded-lg border border-luxe-border p-5 sm:p-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-4">
                             <!-- Admin Avatar -->
-                            <div class="w-16 h-16 rounded-full bg-luxe-primary text-white flex items-center justify-center font-heading font-bold text-xl border-2 border-luxe-accent/60 shrink-0">
-                                {{ $profileInitials }}
-                            </div>
+                            @if ($profileMedia)
+                                <img
+                                    src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->url) }}"
+                                    alt="{{ $user->name }}"
+                                    class="w-16 h-16 rounded-full object-cover border-2 border-luxe-accent/60 shrink-0"
+                                >
+                            @else
+                                <div class="w-16 h-16 rounded-full bg-luxe-primary text-white flex items-center justify-center font-heading font-bold text-xl border-2 border-luxe-accent/60 shrink-0">
+                                    {{ $profileInitials }}
+                                </div>
+                            @endif
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 id="overview-name" class="font-heading font-bold text-lg text-luxe-primary">{{ $user->name ?: '—' }}</h3>
@@ -80,6 +121,76 @@
                                 </svg>
                                 <span>Edit Profile</span>
                             </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="admin-profile-photo-section" class="overflow-hidden rounded-lg border border-luxe-border bg-luxe-card shadow-sm">
+                    <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
+                        <h3 class="font-heading font-semibold text-base text-luxe-primary">Profile Photo</h3>
+                        <p class="mt-0.5 text-xs text-luxe-muted">Upload a JPG, PNG, or WebP image up to 2 MB.</p>
+                    </div>
+
+                    <div class="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+                        @if ($profileMedia)
+                            <img
+                                src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->url) }}"
+                                alt="{{ $user->name }}"
+                                class="h-20 w-20 shrink-0 rounded-full border-2 border-luxe-accent/60 object-cover"
+                            >
+                        @else
+                            <div
+                                id="admin-profile-photo-fallback"
+                                role="img"
+                                aria-label="Profile photo initials"
+                                class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-luxe-accent/60 bg-luxe-primary font-heading text-xl font-bold text-white"
+                            >
+                                {{ $profileInitials }}
+                            </div>
+                        @endif
+
+                        <div class="min-w-0 flex-1">
+                            <form
+                                id="admin-profile-photo-upload-form"
+                                method="POST"
+                                action="{{ route('role.profile.image.update', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
+                                enctype="multipart/form-data"
+                                class="flex flex-wrap items-end gap-3"
+                            >
+                                @csrf
+                                <div class="min-w-0 flex-1">
+                                    <label for="admin-profile-photo-input" class="block text-xs font-medium text-luxe-primary mb-1.5">
+                                        {{ $profileMedia ? 'Choose a replacement photo' : 'Choose a profile photo' }}
+                                    </label>
+                                    <input
+                                        id="admin-profile-photo-input"
+                                        type="file"
+                                        name="image"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        required
+                                        class="block w-full text-sm text-luxe-primary file:mr-3 file:rounded-lg file:border-0 file:bg-luxe-bg file:px-3 file:py-2 file:text-xs file:font-medium file:text-luxe-primary hover:file:bg-slate-100"
+                                    >
+                                </div>
+                                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-luxe-primary px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-luxe-secondary">
+                                    {{ $profileMedia ? 'Replace Photo' : 'Upload Photo' }}
+                                </button>
+                            </form>
+                            <x-input-error :messages="$errors->get('image')" class="mt-2" />
+
+                            @if ($profileMedia)
+                                <form
+                                    id="admin-profile-photo-removal-form"
+                                    method="POST"
+                                    action="{{ route('role.profile.image.delete', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
+                                    class="mt-3"
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-medium text-rose-700 hover:text-rose-800">
+                                        Remove current photo
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </section>
@@ -123,8 +234,10 @@
                                 </dl>
                             </div>
 
-                            <!-- Edit Profile Form Mode (Laravel Blade: method="POST" action="{{ route('role.profile.update') }}" @csrf @method('PUT')) -->
-                            <form id="profile-edit-form" method="POST" action="#update-profile" class="hidden p-5 sm:p-6 space-y-4" novalidate>
+                            <!-- Edit Profile Form Mode -->
+                            <form id="profile-edit-form" method="POST" action="{{ route('role.profile.update', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}" class="{{ $errors->has('name') || $errors->has('email') || $errors->has('phone') ? '' : 'hidden' }} p-5 sm:p-6 space-y-4">
+                                @csrf
+                                @method('PATCH')
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <!-- Full Name -->
                                     <div>
@@ -133,7 +246,7 @@
                                         </label>
                                         <input type="text" id="input-name" name="name" value="{{ old('name', $user->name) }}" required
                                             class="w-full px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors">
-                                        <p id="error-name" class="hidden text-xs text-red-600 mt-1">Please enter your full name.</p>
+                                        <p id="error-name" class="{{ $errors->has('name') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->first('name') ?: 'Please enter your full name.' }}</p>
                                     </div>
 
                                     <!-- Email Address -->
@@ -143,7 +256,7 @@
                                         </label>
                                         <input type="email" id="input-email" name="email" value="{{ old('email', $user->email) }}" required
                                             class="w-full px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors">
-                                        <p id="error-email" class="hidden text-xs text-red-600 mt-1">Please enter a valid email address.</p>
+                                        <p id="error-email" class="{{ $errors->has('email') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->first('email') ?: 'Please enter a valid email address.' }}</p>
                                     </div>
 
                                     <!-- Phone Number -->
@@ -153,7 +266,7 @@
                                         </label>
                                         <input type="tel" id="input-phone" name="phone" value="{{ old('phone', $user->phone) }}"
                                             class="w-full px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors">
-                                        <p id="error-phone" class="hidden text-xs text-red-600 mt-1">Please enter a valid phone number.</p>
+                                        <p id="error-phone" class="{{ $errors->has('phone') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->first('phone') ?: 'Please enter a valid phone number.' }}</p>
                                     </div>
                                 </div>
 
@@ -176,8 +289,9 @@
                                 <p class="text-xs text-luxe-muted mt-0.5">Ensure your account uses a strong, unique password to stay secure.</p>
                             </div>
 
-                            <!-- Laravel Blade: method="POST" action="{{ route('password.update') }}" @csrf @method('PUT') -->
-                            <form id="password-form" method="POST" action="#update-password" class="p-5 sm:p-6 space-y-4" novalidate>
+                            <form id="password-form" method="POST" action="{{ route('password.update') }}" class="p-5 sm:p-6 space-y-4">
+                                @csrf
+                                @method('PUT')
                                 
                                 <!-- Current Password -->
                                 <div>
@@ -195,7 +309,7 @@
                                             </svg>
                                         </button>
                                     </div>
-                                    <p id="error-current-password" class="hidden text-xs text-red-600 mt-1">Current password is required.</p>
+                                    <p id="error-current-password" class="{{ $errors->updatePassword->has('current_password') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('current_password') ?: 'Current password is required.' }}</p>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -215,7 +329,7 @@
                                                 </svg>
                                             </button>
                                         </div>
-                                        <p id="error-new-password" class="hidden text-xs text-red-600 mt-1">Password must be at least 8 characters.</p>
+                                        <p id="error-new-password" class="{{ $errors->updatePassword->has('password') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('password') ?: 'Password must meet the required strength rules.' }}</p>
                                     </div>
 
                                     <!-- Confirm New Password -->
@@ -234,7 +348,7 @@
                                                 </svg>
                                             </button>
                                         </div>
-                                        <p id="error-confirm-password" class="hidden text-xs text-red-600 mt-1">Password confirmation does not match.</p>
+                                        <p id="error-confirm-password" class="{{ $errors->updatePassword->has('password_confirmation') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->updatePassword->first('password_confirmation') ?: 'Password confirmation does not match.' }}</p>
                                     </div>
                                 </div>
 
@@ -289,6 +403,67 @@
 
                 </div>
 
+                <section id="account-deactivation" class="mt-6 overflow-hidden rounded-lg border border-amber-200 bg-luxe-card shadow-sm">
+                    <div class="border-l-4 border-amber-400 bg-amber-50/70 p-5 sm:p-6">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Account access</p>
+                        <h3 class="mt-1 font-heading font-semibold text-base text-luxe-primary">Deactivate account</h3>
+                        <p class="mt-2 text-sm leading-6 text-luxe-muted">
+                            Deactivation disables access to your account but does not permanently delete it.
+                            Another authorized Admin can reactivate your account through account management.
+                        </p>
+                        <p class="mt-2 text-sm leading-6 text-amber-900">
+                            Another active Admin must remain in the system. You cannot deactivate your own account if you are the last active Admin.
+                        </p>
+
+                        <form
+                            id="admin-account-deactivation-form"
+                            method="POST"
+                            action="{{ route('role.profile.deactivation', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
+                            class="mt-5 space-y-4"
+                        >
+                            @csrf
+                            @method('DELETE')
+
+                            <div>
+                                <label for="admin-deactivation-current-password" class="block text-xs font-medium text-luxe-primary mb-1.5">
+                                    Current Password <span class="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="password"
+                                    id="admin-deactivation-current-password"
+                                    name="current_password"
+                                    required
+                                    autocomplete="current-password"
+                                    class="w-full px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors"
+                                >
+                                <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+                            </div>
+
+                            <div>
+                                <label for="admin-deactivation-confirmation" class="block text-xs font-medium text-luxe-primary mb-1.5">
+                                    Type DEACTIVATE to confirm <span class="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="admin-deactivation-confirmation"
+                                    name="confirmation"
+                                    pattern="DEACTIVATE"
+                                    placeholder="DEACTIVATE"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    required
+                                    class="w-full sm:max-w-sm px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors"
+                                >
+                                <x-input-error :messages="$errors->get('confirmation')" class="mt-2" />
+                            </div>
+
+                            <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-rose-700 px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-rose-800">
+                                Deactivate My Account
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
         <!-- Simple Toast Message Box (Replaces alert) -->
     <div id="toast-box" class="fixed bottom-4 right-4 bg-luxe-primary text-white text-xs font-medium px-4 py-3 rounded-lg shadow-md border border-luxe-secondary hidden z-50"></div>
     </div>
@@ -338,42 +513,6 @@
             sectionEditBtn.addEventListener('click', openEditMode);
             cancelEditBtn.addEventListener('click', closeEditMode);
 
-            editForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                let isValid = true;
-
-                const nameVal = inputName.value.trim();
-                const emailVal = inputEmail.value.trim();
-                const phoneVal = inputPhone.value.trim();
-
-                if (!nameVal) {
-                    document.getElementById('error-name').classList.remove('hidden');
-                    isValid = false;
-                } else {
-                    document.getElementById('error-name').classList.add('hidden');
-                }
-
-                if (!emailVal || !emailVal.includes('@')) {
-                    document.getElementById('error-email').classList.remove('hidden');
-                    isValid = false;
-                } else {
-                    document.getElementById('error-email').classList.add('hidden');
-                }
-
-                if (!isValid) return;
-
-                // Update displayed values
-                displayName.textContent = nameVal;
-                displayEmail.textContent = emailVal;
-                displayPhone.textContent = phoneVal || '—';
-                overviewName.textContent = nameVal;
-                overviewEmail.textContent = emailVal;
-                document.getElementById('account-last-updated').textContent = 'Dec 07, 2026';
-
-                closeEditMode();
-                showToast('Profile information updated successfully.');
-            });
-
             // ----------------------------------------------------------
             // Password Visibility Toggles & Validation
             // ----------------------------------------------------------
@@ -386,42 +525,6 @@
                 });
             });
 
-            const passwordForm = document.getElementById('password-form');
-            passwordForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                let isValid = true;
-
-                const currentPass = document.getElementById('current-password');
-                const newPass = document.getElementById('new-password');
-                const confirmPass = document.getElementById('confirm-password');
-
-                if (!currentPass.value.trim()) {
-                    document.getElementById('error-current-password').classList.remove('hidden');
-                    isValid = false;
-                } else {
-                    document.getElementById('error-current-password').classList.add('hidden');
-                }
-
-                if (newPass.value.length < 8) {
-                    document.getElementById('error-new-password').classList.remove('hidden');
-                    isValid = false;
-                } else {
-                    document.getElementById('error-new-password').classList.add('hidden');
-                }
-
-                if (confirmPass.value !== newPass.value || !confirmPass.value) {
-                    document.getElementById('error-confirm-password').classList.remove('hidden');
-                    isValid = false;
-                } else {
-                    document.getElementById('error-confirm-password').classList.add('hidden');
-                }
-
-                if (!isValid) return;
-
-                passwordForm.reset();
-                document.getElementById('account-last-updated').textContent = 'Dec 07, 2026';
-                showToast('Password updated successfully.');
-            });
         });
 
 // Toast Helper

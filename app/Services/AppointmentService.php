@@ -113,14 +113,15 @@ class AppointmentService
      *     appointmentTypes: Collection
      * }
      */
-    public function getCustomerListing(User $customer, array $filters): array
+    public function getCustomerListing(User $customer, array $filters, int $perPage = 10): array
     {
         $customerId = (int) $customer->getKey();
 
         return [
             'appointments' => $this->appointmentRepository->getPaginatedCustomerAppointments(
                 $customerId,
-                $filters
+                $filters,
+                $perPage
             ),
             'statuses' => $this->appointmentRepository->getCustomerAppointmentStatuses($customerId),
             'appointmentTypes' => $this->appointmentRepository->getCustomerAppointmentTypes($customerId),

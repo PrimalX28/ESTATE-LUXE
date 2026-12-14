@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Favorite;
 use App\Models\Feature;
 use App\Models\Inquiry;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -47,15 +49,23 @@ class CustomerPropertyCatalogTest extends TestCase
             ]))
             ->assertOk();
 
-        $admin = $this->createUserWithRole('super-admin');
+        // The legacy super-admin role is intentionally not an exposed business
+        // role slug, so it resolves as an unknown route rather than a role URL.
+        $legacySuperAdmin = $this->createUserWithRole('super-admin');
 
-        $this->actingAs($admin)
+        $this->actingAsWithFreshSession($legacySuperAdmin)
             ->get(route('role.properties.index', ['roleSlug' => 'super-admin']))
+            ->assertNotFound();
+
+        $admin = $this->createUserWithRole('Admin');
+
+        $this->actingAsWithFreshSession($admin)
+            ->get(route('role.properties.index', ['roleSlug' => 'admin']))
             ->assertForbidden();
 
         $agent = $this->createUserWithRole('Agent');
 
-        $this->actingAs($agent)
+        $this->actingAsWithFreshSession($agent)
             ->get(route('role.properties.index', ['roleSlug' => 'agent']))
             ->assertForbidden();
     }
@@ -127,6 +137,182 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('id="mobileMenuToggle"', false);
     }
 
+    public function test_catalog_search_matches_property_code_and_address(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $codeMatch = $this->createProperty([
+            'title' => 'Property Code Match Residence',
+            'property_code' => 'ELX-CODE-778899',
+        ]);
+        $addressMatch = $this->createProperty([
+            'title' => 'Address Match Residence',
+        ]);
+        $addressMatch->address()->update(['address_line' => '88 Riverside Boulevard']);
+        $this->createProperty(['title' => 'Unrelated Search Residence']);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'search' => $codeMatch->property_code,
+            ]))
+            ->assertOk()
+            ->assertSee('Property Code Match Residence')
+            ->assertDontSee('Address Match Residence')
+            ->assertDontSee('Unrelated Search Residence');
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'search' => 'Riverside Boulevard',
+            ]))
+            ->assertOk()
+            ->assertSee('Address Match Residence')
+            ->assertDontSee('Property Code Match Residence')
+            ->assertDontSee('Unrelated Search Residence');
+    }
+
+    public function test_catalog_renders_the_primary_stored_property_image(): void
+    {
+        Storage::fake('private');
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Stored Image Catalog Residence']);
+        $this->attachImage($property, 'uploads/catalog-secondary.jpg', ['sort_order' => 2]);
+        $primary = $this->attachImage($property, 'uploads/catalog-primary.jpg', [
+            'is_primary' => true,
+            'sort_order' => 1,
+        ]);
+        $primaryUrl = $this->propertyImageUrl($property, $primary);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('Stored Image Catalog Residence')
+            ->assertSee($primaryUrl, false);
+
+        $this->actingAs($customer)
+            ->get($primaryUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+    }
+
+    public function test_detail_page_renders_stored_property_images_in_media_order(): void
+    {
+        Storage::fake('private');
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Stored Image Detail Residence']);
+        $secondary = $this->attachImage($property, 'uploads/detail-secondary.jpg', ['sort_order' => 2]);
+        $primary = $this->attachImage($property, 'uploads/detail-primary.jpg', [
+            'is_primary' => true,
+            'sort_order' => 1,
+        ]);
+        $primaryUrl = $this->propertyImageUrl($property, $primary);
+        $secondaryUrl = $this->propertyImageUrl($property, $secondary);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([$primaryUrl, $secondaryUrl], false);
+
+        $this->actingAs($customer)
+            ->get($secondaryUrl)
+            ->assertOk();
+    }
+
+    public function test_catalog_and_detail_keep_the_placeholder_when_a_property_has_no_images(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Placeholder Residence']);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('Placeholder Residence')
+            ->assertSee('property-photo', false);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee('cpd-visual', false)
+            ->assertDontSee('Property gallery');
+    }
+
+    public function test_customers_cannot_retrieve_images_from_ineligible_properties(): void
+    {
+        Storage::fake('private');
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $pending = $this->createProperty([
+            'approval_status' => 'pending',
+            'reviewed_at' => null,
+        ]);
+        $pendingImage = $this->attachImage($pending, 'uploads/pending-property.jpg');
+
+        $reserved = $this->createProperty([], [
+            ['purpose' => 'sale', 'listing_status' => 'reserved'],
+        ]);
+        $reservedImage = $this->attachImage($reserved, 'uploads/reserved-property.jpg');
+
+        foreach ([
+            $this->propertyImageUrl($pending, $pendingImage),
+            $this->propertyImageUrl($reserved, $reservedImage),
+        ] as $ineligibleUrl) {
+            $this->actingAs($customer)
+                ->get($ineligibleUrl)
+                ->assertNotFound();
+        }
+
+        $eligible = $this->createProperty(['title' => 'Eligible Image Residence']);
+        $eligibleImage = $this->attachImage($eligible, 'uploads/eligible-property.jpg');
+
+        $this->actingAs($customer)
+            ->get($this->propertyImageUrl($eligible, $eligibleImage))
+            ->assertOk();
+
+        $this->actingAs($customer)
+            ->get($this->propertyImageUrl($eligible, $pendingImage))
+            ->assertNotFound();
+    }
+
+    public function test_private_documents_on_eligible_properties_are_not_exposed_as_images(): void
+    {
+        Storage::fake('private');
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Document Safe Residence']);
+        $documentPath = 'uploads/private-property-document.pdf';
+        Storage::disk('private')->put($documentPath, '%PDF-1.4 private document');
+
+        $document = $property->media()->create([
+            'disk' => 'private',
+            'file_path' => $documentPath,
+            'original_name' => 'private-property-document.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 27,
+        ]);
+        $documentUrl = $this->propertyImageUrl($property, $document);
+
+        $this->actingAs($customer)
+            ->get($documentUrl)
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertDontSee($documentUrl, false)
+            ->assertDontSee('private-property-document.pdf', false);
+    }
+
     public function test_catalog_applies_category_listing_price_and_specification_filters(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -163,6 +349,58 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('name="min_price"', false);
     }
 
+    public function test_catalog_returns_validation_feedback_for_invalid_price_and_filter_combinations(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $this->createProperty([], [
+            ['purpose' => 'sale', 'price' => 1000, 'currency' => 'MMK'],
+        ]);
+        $indexUrl = route('role.properties.index', ['roleSlug' => 'customer']);
+
+        $this->actingAs($customer)
+            ->from($indexUrl)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'min_price' => 100,
+            ]))
+            ->assertSessionHasErrors('currency');
+
+        $this->actingAs($customer)
+            ->from($indexUrl)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'currency' => 'MMK',
+                'min_price' => 500,
+                'max_price' => 100,
+            ]))
+            ->assertSessionHasErrors('max_price');
+
+        $this->actingAs($customer)
+            ->from($indexUrl)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'currency' => 'ZZZ',
+                'min_price' => 100,
+            ]))
+            ->assertSessionHasErrors('currency');
+
+        $this->actingAs($customer)
+            ->from($indexUrl)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'purpose' => 'lease',
+            ]))
+            ->assertSessionHasErrors('purpose');
+
+        $this->actingAs($customer)
+            ->from($indexUrl)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'sort' => 'oldest',
+            ]))
+            ->assertSessionHasErrors('sort');
+    }
+
     public function test_catalog_uses_database_pagination_and_keeps_query_filters(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -177,13 +415,16 @@ class CustomerPropertyCatalogTest extends TestCase
             ->get(route('role.properties.index', [
                 'roleSlug' => 'customer',
                 'search' => 'Paginated Residence',
+                'purpose' => 'sale',
                 'page' => 2,
             ]))
             ->assertOk()
             ->assertSee('Showing')
             ->assertSee('10–10')
             ->assertSee('Paginated Residence')
-            ->assertSee('search=Paginated');
+            ->assertSee('search=Paginated')
+            ->assertSee('purpose=sale')
+            ->assertSee('page=1', false);
     }
 
     public function test_catalog_can_sort_listings_by_price_in_the_selected_currency(): void
@@ -261,6 +502,34 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertDontSee('Hidden Reserved Residence')
             ->assertDontSee('Hidden Sold Residence')
             ->assertDontSee('Hidden Rented Residence');
+    }
+
+    public function test_catalog_and_detail_exclude_soft_deleted_properties(): void
+    {
+        Storage::fake('private');
+
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $this->createProperty(['title' => 'Visible Active Residence']);
+        $deleted = $this->createProperty(['title' => 'Soft Deleted Residence']);
+        $deletedImage = $this->attachImage($deleted, 'uploads/soft-deleted-property.jpg');
+        $deleted->delete();
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('Visible Active Residence')
+            ->assertDontSee('Soft Deleted Residence');
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $deleted->id,
+            ]))
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->get($this->propertyImageUrl($deleted, $deletedImage))
+            ->assertNotFound();
     }
 
     public function test_customer_can_view_an_eligible_property_detail_without_private_data(): void
@@ -407,7 +676,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertRedirect(route('login'));
 
         $admin = $this->createUserWithRole('Admin');
-        $this->actingAs($admin)
+        $this->actingAsWithFreshSession($admin)
             ->post(route('role.properties.inquiries.store', [
                 'roleSlug' => 'admin',
                 'property' => $property->id,
@@ -418,7 +687,7 @@ class CustomerPropertyCatalogTest extends TestCase
         $unavailable = $this->createProperty([], [
             ['purpose' => 'sale', 'listing_status' => 'reserved'],
         ]);
-        $this->actingAs($customer)
+        $this->actingAsWithFreshSession($customer)
             ->post(route('role.properties.inquiries.store', [
                 'roleSlug' => 'customer',
                 'property' => $unavailable->id,
@@ -539,11 +808,11 @@ class CustomerPropertyCatalogTest extends TestCase
         $admin = $this->createUserWithRole('Admin');
         $agent = $this->createUserWithRole('Agent');
 
-        $this->actingAs($admin)
+        $this->actingAsWithFreshSession($admin)
             ->get(route('role.property-management', ['roleSlug' => 'admin']))
             ->assertOk();
 
-        $this->actingAs($agent)
+        $this->actingAsWithFreshSession($agent)
             ->get(route('role.property-management', ['roleSlug' => 'agent']))
             ->assertOk();
     }
@@ -568,6 +837,17 @@ class CustomerPropertyCatalogTest extends TestCase
             ->get(route('home'))
             ->assertOk()
             ->assertSee(route('role.properties.index', ['roleSlug' => 'customer']), false);
+    }
+
+    /**
+     * Authenticate a different user without leaking the previous user's
+     * active-role session into the next request.
+     */
+    private function actingAsWithFreshSession(User $user): self
+    {
+        $this->flushSession();
+
+        return $this->actingAs($user);
     }
 
     private function createUserWithRole(string $roleName): User
@@ -631,6 +911,33 @@ class CustomerPropertyCatalogTest extends TestCase
         }
 
         return $property;
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    private function attachImage(Property $property, string $path, array $overrides = []): Media
+    {
+        Storage::disk('private')->put($path, 'image-bytes');
+
+        return $property->media()->create(array_merge([
+            'disk' => 'private',
+            'file_path' => $path,
+            'original_name' => basename($path),
+            'mime_type' => 'image/jpeg',
+            'file_size' => 11,
+            'is_primary' => false,
+            'sort_order' => 0,
+        ], $overrides));
+    }
+
+    private function propertyImageUrl(Property $property, Media $media): string
+    {
+        return route('role.properties.images.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+            'media' => $media->id,
+        ]);
     }
 
     private function createAddress(): Address

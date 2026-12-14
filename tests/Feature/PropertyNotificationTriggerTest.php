@@ -16,12 +16,14 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Services\AppNotificationService;
 use App\Services\PropertyListingService;
 use App\Services\PropertyService;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Mockery;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -101,10 +103,52 @@ class PropertyNotificationTriggerTest extends TestCase
 
         app(PropertyService::class)->unassignAgent($property->id);
         $this->assertNotificationRecipients('property.unassigned', [$secondAgent->id]);
+        $notification = AppNotification::query()
+            ->where('type', 'property.unassigned')
+            ->where('user_id', $secondAgent->id)
+            ->firstOrFail();
+        $this->assertSame('Property unassigned', $notification->title);
+        $this->assertSame(
+            'You are no longer assigned to this Property.',
+            $notification->message
+        );
+        $this->assertSame([
+            'property_id' => (int) $property->id,
+            'former_agent_id' => (int) $secondAgent->id,
+        ], $notification->data);
 
         AppNotification::query()->delete();
         app(PropertyService::class)->unassignAgent($property->id);
         $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_unassignment_notification_failure_rolls_back_the_assignment(): void
+    {
+        $admin = $this->makeUser('Failing Unassignment Admin', ['Admin']);
+        $agent = $this->makeUser('Failing Unassignment Agent', ['Agent']);
+        $property = $this->createProperty($admin, 'approved');
+        $assignment = PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $notificationService = Mockery::mock(AppNotificationService::class);
+        $notificationService->shouldReceive('createForRecipient')
+            ->once()
+            ->andThrow(new RuntimeException('Notification write failed'));
+        $this->app->instance(AppNotificationService::class, $notificationService);
+
+        $this->actAsRole($admin, 'Admin');
+
+        try {
+            app(PropertyService::class)->unassignAgent($property->id);
+            $this->fail('Notification failure did not propagate.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Notification write failed', $exception->getMessage());
+        }
+
+        $this->assertNull($assignment->fresh()->unassigned_at);
     }
 
     public function test_approval_and_rejection_transitions_notify_once_and_exclude_actor(): void
@@ -193,10 +237,10 @@ class PropertyNotificationTriggerTest extends TestCase
             'assigned_at' => now(),
         ]);
 
-        $this->actAsRole($agent, 'Agent');
+        $this->actAsRole($admin, 'Admin');
         app(PropertyService::class)->delete($property->id);
         $this->assertSoftDeleted('properties', ['id' => $property->id]);
-        $this->assertNotificationRecipients('property.deleted', [$admin->id]);
+        $this->assertNotificationRecipients('property.deleted', [$agent->id]);
 
         $propertyTwo = $this->createProperty($admin, 'approved');
         PropertyAssignment::create([
@@ -205,6 +249,9 @@ class PropertyNotificationTriggerTest extends TestCase
             'assigned_by' => $admin->id,
             'assigned_at' => now(),
         ]);
+        $notificationCount = AppNotification::query()
+            ->where('type', 'property.deleted')
+            ->count();
         $this->failNotificationWrites();
 
         try {
@@ -215,10 +262,10 @@ class PropertyNotificationTriggerTest extends TestCase
         }
 
         $this->assertNotSoftDeleted('properties', ['id' => $propertyTwo->id]);
-        $this->assertDatabaseMissing('notifications', [
-            'type' => 'property.deleted',
-            'user_id' => $agent->id,
-        ]);
+        $this->assertSame(
+            $notificationCount,
+            AppNotification::query()->where('type', 'property.deleted')->count()
+        );
     }
 
     public function test_duplicate_creator_agent_is_notified_once_and_inactive_recipient_is_skipped(): void

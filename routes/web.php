@@ -106,6 +106,9 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 
         Route::delete('/profile/image', [ProfileController::class, 'deleteImage'])->name('profile.image.delete');
 
+        Route::delete('/profile/deactivation', [ProfileController::class, 'deactivate'])
+            ->name('profile.deactivation');
+
         Route::prefix('two-factor')
             ->name('twofactor.')
             ->group(function () {
@@ -151,6 +154,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->middleware('can:browseAvailable,'.\App\Models\Property::class)
             ->group(function () {
                 Route::get('/', [CustomerPropertyController::class, 'index'])->name('index');
+                Route::get('/{property}/images/{media}', [CustomerPropertyController::class, 'image'])
+                    ->whereNumber('property')
+                    ->whereNumber('media')
+                    ->name('images.show');
                 Route::get('/{property}', [CustomerPropertyController::class, 'show'])
                     ->whereNumber('property')
                     ->name('show');

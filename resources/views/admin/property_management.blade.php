@@ -389,7 +389,7 @@
           <div class="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onclick="simulateSync()"
+              onclick="refreshPropertyManagement()"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               title="Refresh property inventory"
             >
@@ -768,7 +768,7 @@
       </div>
     </div>
 
-    <!-- Modal: Create / Edit Property Record -->
+    <!-- Modal: Create Property Record -->
     <div id="propertyFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
       <div onclick="closePropertyFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
       <div class="relative bg-white rounded-[6px] border border-[#E2E8F0] max-w-2xl w-full overflow-hidden z-10 max-h-[92vh] flex flex-col">
@@ -789,8 +789,6 @@
 
         <!-- Form Body -->
         <form id="propertyForm" onsubmit="submitPropertyForm(event)" class="p-6 overflow-y-auto space-y-4 text-xs">
-          <input type="hidden" id="editPropertyId" value="" />
-
           <!-- Policy Notice Banner (Adapts dynamically to Super Admin/Admin vs Agent) -->
           <div id="formPolicyNotice" class="p-3 rounded-[4px] bg-slate-50 border border-[#E2E8F0] text-slate-700 leading-relaxed"></div>
 
@@ -1013,6 +1011,16 @@
       </div>
     </div>
 
+    <form id="propertyApprovalActionForm" method="POST" class="hidden">
+      @csrf
+      <input type="hidden" name="reason" value="" />
+    </form>
+
+    <form id="propertyDeleteActionForm" method="POST" class="hidden">
+      @csrf
+      @method('DELETE')
+    </form>
+
     <!-- Non-Intrusive Toast Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1057,6 +1065,11 @@
       const propertyStatistics = @json($statistics);
       const listingStoreUrlTemplate = @json(route('properties.listings.store', ['propertyId' => '__PROPERTY_ID__']));
       const listingUpdateUrlTemplate = @json($listingUpdateUrlTemplate);
+      const propertyEditUrlTemplate = @json(route('properties.edit', ['id' => '__PROPERTY_ID__']));
+      const propertyAssignmentUrlTemplate = @json(route('properties.assign', ['id' => '__PROPERTY_ID__']));
+      const propertyApproveUrlTemplate = @json(route('properties.approve', ['id' => '__PROPERTY_ID__']));
+      const propertyRejectUrlTemplate = @json(route('properties.reject', ['id' => '__PROPERTY_ID__']));
+      const propertyDeleteUrlTemplate = @json(route('properties.destroy', ['id' => '__PROPERTY_ID__']));
       const listingFormOldInput = @json($listingFormOldInput);
 
       // Application State
@@ -1347,13 +1360,12 @@
                   }
                   ${
                     canEdit
-                      ? `<button
-                          type="button"
-                          onclick="openEditPropertyModal(${p.id})"
+                      ? `<a
+                          href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
                           class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-white text-slate-700 hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
                         >
                           Edit
-                        </button>`
+                        </a>`
                       : ""
                   }
                   ${
@@ -1397,17 +1409,9 @@
         window.location.href = "{{ route('role.property-management') }}";
       }
 
-      function simulateSync() {
-        if (state.isLoading) return;
-        state.isLoading = true;
+      function refreshPropertyManagement() {
         document.getElementById("syncIcon").classList.add("animate-spin");
-        renderTable();
-        setTimeout(() => {
-          state.isLoading = false;
-          document.getElementById("syncIcon").classList.remove("animate-spin");
-          renderTable();
-          showToast("Property records synchronized with Laravel API.", "neutral");
-        }, 420);
+        window.location.reload();
       }
 
       // Slide-Over Property Detail & Policy Governance Drawer
@@ -1527,20 +1531,20 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label for="drawerAgentSelect" class="block text-[11px] font-medium text-[#64748B] mb-1">Assigned Advisory Agent</label>
-                <select
-                  id="drawerAgentSelect"
-                  onchange="reassignAgent(${p.id}, this.value)"
-                  ${canAssign ? "" : "disabled"}
-                  class="w-full px-2.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] font-medium disabled:bg-slate-100 disabled:text-slate-500"
-                >
-                  ${["Julian Vance", "Camille Laurent", "Sophia Al-Mansoor", "Isabella Rossi", "Sebastian Castellanos", ""]
-                    .map(
-                      (ag) =>
-                        `<option value="${ag}" ${p.assigned_agent === ag ? "selected" : ""}>${ag || "Unassigned"}</option>`
-                    )
-                    .join("")}
-                </select>
+                <label class="block text-[11px] font-medium text-[#64748B] mb-1">Assigned Advisory Agent</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] font-medium">
+                    ${p.assigned_agent || "Not currently assigned"}
+                  </span>
+                  ${
+                    canAssign
+                      ? `<a
+                          href="${propertyAssignmentUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
+                          class="inline-flex items-center rounded-[4px] border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0F172A] hover:bg-slate-50"
+                        >${p.assigned_agent ? "Reassign Agent" : "Assign Agent"}</a>`
+                      : ""
+                  }
+                </div>
               </div>
 
               <div>
@@ -1611,13 +1615,12 @@
 
         if (canEdit) {
           rightBtns += `
-            <button
-              type="button"
-              onclick="closePropertyDrawer(); openEditPropertyModal(${p.id});"
+            <a
+              href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
               class="px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
             >
               Edit Record
-            </button>
+            </a>
           `;
         }
 
@@ -1649,26 +1652,8 @@
         document.getElementById("propertyDrawerOverlay").classList.add("hidden");
       }
 
-      function reassignAgent(propertyId, newAgent) {
-        if (!Policy.canAssignAgent(state.currentRole)) return;
-        const p = propertiesData.find((item) => item.id === propertyId);
-        if (!p) return;
-        const actor = `${AUTH_PROFILES[state.currentRole].name} (${state.currentRole})`;
-        p.assigned_agent = newAgent;
-        p.audit_trail.unshift({
-          event: "Agent Assignment Updated",
-          actor,
-          time: "Just now",
-          note: newAgent ? `Assigned to ${newAgent}.` : "Unassigned from advisory agent.",
-        });
-        renderTable();
-        openPropertyDrawer(propertyId);
-        showToast(`Assigned agent updated for ${p.code}.`, "neutral");
-      }
-
-      // Create & Edit Property Modal
+      // Create Property Modal
       function openCreatePropertyModal() {
-        document.getElementById("editPropertyId").value = "";
         document.getElementById("formModalTitle").textContent = "Add Property";
         document.getElementById("formModalSubtitle").textContent =
           "Create a new luxury property record in ESTATE LUXE.";
@@ -1694,41 +1679,6 @@
           agentSelect.value = "Julian Vance";
           agentSelect.disabled = false;
           notice.innerHTML = `<strong>Executive Authorization (${state.currentRole}):</strong> Properties created by ${state.currentRole} are automatically <strong>Approved</strong> upon creation.`;
-        }
-
-        const modal = document.getElementById("propertyFormModal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-
-      function openEditPropertyModal(id) {
-        const p = propertiesData.find((item) => item.id === id);
-        if (!p || !Policy.canEdit(state.currentRole, p)) {
-          showToast("Policy denied: You do not have permission to edit this property.", "warning");
-          return;
-        }
-
-        document.getElementById("editPropertyId").value = p.id;
-        document.getElementById("formModalTitle").textContent = `Edit ${p.code}`;
-        document.getElementById("formModalSubtitle").textContent = "Update property specifications.";
-        document.getElementById("propCode").value = p.code;
-        document.getElementById("propTitle").value = p.title;
-        document.getElementById("propAddress").value = p.address;
-        document.getElementById("propCategory").value = p.category;
-        document.getElementById("propBeds").value = p.beds;
-        document.getElementById("propBaths").value = p.baths;
-        document.getElementById("propSqft").value = p.sqft;
-        document.getElementById("propOwner").value = p.owner;
-        document.getElementById("propAgent").value = p.assigned_agent;
-
-        const agentSelect = document.getElementById("propAgent");
-        const notice = document.getElementById("formPolicyNotice");
-        if (state.currentRole === "Agent") {
-          agentSelect.disabled = true;
-          notice.innerHTML = `<strong>Agent Edit Rule:</strong> You may update specifications for your assigned listing. Reassignment and approval remain restricted to Admin / Super Admin.`;
-        } else {
-          agentSelect.disabled = false;
-          notice.innerHTML = `<strong>${state.currentRole} Edit Authority:</strong> Changes are logged immediately to the property's audit trail.`;
         }
 
         const modal = document.getElementById("propertyFormModal");
@@ -1890,7 +1840,6 @@
 
       function submitPropertyForm(e) {
         e.preventDefault();
-        const editId = document.getElementById("editPropertyId").value;
         const actorProfile = AUTH_PROFILES[state.currentRole];
         const actorLabel = `${actorProfile.name} (${state.currentRole})`;
 
@@ -1905,53 +1854,35 @@
           assigned_agent: document.getElementById("propAgent").value,
         };
 
-        if (editId) {
-          const idx = propertiesData.findIndex((p) => p.id === Number(editId));
-          if (idx !== -1) {
-            propertiesData[idx] = {
-              ...propertiesData[idx],
-              ...payload,
-              updated_at: "Just now",
-            };
-            propertiesData[idx].audit_trail.unshift({
-              event: "Property Record Updated",
+        const isAgent = state.currentRole === "Agent";
+        const newProperty = {
+          id: Date.now(),
+          code: document.getElementById("propCode").value,
+          ...payload,
+          assigned_agent: isAgent ? actorProfile.name : payload.assigned_agent,
+          approval_status: isAgent ? "Pending Approval" : "Approved",
+          submitted_by: actorLabel,
+          approved_by: isAgent ? null : actorLabel,
+          updated_at: "Just now",
+          thumbnail: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=200&q=80",
+          audit_trail: [
+            {
+              event: isAgent ? "Submitted for Approval" : "Created & Approved",
               actor: actorLabel,
               time: "Just now",
-              note: "Specifications updated via Property Management.",
-            });
-            showToast(`${propertiesData[idx].code} updated successfully.`, "success");
-          }
-        } else {
-          const isAgent = state.currentRole === "Agent";
-          const newProperty = {
-            id: Date.now(),
-            code: document.getElementById("propCode").value,
-            ...payload,
-            assigned_agent: isAgent ? actorProfile.name : payload.assigned_agent,
-            approval_status: isAgent ? "Pending Approval" : "Approved",
-            submitted_by: actorLabel,
-            approved_by: isAgent ? null : actorLabel,
-            updated_at: "Just now",
-            thumbnail: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=200&q=80",
-            audit_trail: [
-              {
-                event: isAgent ? "Submitted for Approval" : "Created & Approved",
-                actor: actorLabel,
-                time: "Just now",
-                note: isAgent
-                  ? "Queued for Super Admin / Admin approval."
-                  : "Published directly under executive authority.",
-              },
-            ],
-          };
-          propertiesData.unshift(newProperty);
-          showToast(
-            isAgent
-              ? `${newProperty.code} submitted for approval.`
-              : `${newProperty.code} created and approved.`,
-            "success"
-          );
-        }
+              note: isAgent
+                ? "Queued for Super Admin / Admin approval."
+                : "Published directly under executive authority.",
+            },
+          ],
+        };
+        propertiesData.unshift(newProperty);
+        showToast(
+          isAgent
+            ? `${newProperty.code} submitted for approval.`
+            : `${newProperty.code} created and approved.`,
+          "success"
+        );
 
         closePropertyFormModal();
         updateMetrics();
@@ -2015,32 +1946,24 @@
         if (!p) return;
 
         const reason = document.getElementById("confirmReasonInput").value.trim();
-        const actor = `${AUTH_PROFILES[state.currentRole].name} (${state.currentRole})`;
 
-        if (type === "approve") {
-          p.approval_status = "Approved";
-          p.approved_by = actor;
-          p.audit_trail.unshift({
-            event: "Property Approved",
-            actor,
-            time: "Just now",
-            note: reason || "Approved for listing publication.",
-          });
-          showToast(`${p.code} approved.`, "success");
-        } else if (type === "reject") {
-          p.approval_status = "Rejected";
-          p.approved_by = actor;
-          p.audit_trail.unshift({
-            event: "Property Rejected",
-            actor,
-            time: "Just now",
-            note: reason || "Returned for documentation revision.",
-          });
-          showToast(`${p.code} marked as Rejected.`, "warning");
-        } else if (type === "delete") {
-          propertiesData = propertiesData.filter((item) => item.id !== propertyId);
-          if (state.activeDrawerPropertyId === propertyId) closePropertyDrawer();
-          showToast(`${p.code} deleted from property inventory.`, "warning");
+        if (type === "approve" || type === "reject") {
+          const form = document.getElementById("propertyApprovalActionForm");
+          const urlTemplate = type === "approve"
+            ? propertyApproveUrlTemplate
+            : propertyRejectUrlTemplate;
+
+          form.action = urlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(propertyId)));
+          form.elements.namedItem("reason").value = reason;
+          form.submit();
+          return;
+        }
+
+        if (type === "delete") {
+          const form = document.getElementById("propertyDeleteActionForm");
+          form.action = propertyDeleteUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(propertyId)));
+          form.submit();
+          return;
         }
 
         closeConfirmDialog();
