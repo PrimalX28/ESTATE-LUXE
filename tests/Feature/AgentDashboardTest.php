@@ -11,6 +11,7 @@ use App\Models\District;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Media;
+use App\Models\Permission;
 use App\Models\Property;
 use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
@@ -49,6 +50,8 @@ class AgentDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Assigned Inquiry Residence')
+            ->assertSee($assignedInquiry->created_at->format('M j, Y'))
+            ->assertSee('href="'.route('role.inquiries.show', ['roleSlug' => 'agent', 'id' => $assignedInquiry->id]).'"', false)
             ->assertDontSee('Other Agent Inquiry Residence')
             ->assertDontSee('Unassigned Inquiry Residence')
             ->assertViewHas('agentInquiryStatistics', function (array $statistics): bool {
@@ -96,6 +99,9 @@ class AgentDashboardTest extends TestCase
         $response->assertOk()
             ->assertSee('Assigned Pending Deal Residence')
             ->assertSee('Assigned Completed Deal Residence')
+            ->assertSee('250,000.00 MMK')
+            ->assertSee($pendingDeal->created_at->format('M j, Y'))
+            ->assertSee('href="'.route('role.deals.show', ['roleSlug' => 'agent', 'deal' => $pendingDeal->id]).'"', false)
             ->assertSee('Unassigned Deal Residence')
             ->assertSee('Reassigned Deal Residence')
             ->assertDontSee('Other Agent Deal Residence')
@@ -141,10 +147,37 @@ class AgentDashboardTest extends TestCase
             ->assertSee('No assigned inquiries yet')
             ->assertSee('No assigned deals yet')
             ->assertSee('No properties found')
+            ->assertSee('My Properties')
+            ->assertSee('Pending Approval')
+            ->assertSee('Approved Properties')
+            ->assertSee('Rejected Properties')
+            ->assertSee('Total Assigned')
+            ->assertSee('Pending')
+            ->assertSee('Confirmed')
+            ->assertSee('Completed')
+            ->assertSee('Upcoming')
+            ->assertSee('Assigned')
+            ->assertSee('New')
+            ->assertSee('In Progress')
+            ->assertSee('Waiting for Customer')
+            ->assertSee('Closed')
+            ->assertSee('Total Deals')
+            ->assertSee('Cancelled')
+            ->assertSee('data-kpi-group="agent-property-performance"', false)
+            ->assertSee('data-kpi-group="agent-appointments"', false)
+            ->assertSee('data-kpi-group="agent-inquiries"', false)
+            ->assertSee('data-kpi-group="agent-deals"', false)
+            ->assertSee('data-kpi-card="metric"', false)
+            ->assertSee('Recent Assigned Inquiries')
+            ->assertSee('Recent Assigned Deals')
+            ->assertSee('Recent Properties')
+            ->assertSee('Quick Actions')
             ->assertSee('View My Appointments')
             ->assertSee('href="'.route('role.inquiries.index', ['roleSlug' => 'agent']).'"', false)
             ->assertSee('href="'.route('role.agent-deals.index', ['roleSlug' => 'agent']).'"', false)
             ->assertSee('href="'.route('role.agent-appointments.index', ['roleSlug' => 'agent']).'"', false)
+            ->assertSee('href="'.route('role.property-management').'"', false)
+            ->assertSee('href="'.route('properties.create').'"', false)
             ->assertDontSee('href="#"', false)
             ->assertViewHas('agentInquiryStatistics', fn (array $statistics): bool => $statistics['total_inquiries'] === 0)
             ->assertViewHas('agentDealStatistics', fn (array $statistics): bool => $statistics['total_deals'] === 0)
@@ -152,6 +185,27 @@ class AgentDashboardTest extends TestCase
             ->assertViewHas('recentAgentDeals', fn ($deals): bool => $deals->isEmpty())
             ->assertViewHas('appointmentSummary', fn (array $summary): bool => $summary['total'] === 0)
             ->assertViewHas('recentProperties', fn ($properties): bool => $properties->isEmpty());
+
+        $this->assertSame(18, substr_count($response->getContent(), 'data-kpi-card="metric"'));
+    }
+
+    public function test_agent_additional_administration_permissions_render_metric_cards(): void
+    {
+        $agent = $this->createAgent('Agent with Administration Access');
+        $permission = Permission::create([
+            'name' => 'manage users',
+            'guard_name' => 'web',
+        ]);
+        $agent->roles()->where('roles.name', 'Agent')->firstOrFail()->givePermissionTo($permission);
+
+        $response = $this->dashboardAs($agent);
+
+        $response->assertOk()
+            ->assertSee('data-kpi-group="agent-administration"', false)
+            ->assertSee('Total users')
+            ->assertSee('Verified accounts');
+
+        $this->assertSame(20, substr_count($response->getContent(), 'data-kpi-card="metric"'));
     }
 
     public function test_agent_property_and_appointment_summaries_remain_scoped_to_active_assignments(): void
@@ -181,6 +235,7 @@ class AgentDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertSee('My Assigned Dashboard Property')
+            ->assertSee('href="'.route('properties.show', ['id' => $assignedProperty->id]).'"', false)
             ->assertDontSee('Other Agent Dashboard Property')
             ->assertDontSee('Unassigned Dashboard Property')
             ->assertViewHas('appointmentSummary', fn (array $summary): bool => $summary['total'] === 1)

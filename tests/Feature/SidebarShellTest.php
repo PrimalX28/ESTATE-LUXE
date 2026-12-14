@@ -32,7 +32,17 @@ class SidebarShellTest extends TestCase
             ->assertSee('x-show="sidebarOpen"', false)
             ->assertSee('@click="sidebarOpen = false"', false)
             ->assertSee('Agency Management Portal')
-            ->assertSee('>14</span>', false)
+            ->assertDontSee('>14</span>', false)
+            ->assertSee('aria-label="Dashboard"', false)
+            ->assertSee('aria-label="Notifications"', false)
+            ->assertSee('aria-label="Property Management"', false)
+            ->assertSee('aria-label="User Management"', false)
+            ->assertSee('aria-label="Inquiry Management"', false)
+            ->assertSee('aria-label="Appointments"', false)
+            ->assertSee('aria-label="Deals"', false)
+            ->assertSee('aria-label="Contracts"', false)
+            ->assertSee('aria-label="Settings"', false)
+            ->assertSee('focus-visible:ring-2 focus-visible:ring-[#B49155]', false)
             ->assertSee('href="'.$this->roleUrl('role.notifications.index', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.dashboard', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.property-management', 'admin').'"', false)
@@ -42,6 +52,24 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$this->roleUrl('role.deals.index', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.contracts.index', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.settings.edit', 'admin').'"', false);
+    }
+
+    public function test_admin_inquiry_sidebar_keeps_its_label_icon_and_active_state(): void
+    {
+        [$admin, $role] = $this->createUser('Admin');
+        $this->createUser('Agent');
+        $inquiriesUrl = $this->roleUrl('role.inquiries.index', 'admin');
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get($inquiriesUrl)
+            ->assertOk()
+            ->assertSee('href="'.$inquiriesUrl.'"', false)
+            ->assertSee('aria-label="Inquiry Management"', false)
+            ->assertSee('aria-current="page"', false)
+            ->assertSee('<svg class="w-4 h-4 shrink-0 text-[#B49155]"', false)
+            ->assertSee('>Inquiry Management</span>', false)
+            ->assertDontSee('#sidebar a[aria-current="page"] > span:last-child', false);
     }
 
     public function test_admin_sidebar_hides_permission_gated_links_without_permissions(): void

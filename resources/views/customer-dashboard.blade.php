@@ -10,6 +10,7 @@
             --el-ink: #1E293B;
             --el-canvas: #F8F9FA;
             --el-accent: #B49155;
+            --el-accent-text: #7A5E2E;
             --el-text: #334155;
             --el-muted: #64748B;
             --el-line: #E2E8F0;
@@ -65,6 +66,10 @@
             font-weight: 600;
             letter-spacing: 0.22em;
             text-transform: uppercase;
+            color: var(--el-accent-text);
+        }
+
+        .customer-dashboard .elx-hero .elx-eyebrow {
             color: var(--el-accent);
         }
 
@@ -241,12 +246,12 @@
             gap: 0.4rem;
             font-size: 0.8rem;
             font-weight: 600;
-            color: var(--el-accent);
+            color: var(--el-accent-text);
             text-decoration: none;
         }
 
         .customer-dashboard .elx-link:hover {
-            color: #967741;
+            color: #6D542A;
         }
 
         .customer-dashboard .elx-property-grid {
@@ -264,10 +269,11 @@
         }
 
         .customer-dashboard .elx-property-visual {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 7.5rem;
+            aspect-ratio: 16 / 10;
             border-bottom: 1px solid #EDE3D2;
             background: linear-gradient(135deg, #F8F9FA 0%, #F1ECE3 100%);
             color: var(--el-accent);
@@ -299,7 +305,7 @@
             background: #FAF6EF;
             font-size: 0.66rem;
             font-weight: 600;
-            color: #8A6D3B;
+            color: var(--el-accent-text);
             white-space: nowrap;
         }
 
@@ -331,7 +337,7 @@
             font-family: "Plus Jakarta Sans", system-ui, sans-serif;
             font-size: 0.95rem;
             font-weight: 600;
-            color: var(--el-accent);
+            color: var(--el-accent-text);
         }
 
         .customer-dashboard .elx-empty {
@@ -459,7 +465,7 @@
             border: 1px solid #EDE3D2;
             font-size: 0.68rem;
             font-weight: 600;
-            color: #8A6D3B;
+            color: var(--el-accent-text);
         }
 
         @media (max-width: 1024px) {
@@ -482,6 +488,15 @@
             .customer-dashboard .elx-stats,
             .customer-dashboard .elx-property-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .customer-dashboard .elx-button,
+            .customer-dashboard .elx-link {
+                min-height: 44px;
+            }
+
+            .customer-dashboard .elx-link {
+                padding: 0.5rem 0.25rem;
             }
 
             .customer-dashboard .elx-hero-actions {
@@ -555,8 +570,21 @@
                 <div class="elx-property-grid">
                     @foreach ($featuredProperties as $property)
                         <article class="elx-property">
-                            <div class="elx-property-visual" aria-hidden="true">
-                                <x-icon name="house" class="h-7 w-7" />
+                            <div class="elx-property-visual" @if (empty($property['image'])) aria-hidden="true" @endif>
+                                @if (! empty($property['image']))
+                                    <img
+                                        src="{{ $property['image']['url'] }}"
+                                        alt="{{ $property['image']['alt'] }}"
+                                        loading="lazy"
+                                        class="absolute inset-0 h-full w-full object-cover"
+                                        onerror="this.onerror = null; this.hidden = true; this.nextElementSibling.hidden = false; this.parentElement.setAttribute('aria-hidden', 'true');"
+                                    >
+                                    <span class="absolute inset-0 flex h-full w-full items-center justify-center" data-property-image-fallback hidden aria-hidden="true">
+                                        <x-icon name="house" class="h-7 w-7" />
+                                    </span>
+                                @else
+                                    <x-icon name="house" class="h-7 w-7" />
+                                @endif
                             </div>
                             <div class="elx-property-body">
                                 <div class="elx-property-top">
@@ -659,6 +687,13 @@
                             data-customer-unread-count
                             @if ($unreadNotifications === 0) hidden @endif
                         >{{ $unreadNotifications }} unread</span>
+                        <span
+                            class="sr-only"
+                            data-customer-unread-announcement
+                            role="status"
+                            aria-live="polite"
+                            aria-atomic="true"
+                        >{{ $unreadNotifications }} unread notifications</span>
                         <a
                             href="{{ route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
                             class="elx-link"
@@ -679,7 +714,8 @@
                                     <div class="elx-list-head">
                                         <p class="elx-list-title">
                                             @unless ($notification['read'])
-                                                <span class="elx-notification-unread" data-customer-notification-unread aria-label="Unread"></span>
+                                                <span class="elx-notification-unread" data-customer-notification-unread aria-hidden="true"></span>
+                                                <span class="sr-only" data-customer-notification-unread>Unread</span>
                                             @endunless
                                             {{ $notification['title'] }}
                                         </p>
@@ -714,6 +750,12 @@
                 badge.hidden = event.detail.unreadCount === 0;
             }
 
+            const announcement = summary.querySelector('[data-customer-unread-announcement]');
+            if (announcement) {
+                const unreadCount = event.detail.unreadCount;
+                announcement.textContent = `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}.`;
+            }
+
             if (event.detail.all) {
                 summary.querySelectorAll('[data-customer-notification-unread]').forEach((marker) => marker.remove());
                 return;
@@ -722,7 +764,7 @@
             const notification = summary.querySelector(
                 `[data-customer-notification-id="${event.detail.notificationId}"]`
             );
-            notification?.querySelector('[data-customer-notification-unread]')?.remove();
+            notification?.querySelectorAll('[data-customer-notification-unread]').forEach((marker) => marker.remove());
         });
     </script>
 @endsection

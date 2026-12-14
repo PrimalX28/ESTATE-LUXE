@@ -971,9 +971,6 @@
 
         // Update Summary Cards
         function updateSummaryCards() {
-            const dataset = forceZeroRecordsDemo ? [] : inquiries;
-            const newCount = dataset.filter(i => i.status === 'New').length;
-
             if (isAdminInquiryView) {
                 document.getElementById('stat-total').textContent = forceZeroRecordsDemo
                     ? 0
@@ -988,8 +985,6 @@
                     ? 0
                     : Number(inquiryStatistics.unassigned_inquiries ?? 0);
             }
-            const sidebarNewBadge = document.querySelector('#sidebar a[aria-current="page"] > span:last-child');
-            if (sidebarNewBadge) sidebarNewBadge.textContent = newCount;
         }
 
         // Get Filtered Dataset

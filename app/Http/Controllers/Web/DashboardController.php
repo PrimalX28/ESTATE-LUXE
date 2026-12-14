@@ -463,17 +463,29 @@ class DashboardController extends Controller
             $availablePropertiesCount = $catalog->total();
 
             $featuredProperties = collect($catalog->items())
-                ->map(function (Property $property): array {
+                ->map(function (Property $property) use ($roleSlug): array {
                     $listing = $property->listings->first(
                         fn ($candidate): bool => strtolower((string) $candidate->listing_status) === 'available'
                     );
                     $purpose = strtolower((string) $listing?->purpose);
+                    $image = $property->media->first(
+                        fn (Media $media): bool => $media->disk === 'private'
+                            && in_array($media->mime_type, Media::IMAGE_MIME_TYPES, true)
+                    );
 
                     return [
                         'id' => $property->id,
                         'title' => $property->title,
                         'category' => $property->category?->name ?? 'Property',
                         'location' => $property->address?->address_line ?? 'Location on request',
+                        'image' => $image ? [
+                            'url' => route('role.properties.images.show', [
+                                'roleSlug' => $roleSlug,
+                                'property' => $property->id,
+                                'media' => $image->id,
+                            ]),
+                            'alt' => $image->alt_text ?: $property->title,
+                        ] : null,
                         'bedrooms' => $property->bedrooms,
                         'bathrooms' => $property->bathrooms,
                         'area' => $property->area,

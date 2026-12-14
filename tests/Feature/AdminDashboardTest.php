@@ -95,9 +95,19 @@ class AdminDashboardTest extends TestCase
                 ->assertViewIs('admin.admin_dashboard')
                 ->assertSee('Welcome back, '.$admin->name)
                 ->assertSee('Executive Suite')
+                ->assertSee('Agency overview')
+                ->assertSee('Property Status')
+                ->assertSee('Workflow')
+                ->assertSee('Administration')
+                ->assertSee('data-kpi-group="admin-primary"', false)
+                ->assertSee('data-kpi-group="admin-property-status"', false)
+                ->assertSee('data-kpi-group="admin-workflow"', false)
+                ->assertSee('data-kpi-group="admin-administration"', false)
+                ->assertDontSee('cdn.tailwindcss.com', false)
                 ->assertSee('Recent Property Submissions')
-                ->assertSee('Recent Registrations')
+                ->assertSee('Recent registrations')
                 ->assertSee('Recent Inquiries')
+                ->assertDontSee('aria-label="Breadcrumb"', false)
                 ->assertSee('No inquiries yet.')
                 ->assertDontSee('Pending Customer Inquiry');
         }
@@ -113,6 +123,13 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertViewIs('dashboard')
             ->assertSee('My Properties')
+            ->assertSee('Total users')
+            ->assertSee('Verified accounts')
+            ->assertSee('data-kpi-group="agent-administration"', false)
+            ->assertDontSee('Roles')
+            ->assertDontSee('Permissions')
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('Agent Workspace')
             ->assertSee('Recent Properties')
             ->assertDontSee('Executive Suite')
             ->assertDontSee('Recent Property Submissions')
@@ -579,7 +596,9 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Total Properties')
             ->assertSee('Pending Properties')
             ->assertSee('Approved Properties')
-            ->assertSee('Available Listings');
+            ->assertSee('Available Listings')
+            ->assertSee('data-kpi-group="admin-primary"', false)
+            ->assertSee('data-kpi-group="admin-property-status"', false);
 
         $response->assertViewHas('propertyStatistics', function (array $statistics): bool {
             return $statistics['total_properties'] === 3

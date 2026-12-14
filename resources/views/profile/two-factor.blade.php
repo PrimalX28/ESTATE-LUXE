@@ -5,7 +5,7 @@
 @section('content')
 <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="mb-7">
-        <p class="text-sm font-medium text-indigo-600">Account security</p>
+        <p class="text-sm font-medium text-semantic-brand-text">Account security</p>
         <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Two-factor authentication</h1>
         <p class="mt-2 text-sm leading-6 text-slate-500">Protect sign-in with a one-time authenticator code.</p>
     </div>

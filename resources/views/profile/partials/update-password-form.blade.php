@@ -1,10 +1,10 @@
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-lg font-medium text-slate-900">
             {{ __('Update Password') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        <p class="mt-1 text-sm text-slate-600">
             {{ __('Ensure your account is using a long, random password to stay secure.') }}
         </p>
     </header>
@@ -36,11 +36,12 @@
 
             @if (session('status') === 'password-updated')
                 <p
+                    role="status"
                     x-data="{ show: true }"
                     x-show="show"
                     x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
+                    x-init="setTimeout(() => show = false, 5000)"
+                    class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-slate-700"
                 >{{ __('Saved.') }}</p>
             @endif
         </div>

@@ -5,7 +5,7 @@
 @section('content')
 <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="mb-7">
-        <p class="text-sm font-medium text-indigo-600">Account settings</p>
+        <p class="text-sm font-medium text-semantic-brand-text">Account settings</p>
         <h1 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">My profile</h1>
         <p class="mt-2 text-sm text-slate-500">View and update your personal information and security settings.</p>
     </div>
@@ -36,7 +36,7 @@
                     class="h-16 w-16 rounded-full object-cover ring-4 ring-slate-100"
                 >
             @else
-                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-50 text-xl font-semibold text-indigo-700">
+                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-xl font-semibold text-slate-800">
                     {{ strtoupper(substr($user->name ?: $user->email, 0, 1)) }}
                 </span>
             @endif

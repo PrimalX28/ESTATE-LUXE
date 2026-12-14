@@ -13,6 +13,7 @@
     $dashboardInitial = strtoupper(substr($dashboardUser->name ?: $dashboardUser->email, 0, 1));
     $dashboardPageTitle = trim($pageTitle ?: '') ?: 'Dashboard';
     $dashboardBreadcrumb = $isAdminNavbar ? 'Dashboard' : 'Agent Workspace';
+    $isAdminDashboardHome = $isAdminNavbar && request()->routeIs('role.dashboard', 'dashboard');
     $dashboardNotificationsUrl = ($activeRole ?? null)
         ? route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)])
         : null;
@@ -43,20 +44,22 @@
                 </button>
 
                 <div class="min-w-0">
-                    <nav aria-label="Breadcrumb" class="hidden items-center gap-1.5 truncate text-xs text-luxe-muted sm:flex">
-                        @if ($activeRole ?? false)
-                            <a
-                                href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
-                                class="transition-colors hover:text-luxe-primary"
-                            >
-                                {{ $dashboardBreadcrumb }}
-                            </a>
-                        @else
-                            <a href="{{ route('home') }}" class="transition-colors hover:text-luxe-primary">{{ $dashboardBreadcrumb }}</a>
-                        @endif
-                        <span class="text-slate-300 select-none">/</span>
-                        <span class="truncate font-medium text-luxe-primary">{{ $dashboardPageTitle }}</span>
-                    </nav>
+                    @unless ($isAdminDashboardHome)
+                        <nav aria-label="Breadcrumb" class="hidden items-center gap-1.5 truncate text-xs text-luxe-muted sm:flex">
+                            @if ($activeRole ?? false)
+                                <a
+                                    href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
+                                    class="transition-colors hover:text-luxe-primary"
+                                >
+                                    {{ $dashboardBreadcrumb }}
+                                </a>
+                            @else
+                                <a href="{{ route('home') }}" class="transition-colors hover:text-luxe-primary">{{ $dashboardBreadcrumb }}</a>
+                            @endif
+                            <span class="text-slate-300 select-none">/</span>
+                            <span class="truncate font-medium text-luxe-primary">{{ $dashboardPageTitle }}</span>
+                        </nav>
+                    @endunless
                     <div class="flex min-w-0 items-center gap-3">
                         <h1 class="truncate font-heading text-[15px] font-semibold tracking-tight text-luxe-primary sm:text-base">
                             {{ $dashboardPageTitle }}

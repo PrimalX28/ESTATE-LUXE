@@ -24,7 +24,7 @@
     :escape="true"
 >
     <x-slot:header>
-        <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" class="flex items-center gap-3">
+        <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" aria-label="{{ $agencyName }} Admin Dashboard" class="flex items-center gap-3">
             <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
                 EL
             </div>
@@ -38,7 +38,7 @@
             id="close-sidebar"
             type="button"
             @click="sidebarOpen = false"
-            class="lg:hidden text-slate-400 hover:text-white p-1 rounded focus:outline-none"
+            class="lg:hidden text-slate-400 hover:text-white p-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
             aria-label="Close Sidebar"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
@@ -81,6 +81,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDashboardActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDashboardActive,
                     ])
+                    aria-label="Dashboard"
                     @if ($isDashboardActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -103,6 +104,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isNotificationsActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isNotificationsActive,
                     ])
+                    aria-label="Notifications"
                     @if ($isNotificationsActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -130,6 +132,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isPropertyManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isPropertyManagementActive,
                     ])
+                    aria-label="Property Management"
                     @if ($isPropertyManagementActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -153,6 +156,7 @@
                             'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isUserManagementActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isUserManagementActive,
                         ])
+                        aria-label="User Management"
                         @if ($isUserManagementActive) aria-current="page" @endif
                     >
                         <svg @class([
@@ -176,6 +180,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isInquiryManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isInquiryManagementActive,
                     ])
+                    aria-label="Inquiry Management"
                     @if ($isInquiryManagementActive) aria-current="page" @endif
                 >
                     <span class="flex items-center gap-3">
@@ -186,9 +191,8 @@
                         ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                         </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiries</span>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiry Management</span>
                     </span>
-                    <span class="text-xs font-medium bg-[#1E293B] text-slate-200 px-2 py-0.5 rounded-full border border-slate-700" :class="{ 'lg:hidden': sidebarCollapsed }">14</span>
                 </a>
             </li>
 
@@ -201,6 +205,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isAppointmentManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isAppointmentManagementActive,
                     ])
+                    aria-label="Appointments"
                     @if ($isAppointmentManagementActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -229,6 +234,7 @@
                             'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDealManagementActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDealManagementActive,
                         ])
+                        aria-label="Deals"
                         @if ($isDealManagementActive) aria-current="page" @endif
                     >
                         <svg @class([
@@ -253,6 +259,7 @@
                             'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isContractManagementActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isContractManagementActive,
                         ])
+                        aria-label="Contracts"
                         @if ($isContractManagementActive) aria-current="page" @endif
                     >
                         <svg @class([
@@ -283,6 +290,7 @@
                             'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isSettingsActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isSettingsActive,
                         ])
+                        aria-label="Settings"
                         @if ($isSettingsActive) aria-current="page" @endif
                     >
                         <svg @class([

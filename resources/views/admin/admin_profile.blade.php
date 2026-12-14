@@ -155,10 +155,10 @@
                                 method="POST"
                                 action="{{ route('role.profile.image.update', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)]) }}"
                                 enctype="multipart/form-data"
-                                class="flex flex-wrap items-end gap-3"
+                                class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end"
                             >
                                 @csrf
-                                <div class="min-w-0 flex-1">
+                                <div class="w-full min-w-0 sm:flex-1">
                                     <label for="admin-profile-photo-input" class="block text-xs font-medium text-luxe-primary mb-1.5">
                                         {{ $profileMedia ? 'Choose a replacement photo' : 'Choose a profile photo' }}
                                     </label>
@@ -171,7 +171,7 @@
                                         class="block w-full text-sm text-luxe-primary file:mr-3 file:rounded-lg file:border-0 file:bg-luxe-bg file:px-3 file:py-2 file:text-xs file:font-medium file:text-luxe-primary hover:file:bg-slate-100"
                                     >
                                 </div>
-                                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-luxe-primary px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-luxe-secondary">
+                                <button type="submit" class="inline-flex w-full shrink-0 items-center justify-center rounded-lg bg-luxe-primary px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-luxe-secondary sm:w-auto">
                                     {{ $profileMedia ? 'Replace Photo' : 'Upload Photo' }}
                                 </button>
                             </form>
@@ -264,7 +264,7 @@
                                         <label for="input-phone" class="block text-xs font-medium text-luxe-primary mb-1.5">
                                             Phone Number
                                         </label>
-                                        <input type="tel" id="input-phone" name="phone" value="{{ old('phone', $user->phone) }}"
+                                        <input type="tel" id="input-phone" name="phone" value="{{ old('phone', $user->phone) }}" data-saved-value="{{ $user->phone ?? '' }}"
                                             class="w-full px-3.5 py-2 rounded-lg border border-luxe-border text-sm text-luxe-primary bg-white focus:outline-none focus:ring-2 focus:ring-luxe-primary/20 focus:border-luxe-primary transition-colors">
                                         <p id="error-phone" class="{{ $errors->has('phone') ? '' : 'hidden' }} text-xs text-red-600 mt-1">{{ $errors->first('phone') ?: 'Please enter a valid phone number.' }}</p>
                                     </div>
@@ -374,7 +374,7 @@
                                 <dt class="text-xs font-medium text-luxe-muted">Account Role</dt>
                                 <dd>
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-luxe-primary text-white">
-                                        Admin
+                                        {{ isset($activeRole) && filled($activeRole->name) ? \Illuminate\Support\Str::headline($activeRole->name) : '—' }}
                                     </span>
                                 </dd>
                             </div>
@@ -382,21 +382,29 @@
                             <div class="px-5 py-3.5 flex items-center justify-between gap-4">
                                 <dt class="text-xs font-medium text-luxe-muted">Account Status</dt>
                                 <dd>
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                                        Active
+                                    <span @class([
+                                        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border',
+                                        'bg-emerald-50 text-emerald-700 border-emerald-200' => $user->is_active,
+                                        'bg-slate-50 text-slate-700 border-slate-200' => ! $user->is_active,
+                                    ])>
+                                        <span @class([
+                                            'w-1.5 h-1.5 rounded-full',
+                                            'bg-emerald-600' => $user->is_active,
+                                            'bg-slate-500' => ! $user->is_active,
+                                        ])></span>
+                                        {{ $user->is_active ? 'Active' : 'Inactive' }}
                                     </span>
                                 </dd>
                             </div>
 
                             <div class="px-5 py-3.5 flex items-center justify-between gap-4">
                                 <dt class="text-xs font-medium text-luxe-muted">Member Since</dt>
-                                <dd class="text-xs font-medium text-luxe-primary">Jan 15, 2025</dd>
+                                <dd class="text-xs font-medium text-luxe-primary">{{ $user->created_at?->format('M d, Y') ?? '—' }}</dd>
                             </div>
 
                             <div class="px-5 py-3.5 flex items-center justify-between gap-4">
                                 <dt class="text-xs font-medium text-luxe-muted">Last Updated</dt>
-                                <dd id="account-last-updated" class="text-xs font-medium text-luxe-primary">Dec 07, 2026</dd>
+                                <dd id="account-last-updated" class="text-xs font-medium text-luxe-primary">{{ $user->updated_at?->format('M d, Y') ?? '—' }}</dd>
                             </div>
                         </dl>
                     </aside>
@@ -504,9 +512,10 @@
                 // Reset values to currently saved display values
                 inputName.value = displayName.textContent.trim();
                 inputEmail.value = displayEmail.textContent.trim();
-                inputPhone.value = displayPhone.textContent.trim();
+                inputPhone.value = inputPhone.dataset.savedValue;
                 document.getElementById('error-name').classList.add('hidden');
                 document.getElementById('error-email').classList.add('hidden');
+                document.getElementById('error-phone').classList.add('hidden');
             }
 
             overviewEditBtn.addEventListener('click', openEditMode);
