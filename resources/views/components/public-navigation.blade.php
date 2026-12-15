@@ -50,7 +50,7 @@
       text-transform: uppercase;
     }
 
-    #mainHeader[data-typography-context="public"] #navPill > details > summary {
+    #mainHeader[data-typography-context="public"] #navPill > div > details > summary {
       font-family: Inter, system-ui, -apple-system, sans-serif;
       font-size: 11px;
       font-weight: 600;
@@ -58,8 +58,8 @@
       letter-spacing: 1.32px;
     }
 
-    #mainHeader[data-typography-context="public"] #navPill > details > div a,
-    #mainHeader[data-typography-context="public"] #navPill > details > div form button {
+    #mainHeader[data-typography-context="public"] #navPill > div > details > div a,
+    #mainHeader[data-typography-context="public"] #navPill > div > details > div form button {
       font-family: Inter, system-ui, -apple-system, sans-serif;
       font-size: 12px;
       font-weight: 500;
@@ -154,75 +154,77 @@
             </a>
           </nav>
 
-          <details class="relative hidden xl:flex shrink-0">
-            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/35 bg-primary/[0.04] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent/70 hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              My Account
-              <x-icon name="chevron-down" class="h-4 w-4 text-accent" />
-            </summary>
-            <div class="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur-xl">
-              <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                Overview
-              </a>
-              <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                My Inquiries
-              </a>
-              <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                My Appointments
-              </a>
-              <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                My Deals
-              </a>
-              <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                My Contracts
-              </a>
-              <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                Notifications
-              </a>
-              <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                My Favorites
-              </a>
-              <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                Profile
-              </a>
-              <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-primary/10 pt-1">
-                @csrf
-                <button type="submit" class="w-full rounded-xl px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-primary/70 transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  Logout
-                </button>
-              </form>
-            </div>
-          </details>
+          <div class="hidden xl:flex items-center gap-2 shrink-0">
+            <details class="relative shrink-0">
+              <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/35 bg-primary/[0.04] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent/70 hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                My Account
+                <x-icon name="chevron-down" class="h-4 w-4 text-accent" />
+              </summary>
+              <div class="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur-xl">
+                <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  Overview
+                </a>
+                <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  My Inquiries
+                </a>
+                <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  My Appointments
+                </a>
+                <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  My Deals
+                </a>
+                <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  My Contracts
+                </a>
+                <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  Notifications
+                </a>
+                <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  My Favorites
+                </a>
+                <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                  Profile
+                </a>
+                <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-primary/10 pt-1">
+                  @csrf
+                  <button type="submit" class="w-full rounded-xl px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-primary/70 transition-colors hover:bg-primary/[0.05] hover:text-accent">
+                    Logout
+                  </button>
+                </form>
+              </div>
+            </details>
 
-          <div class="relative hidden xl:block" data-customer-notification-ui="desktop">
-            <button
-              type="button"
-              @click.stop="toggleNotifications()"
-              :aria-expanded="notificationsOpen"
-              :aria-label="unreadNotificationCount > 0 ? 'Customer notifications, ' + unreadNotificationCount + ' unread' : 'Customer notifications'"
-              aria-controls="customerNotificationsDesktop"
-              class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary/10 bg-white/70 text-primary transition-colors hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
-              </svg>
-              <span
+            <div class="relative" data-customer-notification-ui="desktop">
+              <button
+                type="button"
+                @click.stop="toggleNotifications()"
+                :aria-expanded="notificationsOpen"
+                :aria-label="unreadNotificationCount > 0 ? 'Customer notifications, ' + unreadNotificationCount + ' unread' : 'Customer notifications'"
+                aria-controls="customerNotificationsDesktop"
+                class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-primary/10 bg-white/70 text-primary transition-colors hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+                </svg>
+                <span
+                  x-cloak
+                  x-show="unreadNotificationCount > 0"
+                  x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                  class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
+                  aria-label="Unread notifications"
+                ></span>
+              </button>
+              <div
+                id="customerNotificationsDesktop"
                 x-cloak
-                x-show="unreadNotificationCount > 0"
-                x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
-                class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
-                aria-label="Unread notifications"
-              ></span>
-            </button>
-            <div
-              id="customerNotificationsDesktop"
-              x-cloak
-              x-show="notificationsOpen"
-              x-transition
-              role="region"
-              aria-label="Customer notifications"
-              class="absolute right-0 z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-primary/10 bg-white text-primary shadow-[0_16px_40px_rgba(15,23,42,0.18)]"
-            >
-              @include('components.customer-notification-list', ['viewAllNotificationsUrl' => $customerNotificationsUrl])
+                x-show="notificationsOpen"
+                x-transition
+                role="region"
+                aria-label="Customer notifications"
+                class="absolute right-0 z-50 mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-primary/10 bg-white text-primary shadow-[0_16px_40px_rgba(15,23,42,0.18)]"
+              >
+                @include('components.customer-notification-list', ['viewAllNotificationsUrl' => $customerNotificationsUrl])
+              </div>
             </div>
           </div>
         @else
