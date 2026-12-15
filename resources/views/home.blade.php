@@ -100,6 +100,10 @@
       transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     }
 
+    .arch-photo-frame [hidden] {
+      display: none !important;
+    }
+
     .arch-photo-frame .arch-fallback-art {
       width: 100%;
       height: 100%;
@@ -210,6 +214,31 @@
 
   @include('components.public-navigation')
 
+  @php
+    $formatPropertyNumber = static function ($value): string {
+      if ($value === null || $value === '') {
+        return '—';
+      }
+
+      return rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
+    };
+    $propertyLocation = static fn (array $property): string => collect([
+      $property['township'] ?? null,
+      $property['district'] ?? null,
+    ])->filter()->implode(', ') ?: 'Location available on request';
+    $purposeLabel = static fn (string $purpose): string => match (strtolower($purpose)) {
+      'sale' => 'Buy',
+      'rent' => 'Rent',
+      default => ucfirst($purpose),
+    };
+    $typologies = collect($catalogProperties)
+      ->pluck('category')
+      ->filter()
+      ->unique()
+      ->sort()
+      ->values();
+  @endphp
+
   <main id="top">
     <!-- =====================================================================
          2. FULL-BLEED ARCHITECTURAL HERO SECTION
@@ -313,95 +342,81 @@
 
       <!-- Equal-Height Two-Column Featured Pair -->
       <div class="arch-portfolio-grid mt-12">
-        <!-- Featured Residence Plate 01 -->
-        <article class="arch-card">
-          <div class="arch-photo-frame relative">
-            <img
-              src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85"
-              alt="Charred cedar and basalt architectural residence with courtyard reflection pool"
-              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-            />
-            <div class="arch-fallback-art hidden bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest">
-              The Cedar &amp; Basalt Pavilion
-            </div>
-          </div>
-
-          <div class="arch-card-body space-y-5">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em] tabular-nums-strict">
-                <span>Buy · Kyoto</span>
-                <span>EL-402</span>
+        @forelse ($featuredProperties as $featuredProperty)
+          @php
+            $featuredImage = $featuredProperty['images'][0] ?? null;
+          @endphp
+          <article class="arch-card">
+            <div class="arch-photo-frame relative" data-image-frame>
+              <div data-image-loading hidden class="absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300" role="status">
+                Loading image
               </div>
-              <h3 class="font-display text-2xl font-semibold tracking-[-0.02em] text-primary">
-                The Cedar &amp; Basalt Pavilion
-              </h3>
-              <p class="text-sm text-secondary/85 leading-[1.7]">
-                Stepped volcanic ridge, charred cedar screens, and honed basalt floors enclosing a quiet water court.
-              </p>
+              @if ($featuredImage)
+                <img
+                  src="{{ $featuredImage['url'] }}"
+                  alt="{{ $featuredImage['alt'] }}"
+                  loading="eager"
+                  decoding="async"
+                  data-property-image
+                />
+                <div data-image-fallback hidden class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
+                  Property image unavailable
+                </div>
+              @else
+                <div data-image-fallback class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
+                  No property image available
+                </div>
+              @endif
             </div>
 
-            <div class="arch-card-footer">
-              <div class="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums-strict">
-                <span class="text-primary font-semibold text-sm">$6,450,000</span>
-                <span>615 m²</span>
-                <span>4 Bed · 4.5 Bath</span>
+            <div class="arch-card-body space-y-5">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em]">
+                  <span>{{ $featuredProperty['category'] ?: 'Residence' }} · {{ $propertyLocation($featuredProperty) }}</span>
+                  <span>Featured</span>
+                </div>
+                <h3 class="font-display text-2xl font-semibold tracking-[-0.02em] text-primary">
+                  {{ $featuredProperty['title'] }}
+                </h3>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums-strict">
+                  @if ($featuredProperty['area'] !== null)
+                    <span>{{ $formatPropertyNumber($featuredProperty['area']) }} {{ $featuredProperty['area_unit'] }}</span>
+                  @endif
+                  @if ($featuredProperty['bedrooms'] !== null)
+                    <span>{{ $featuredProperty['bedrooms'] }} Bed</span>
+                  @endif
+                  @if ($featuredProperty['bathrooms'] !== null)
+                    <span>{{ $formatPropertyNumber($featuredProperty['bathrooms']) }} Bath</span>
+                  @endif
+                </div>
               </div>
-              <button
-                type="button"
-                data-open-property="prop-cedar-basalt"
-                class="editorial-link text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
-              >
-                <span>Inspect Dossier</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </div>
-        </article>
 
-        <!-- Featured Residence Plate 02 -->
-        <article class="arch-card">
-          <div class="arch-photo-frame relative">
-            <img
-              src="https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=85"
-              alt="Minimalist penthouse interior with tall glazing, oak cabinetry, and calm daylight"
-              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-            />
-            <div class="arch-fallback-art hidden bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest">
-              Crosby Cast-Iron Penthouse
-            </div>
-          </div>
-
-          <div class="arch-card-body space-y-5">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em] tabular-nums-strict">
-                <span>Rent · New York</span>
-                <span>EL-518</span>
+              <div class="arch-card-footer">
+                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums-strict">
+                  @foreach ($featuredProperty['listings'] as $listing)
+                    <span class="text-primary font-semibold">
+                      {{ $purposeLabel($listing['purpose']) }} · {{ $listing['currency'] }} {{ $formatPropertyNumber($listing['price']) }}
+                    </span>
+                  @endforeach
+                </div>
+                <button
+                  type="button"
+                  data-open-dossier
+                  data-property-source="featured"
+                  data-property-index="{{ $loop->index }}"
+                  class="editorial-link min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
+                >
+                  <span>Inspect Dossier</span>
+                  <span aria-hidden="true">→</span>
+                </button>
               </div>
-              <h3 class="font-display text-2xl font-semibold tracking-[-0.02em] text-primary">
-                Crosby Cast-Iron Penthouse
-              </h3>
-              <p class="text-sm text-secondary/85 leading-[1.7]">
-                Full-floor loft with 3.8m ceilings, smoked oak millwork, and a planted roof terrace in Tribeca.
-              </p>
             </div>
-
-            <div class="arch-card-footer">
-              <div class="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums-strict">
-                <span class="text-primary font-semibold text-sm">$28,500 / mo</span>
-                <span>390 m²</span>
-                <span>3 Bed · 3.5 Bath</span>
-              </div>
-              <button
-                type="button"
-                data-open-property="prop-crosby-penthouse"
-                class="editorial-link text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
-              >
-                <span>Inspect Dossier</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
+          </article>
+        @empty
+          <div class="col-span-1 md:col-span-2 border border-hairline bg-surface p-10 text-center text-sm text-muted" role="status">
+            No approved properties with available listings are featured at this time.
           </div>
-        </article>
+        @endforelse
       </div>
 
       <!-- Interactive Filter Bar & Equal-Height Catalog Grid -->
@@ -414,7 +429,7 @@
               role="tab"
               aria-selected="true"
               data-tenure-filter="ALL"
-              class="tenure-btn px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none bg-primary text-white transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none bg-primary text-white transition-colors"
             >
               All
             </button>
@@ -423,7 +438,7 @@
               role="tab"
               aria-selected="false"
               data-tenure-filter="BUY"
-              class="tenure-btn px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
             >
               Buy
             </button>
@@ -432,7 +447,7 @@
               role="tab"
               aria-selected="false"
               data-tenure-filter="RENT"
-              class="tenure-btn px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
             >
               Rent
             </button>
@@ -445,23 +460,112 @@
             </label>
             <select
               id="regionFilterSelect"
-              class="bg-surface border border-hairline text-primary text-xs font-medium uppercase tracking-[0.08em] px-4 py-2.5 rounded-none focus:outline-none focus:border-primary"
+              class="min-h-11 bg-surface border border-hairline text-primary text-xs font-medium uppercase tracking-[0.08em] px-4 py-2.5 rounded-none focus:outline-none focus:border-primary"
             >
               <option value="ALL">All Typologies</option>
-              <option value="Coastal & Villa">Coastal &amp; Villa</option>
-              <option value="Urban Penthouse">Urban Penthouse</option>
-              <option value="Pavilion & Estate">Pavilion &amp; Estate</option>
+              @foreach ($typologies as $typology)
+                <option value="{{ $typology }}">{{ $typology }}</option>
+              @endforeach
             </select>
 
-            <span id="catalogCountBadge" class="text-xs text-muted tabular-nums-strict">
-              6 works
-            </span>
+            <div class="flex items-center gap-3">
+              <span id="catalogCountBadge" class="text-xs text-muted tabular-nums-strict">
+                {{ count($catalogProperties) }} {{ count($catalogProperties) === 1 ? 'work' : 'works' }}
+              </span>
+              <button
+                type="button"
+                id="resetFiltersBtn"
+                class="inline-flex min-h-11 items-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted hover:text-primary transition-colors"
+              >
+                Reset filters
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- Equal-Height 2-Column Editorial Catalog Grid -->
         <div id="propertiesCatalogGrid" class="arch-portfolio-grid">
-          <!-- Populated dynamically via JavaScript from curated portfolio dataset -->
+          @foreach ($catalogProperties as $catalogIndex => $property)
+            @php
+              $catalogImage = $property['images'][0] ?? null;
+            @endphp
+            <article
+              class="arch-card"
+              data-catalog-card
+              data-purpose="{{ $property['purpose'] }}"
+              data-typology="{{ $property['category'] ?? '' }}"
+            >
+              <div class="arch-photo-frame relative" data-image-frame>
+                <div data-image-loading hidden class="absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300" role="status">
+                  Loading image
+                </div>
+                @if ($catalogImage)
+                  <img
+                    src="{{ $catalogImage['url'] }}"
+                    alt="{{ $catalogImage['alt'] }}"
+                    loading="lazy"
+                    decoding="async"
+                    data-property-image
+                  />
+                  <div data-image-fallback hidden class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
+                    Property image unavailable
+                  </div>
+                @else
+                  <div data-image-fallback class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
+                    No property image available
+                  </div>
+                @endif
+              </div>
+
+              <div class="arch-card-body space-y-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em]">
+                    <span>{{ $purposeLabel($property['purpose']) }} · {{ $propertyLocation($property) }}</span>
+                    <span>{{ $property['category'] ?: 'Residence' }}</span>
+                  </div>
+                  <h3 class="font-display text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-primary">
+                    {{ $property['title'] }}
+                  </h3>
+                  <p class="text-sm text-secondary/85 leading-[1.68]">
+                    {{ $property['category'] ?: 'Property' }} in {{ $propertyLocation($property) }}
+                  </p>
+                </div>
+
+                <div class="arch-card-footer">
+                  <div class="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums-strict">
+                    <span class="text-sm font-semibold text-primary">
+                      {{ $property['currency'] }} {{ $formatPropertyNumber($property['price']) }}
+                    </span>
+                    @if ($property['area'] !== null)
+                      <span>{{ $formatPropertyNumber($property['area']) }} {{ $property['area_unit'] }}</span>
+                    @endif
+                    @if ($property['bedrooms'] !== null)
+                      <span>{{ $property['bedrooms'] }} Bed</span>
+                    @endif
+                    @if ($property['bathrooms'] !== null)
+                      <span>{{ $formatPropertyNumber($property['bathrooms']) }} Bath</span>
+                    @endif
+                  </div>
+                  <button
+                    type="button"
+                    data-open-dossier
+                    data-property-source="catalog"
+                    data-property-index="{{ $catalogIndex }}"
+                    class="editorial-link min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
+                  >
+                    <span>Dossier</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          @endforeach
+
+          <div id="catalogEmptyState" @if (count($catalogProperties) > 0) hidden @endif class="col-span-1 md:col-span-2 bg-surface border border-hairline p-12 text-center space-y-4" role="status" aria-live="polite">
+            <p id="catalogEmptyMessage" class="font-display text-lg font-medium text-primary">
+              No eligible properties are currently available.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -748,7 +852,7 @@
           type="button"
           id="closeModalBtn"
           aria-label="Close modal"
-          class="p-2 text-muted hover:text-primary border border-hairline hover:border-primary rounded-none transition-colors"
+          class="min-h-11 min-w-11 p-2 text-muted hover:text-primary border border-hairline hover:border-primary rounded-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
             <path stroke-linecap="square" d="M6 6l12 12M18 6L6 18" />
@@ -770,147 +874,8 @@
     (function () {
       'use strict';
 
-      // Curated luxury real estate dataset
-      const PROPERTIES = [
-        {
-          id: 'prop-villa-solis',
-          ref: 'EL-104',
-          plate: '03',
-          title: 'Villa Solis',
-          location: 'Cap d’Antibes',
-          tenure: 'BUY',
-          typology: 'Coastal & Villa',
-          priceDisplay: '€14,800,000',
-          area: '840 m²',
-          plot: '2,950 m²',
-          bedsBaths: '5 Bed · 6 Bath',
-          architect: 'Atelier Moreau',
-          year: '2025',
-          image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Cantilevered limestone planes and patinated bronze shading louvers above the Mediterranean.',
-          highlights: [
-            'Honed Midi limestone & brushed bronze facade',
-            '22-meter heated saltwater lap terrace',
-            'Subterranean wine vault & guest pavilion',
-          ],
-        },
-        {
-          id: 'prop-cedar-basalt',
-          ref: 'EL-402',
-          plate: '01',
-          title: 'The Cedar & Basalt Pavilion',
-          location: 'Kyoto / Lake Biwa',
-          tenure: 'BUY',
-          typology: 'Pavilion & Estate',
-          priceDisplay: '$6,450,000',
-          area: '615 m²',
-          plot: '4,200 m²',
-          bedsBaths: '4 Bed · 4.5 Bath',
-          architect: 'Kuroda & Partners',
-          year: '2024',
-          image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Stepped volcanic ridge, charred cedar screens, and honed basalt floors enclosing a quiet water court.',
-          highlights: [
-            'Yakisugi charred cedar & volcanic basalt',
-            'Geothermal climate system',
-            'Tea room & private woodland path',
-          ],
-        },
-        {
-          id: 'prop-crosby-penthouse',
-          ref: 'EL-518',
-          plate: '02',
-          title: 'Crosby Cast-Iron Penthouse',
-          location: 'New York · Tribeca',
-          tenure: 'RENT',
-          typology: 'Urban Penthouse',
-          priceDisplay: '$28,500 / mo',
-          area: '390 m²',
-          plot: '185 m² Terrace',
-          bedsBaths: '3 Bed · 3.5 Bath',
-          architect: 'Studio Halcyon NYC',
-          year: '2024',
-          image: 'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Full-floor loft with 3.8m ceilings, smoked oak millwork, and a planted roof terrace in Tribeca.',
-          highlights: [
-            'Direct keyed elevator entry',
-            'Smoked-oak millwork & Pietra Grey stone',
-            'Landscaped private roof terrace',
-          ],
-        },
-        {
-          id: 'prop-casal-marinho',
-          ref: 'EL-612',
-          plate: '04',
-          title: 'Casa do Marinho',
-          location: 'Comporta Coast',
-          tenure: 'BUY',
-          typology: 'Coastal & Villa',
-          priceDisplay: '€5,200,000',
-          area: '470 m²',
-          plot: '1.8 Hectares',
-          bedsBaths: '4 Bed · 4 Bath',
-          architect: 'Costa & Ferreira Arquitectos',
-          year: '2025',
-          image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Lime-plastered volumes and timber shutters set among umbrella pines and coastal dunes.',
-          highlights: [
-            'Lime plaster & reclaimed maritime pine',
-            'Shaded courtyard & reflecting pool',
-            'Autonomous solar microgrid',
-          ],
-        },
-        {
-          id: 'prop-brera-atelier',
-          ref: 'EL-709',
-          plate: '05',
-          title: 'Palazzo Brera Residence',
-          location: 'Milan · Brera',
-          tenure: 'RENT',
-          typology: 'Urban Penthouse',
-          priceDisplay: '€16,200 / mo',
-          area: '285 m²',
-          plot: 'Inner Cloister',
-          bedsBaths: '3 Bed · 3 Bath',
-          architect: 'Bianchi Architettura',
-          year: '2023',
-          image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Restored noble-floor apartment pairing classical ceiling heights with matte steel and Ceppo di Gré.',
-          highlights: [
-            '4.2m coffered ceilings & historic plasterwork',
-            'Brushed steel & Ceppo di Gré stone',
-            'Quiet inner courtyard orientation',
-          ],
-        },
-        {
-          id: 'prop-engadin-monolith',
-          ref: 'EL-821',
-          plate: '06',
-          title: 'Engadin Gneiss House',
-          location: 'Zuoz · Engadin',
-          tenure: 'BUY',
-          typology: 'Pavilion & Estate',
-          priceDisplay: 'CHF 9,900,000',
-          area: '540 m²',
-          plot: '1,620 m²',
-          bedsBaths: '5 Bed · 5 Bath',
-          architect: 'Bündner Bauwerk AG',
-          year: '2025',
-          image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
-          summary:
-            'Monolithic alpine gneiss walls and deep-set glazing framing high-altitude light and larch interiors.',
-          highlights: [
-            'Quarried Engadin gneiss & untreated larch',
-            'Cedar sauna & alpine plunge sanctuary',
-            'Triple-glazed low-iron panoramic apertures',
-          ],
-        },
-      ];
+      const FEATURED_PROPERTIES = {{ \Illuminate\Support\Js::from($featuredProperties) }};
+      const CATALOG_PROPERTIES = {{ \Illuminate\Support\Js::from($catalogProperties) }};
 
       // Application state
       const state = {
@@ -919,10 +884,12 @@
       };
 
       // DOM References
-      const propertiesCatalogGrid = document.getElementById('propertiesCatalogGrid');
       const regionFilterSelect = document.getElementById('regionFilterSelect');
       const catalogCountBadge = document.getElementById('catalogCountBadge');
       const tenureButtons = document.querySelectorAll('.tenure-btn');
+      const catalogCards = Array.from(document.querySelectorAll('[data-catalog-card]'));
+      const catalogEmptyState = document.getElementById('catalogEmptyState');
+      const resetFiltersBtn = document.getElementById('resetFiltersBtn');
 
       // Modal DOM References
       const modalBackdrop = document.getElementById('modalBackdrop');
@@ -931,6 +898,7 @@
       const modalTitle = document.getElementById('modalTitle');
       const modalBody = document.getElementById('modalBody');
       const closeModalBtn = document.getElementById('closeModalBtn');
+      let modalReturnFocus = null;
 
       // Set current copyright year safely
       const yearEl = document.getElementById('currentYear');
@@ -946,9 +914,13 @@
       });
 
       // -----------------------------------------------------------------------
-      // Portfolio Filtering & Minimalist Monograph Plate Rendering
+      // Portfolio filtering and image loading states
       // -----------------------------------------------------------------------
       function applyTenureFilter(newTenure) {
+        if (!['ALL', 'BUY', 'RENT'].includes(newTenure)) {
+          return;
+        }
+
         state.tenure = newTenure;
         tenureButtons.forEach((btn) => {
           const active = btn.getAttribute('data-tenure-filter') === newTenure;
@@ -971,105 +943,94 @@
       });
 
       regionFilterSelect.addEventListener('change', (e) => {
-        state.typology = e.target.value;
+        state.typology = e.target.value || 'ALL';
         renderCatalog();
       });
 
       function renderCatalog() {
-        const filtered = PROPERTIES.filter((item) => {
-          const matchesTenure = state.tenure === 'ALL' || item.tenure === state.tenure;
-          const matchesTypology = state.typology === 'ALL' || item.typology === state.typology;
-          return matchesTenure && matchesTypology;
+        let visibleCount = 0;
+
+        catalogCards.forEach((card) => {
+          const purpose = (card.dataset.purpose || '').toLowerCase();
+          const tenure = purpose === 'sale' ? 'BUY' : purpose === 'rent' ? 'RENT' : purpose.toUpperCase();
+          const typology = card.dataset.typology || '';
+          const matchesTenure = state.tenure === 'ALL' || tenure === state.tenure;
+          const matchesTypology = state.typology === 'ALL' || typology === state.typology;
+          const visible = matchesTenure && matchesTypology;
+
+          card.hidden = !visible;
+          card.style.display = visible ? '' : 'none';
+          if (visible) {
+            visibleCount += 1;
+          }
         });
 
-        catalogCountBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'work' : 'works'}`;
+        catalogCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'work' : 'works'}`;
+        catalogEmptyState.hidden = visibleCount > 0;
+        document.getElementById('catalogEmptyMessage').textContent = catalogCards.length === 0
+          ? 'No eligible properties are currently available.'
+          : 'No works match this filter.';
+      }
 
-        if (filtered.length === 0) {
-          propertiesCatalogGrid.innerHTML = `
-            <div class="col-span-1 md:col-span-2 bg-surface border border-hairline rounded-none p-12 text-center space-y-4">
-              <p class="font-display text-lg font-medium text-primary">No works match this filter.</p>
-              <button
-                type="button"
-                id="resetFiltersBtn"
-                class="inline-flex items-center px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] border border-primary text-primary hover:bg-primary hover:text-white rounded-none transition-colors"
-              >
-                Reset Filter
-              </button>
-            </div>
-          `;
-          const resetBtn = document.getElementById('resetFiltersBtn');
-          if (resetBtn) {
-            resetBtn.addEventListener('click', () => {
-              state.typology = 'ALL';
-              regionFilterSelect.value = 'ALL';
-              applyTenureFilter('ALL');
-            });
+      resetFiltersBtn.addEventListener('click', () => {
+        state.typology = 'ALL';
+        regionFilterSelect.value = 'ALL';
+        applyTenureFilter('ALL');
+      });
+
+      function configurePropertyImage(image) {
+        const frame = image.closest('[data-image-frame]');
+        const loading = frame?.querySelector('[data-image-loading]');
+        const fallback = frame?.querySelector('[data-image-fallback]');
+
+        const showFallback = () => {
+          image.hidden = true;
+          image.classList.remove('invisible');
+          if (loading) loading.hidden = true;
+          if (fallback) fallback.hidden = false;
+        };
+        const showImage = () => {
+          image.hidden = false;
+          image.classList.remove('invisible');
+          if (loading) loading.hidden = true;
+        };
+
+        if (image.complete) {
+          if (image.naturalWidth === 0) {
+            showFallback();
+          } else {
+            showImage();
           }
           return;
         }
 
-        propertiesCatalogGrid.innerHTML = filtered
-          .map((prop) => {
-            const tenureLabel = prop.tenure === 'BUY' ? 'Buy' : 'Rent';
-            return `
-              <article class="arch-card">
-                <div class="arch-photo-frame relative">
-                  <img
-                    src="${prop.image}"
-                    alt="${prop.title} in ${prop.location}"
-                    loading="lazy"
-                    onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                  />
-                  <div class="arch-fallback-art hidden bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest">
-                    ${prop.title}
-                  </div>
-                </div>
-
-                <div class="arch-card-body space-y-4">
-                  <div class="space-y-2">
-                    <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em] tabular-nums-strict">
-                      <span>${tenureLabel} · ${prop.location}</span>
-                      <span>${prop.ref}</span>
-                    </div>
-                    <h3 class="font-display text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-primary">
-                      ${prop.title}
-                    </h3>
-                    <p class="text-sm text-secondary/85 leading-[1.68]">
-                      ${prop.summary}
-                    </p>
-                  </div>
-
-                  <div class="arch-card-footer">
-                    <div class="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums-strict">
-                      <span class="text-sm font-semibold text-primary">${prop.priceDisplay}</span>
-                      <span>${prop.area}</span>
-                      <span>${prop.bedsBaths}</span>
-                    </div>
-                    <button
-                      type="button"
-                      data-open-property="${prop.id}"
-                      class="editorial-link text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
-                    >
-                      <span>Dossier</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  </div>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-
-        bindPropertyDossierTriggers();
+        image.classList.add('invisible');
+        if (loading) loading.hidden = false;
+        image.addEventListener('load', showImage, { once: true });
+        image.addEventListener('error', showFallback, { once: true });
       }
+
+      function configurePropertyImages(container) {
+        container.querySelectorAll('[data-property-image]').forEach(configurePropertyImage);
+      }
+
+      configurePropertyImages(document);
 
       // -----------------------------------------------------------------------
       // Modal Management (Dossier, Viewing Request, Sign In, List Property)
       // -----------------------------------------------------------------------
-      function openModal({ eyebrow, title, htmlContent }) {
+      function openModal({ eyebrow, title, htmlContent, content }) {
+        modalReturnFocus = document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
         modalEyebrow.textContent = eyebrow || @json($agencyName);
         modalTitle.textContent = title || '';
-        modalBody.innerHTML = htmlContent;
+        modalBody.replaceChildren();
+        if (content instanceof Node) {
+          modalBody.append(content);
+        } else if (htmlContent) {
+          modalBody.innerHTML = htmlContent;
+        }
         modalBackdrop.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         closeModalBtn.focus();
@@ -1078,7 +1039,12 @@
       function closeModal() {
         modalBackdrop.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
-        modalBody.innerHTML = '';
+        modalBody.replaceChildren();
+
+        if (modalReturnFocus?.isConnected) {
+          modalReturnFocus.focus();
+        }
+        modalReturnFocus = null;
       }
 
       closeModalBtn.addEventListener('click', closeModal);
@@ -1090,128 +1056,256 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) {
+        if (modalBackdrop.classList.contains('hidden')) {
+          return;
+        }
+
+        if (e.key === 'Escape') {
           closeModal();
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          const focusableElements = Array.from(modalPanel.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )).filter((element) => element.getClientRects().length > 0);
+          const firstElement = focusableElements[0];
+          const lastElement = focusableElements[focusableElements.length - 1];
+
+          if (!firstElement) {
+            e.preventDefault();
+            closeModalBtn.focus();
+          } else if (
+            e.shiftKey
+            && (document.activeElement === firstElement || !modalPanel.contains(document.activeElement))
+          ) {
+            e.preventDefault();
+            lastElement.focus();
+          } else if (
+            !e.shiftKey
+            && (document.activeElement === lastElement || !modalPanel.contains(document.activeElement))
+          ) {
+            e.preventDefault();
+            firstElement.focus();
+          }
         }
       });
 
-      // Open Property Dossier Modal
-      function openPropertyDossier(propertyId) {
-        const prop = PROPERTIES.find((p) => p.id === propertyId) || PROPERTIES[0];
-        const highlightsHtml = prop.highlights
-          .map(
-            (pt) => `
-              <li class="flex items-start gap-3 text-sm text-secondary">
-                <span class="w-1.5 h-1.5 bg-accent mt-2 shrink-0"></span>
-                <span>${pt}</span>
-              </li>
-            `
-          )
-          .join('');
+      function makeTextElement(tagName, className, text) {
+        const element = document.createElement(tagName);
+        element.className = className;
+        element.textContent = text;
+        return element;
+      }
 
-        openModal({
-          eyebrow: `Monograph Dossier · ${prop.ref}`,
-          title: `${prop.title} — ${prop.location}`,
-          htmlContent: `
-            <div class="space-y-6">
-              <div class="aspect-[16/9] w-full overflow-hidden rounded-none bg-secondary">
-                <img
-                  src="${prop.image}"
-                  alt="${prop.title}"
-                  class="w-full h-full object-cover"
-                  onerror="this.style.display='none';"
-                />
-              </div>
+      function makePropertyImageFrame(image, fallbackText) {
+        const frame = document.createElement('div');
+        frame.className = 'arch-photo-frame relative';
+        frame.setAttribute('data-image-frame', '');
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-canvas border border-hairline rounded-none tabular-nums-strict">
-                <div>
-                  <div class="text-[10px] uppercase tracking-[0.14em] text-muted">Valuation</div>
-                  <div class="text-sm font-semibold text-primary mt-0.5">${prop.priceDisplay}</div>
-                </div>
-                <div>
-                  <div class="text-[10px] uppercase tracking-[0.14em] text-muted">Interior</div>
-                  <div class="text-sm font-semibold text-primary mt-0.5">${prop.area}</div>
-                </div>
-                <div>
-                  <div class="text-[10px] uppercase tracking-[0.14em] text-muted">Architect</div>
-                  <div class="text-sm font-semibold text-primary mt-0.5">${prop.architect}</div>
-                </div>
-                <div>
-                  <div class="text-[10px] uppercase tracking-[0.14em] text-muted">Year</div>
-                  <div class="text-sm font-semibold text-primary mt-0.5">${prop.year}</div>
-                </div>
-              </div>
+        if (!image || !image.url) {
+          const fallback = makeTextElement(
+            'div',
+            'arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest',
+            fallbackText
+          );
+          fallback.setAttribute('role', 'status');
+          frame.append(fallback);
+          return frame;
+        }
 
-              <p class="text-sm sm:text-base text-secondary leading-relaxed">
-                ${prop.summary}
-              </p>
+        const loading = makeTextElement(
+          'div',
+          'absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300',
+          'Loading image'
+        );
+        loading.hidden = true;
+        loading.setAttribute('data-image-loading', '');
+        loading.setAttribute('role', 'status');
 
-              <div>
-                <h4 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary mb-3">
-                  Material &amp; Spatial Notes
-                </h4>
-                <ul class="space-y-2">
-                  ${highlightsHtml}
-                </ul>
-              </div>
+        const img = document.createElement('img');
+        img.src = image.url;
+        img.alt = image.alt || fallbackText;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.setAttribute('data-property-image', '');
 
-              <!-- Private Viewing Request Form inside Dossier -->
-              <form id="viewingRequestForm" class="pt-5 border-t border-hairline space-y-4">
-                <h4 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                  Request Private Viewing
-                </h4>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label for="viewerName" class="block text-xs text-muted mb-1">Name</label>
-                    <input
-                      type="text"
-                      id="viewerName"
-                      required
-                      placeholder="Henrik Lindqvist"
-                      class="w-full bg-canvas border border-hairline focus:border-primary px-3 py-2 text-sm rounded-none focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label for="viewerEmail" class="block text-xs text-muted mb-1">Email</label>
-                    <input
-                      type="email"
-                      id="viewerEmail"
-                      required
-                      placeholder="henrik@example.com"
-                      class="w-full bg-canvas border border-hairline focus:border-primary px-3 py-2 text-sm rounded-none focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="submit"
-                    class="px-5 py-2.5 bg-primary text-white hover:bg-secondary text-xs font-semibold uppercase tracking-[0.12em] rounded-none transition-colors"
-                  >
-                    Request Viewing
-                  </button>
-                  <span id="viewingConfirmation" class="text-xs font-medium text-accent" role="status"></span>
-                </div>
-              </form>
-            </div>
-          `,
-        });
+        const fallback = makeTextElement(
+          'div',
+          'arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest',
+          'Property image unavailable'
+        );
+        fallback.hidden = true;
+        fallback.setAttribute('data-image-fallback', '');
+        fallback.setAttribute('role', 'status');
 
-        const viewingForm = document.getElementById('viewingRequestForm');
-        if (viewingForm) {
-          viewingForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const statusEl = document.getElementById('viewingConfirmation');
-            statusEl.textContent = `Viewing request logged for ${prop.title}.`;
-            viewingForm.reset();
+        frame.append(loading, img, fallback);
+        configurePropertyImage(img);
+
+        return frame;
+      }
+
+      function formatPropertyValue(value) {
+        const numericValue = Number(value);
+        return value !== null && value !== '' && Number.isFinite(numericValue)
+          ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(numericValue)
+          : 'Not specified';
+      }
+
+      function makeDetailCard(label, value) {
+        const card = document.createElement('div');
+        card.className = 'min-w-0';
+        card.append(
+          makeTextElement('div', 'text-[10px] uppercase tracking-[0.14em] text-muted', label),
+          makeTextElement('div', 'mt-0.5 break-words text-sm font-semibold text-primary', value)
+        );
+        return card;
+      }
+
+      function openPropertyDossier(source, propertyIndex) {
+        const property = source === 'featured'
+          ? FEATURED_PROPERTIES[propertyIndex]
+          : CATALOG_PROPERTIES[propertyIndex];
+
+        if (!property) {
+          return;
+        }
+
+        const location = [property.township, property.district].filter(Boolean).join(', ')
+          || 'Location available on request';
+        const listings = Array.isArray(property.listings)
+          ? property.listings
+          : [{
+            purpose: property.purpose,
+            price: property.price,
+            currency: property.currency,
+          }];
+        const content = document.createElement('div');
+        content.className = 'space-y-6';
+
+        const images = Array.isArray(property.images) ? property.images : [];
+        const gallery = document.createElement('div');
+        gallery.className = images.length > 1
+          ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+          : 'grid grid-cols-1 gap-3';
+        if (images.length === 0) {
+          gallery.append(makePropertyImageFrame(null, 'No property image available'));
+        } else {
+          images.forEach((image) => {
+            gallery.append(makePropertyImageFrame(image, property.title));
           });
         }
+        content.append(gallery);
+
+        const details = document.createElement('div');
+        details.className = 'grid grid-cols-2 gap-4 border border-hairline bg-canvas p-4 sm:grid-cols-3';
+        details.append(
+          makeDetailCard('Type', property.category || 'Residence'),
+          makeDetailCard('Location', location),
+          makeDetailCard(
+            'Area',
+            property.area === null
+              ? 'Not specified'
+              : `${formatPropertyValue(property.area)} ${property.area_unit || ''}`.trim()
+          ),
+          makeDetailCard('Bedrooms', formatPropertyValue(property.bedrooms)),
+          makeDetailCard('Bathrooms', formatPropertyValue(property.bathrooms))
+        );
+        content.append(details);
+
+        const listingSection = document.createElement('section');
+        listingSection.className = 'space-y-3';
+        listingSection.append(
+          makeTextElement(
+            'h4',
+            'text-[11px] font-semibold uppercase tracking-[0.14em] text-primary',
+            'Available listings'
+          )
+        );
+        const listingGrid = document.createElement('div');
+        listingGrid.className = 'grid grid-cols-1 gap-3 sm:grid-cols-2';
+        listings.forEach((listing) => {
+          const purpose = String(listing.purpose || '').toLowerCase();
+          const label = purpose === 'sale' ? 'For sale' : purpose === 'rent' ? 'For rent' : purpose;
+          const listingCard = document.createElement('div');
+          listingCard.className = 'border border-hairline bg-surface p-4';
+          listingCard.append(
+            makeTextElement('div', 'text-[10px] uppercase tracking-[0.14em] text-muted', label),
+            makeTextElement(
+              'div',
+              'mt-1 text-sm font-semibold text-primary tabular-nums-strict',
+              `${listing.currency} ${formatPropertyValue(listing.price)}`
+            )
+          );
+          listingGrid.append(listingCard);
+        });
+        listingSection.append(listingGrid);
+        content.append(listingSection);
+
+        const viewingForm = document.createElement('form');
+        viewingForm.id = 'viewingRequestForm';
+        viewingForm.className = 'space-y-4 border-t border-hairline pt-5';
+        viewingForm.append(
+          makeTextElement(
+            'h4',
+            'text-[11px] font-semibold uppercase tracking-[0.14em] text-accent',
+            'Request Private Viewing'
+          )
+        );
+
+        const fields = document.createElement('div');
+        fields.className = 'grid grid-cols-1 gap-4 sm:grid-cols-2';
+        [['viewerName', 'Name', 'text'], ['viewerEmail', 'Email', 'email']].forEach(([id, label, type]) => {
+          const field = document.createElement('div');
+          const fieldLabel = makeTextElement('label', 'mb-1 block text-xs text-muted', label);
+          fieldLabel.htmlFor = id;
+          const input = document.createElement('input');
+          input.id = id;
+          input.name = id;
+          input.type = type;
+          input.required = true;
+          input.className = 'w-full border border-hairline bg-canvas px-3 py-2 text-sm focus:border-primary focus:outline-none';
+          field.append(fieldLabel, input);
+          fields.append(field);
+        });
+        viewingForm.append(fields);
+
+        const formActions = document.createElement('div');
+        formActions.className = 'flex flex-wrap items-center justify-between gap-3';
+        const submitButton = makeTextElement(
+          'button',
+          'rounded-none bg-primary px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-secondary',
+          'Request Viewing'
+        );
+        submitButton.type = 'submit';
+        const viewingStatus = document.createElement('span');
+        viewingStatus.id = 'viewingConfirmation';
+        viewingStatus.className = 'text-xs font-medium text-accent';
+        viewingStatus.setAttribute('role', 'status');
+        formActions.append(submitButton, viewingStatus);
+        viewingForm.append(formActions);
+
+        viewingForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          viewingStatus.textContent = `Viewing request logged for ${property.title}.`;
+          viewingForm.reset();
+        });
+        content.append(viewingForm);
+
+        openModal({
+          eyebrow: `Property Dossier · ${property.category || 'Residence'}`,
+          title: `${property.title} — ${location}`,
+          content,
+        });
       }
 
       function bindPropertyDossierTriggers() {
-        document.querySelectorAll('[data-open-property]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const propId = btn.getAttribute('data-open-property');
-            openPropertyDossier(propId);
+        document.querySelectorAll('[data-open-dossier]').forEach((button) => {
+          button.addEventListener('click', () => {
+            openPropertyDossier(
+              button.getAttribute('data-property-source'),
+              Number(button.getAttribute('data-property-index'))
+            );
           });
         });
       }

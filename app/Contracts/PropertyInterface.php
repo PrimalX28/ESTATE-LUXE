@@ -17,6 +17,42 @@ interface PropertyInterface extends BaseInterface
     public function getApprovedProperties(): LengthAwarePaginator;
 
     /**
+     * Public Home Page properties and available listing entries.
+     *
+     * @return array{
+     *     featured: array<int, array{
+     *         _property_id: int,
+     *         _image_references: array<int, array{id: int, alt_text: ?string}>,
+     *         title: string,
+     *         category: ?string,
+     *         township: ?string,
+     *         district: ?string,
+     *         area: string|null,
+     *         area_unit: ?string,
+     *         bedrooms: int|null,
+     *         bathrooms: string|null,
+     *         listings: array<int, array{purpose: string, price: string, currency: string}>
+     *     }>,
+     *     catalog: array<int, array{
+     *         _property_id: int,
+     *         _image_references: array<int, array{id: int, alt_text: ?string}>,
+     *         title: string,
+     *         category: ?string,
+     *         township: ?string,
+     *         district: ?string,
+     *         area: string|null,
+     *         area_unit: ?string,
+     *         bedrooms: int|null,
+     *         bathrooms: string|null,
+     *         purpose: string,
+     *         price: string,
+     *         currency: string
+     *     }>
+     * }
+     */
+    public function getPublicHomePageProperties(): array;
+
+    /**
      * Approved properties that have at least one available listing.
      */
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator;
@@ -32,6 +68,12 @@ interface PropertyInterface extends BaseInterface
      * Find an approved property that has at least one available listing.
      */
     public function findAvailableProperty(int $id): ?Property;
+
+    /**
+     * Find a currently approved property with an available listing, without
+     * loading its private related data.
+     */
+    public function findPubliclyEligibleProperty(int $id): ?Property;
 
     public function getPaginatedPropertiesByRole(
         string $role,

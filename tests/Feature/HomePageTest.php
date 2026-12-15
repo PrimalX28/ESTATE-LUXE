@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Address;
+use App\Models\Country;
+use App\Models\District;
+use App\Models\Media;
+use App\Models\Property;
+use App\Models\PropertyCategory;
+use App\Models\PropertyOwner;
+use App\Models\State;
+use App\Models\Township;
+use App\Models\User;
+use App\Models\Ward;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class HomePageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private PropertyCategory $category;
+    private PropertyOwner $owner;
+    private User $creator;
+    private int $addressId;
+    private string $townshipName;
+    private string $districtName;
+    private string $privateAddress;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $suffix = Str::lower(Str::random(8));
+        $this->category = PropertyCategory::create([
+            'name' => 'Residence '.$suffix,
+            'slug' => 'residence-'.$suffix,
+            'is_active' => true,
+        ]);
+        $this->owner = PropertyOwner::create(['name' => 'Owner '.$suffix]);
+        $this->creator = User::factory()->create();
+
+        $country = Country::create(['name' => 'Country '.$suffix]);
+        $state = State::create([
+            'country_id' => $country->id,
+            'name' => 'State '.$suffix,
+        ]);
+        $district = District::create([
+            'state_region_id' => $state->id,
+            'name' => 'District '.$suffix,
+        ]);
+        $township = Township::create([
+            'district_id' => $district->id,
+            'name' => 'Township '.$suffix,
+        ]);
+        $ward = Ward::create([
+            'township_id' => $township->id,
+            'name' => 'Ward '.$suffix,
+        ]);
+
+        $this->townshipName = $township->name;
+        $this->districtName = $district->name;
+        $this->privateAddress = 'Private Street 12, Unit 8 '.$suffix;
+        $this->addressId = Address::create([
+            'ward_id' => $ward->id,
+            'address_line' => $this->privateAddress,
+        ])->id;
+    }
+
+    public function test_guest_homepage_renders_real_property_data_and_all_public_image_urls(): void
+    {
+        Storage::fake('private');
+
+        $property = $this->createProperty('Riverside Residence', [
+            ['purpose' => 'sale', 'price' => 850000, 'currency' => 'USD'],
+        ]);
+        $firstImage = $this->createImage($property, 'facade');
+        $secondImage = $this->createImage($property, 'courtyard');
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee('Riverside Residence')
+            ->assertSee($this->category->name)
+            ->assertSee($this->townshipName)
+            ->assertSee($this->districtName)
+            ->assertSee('USD 850,000')
+            ->assertSee(route('public.properties.images.show', [
+                'property' => $property->id,
+                'media' => $firstImage->id,
+            ]), false)
+            ->assertDontSee($this->privateAddress)
+            ->assertDontSee($this->owner->name)
+            ->assertDontSee('storage/app/private', false)
+            ->assertDontSee('uploads/', false);
+
+        $featuredProperties = $this->decodePageData(
+            $response->getContent(),
+            'FEATURED_PROPERTIES'
+        );
+        $this->assertSame(
+            [
+                route('public.properties.images.show', [
+                    'property' => $property->id,
+                    'media' => $firstImage->id,
+                ]),
+                route('public.properties.images.show', [
+                    'property' => $property->id,
+                    'media' => $secondImage->id,
+                ]),
+            ],
+            array_column($featuredProperties[0]['images'], 'url')
+        );
+    }
+
+    public function test_homepage_keeps_sale_and_rent_as_distinct_listing_cards(): void
+    {
+        $this->createProperty('Dual Purpose Residence', [
+            ['purpose' => 'sale', 'price' => 120000, 'currency' => 'USD'],
+            ['purpose' => 'rent', 'price' => 3000, 'currency' => 'EUR'],
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-purpose="sale"', false)
+            ->assertSee('data-purpose="rent"', false)
+            ->assertSee('USD 120,000')
+            ->assertSee('EUR 3,000')
+            ->assertSee('data-tenure-filter="BUY"', false)
+            ->assertSee('data-tenure-filter="RENT"', false)
+            ->assertSee('id="resetFiltersBtn"', false);
+    }
+
+    public function test_homepage_shows_empty_state_when_no_eligible_properties_exist(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('No approved properties with available listings are featured at this time.')
+            ->assertSee('No eligible properties are currently available.');
+    }
+
+    public function test_homepage_shows_image_fallback_for_properties_without_media(): void
+    {
+        $this->createProperty('Residence Without Image');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Residence Without Image')
+            ->assertSee('No property image available');
+    }
+
+    public function test_homepage_escapes_database_property_text(): void
+    {
+        $this->createProperty('<script>alert(1)</script>');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $listings
+     */
+    private function createProperty(
+        string $title,
+        array $listings = [
+            ['purpose' => 'sale', 'price' => 250000, 'currency' => 'MMK'],
+        ]
+    ): Property {
+        $suffix = Str::lower(Str::random(8));
+        $property = Property::create([
+            'category_id' => $this->category->id,
+            'owner_id' => $this->owner->id,
+            'created_by' => $this->creator->id,
+            'property_code' => 'PROP-'.Str::upper($suffix),
+            'title' => $title,
+            'slug' => 'residence-'.$suffix,
+            'description' => 'Property description',
+            'area' => 1800,
+            'area_unit' => 'sqft',
+            'bedrooms' => 3,
+            'bathrooms' => 2.5,
+            'garage_spaces' => 1,
+            'address_id' => $this->addressId,
+            'approval_status' => 'approved',
+            'reviewed_at' => now(),
+        ]);
+
+        foreach ($listings as $listing) {
+            $property->listings()->create(array_merge([
+                'purpose' => 'sale',
+                'price' => 250000,
+                'currency' => 'MMK',
+                'listing_status' => 'available',
+            ], $listing));
+        }
+
+        return $property;
+    }
+
+    private function createImage(Property $property, string $altText): Media
+    {
+        $path = 'uploads/'.Str::random(12).'.jpg';
+        Storage::disk('private')->put($path, 'image-bytes');
+
+        return $property->media()->create([
+            'disk' => 'private',
+            'file_path' => $path,
+            'original_name' => basename($path),
+            'mime_type' => 'image/jpeg',
+            'file_size' => 11,
+            'alt_text' => $altText,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function decodePageData(string $html, string $constant): array
+    {
+        $matched = preg_match(
+            '/const '.$constant.' = JSON\.parse\(\'(.*?)\'\);/s',
+            $html,
+            $matches
+        );
+        $this->assertSame(1, $matched);
+
+        $jsonString = json_decode('"'.$matches[1].'"', true, 512, JSON_THROW_ON_ERROR);
+
+        return json_decode($jsonString, true, 512, JSON_THROW_ON_ERROR);
+    }
+}

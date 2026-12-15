@@ -5,6 +5,8 @@ use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\Web\AppNotificationController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
+use App\Http\Controllers\Web\PublicHomeController;
+use App\Http\Controllers\Web\PublicPropertyImageController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\CustomerAppointmentController;
 use App\Http\Controllers\Web\MessageController;
@@ -28,7 +30,12 @@ use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentControll
 use App\Http\Controllers\Web\AgencySettingController;
 use App\Models\Appointment;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', PublicHomeController::class)->name('home');
+
+Route::get('/public/properties/{property}/images/{media}', [PublicPropertyImageController::class, 'show'])
+    ->whereNumber('property')
+    ->whereNumber('media')
+    ->name('public.properties.images.show');
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'active.account', 'verified', 'share.active.role', 'can:access-admin-dashboard'])

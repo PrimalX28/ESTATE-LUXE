@@ -69,6 +69,106 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             ->paginate(10);
     }
 
+    /**
+     * @return array{
+     *     featured: array<int, array<string, mixed>>,
+     *     catalog: array<int, array<string, mixed>>
+     * }
+     */
+    public function getPublicHomePageProperties(): array
+    {
+        $properties = $this->model->newQuery()
+            ->select([
+                'id',
+                'category_id',
+                'address_id',
+                'title',
+                'area',
+                'area_unit',
+                'bedrooms',
+                'bathrooms',
+                'created_at',
+            ])
+            ->where('approval_status', 'approved')
+            ->whereHas('listings', function (Builder $listingQuery): void {
+                $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+            })
+            ->with([
+                'category:id,name',
+                'address:id,ward_id',
+                'address.ward:id,township_id,name',
+                'address.ward.township:id,district_id,name',
+                'address.ward.township.district:id,name',
+                'media' => function ($mediaQuery): void {
+                    $mediaQuery
+                        ->select('id', 'mediable_id', 'mediable_type', 'alt_text')
+                        ->where('disk', 'private')
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->orderByDesc('is_primary')
+                        ->orderBy('sort_order')
+                        ->orderBy('id');
+                },
+                'listings' => function ($listingQuery): void {
+                    $listingQuery
+                        ->select('id', 'property_id', 'purpose', 'price', 'currency')
+                        ->whereRaw('LOWER(listing_status) = ?', ['available'])
+                        ->orderByRaw('LOWER(purpose) ASC')
+                        ->orderBy('id');
+                },
+            ])
+            ->orderByDesc($this->model->getQualifiedCreatedAtColumn())
+            ->orderByDesc($this->model->getQualifiedKeyName())
+            ->get();
+
+        $toPropertyFields = function (Property $property): array {
+            $township = $property->address?->ward?->township;
+
+            return [
+                'title' => $property->title,
+                'category' => $property->category?->name,
+                'township' => $township?->name,
+                'district' => $township?->district?->name,
+                'area' => $property->area,
+                'area_unit' => $property->area_unit,
+                'bedrooms' => $property->bedrooms,
+                'bathrooms' => $property->bathrooms,
+                '_property_id' => (int) $property->getKey(),
+                '_image_references' => $property->media
+                    ->map(fn (Media $media): array => [
+                        'id' => (int) $media->getKey(),
+                        'alt_text' => $media->alt_text,
+                    ])
+                    ->values()
+                    ->all(),
+            ];
+        };
+
+        $toListingFields = static fn (PropertyListing $listing): array => [
+            'purpose' => strtolower((string) $listing->purpose),
+            'price' => $listing->price,
+            'currency' => $listing->currency,
+        ];
+
+        return [
+            'featured' => $properties
+                ->take(2)
+                ->map(fn (Property $property): array => $toPropertyFields($property) + [
+                    'listings' => $property->listings
+                        ->map($toListingFields)
+                        ->values()
+                        ->all(),
+                ])
+                ->values()
+                ->all(),
+            'catalog' => $properties
+                ->flatMap(fn (Property $property) => $property->listings
+                    ->map(fn (PropertyListing $listing): array => $toPropertyFields($property)
+                        + $toListingFields($listing)))
+                ->values()
+                ->all(),
+        ];
+    }
+
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
         $query = $this->availableCatalogQuery($filters);
@@ -137,6 +237,18 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
         return $this->availableCatalogQuery()
             ->with('features:id,name')
             ->whereKey($id)
+            ->first();
+    }
+
+    public function findPubliclyEligibleProperty(int $id): ?Property
+    {
+        return $this->model->newQuery()
+            ->select($this->model->getQualifiedKeyName())
+            ->whereKey($id)
+            ->where('approval_status', 'approved')
+            ->whereHas('listings', function (Builder $listingQuery): void {
+                $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+            })
             ->first();
     }
 

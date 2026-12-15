@@ -77,6 +77,54 @@ class PropertyService extends Common
         return $this->propertyRepository->getApprovedProperties();
     }
 
+    /**
+     * @return array{
+     *     featured: array<int, array<string, mixed>>,
+     *     catalog: array<int, array<string, mixed>>
+     * }
+     */
+    public function getPublicHomePageProperties(): array
+    {
+        $properties = $this->propertyRepository->getPublicHomePageProperties();
+
+        return [
+            'featured' => array_map(
+                fn (array $property): array => $this->addPublicImageUrls($property),
+                $properties['featured']
+            ),
+            'catalog' => array_map(
+                fn (array $property): array => $this->addPublicImageUrls($property),
+                $properties['catalog']
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $property
+     * @return array<string, mixed>
+     */
+    private function addPublicImageUrls(array $property): array
+    {
+        $propertyId = $property['_property_id'];
+        $imageReferences = $property['_image_references'];
+        unset($property['_property_id'], $property['_image_references']);
+
+        $property['images'] = array_map(
+            static fn (array $image): array => [
+                'url' => route('public.properties.images.show', [
+                    'property' => $propertyId,
+                    'media' => $image['id'],
+                ]),
+                'alt' => filled($image['alt_text'] ?? null)
+                    ? $image['alt_text']
+                    : $property['title'],
+            ],
+            $imageReferences
+        );
+
+        return $property;
+    }
+
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
         return $this->propertyRepository->getAvailableCatalog($filters, $perPage);
@@ -93,6 +141,11 @@ class PropertyService extends Common
     public function findAvailableProperty(int $id): ?Property
     {
         return $this->propertyRepository->findAvailableProperty($id);
+    }
+
+    public function findPubliclyEligibleProperty(int $id): ?Property
+    {
+        return $this->propertyRepository->findPubliclyEligibleProperty($id);
     }
 
     public function getAvailableAgents()
