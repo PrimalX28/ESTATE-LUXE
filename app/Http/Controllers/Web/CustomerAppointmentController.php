@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RespondToAppointmentProposalRequest;
+use App\Http\Requests\StoreCustomerAppointmentRequest;
 use App\Models\Appointment;
+use App\Models\User;
 use App\Services\AppointmentService;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -33,6 +37,7 @@ class CustomerAppointmentController extends Controller
                     Appointment::STATUS_COMPLETED,
                     Appointment::STATUS_CANCELLED,
                     Appointment::STATUS_RESCHEDULED,
+                    Appointment::STATUS_REJECTED,
                 ]),
             ],
             'type' => ['nullable', 'string', 'max:30'],
@@ -75,6 +80,61 @@ class CustomerAppointmentController extends Controller
             'appointment' => $appointmentDetails,
             'roleSlug' => $roleSlug,
         ]);
+    }
+
+    public function storeRequest(
+        StoreCustomerAppointmentRequest $request,
+        string $roleSlug,
+        int $inquiry
+    ): RedirectResponse {
+        $this->ensureCustomer($request);
+        $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+
+        $this->appointmentService->createCustomerAppointmentRequest(
+            $customer,
+            $inquiry,
+            $request->validated()
+        );
+
+        return redirect()
+            ->route('role.customer-appointments.index', ['roleSlug' => $roleSlug])
+            ->with('status', 'Appointment request submitted successfully.');
+    }
+
+    public function respondToProposal(
+        RespondToAppointmentProposalRequest $request,
+        string $roleSlug,
+        int $appointment,
+        int $proposal
+    ): RedirectResponse {
+        $this->ensureCustomer($request);
+        $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+
+        $decision = (string) $request->validated()['decision'];
+        $this->appointmentService->respondToAppointmentProposal(
+            $customer,
+            $appointment,
+            $proposal,
+            $decision
+        );
+
+        return redirect()
+            ->route('role.customer-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with(
+                'status',
+                $decision === 'accepted'
+                    ? 'Appointment proposal accepted.'
+                    : 'Appointment proposal declined.'
+            );
     }
 
     private function ensureCustomer(Request $request): void

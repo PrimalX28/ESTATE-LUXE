@@ -7,7 +7,9 @@ use Illuminate\Support\Collection;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
 use App\Models\AppointmentHistory;
+use App\Models\AppointmentProposal;
 use App\Models\Inquiry;
+use App\Models\PropertyAssignment;
 use App\Models\User;
 use Carbon\CarbonInterface;
 
@@ -49,6 +51,22 @@ interface AppointmentRepositoryInterface
 
     public function findCustomerAppointment(int $customerId, int $id): Appointment;
 
+    public function findCustomerAppointmentForUpdate(int $customerId, int $id): ?Appointment;
+
+    public function findAppointmentProposalForUpdate(
+        int $appointmentId,
+        int $proposalId
+    ): ?AppointmentProposal;
+
+    public function findPendingAppointmentProposalForUpdate(int $appointmentId): ?AppointmentProposal;
+
+    public function createAppointmentProposal(array $data): AppointmentProposal;
+
+    public function updateAppointmentProposal(
+        AppointmentProposal $proposal,
+        array $data
+    ): AppointmentProposal;
+
     public function getStatuses(): Collection;
 
     public function getAppointmentTypes(): Collection;
@@ -57,9 +75,16 @@ interface AppointmentRepositoryInterface
 
     public function getEligibleInquiriesForAppointment(): Collection;
 
-    public function getSelectableAgentsForAppointment(): Collection;
-
     public function findEligibleInquiryForAppointment(int $inquiryId): ?Inquiry;
+
+    public function findCurrentPropertyAssignmentForInquiry(Inquiry $inquiry): ?PropertyAssignment;
+
+    public function findCustomerInquiryForAppointmentRequest(
+        int $customerId,
+        int $inquiryId
+    ): ?Inquiry;
+
+    public function hasActiveAppointmentForInquiry(int $inquiryId): bool;
 
     public function findActiveAgentForAppointment(int $agentId): ?User;
 

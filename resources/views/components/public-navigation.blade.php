@@ -1,4 +1,4 @@
-  <!-- =====================================================================
+﻿  <!-- =====================================================================
        1. NAVIGATION HEADER
        Floating glass pill: ESTATE LUXE wordmark, public links,
        Guest actions, or Customer account navigation.

@@ -6,6 +6,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\InquiryMessage;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\InquiryRepository;
 use App\Support\AdminDashboardAccess;
@@ -85,22 +86,57 @@ class InquiryService extends Common
                 $message
             );
 
-            User::query()
-                ->where('is_active', true)
-                ->whereHas('roles', fn ($query) => $query
-                    ->where('roles.name', 'Admin')
-                    ->where('roles.guard_name', 'web'))
-                ->get()
-                ->each(function (User $admin) use ($inquiry): void {
-                    $this->appNotificationService->createForRecipient($admin, [
-                        'type' => 'inquiry.created',
-                        'title' => 'New inquiry received',
-                        'message' => 'A customer submitted a new inquiry.',
-                        'data' => [
-                            'inquiry_id' => (int) $inquiry->getKey(),
-                        ],
-                    ]);
-                });
+            $propertyId = $inquiry->propertyListing()->value('property_id');
+            $propertyAssignment = $propertyId === null
+                ? null
+                : PropertyAssignment::query()
+                    ->where('property_id', (int) $propertyId)
+                    ->whereNull('unassigned_at')
+                    ->with('agent')
+                    ->lockForUpdate()
+                    ->first();
+            $agent = $propertyAssignment?->agent;
+
+            if (
+                $agent instanceof User
+                && (bool) $agent->is_active
+                && $agent->hasRole('Agent', 'web')
+            ) {
+                $assignment = InquiryAssignment::query()->create([
+                    'inquiry_id' => (int) $inquiry->getKey(),
+                    'agent_id' => (int) $agent->getKey(),
+                    'assigned_by' => (int) $propertyAssignment->assigned_by,
+                    'assigned_at' => now(),
+                    'unassigned_at' => null,
+                ]);
+
+                $this->appNotificationService->createForRecipient($agent, [
+                    'type' => 'inquiry.assigned',
+                    'title' => 'Inquiry assigned to you',
+                    'message' => 'You have been assigned an inquiry.',
+                    'data' => [
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'assignment_id' => (int) $assignment->getKey(),
+                    ],
+                ]);
+            } else {
+                User::query()
+                    ->where('is_active', true)
+                    ->whereHas('roles', fn ($query) => $query
+                        ->where('roles.name', 'Admin')
+                        ->where('roles.guard_name', 'web'))
+                    ->get()
+                    ->each(function (User $admin) use ($inquiry): void {
+                        $this->appNotificationService->createForRecipient($admin, [
+                            'type' => 'inquiry.created',
+                            'title' => 'New inquiry received',
+                            'message' => 'A customer submitted a new inquiry.',
+                            'data' => [
+                                'inquiry_id' => (int) $inquiry->getKey(),
+                            ],
+                        ]);
+                    });
+            }
 
             return $inquiry;
         });

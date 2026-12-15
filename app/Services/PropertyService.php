@@ -2,13 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
+use App\Models\AppointmentAssignment;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
 use App\Models\Property;
 use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
 use App\Models\User;
+use App\Repositories\InquiryRepository;
 use App\Repositories\PropertyRepository;
 use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -23,16 +29,20 @@ use Throwable;
 class PropertyService extends Common
 {
     protected PropertyRepository $propertyRepository;
+
+    protected InquiryRepository $inquiryRepository;
+
     protected AppNotificationService $appNotificationService;
 
     public function __construct(
         PropertyRepository $propertyRepository,
-        AppNotificationService $appNotificationService
-    )
-    {
+        AppNotificationService $appNotificationService,
+        InquiryRepository $inquiryRepository
+    ) {
         parent::__construct($propertyRepository);
         $this->propertyRepository = $propertyRepository;
         $this->appNotificationService = $appNotificationService;
+        $this->inquiryRepository = $inquiryRepository;
     }
 
     protected function isAdmin(User $user): bool
@@ -78,14 +88,15 @@ class PropertyService extends Common
     }
 
     /**
+     * @param array<string, mixed> $filters
      * @return array{
      *     featured: array<int, array<string, mixed>>,
      *     catalog: array<int, array<string, mixed>>
      * }
      */
-    public function getPublicHomePageProperties(): array
+    public function getPublicHomePageProperties(array $filters = []): array
     {
-        $properties = $this->propertyRepository->getPublicHomePageProperties();
+        $properties = $this->propertyRepository->getPublicHomePageProperties($filters);
 
         return [
             'featured' => array_map(
@@ -151,6 +162,7 @@ class PropertyService extends Common
     public function getAvailableAgents()
     {
         return User::role('Agent')
+            ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
     }
@@ -164,12 +176,27 @@ class PropertyService extends Common
         }
 
         return DB::transaction(function () use ($propertyId, $agentId, $user) {
+            $agent = User::query()
+                ->whereKey($agentId)
+                ->where('is_active', true)
+                ->whereHas('roles', static function ($roles): void {
+                    $roles
+                        ->where('name', 'Agent')
+                        ->where('guard_name', 'web');
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($agent === null) {
+                throw ValidationException::withMessages([
+                    'agent_id' => 'Select an active user with the Agent role.',
+                ]);
+            }
+
             $property = $this->propertyRepository
                 ->query()
                 ->lockForUpdate()
                 ->findOrFail($propertyId);
-
-            $agent = User::role('Agent')->findOrFail($agentId);
 
             $activeAssignment = PropertyAssignment::where('property_id', $propertyId)
                 ->whereNull('unassigned_at')
@@ -195,28 +222,40 @@ class PropertyService extends Common
                 'assigned_at' => now(),
             ]);
 
+            $this->synchronizeRelatedAssignments($property, $agent, $user);
+
             $event = $activeAssignment === null
                 ? 'property.assigned'
                 : 'property.reassigned';
+            $notificationData = [
+                'property_id' => (int) $property->getKey(),
+                'agent_id' => (int) $agent->getKey(),
+                'previous_agent_id' => $previousAgent instanceof User
+                    ? (int) $previousAgent->getKey()
+                    : null,
+            ];
             $this->notifyActiveRecipient(
                 $agent,
                 'Agent',
                 $user,
                 $event,
-                $event === 'property.assigned'
-                    ? 'Property assigned'
-                    : 'Property reassigned',
+                $event === 'property.assigned' ? 'Property assigned' : 'Property reassigned',
                 $event === 'property.assigned'
                     ? 'A Property has been assigned to you.'
                     : 'A Property has been reassigned to you.',
-                [
-                    'property_id' => (int) $property->getKey(),
-                    'agent_id' => (int) $agent->getKey(),
-                    'previous_agent_id' => $previousAgent instanceof User
-                        ? (int) $previousAgent->getKey()
-                        : null,
-                ]
+                $notificationData
             );
+            if ($event === 'property.reassigned') {
+                $this->notifyActiveRecipient(
+                    $previousAgent,
+                    'Agent',
+                    $user,
+                    $event,
+                    'Property reassigned',
+                    'A Property assigned to you has been reassigned to another Agent.',
+                    $notificationData
+                );
+            }
 
             return $property->fresh();
         });
@@ -236,31 +275,38 @@ class PropertyService extends Common
                 ->lockForUpdate()
                 ->findOrFail($propertyId);
 
-            $assignment = PropertyAssignment::where('property_id', $propertyId)
+            $assignments = PropertyAssignment::query()
+                ->where('property_id', $propertyId)
                 ->whereNull('unassigned_at')
+                ->with('agent')
                 ->lockForUpdate()
-                ->first();
+                ->get();
 
-            if ($assignment) {
-                $formerAgent = $assignment->agent()->first();
-                $assignment->update([
-                    'unassigned_at' => now(),
-                ]);
-                $this->notifyActiveRecipient(
-                    $formerAgent,
-                    'Agent',
-                    $user,
-                    'property.unassigned',
-                    'Property unassigned',
-                    'You are no longer assigned to this Property.',
-                    [
-                        'property_id' => (int) $property->getKey(),
-                        'former_agent_id' => $formerAgent instanceof User
-                            ? (int) $formerAgent->getKey()
-                            : null,
-                    ]
-                );
+            if ($assignments->isNotEmpty()) {
+                $assignments->each(static fn (PropertyAssignment $assignment) =>
+                    $assignment->update(['unassigned_at' => now()]));
+
+                foreach ($assignments->pluck('agent')
+                    ->filter()
+                    ->unique(static fn (User $agent): int => (int) $agent->getKey())
+                    as $formerAgent
+                ) {
+                    $this->notifyActiveRecipient(
+                        $formerAgent,
+                        'Agent',
+                        $user,
+                        'property.unassigned',
+                        'Property unassigned',
+                        'You are no longer assigned to this Property.',
+                        [
+                            'property_id' => (int) $property->getKey(),
+                            'former_agent_id' => (int) $formerAgent->getKey(),
+                        ]
+                    );
+                }
             }
+
+            $this->unassignRelatedAssignments($property, $user);
 
             return $property->fresh();
         });
@@ -691,6 +737,372 @@ class PropertyService extends Common
                     'data' => $data,
                 ]);
             });
+    }
+
+    private function synchronizeRelatedAssignments(
+        Property $property,
+        User $agent,
+        User $admin
+    ): void {
+        $inquiries = $this->getOpenInquiriesForProperty($property);
+
+        foreach ($inquiries as $inquiry) {
+            $activeAssignments = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiry->getKey())
+                ->whereNull('unassigned_at')
+                ->with('agent')
+                ->lockForUpdate()
+                ->get();
+            $previousAgentIds = $activeAssignments
+                ->pluck('agent_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (
+                $activeAssignments->count() === 1
+                && $previousAgentIds[0] === (int) $agent->getKey()
+            ) {
+                continue;
+            }
+
+            if ($activeAssignments->count() > 1) {
+                $unassignedAt = now();
+                $activeAssignments->each(static fn (InquiryAssignment $assignment) =>
+                    $assignment->update(['unassigned_at' => $unassignedAt]));
+            }
+
+            $this->inquiryRepository->assignAgent(
+                (int) $inquiry->getKey(),
+                (int) $agent->getKey()
+            );
+            $currentAssignment = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiry->getKey())
+                ->whereNull('unassigned_at')
+                ->lockForUpdate()
+                ->firstOrFail();
+            $previousAgentId = collect($previousAgentIds)->first(
+                static fn (int $previousAgentId): bool =>
+                    $previousAgentId !== (int) $agent->getKey()
+            );
+            $inquiryData = array_filter([
+                'inquiry_id' => (int) $inquiry->getKey(),
+                'assignment_id' => (int) $currentAssignment->getKey(),
+                'previous_agent_id' => $previousAgentId,
+                'agent_id' => (int) $agent->getKey(),
+                'property_id' => (int) $property->getKey(),
+            ], static fn ($value): bool => $value !== null);
+
+            if (! in_array((int) $agent->getKey(), $previousAgentIds, true)) {
+                $this->notifyActiveRecipient(
+                    $agent,
+                    'Agent',
+                    $admin,
+                    'inquiry.assigned',
+                    'Inquiry assigned to you',
+                    'You have been assigned an inquiry.',
+                    [
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'assignment_id' => (int) $currentAssignment->getKey(),
+                    ]
+                );
+            }
+
+            foreach ($activeAssignments->pluck('agent')
+                ->filter()
+                ->unique(static fn (User $previousAgent): int => (int) $previousAgent->getKey())
+                as $previousAgent
+            ) {
+                if (
+                    $previousAgent instanceof User
+                    && (int) $previousAgent->getKey() !== (int) $agent->getKey()
+                ) {
+                    $this->notifyActiveRecipient(
+                        $previousAgent,
+                        'Agent',
+                        $admin,
+                        'inquiry.reassigned',
+                        'Inquiry reassigned',
+                        'This inquiry has been reassigned to another Agent.',
+                        $inquiryData
+                    );
+                }
+            }
+
+            if (
+                $previousAgentIds === []
+                || $previousAgentId !== null
+            ) {
+                $this->notifyActiveRecipient(
+                    $inquiry->customer,
+                    CustomerRole::NAME,
+                    $admin,
+                    'inquiry.reassigned',
+                    'Inquiry Agent updated',
+                    'The Agent handling your inquiry has changed.',
+                    $inquiryData
+                );
+            }
+        }
+
+        $inquiryIds = $inquiries->modelKeys();
+        if ($inquiryIds === []) {
+            return;
+        }
+
+        $appointments = Appointment::query()
+            ->whereIn('inquiry_id', $inquiryIds)
+            ->whereIn('status', Appointment::ACTIVE_STATUSES)
+            ->with('inquiry.customer')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($appointments as $appointment) {
+            $activeAssignments = AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->getKey())
+                ->whereNull('unassigned_at')
+                ->with('agent')
+                ->lockForUpdate()
+                ->get();
+            $previousAgentIds = $activeAssignments
+                ->pluck('agent_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (
+                $activeAssignments->count() === 1
+                && $previousAgentIds[0] === (int) $agent->getKey()
+            ) {
+                continue;
+            }
+
+            $unassignedAt = now();
+            $activeAssignments->each(static fn (AppointmentAssignment $assignment) =>
+                $assignment->update(['unassigned_at' => $unassignedAt]));
+            $currentAssignment = AppointmentAssignment::query()->create([
+                'appointment_id' => (int) $appointment->getKey(),
+                'agent_id' => (int) $agent->getKey(),
+                'assigned_by' => (int) $admin->getKey(),
+                'assigned_at' => now(),
+                'unassigned_at' => null,
+            ]);
+            $previousAgentId = collect($previousAgentIds)->first(
+                static fn (int $previousAgentId): bool =>
+                    $previousAgentId !== (int) $agent->getKey()
+            );
+            $appointmentData = array_filter([
+                'appointment_id' => (int) $appointment->getKey(),
+                'inquiry_id' => (int) $appointment->inquiry_id,
+                'assignment_id' => (int) $currentAssignment->getKey(),
+                'previous_agent_id' => $previousAgentId,
+                'agent_id' => (int) $agent->getKey(),
+                'property_id' => (int) $property->getKey(),
+            ], static fn ($value): bool => $value !== null);
+
+            if (! in_array((int) $agent->getKey(), $previousAgentIds, true)) {
+                $this->notifyActiveRecipient(
+                    $agent,
+                    'Agent',
+                    $admin,
+                    'appointment.reassigned',
+                    'Appointment assigned to you',
+                    'An appointment has been assigned to you following a Property reassignment.',
+                    $appointmentData
+                );
+            }
+
+            foreach ($activeAssignments->pluck('agent')
+                ->filter()
+                ->unique(static fn (User $previousAgent): int => (int) $previousAgent->getKey())
+                as $previousAgent
+            ) {
+                if (
+                    $previousAgent instanceof User
+                    && (int) $previousAgent->getKey() !== (int) $agent->getKey()
+                ) {
+                    $this->notifyActiveRecipient(
+                        $previousAgent,
+                        'Agent',
+                        $admin,
+                        'appointment.reassigned',
+                        'Appointment reassigned',
+                        'You are no longer assigned to this appointment.',
+                        $appointmentData
+                    );
+                }
+            }
+
+            if ($previousAgentIds === [] || $previousAgentId !== null) {
+                $this->notifyActiveRecipient(
+                    $appointment->inquiry?->customer,
+                    CustomerRole::NAME,
+                    $admin,
+                    'appointment.reassigned',
+                    'Appointment Agent updated',
+                    'The Agent responsible for your appointment has changed.',
+                    $appointmentData
+                );
+            }
+        }
+    }
+
+    private function unassignRelatedAssignments(Property $property, User $admin): void
+    {
+        $inquiries = $this->getOpenInquiriesForProperty($property);
+        $inquiriesById = $inquiries->keyBy(
+            static fn (Inquiry $inquiry): int => (int) $inquiry->getKey()
+        );
+        $affectedInquiries = [];
+
+        foreach ($inquiries as $inquiry) {
+            $activeAssignments = InquiryAssignment::query()
+                ->where('inquiry_id', $inquiry->getKey())
+                ->whereNull('unassigned_at')
+                ->with('agent')
+                ->lockForUpdate()
+                ->get();
+
+            if ($activeAssignments->isEmpty()) {
+                continue;
+            }
+
+            $activeAssignments->each(static fn (InquiryAssignment $assignment) =>
+                $assignment->update(['unassigned_at' => now()]));
+            $affectedInquiries[(int) $inquiry->getKey()] = [
+                'inquiry' => $inquiry,
+                'appointment_ids' => [],
+            ];
+
+            foreach ($activeAssignments->pluck('agent')
+                ->filter()
+                ->unique(static fn (User $agent): int => (int) $agent->getKey())
+                as $formerAgent
+            ) {
+                $this->notifyActiveRecipient(
+                    $formerAgent,
+                    'Agent',
+                    $admin,
+                    'inquiry.unassigned',
+                    'Inquiry unassigned',
+                    'This inquiry has been unassigned because its Property Agent was removed.',
+                    [
+                        'inquiry_id' => (int) $inquiry->getKey(),
+                        'property_id' => (int) $property->getKey(),
+                        'former_agent_id' => (int) $formerAgent->getKey(),
+                    ]
+                );
+            }
+        }
+
+        $inquiryIds = $inquiries->modelKeys();
+        if ($inquiryIds !== []) {
+            $appointments = Appointment::query()
+                ->whereIn('inquiry_id', $inquiryIds)
+                ->whereIn('status', Appointment::ACTIVE_STATUSES)
+                ->with('inquiry.customer')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($appointments as $appointment) {
+                $activeAssignments = AppointmentAssignment::query()
+                    ->where('appointment_id', $appointment->getKey())
+                    ->whereNull('unassigned_at')
+                    ->with('agent')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($activeAssignments->isEmpty()) {
+                    continue;
+                }
+
+                $activeAssignments->each(static fn (AppointmentAssignment $assignment) =>
+                    $assignment->update(['unassigned_at' => now()]));
+                $inquiryId = (int) $appointment->inquiry_id;
+                $affectedInquiries[$inquiryId] ??= [
+                    'inquiry' => $inquiriesById->get($inquiryId),
+                    'appointment_ids' => [],
+                ];
+                $affectedInquiries[$inquiryId]['appointment_ids'][] =
+                    (int) $appointment->getKey();
+
+                foreach ($activeAssignments->pluck('agent')
+                    ->filter()
+                    ->unique(static fn (User $agent): int => (int) $agent->getKey())
+                    as $formerAgent
+                ) {
+                    $this->notifyActiveRecipient(
+                        $formerAgent,
+                        'Agent',
+                        $admin,
+                        'appointment.unassigned',
+                        'Appointment unassigned',
+                        'You are no longer assigned to this appointment.',
+                        [
+                            'appointment_id' => (int) $appointment->getKey(),
+                            'inquiry_id' => $inquiryId,
+                            'property_id' => (int) $property->getKey(),
+                            'former_agent_id' => (int) $formerAgent->getKey(),
+                        ]
+                    );
+                }
+            }
+        }
+
+        if ($affectedInquiries === []) {
+            return;
+        }
+
+        $affectedAppointmentIds = [];
+        foreach ($affectedInquiries as $inquiryId => $affected) {
+            $appointmentIds = array_values(array_unique($affected['appointment_ids']));
+            $affectedAppointmentIds = array_merge($affectedAppointmentIds, $appointmentIds);
+            $this->notifyActiveRecipient(
+                $affected['inquiry']?->customer,
+                CustomerRole::NAME,
+                $admin,
+                'inquiry.agent_unassigned',
+                'Inquiry Agent updated',
+                'The Agent handling your inquiry has been unassigned. Any active appointments are also awaiting reassignment.',
+                [
+                    'inquiry_id' => (int) $inquiryId,
+                    'property_id' => (int) $property->getKey(),
+                    'appointment_ids' => $appointmentIds,
+                ]
+            );
+        }
+
+        $affectedAppointmentIds = array_values(array_unique($affectedAppointmentIds));
+        $this->notifyAdminUsers(
+            $admin,
+            'property.assignments_unassigned',
+            'Property assignments unassigned',
+            'Open inquiry and active appointment assignments need reassignment.',
+            [
+                'property_id' => (int) $property->getKey(),
+                'affected_inquiry_ids' => array_map('intval', array_keys($affectedInquiries)),
+                'affected_appointment_ids' => $affectedAppointmentIds,
+            ]
+        );
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Inquiry>
+     */
+    private function getOpenInquiriesForProperty(Property $property)
+    {
+        return Inquiry::query()
+            ->where('status', '<>', 'closed')
+            ->whereHas('propertyListing', static fn ($listings) => $listings
+                ->where('property_id', $property->getKey()))
+            ->with('customer')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
     }
 
     private function notifyActiveRecipient(

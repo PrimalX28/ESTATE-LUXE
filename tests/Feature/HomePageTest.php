@@ -162,6 +162,28 @@ class HomePageTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 
+    public function test_homepage_listing_filters_apply_without_type_error(): void
+    {
+        $this->createProperty('Sale Residence', [
+            ['purpose' => 'sale', 'price' => 500000, 'currency' => 'USD'],
+        ]);
+        $this->createProperty('Rent Residence', [
+            ['purpose' => 'rent', 'price' => 2500, 'currency' => 'USD'],
+        ]);
+
+        $response = $this->get(route('home', [
+            'purpose' => 'rent',
+            'currency' => 'USD',
+            'min_price' => '1000',
+            'max_price' => '3000',
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Rent Residence')
+            ->assertDontSee('Sale Residence')
+            ->assertSee('value="rent" selected', false);
+    }
+
     /**
      * @param array<int, array<string, mixed>> $listings
      */

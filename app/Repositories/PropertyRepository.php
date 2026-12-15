@@ -70,19 +70,21 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
     }
 
     /**
+     * @param array<string, mixed> $filters
      * @return array{
      *     featured: array<int, array<string, mixed>>,
      *     catalog: array<int, array<string, mixed>>
      * }
      */
-    public function getPublicHomePageProperties(): array
+    public function getPublicHomePageProperties(array $filters = []): array
     {
-        $properties = $this->model->newQuery()
+        $query = $this->model->newQuery()
             ->select([
                 'id',
                 'category_id',
                 'address_id',
                 'title',
+                'property_code',
                 'area',
                 'area_unit',
                 'bedrooms',
@@ -90,9 +92,13 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 'created_at',
             ])
             ->where('approval_status', 'approved')
-            ->whereHas('listings', function (Builder $listingQuery): void {
-                $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
-            })
+            ->whereHas('listings', function (Builder $listingQuery) use ($filters): void {
+                $this->applyPublicListingFilters($listingQuery, $filters);
+            });
+
+        $this->applyPublicPropertyFilters($query, $filters);
+
+        $properties = $query
             ->with([
                 'category:id,name',
                 'address:id,ward_id',
@@ -108,10 +114,11 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                         ->orderBy('sort_order')
                         ->orderBy('id');
                 },
-                'listings' => function ($listingQuery): void {
+                'listings' => function ($listingQuery) use ($filters): void {
                     $listingQuery
-                        ->select('id', 'property_id', 'purpose', 'price', 'currency')
-                        ->whereRaw('LOWER(listing_status) = ?', ['available'])
+                        ->select('id', 'property_id', 'purpose', 'price', 'currency');
+                    $this->applyPublicListingFilters($listingQuery, $filters);
+                    $listingQuery
                         ->orderByRaw('LOWER(purpose) ASC')
                         ->orderBy('id');
                 },
@@ -167,6 +174,72 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     */
+    private function applyPublicPropertyFilters(Builder $query, array $filters): void
+    {
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery->where('title', 'like', "%{$search}%")
+                    ->orWhere('property_code', 'like', "%{$search}%")
+                    ->orWhereHas('address', function (Builder $addressQuery) use ($search): void {
+                        $addressQuery->where('address_line', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('address.ward', function (Builder $wardQuery) use ($search): void {
+                        $wardQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('address.ward.township', function (Builder $townshipQuery) use ($search): void {
+                        $townshipQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('address.ward.township.district', function (Builder $districtQuery) use ($search): void {
+                        $districtQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if (! empty($filters['category_id'])) {
+            $query->where('category_id', (int) $filters['category_id']);
+        }
+
+        if (isset($filters['min_bedrooms']) && $filters['min_bedrooms'] !== '') {
+            $query->where('bedrooms', '>=', (int) $filters['min_bedrooms']);
+        }
+
+        if (isset($filters['min_bathrooms']) && $filters['min_bathrooms'] !== '') {
+            $query->where('bathrooms', '>=', (float) $filters['min_bathrooms']);
+        }
+    }
+
+    /**
+     * @param Builder|\Illuminate\Database\Eloquent\Relations\Relation $listingQuery
+     * @param array<string, mixed> $filters
+     */
+    private function applyPublicListingFilters(Builder|\Illuminate\Database\Eloquent\Relations\Relation $listingQuery, array $filters): void
+    {
+        $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+
+        $purpose = $filters['purpose'] ?? '';
+        if (in_array($purpose, ['sale', 'rent'], true)) {
+            $listingQuery->whereRaw('LOWER(purpose) = ?', [$purpose]);
+        }
+
+        $currency = trim((string) ($filters['currency'] ?? ''));
+        if ($currency !== '') {
+            $listingQuery->where('currency', $currency);
+        }
+
+        if (isset($filters['min_price']) && $filters['min_price'] !== '') {
+            $listingQuery->where('price', '>=', (float) $filters['min_price']);
+        }
+
+        if (isset($filters['max_price']) && $filters['max_price'] !== '') {
+            $listingQuery->where('price', '<=', (float) $filters['max_price']);
+        }
     }
 
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator

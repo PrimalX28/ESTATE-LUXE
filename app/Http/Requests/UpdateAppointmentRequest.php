@@ -4,11 +4,9 @@ namespace App\Http\Requests;
 
 use App\Models\Appointment;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class UpdateAppointmentRequest extends FormRequest
 {
@@ -61,11 +59,7 @@ class UpdateAppointmentRequest extends FormRequest
             ->all();
 
         return [
-            'agent_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id')->where('is_active', true),
-            ],
+            'agent_id' => ['prohibited'],
             'appointment_type' => [
                 'required',
                 'string',
@@ -95,40 +89,10 @@ class UpdateAppointmentRequest extends FormRequest
         ];
     }
 
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($validator->errors()->has('agent_id') || ! $this->filled('agent_id')) {
-                    return;
-                }
-
-                $agentId = filter_var($this->input('agent_id'), FILTER_VALIDATE_INT);
-                if ($agentId === false) {
-                    return;
-                }
-
-                $hasAgentRole = User::query()
-                    ->whereKey($agentId)
-                    ->whereHas('roles', static function ($roles): void {
-                        $roles
-                            ->where('name', 'Agent')
-                            ->where('guard_name', 'web');
-                    })
-                    ->exists();
-
-                if (! $hasAgentRole) {
-                    $validator->errors()->add('agent_id', 'The selected user must have the Agent role.');
-                }
-            },
-        ];
-    }
-
     public function messages(): array
     {
         return [
-            'agent_id.required' => 'Select an active Agent for this appointment.',
-            'agent_id.exists' => 'The selected Agent must be active.',
+            'agent_id.prohibited' => 'Appointment assignment is determined by the Property.',
             'scheduled_at.after' => 'The appointment must be scheduled for a future date and time.',
             'location.required' => 'The appointment location is required.',
         ];

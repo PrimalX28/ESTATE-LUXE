@@ -9,9 +9,9 @@ use App\Models\AppointmentAssignment;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
-use App\Models\InquiryAssignment;
 use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -37,7 +37,7 @@ class AppointmentNotificationTriggerTest extends TestCase
     {
         [$admin, $customer, $agent] = $this->makeActors();
         $inquiry = $this->createInquiry($customer);
-        $this->createInquiryAssignment($inquiry, $agent, $admin);
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
         $this->asRole($admin);
 
         $appointment = app(AppointmentService::class)->createAppointment(
@@ -65,7 +65,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         $this->asRole($admin);
 
         $inquiry = $this->createInquiry($inactiveCustomer);
-        $this->createInquiryAssignment($inquiry, $agent, $admin);
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
         app(AppointmentService::class)->createAppointment(
             $this->appointmentPayload($inquiry),
             $admin
@@ -82,27 +82,34 @@ class AppointmentNotificationTriggerTest extends TestCase
         ]);
 
         $activeInquiry = $this->createInquiry($customer);
-        $this->createInquiryAssignment($activeInquiry, $inactiveAgent, $admin);
-        try {
-            app(AppointmentService::class)->createAppointment(
-                $this->appointmentPayload($activeInquiry),
-                $admin
-            );
-            $this->fail('An inactive Agent should not be accepted.');
-        } catch (ValidationException) {
-        }
+        $this->assignPropertyAgent($activeInquiry, $inactiveAgent, $admin);
+        $appointment = app(AppointmentService::class)->createAppointment(
+            $this->appointmentPayload($activeInquiry),
+            $admin
+        );
+
+        $this->assertNull($appointment->activeAssignment);
+        $this->assertDatabaseHas('notifications', [
+            'type' => 'appointment.requested',
+            'user_id' => $admin->id,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'type' => 'appointment.created',
+            'user_id' => $customer->id,
+        ]);
         $this->assertDatabaseMissing('notifications', [
             'type' => 'appointment.created',
             'user_id' => $inactiveAgent->id,
         ]);
     }
 
-    public function test_creation_uses_the_persisted_current_assignment_agent(): void
+    public function test_creation_uses_the_property_agent_and_ignores_inquiry_or_submitted_agents(): void
     {
         [$admin, $customer, $agent] = $this->makeActors();
         $otherAgent = $this->makeUser('Submitted Agent', 'Agent', true);
         $inquiry = $this->createInquiry($customer);
-        $assignment = $this->createInquiryAssignment($inquiry, $agent, $admin);
+        $assignment = $this->assignPropertyAgent($inquiry, $agent, $admin);
+        $this->createInquiryAssignment($inquiry, $otherAgent, $admin);
         $this->asRole($admin);
 
         $appointment = app(AppointmentService::class)->createAppointment(
@@ -111,19 +118,18 @@ class AppointmentNotificationTriggerTest extends TestCase
         );
 
         $persisted = $appointment->activeAssignment()->firstOrFail();
-        $this->assertSame($otherAgent->id, $persisted->agent_id);
-        $this->assertNotSame($assignment->agent_id, $persisted->agent_id);
+        $this->assertSame($assignment->agent_id, $persisted->agent_id);
         $this->assertDatabaseHas('notifications', [
-            'type' => 'appointment.created',
-            'user_id' => $otherAgent->id,
-        ]);
-        $this->assertDatabaseMissing('notifications', [
             'type' => 'appointment.created',
             'user_id' => $agent->id,
         ]);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'appointment.created',
+            'user_id' => $otherAgent->id,
+        ]);
     }
 
-    public function test_reassignment_notifies_customer_and_new_agent_not_former_agent(): void
+    public function test_admin_update_cannot_override_the_current_appointment_agent(): void
     {
         [$admin, $customer, $oldAgent] = $this->makeActors();
         $newAgent = $this->makeUser('New Agent', 'Agent', true);
@@ -132,22 +138,23 @@ class AppointmentNotificationTriggerTest extends TestCase
 
         app(AppointmentService::class)->updateAppointment(
             $appointment->id,
-            $this->updatePayload($appointment, ['agent_id' => $newAgent->id]),
+            $this->updatePayload($appointment, [
+                'agent_id' => $newAgent->id,
+                'location' => 'Updated location',
+            ]),
             $admin
         );
 
-        $this->assertNotificationRecipientIds('appointment.reassigned', [$customer->id, $newAgent->id]);
+        $this->assertNotificationRecipientIds('appointment.updated', [$customer->id, $oldAgent->id]);
         $this->assertDatabaseMissing('notifications', [
             'type' => 'appointment.reassigned',
-            'user_id' => $oldAgent->id,
+            'user_id' => $newAgent->id,
         ]);
-        $this->assertDatabaseHas('notifications', [
-            'type' => 'appointment.reassigned',
-            'user_id' => $customer->id,
-        ]);
+        $this->assertSame($oldAgent->id, $appointment->fresh()->activeAssignment->agent_id);
+        $this->assertDatabaseCount('appointment_assignments', 1);
     }
 
-    public function test_reassigning_to_the_same_agent_creates_no_duplicate_notification(): void
+    public function test_identical_update_creates_no_duplicate_notification(): void
     {
         [$admin, $customer, $agent] = $this->makeActors();
         $appointment = $this->createAppointment($customer, $agent, $admin);
@@ -194,7 +201,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
-    public function test_combined_reassignment_and_details_update_create_one_notification_per_recipient(): void
+    public function test_schedule_update_with_a_forged_agent_notifies_the_current_agent_only(): void
     {
         [$admin, $customer, $oldAgent] = $this->makeActors();
         $newAgent = $this->makeUser('Combined Agent', 'Agent', true);
@@ -212,8 +219,9 @@ class AppointmentNotificationTriggerTest extends TestCase
         );
 
         $this->assertDatabaseCount('notifications', 2);
-        $this->assertNotificationRecipientIds('appointment.reassigned', [$customer->id, $newAgent->id]);
-        $this->assertDatabaseMissing('notifications', ['type' => 'appointment.updated']);
+        $this->assertNotificationRecipientIds('appointment.updated', [$customer->id, $oldAgent->id]);
+        $this->assertDatabaseMissing('notifications', ['type' => 'appointment.reassigned']);
+        $this->assertSame($oldAgent->id, $appointment->fresh()->activeAssignment->agent_id);
     }
 
     public function test_agent_confirmation_notifies_customer_and_excludes_agent_actor(): void
@@ -292,7 +300,7 @@ class AppointmentNotificationTriggerTest extends TestCase
     {
         [$admin, $customer, $agent] = $this->makeActors();
         $inquiry = $this->createInquiry($customer);
-        $this->createInquiryAssignment($inquiry, $agent, $admin);
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
         $this->asRole($admin);
 
         Event::listen('eloquent.creating: '.AppNotification::class, static function (): void {
@@ -429,7 +437,6 @@ class AppointmentNotificationTriggerTest extends TestCase
     private function updatePayload(Appointment $appointment, array $overrides = []): array
     {
         return array_replace([
-            'agent_id' => $appointment->activeAssignment?->agent_id,
             'appointment_type' => $appointment->appointment_type,
             'scheduled_at' => $appointment->scheduled_at?->format('Y-m-d\TH:i'),
             'duration_minutes' => $appointment->duration_minutes,
@@ -438,9 +445,20 @@ class AppointmentNotificationTriggerTest extends TestCase
         ], $overrides);
     }
 
-    private function createInquiryAssignment(Inquiry $inquiry, User $agent, User $admin): InquiryAssignment
+    private function createInquiryAssignment(Inquiry $inquiry, User $agent, User $admin): void
     {
-        return $inquiry->assignments()->create([
+        $inquiry->assignments()->create([
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+    }
+
+    private function assignPropertyAgent(Inquiry $inquiry, User $agent, User $admin): PropertyAssignment
+    {
+        return PropertyAssignment::query()->create([
+            'property_id' => $inquiry->propertyListing->property_id,
             'agent_id' => $agent->id,
             'assigned_by' => $admin->id,
             'assigned_at' => now(),

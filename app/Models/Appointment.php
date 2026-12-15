@@ -18,6 +18,14 @@ class Appointment extends BaseModel
 
     public const STATUS_RESCHEDULED = 'rescheduled';
 
+    public const STATUS_REJECTED = 'rejected';
+
+    public const ACTIVE_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_CONFIRMED,
+        self::STATUS_RESCHEDULED,
+    ];
+
     public const CANCELLABLE_STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_CONFIRMED,
@@ -43,6 +51,7 @@ class Appointment extends BaseModel
         'status',
         'location',
         'notes',
+        'customer_message',
         'created_by',
     ];
 
@@ -62,6 +71,18 @@ class Appointment extends BaseModel
     {
         return $this->hasOne(AppointmentAssignment::class)
             ->whereNull('unassigned_at');
+    }
+
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(AppointmentProposal::class)->orderByDesc('id');
+    }
+
+    public function pendingProposal(): HasOne
+    {
+        return $this->hasOne(AppointmentProposal::class)
+            ->where('status', AppointmentProposal::STATUS_PENDING)
+            ->orderByDesc('id');
     }
 
     public function assignments(): HasMany

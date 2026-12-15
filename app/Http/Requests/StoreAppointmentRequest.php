@@ -3,13 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Appointment;
-use App\Models\Inquiry;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class StoreAppointmentRequest extends FormRequest
 {
@@ -41,12 +38,7 @@ class StoreAppointmentRequest extends FormRequest
                 Rule::exists('inquiries', 'id')
                     ->where(fn ($query) => $query->whereIn('status', self::ELIGIBLE_INQUIRY_STATUSES)),
             ],
-            'agent_id' => [
-                Rule::requiredIf(fn (): bool => ! $this->hasEligibleCurrentAgent()),
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where('is_active', true),
-            ],
+            'agent_id' => ['prohibited'],
             'appointment_type' => [
                 'required',
                 'string',
@@ -76,64 +68,12 @@ class StoreAppointmentRequest extends FormRequest
         ];
     }
 
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($validator->errors()->has('agent_id') || ! $this->filled('agent_id')) {
-                    return;
-                }
-
-                $agentId = filter_var($this->input('agent_id'), FILTER_VALIDATE_INT);
-                if ($agentId === false) {
-                    return;
-                }
-
-                $hasAgentRole = User::query()
-                    ->whereKey($agentId)
-                    ->whereHas('roles', static function ($roles): void {
-                        $roles
-                            ->where('name', 'Agent')
-                            ->where('guard_name', 'web');
-                    })
-                    ->exists();
-
-                if (! $hasAgentRole) {
-                    $validator->errors()->add('agent_id', 'The selected user must have the Agent role.');
-                }
-            },
-        ];
-    }
-
     public function messages(): array
     {
         return [
             'inquiry_id.exists' => 'Select an inquiry that is new, assigned, or contacted.',
-            'agent_id.required' => 'Select an active Agent, or choose an inquiry with an active current Agent.',
-            'agent_id.exists' => 'The selected Agent must be active.',
+            'agent_id.prohibited' => 'Appointment assignment is determined by the Property.',
             'scheduled_at.after' => 'The appointment must be scheduled for a future date and time.',
         ];
-    }
-
-    private function hasEligibleCurrentAgent(): bool
-    {
-        $inquiryId = filter_var($this->input('inquiry_id'), FILTER_VALIDATE_INT);
-        if ($inquiryId === false || $inquiryId < 1) {
-            return false;
-        }
-
-        return Inquiry::query()
-            ->whereKey($inquiryId)
-            ->whereIn('status', self::ELIGIBLE_INQUIRY_STATUSES)
-            ->whereHas('currentAssignment.agent', static function ($agents): void {
-                $agents
-                    ->where('is_active', true)
-                    ->whereHas('roles', static function ($roles): void {
-                        $roles
-                            ->where('name', 'Agent')
-                            ->where('guard_name', 'web');
-                    });
-            })
-            ->exists();
     }
 }

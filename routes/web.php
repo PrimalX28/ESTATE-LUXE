@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TwoFactorController;
@@ -6,6 +6,7 @@ use App\Http\Controllers\Web\AppNotificationController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\PublicHomeController;
+use App\Http\Controllers\Web\ConsultationRequestController;
 use App\Http\Controllers\Web\PublicPropertyImageController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\CustomerAppointmentController;
@@ -31,6 +32,9 @@ use App\Http\Controllers\Web\AgencySettingController;
 use App\Models\Appointment;
 
 Route::get('/', PublicHomeController::class)->name('home');
+Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
+    ->name('consultation-requests.store')
+    ->middleware('throttle:10,1');
 
 Route::get('/public/properties/{property}/images/{media}', [PublicPropertyImageController::class, 'show'])
     ->whereNumber('property')
@@ -186,6 +190,15 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::get('/{appointment}', [CustomerAppointmentController::class, 'details'])
                     ->whereNumber('appointment')
                     ->name('show');
+
+                Route::post('/{appointment}/proposals/{proposal}/response', [
+                    CustomerAppointmentController::class,
+                    'respondToProposal',
+                ])
+                    ->whereNumber('appointment')
+                    ->whereNumber('proposal')
+                    ->where('roleSlug', 'customer(?:--[0-9]+)?')
+                    ->name('proposals.respond');
             });
 
         Route::prefix('inquiries')
@@ -197,6 +210,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::get('/{id}', [InquiryController::class, 'show'])
                     ->whereNumber('id')
                     ->name('show');
+
+                Route::post('/{inquiry}/appointments', [CustomerAppointmentController::class, 'storeRequest'])
+                    ->whereNumber('inquiry')
+                    ->name('appointments.store');
 
                 Route::post('/{id}/assign', [InquiryController::class, 'assign'])
                     ->whereNumber('id')
@@ -336,6 +353,22 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::patch('/agent-appointments/{appointment}/status', [AgentAppointmentController::class, 'updateStatus'])
             ->whereNumber('appointment')
             ->name('agent-appointments.status.update');
+
+        Route::post('/agent-appointments/{appointment}/reject', [
+            AgentAppointmentController::class,
+            'rejectRequest',
+        ])
+            ->whereNumber('appointment')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.reject');
+
+        Route::post('/agent-appointments/{appointment}/proposals', [
+            AgentAppointmentController::class,
+            'proposeAlternative',
+        ])
+            ->whereNumber('appointment')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.proposals.store');
 
         Route::get('/appointments/create', [AppointmentController::class, 'create'])
             ->name('appointments.create');
@@ -555,3 +588,5 @@ Route::middleware(['auth', 'active.account'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+

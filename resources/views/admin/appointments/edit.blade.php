@@ -115,43 +115,22 @@
                         </div>
                     @endif
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="appointment-agent" class="mb-1.5 block text-xs font-semibold text-slate-700">Assigned Agent <span class="text-rose-500">*</span></label>
-                            <select
-                                id="appointment-agent"
-                                name="agent_id"
-                                required
-                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
-                            >
-                                <option value="">Select an active Agent</option>
-                                @foreach ($selectableAgents as $agent)
-                                    <option value="{{ $agent->id }}" @selected((string) old('agent_id', $assignment?->agent_id) === (string) $agent->id)>
-                                        {{ $agent->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @if ($selectableAgents->isEmpty())
-                                <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">No active Agents are available. An active Agent must be available before this appointment can be updated.</p>
-                            @endif
-                            @error('agent_id')
-                                <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800" role="status">
+                        Agent assignment is determined by the Property and cannot be changed here.
+                    </div>
 
-                        <div>
-                            <label for="appointment-type" class="mb-1.5 block text-xs font-semibold text-slate-700">Appointment type <span class="text-rose-500">*</span></label>
-                            <select id="appointment-type" name="appointment_type" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                                @foreach ($appointmentTypes as $type)
-                                    <option value="{{ $type }}" @selected(old('appointment_type', $appointment->appointment_type) === $type)>
-                                        {{ \Illuminate\Support\Str::headline($type) }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('appointment_type')
-                                <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div>
+                        <label for="appointment-type" class="mb-1.5 block text-xs font-semibold text-slate-700">Appointment type <span class="text-rose-500">*</span></label>
+                        <select id="appointment-type" name="appointment_type" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                            @foreach ($appointmentTypes as $type)
+                                <option value="{{ $type }}" @selected(old('appointment_type', $appointment->appointment_type) === $type)>
+                                    {{ \Illuminate\Support\Str::headline($type) }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('appointment_type')
+                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -227,7 +206,7 @@
                     <p class="text-xs text-slate-500">Saving changes records the previous and new values in appointment history.</p>
                     <div class="flex justify-end gap-2">
                         <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</a>
-                        <button type="submit" @disabled($selectableAgents->isEmpty()) class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">Save Changes</button>
+                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Save Changes</button>
                     </div>
                 </div>
             </form>

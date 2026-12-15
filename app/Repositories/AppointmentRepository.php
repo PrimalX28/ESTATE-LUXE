@@ -5,13 +5,17 @@ namespace App\Repositories;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
 use App\Models\AppointmentHistory;
+use App\Models\AppointmentProposal;
 use App\Models\Inquiry;
+use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class AppointmentRepository extends BaseRepository implements AppointmentRepositoryInterface
@@ -202,14 +206,22 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     public function findAgentAppointment(int $agentId, int $id): Appointment
     {
         return $this->agentAppointmentsQuery($agentId)
-            ->with([...$this->agentRelations(), ...$this->agentHistoryRelations()])
+            ->with([
+                ...$this->agentRelations(),
+                ...$this->agentHistoryRelations(),
+                ...$this->agentProposalRelations(),
+            ])
             ->findOrFail($id);
     }
 
     public function findAgentAppointmentForUpdate(int $agentId, int $id): Appointment
     {
         return $this->agentAppointmentsQuery($agentId)
-            ->with([...$this->agentRelations(), ...$this->agentHistoryRelations()])
+            ->with([
+                ...$this->agentRelations(),
+                ...$this->agentHistoryRelations(),
+                ...$this->agentProposalRelations(),
+            ])
             ->lockForUpdate()
             ->findOrFail($id);
     }
@@ -277,8 +289,54 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     public function findCustomerAppointment(int $customerId, int $id): Appointment
     {
         return $this->customerAppointmentsQuery($customerId)
-            ->with($this->customerRelations())
+            ->with([
+                ...$this->customerRelations(),
+                ...$this->customerDetailRelations(),
+            ])
             ->findOrFail($id);
+    }
+
+    public function findCustomerAppointmentForUpdate(int $customerId, int $id): ?Appointment
+    {
+        return $this->customerAppointmentsQuery($customerId)
+            ->with($this->customerRelations())
+            ->lockForUpdate()
+            ->find($id);
+    }
+
+    public function findAppointmentProposalForUpdate(
+        int $appointmentId,
+        int $proposalId
+    ): ?AppointmentProposal {
+        return AppointmentProposal::query()
+            ->where('appointment_id', $appointmentId)
+            ->whereKey($proposalId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function findPendingAppointmentProposalForUpdate(int $appointmentId): ?AppointmentProposal
+    {
+        return AppointmentProposal::query()
+            ->where('appointment_id', $appointmentId)
+            ->where('status', AppointmentProposal::STATUS_PENDING)
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function createAppointmentProposal(array $data): AppointmentProposal
+    {
+        return AppointmentProposal::query()->create($data);
+    }
+
+    public function updateAppointmentProposal(
+        AppointmentProposal $proposal,
+        array $data
+    ): AppointmentProposal {
+        $proposal->update($data);
+
+        return $proposal;
     }
 
     public function getStatuses(): Collection
@@ -316,34 +374,16 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     {
         return Inquiry::query()
             ->whereIn('status', ['new', 'assigned', 'contacted'])
+            ->whereDoesntHave('appointments', static function (Builder $appointments): void {
+                $appointments->whereIn('status', Appointment::ACTIVE_STATUSES);
+            })
             ->with([
                 'customer:id,name,email',
                 'propertyListing.property:id,title',
-                'currentAssignment.agent:id,name,email,is_active',
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->get()
-            ->each(static function (Inquiry $inquiry): void {
-                $currentAgent = $inquiry->currentAssignment?->agent;
-                $inquiry->setAttribute(
-                    'current_agent_is_inactive',
-                    $currentAgent !== null && ! $currentAgent->is_active
-                );
-            });
-    }
-
-    public function getSelectableAgentsForAppointment(): Collection
-    {
-        return User::query()
-            ->whereHas('roles', static function (Builder $roles): void {
-                $roles
-                    ->where('name', 'Agent')
-                    ->where('guard_name', 'web');
-            })
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email']);
+            ->get();
     }
 
     public function findEligibleInquiryForAppointment(int $inquiryId): ?Inquiry
@@ -353,10 +393,53 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->with([
                 'customer:id,name,email',
                 'propertyListing.property:id,title',
-                'currentAssignment.agent:id,name,email,is_active',
             ])
             ->lockForUpdate()
             ->find($inquiryId);
+    }
+
+    public function findCurrentPropertyAssignmentForInquiry(Inquiry $inquiry): ?PropertyAssignment
+    {
+        $propertyId = (int) $inquiry->propertyListing?->property_id;
+
+        if ($propertyId < 1) {
+            return null;
+        }
+
+        $property = Property::withTrashed()
+            ->whereKey($propertyId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($property === null) {
+            return null;
+        }
+
+        return PropertyAssignment::query()
+            ->where('property_id', $propertyId)
+            ->whereNull('unassigned_at')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function findCustomerInquiryForAppointmentRequest(
+        int $customerId,
+        int $inquiryId
+    ): ?Inquiry {
+        return Inquiry::query()
+            ->whereKey($inquiryId)
+            ->where('customer_id', $customerId)
+            ->with('propertyListing')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function hasActiveAppointmentForInquiry(int $inquiryId): bool
+    {
+        return Appointment::query()
+            ->where('inquiry_id', $inquiryId)
+            ->whereIn('status', Appointment::ACTIVE_STATUSES)
+            ->exists();
     }
 
     public function findActiveAgentForAppointment(int $agentId): ?User
@@ -500,6 +583,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 'duration_minutes',
                 'status',
                 'location',
+                'customer_message',
                 'created_at',
             ])
             ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
@@ -527,8 +611,36 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function agentHistoryRelations(): array
     {
         return [
-            'statusHistories:id,appointment_id,changed_by,previous_status,new_status,previous_scheduled_at,new_scheduled_at,created_at',
+            'statusHistories' => static function (HasMany $history): void {
+                $history
+                    ->select([
+                        'id',
+                        'appointment_id',
+                        'changed_by',
+                        'previous_status',
+                        'new_status',
+                        'previous_scheduled_at',
+                        'new_scheduled_at',
+                        'created_at',
+                    ])
+                    ->selectRaw(
+                        'CASE WHEN new_status = ? THEN remarks ELSE NULL END AS customer_visible_reason',
+                        [Appointment::STATUS_REJECTED]
+                    );
+            },
             'statusHistories.changedBy:id,name',
+        ];
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function agentProposalRelations(): array
+    {
+        return [
+            'proposals.proposedBy:id,name',
+            'pendingProposal',
+            'activeAssignment.agent:id,name',
         ];
     }
 
@@ -557,6 +669,38 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
             'activeAssignment.agent:id,name,email,phone',
+        ];
+    }
+
+    /**
+     * Only rejection reasons are customer-visible; other history remarks can
+     * contain internal appointment notes.
+     *
+     * @return array<int|string, mixed>
+     */
+    private function customerDetailRelations(): array
+    {
+        return [
+            'proposals.proposedBy:id,name',
+            'pendingProposal',
+            'statusHistories' => static function (HasMany $history): void {
+                $history
+                    ->select([
+                        'id',
+                        'appointment_id',
+                        'changed_by',
+                        'previous_status',
+                        'new_status',
+                        'previous_scheduled_at',
+                        'new_scheduled_at',
+                        'created_at',
+                    ])
+                    ->selectRaw(
+                        'CASE WHEN previous_status = ? AND new_status = ? THEN remarks ELSE NULL END AS customer_visible_reason',
+                        [Appointment::STATUS_PENDING, Appointment::STATUS_REJECTED]
+                    );
+            },
+            'statusHistories.changedBy:id,name',
         ];
     }
 }

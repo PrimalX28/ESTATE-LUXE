@@ -4,8 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Address;
 use App\Models\AppNotification;
+use App\Models\Appointment;
+use App\Models\AppointmentAssignment;
 use App\Models\Country;
 use App\Models\District;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
 use App\Models\Property;
 use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
@@ -16,6 +20,8 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Policies\AppointmentPolicy;
+use App\Policies\InquiryPolicy;
 use App\Services\AppNotificationService;
 use App\Services\PropertyListingService;
 use App\Services\PropertyService;
@@ -23,6 +29,7 @@ use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Mockery;
 use RuntimeException;
 use Tests\TestCase;
@@ -91,11 +98,10 @@ class PropertyNotificationTriggerTest extends TestCase
 
         AppNotification::query()->delete();
         app(PropertyService::class)->assignAgent($property->id, $secondAgent->id);
-        $this->assertNotificationRecipients('property.reassigned', [$secondAgent->id]);
-        $this->assertDatabaseMissing('notifications', [
-            'type' => 'property.reassigned',
-            'user_id' => $firstAgent->id,
-        ]);
+        $this->assertNotificationRecipients(
+            'property.reassigned',
+            [$firstAgent->id, $secondAgent->id]
+        );
 
         AppNotification::query()->delete();
         app(PropertyService::class)->assignAgent($property->id, $secondAgent->id);
@@ -119,6 +125,661 @@ class PropertyNotificationTriggerTest extends TestCase
 
         AppNotification::query()->delete();
         app(PropertyService::class)->unassignAgent($property->id);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_property_reassignment_transfers_open_inquiries_and_active_appointments(): void
+    {
+        $admin = $this->makeUser('Transfer Property Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Previous Property Agent', ['Agent']);
+        $newAgent = $this->makeUser('New Property Agent', ['Agent']);
+        $firstCustomer = $this->makeUser('First Inquiry Customer', [CustomerRole::NAME]);
+        $secondCustomer = $this->makeUser('Second Inquiry Customer', [CustomerRole::NAME]);
+        $closedCustomer = $this->makeUser('Closed Inquiry Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $firstInquiry = $this->createAssignedInquiry(
+            $property,
+            $firstCustomer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $secondInquiry = $this->createAssignedInquiry(
+            $property,
+            $secondCustomer,
+            $previousAgent,
+            $admin,
+            'in_progress'
+        );
+        $closedInquiry = $this->createAssignedInquiry(
+            $property,
+            $closedCustomer,
+            $previousAgent,
+            $admin,
+            'closed'
+        );
+
+        $pendingAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        $confirmedAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_CONFIRMED
+        );
+        $rescheduledAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_RESCHEDULED
+        );
+        $secondInquiryAppointment = $this->createAssignedAppointment(
+            $secondInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        $completedAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_COMPLETED
+        );
+        $cancelledAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_CANCELLED
+        );
+        $rejectedAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_REJECTED
+        );
+        $closedInquiryAppointment = $this->createAssignedAppointment(
+            $closedInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        $originalSchedules = collect([
+            $pendingAppointment,
+            $confirmedAppointment,
+            $rescheduledAppointment,
+            $secondInquiryAppointment,
+            $completedAppointment,
+            $cancelledAppointment,
+            $rejectedAppointment,
+            $closedInquiryAppointment,
+        ])->mapWithKeys(static fn (Appointment $appointment): array => [
+            $appointment->id => $appointment->scheduled_at->toDateTimeString(),
+        ])->all();
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+
+        $this->assertDatabaseCount('property_assignments', 2);
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->whereNull('unassigned_at')
+            ->where('agent_id', $newAgent->id)
+            ->count());
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNotNull('unassigned_at')
+            ->count());
+
+        foreach ([
+            [$firstInquiry, 'new'],
+            [$secondInquiry, 'in_progress'],
+        ] as [$openInquiry, $expectedStatus]) {
+            $this->assertSame($expectedStatus, $openInquiry->fresh()->status);
+            $this->assertSame(1, InquiryAssignment::query()
+                ->where('inquiry_id', $openInquiry->id)
+                ->where('agent_id', $newAgent->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, InquiryAssignment::query()
+                ->where('inquiry_id', $openInquiry->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, InquiryAssignment::query()
+                ->where('inquiry_id', $openInquiry->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNotNull('unassigned_at')
+                ->count());
+            $this->assertSame(2, InquiryAssignment::query()
+                ->where('inquiry_id', $openInquiry->id)
+                ->count());
+        }
+
+        $this->assertSame('closed', $closedInquiry->fresh()->status);
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $closedInquiry->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+
+        foreach ([
+            $pendingAppointment,
+            $confirmedAppointment,
+            $rescheduledAppointment,
+            $secondInquiryAppointment,
+        ] as $transferredAppointment) {
+            $this->assertSame(2, AppointmentAssignment::query()
+                ->where('appointment_id', $transferredAppointment->id)
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $transferredAppointment->id)
+                ->where('agent_id', $newAgent->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $transferredAppointment->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $transferredAppointment->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNotNull('unassigned_at')
+                ->count());
+        }
+
+        foreach ([
+            [$completedAppointment, Appointment::STATUS_COMPLETED],
+            [$cancelledAppointment, Appointment::STATUS_CANCELLED],
+            [$rejectedAppointment, Appointment::STATUS_REJECTED],
+            [$closedInquiryAppointment, Appointment::STATUS_PENDING],
+        ] as [$unchangedAppointment, $expectedStatus]) {
+            $freshAppointment = $unchangedAppointment->fresh();
+            $this->assertSame($expectedStatus, $freshAppointment->status);
+            $this->assertSame(
+                $originalSchedules[$unchangedAppointment->id],
+                $freshAppointment->scheduled_at->toDateTimeString()
+            );
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $unchangedAppointment->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $unchangedAppointment->id)
+                ->count());
+        }
+
+        foreach ([
+            [$pendingAppointment, Appointment::STATUS_PENDING],
+            [$confirmedAppointment, Appointment::STATUS_CONFIRMED],
+            [$rescheduledAppointment, Appointment::STATUS_RESCHEDULED],
+            [$secondInquiryAppointment, Appointment::STATUS_PENDING],
+        ] as [$transferredAppointment, $expectedStatus]) {
+            $freshAppointment = $transferredAppointment->fresh();
+            $this->assertSame($expectedStatus, $freshAppointment->status);
+            $this->assertSame(
+                $originalSchedules[$transferredAppointment->id],
+                $freshAppointment->scheduled_at->toDateTimeString()
+            );
+        }
+
+        $this->assertDatabaseCount('appointment_history', 0);
+        $this->assertNotificationRecipients(
+            'property.reassigned',
+            [$previousAgent->id, $newAgent->id]
+        );
+        $this->assertSame(2, AppNotification::query()
+            ->where('type', 'inquiry.assigned')
+            ->where('user_id', $newAgent->id)
+            ->count());
+        $this->assertSame(2, AppNotification::query()
+            ->where('type', 'inquiry.reassigned')
+            ->where('user_id', $previousAgent->id)
+            ->count());
+        $this->assertSame(2, AppNotification::query()
+            ->where('type', 'inquiry.reassigned')
+            ->whereIn('user_id', [$firstCustomer->id, $secondCustomer->id])
+            ->count());
+        $this->assertSame(4, AppNotification::query()
+            ->where('type', 'appointment.reassigned')
+            ->where('user_id', $newAgent->id)
+            ->count());
+        $this->assertSame(4, AppNotification::query()
+            ->where('type', 'appointment.reassigned')
+            ->where('user_id', $previousAgent->id)
+            ->count());
+        $this->assertSame(4, AppNotification::query()
+            ->where('type', 'appointment.reassigned')
+            ->whereIn('user_id', [$firstCustomer->id, $secondCustomer->id])
+            ->count());
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'inquiry.reassigned',
+            'user_id' => $closedCustomer->id,
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'appointment.reassigned',
+            'user_id' => $closedCustomer->id,
+        ]);
+
+        $notificationCount = AppNotification::query()->count();
+        $assignmentCounts = [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+        ];
+        app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+        $this->assertSame($notificationCount, AppNotification::query()->count());
+        $this->assertSame($assignmentCounts, [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+        ]);
+    }
+
+    public function test_property_reassignment_rejects_inactive_and_non_agent_users(): void
+    {
+        $admin = $this->makeUser('Invalid Assignment Admin', ['Admin']);
+        $currentAgent = $this->makeUser('Current Assignment Agent', ['Agent']);
+        $inactiveAgent = $this->makeUser('Inactive Assignment Agent', ['Agent'], false);
+        $customer = $this->makeUser('Invalid Assignment Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $currentAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $this->actAsRole($admin, 'Admin');
+        foreach ([$inactiveAgent, $customer] as $invalidAgent) {
+            try {
+                app(PropertyService::class)->assignAgent($property->id, $invalidAgent->id);
+                $this->fail('Invalid or inactive Agent assignment should be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('agent_id', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('property_assignments', 1);
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $currentAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_property_unassignment_closes_open_inquiry_and_active_appointment_assignments(): void
+    {
+        $admin = $this->makeUser('Unassignment Admin', ['Admin']);
+        $otherAdmin = $this->makeUser('Other Unassignment Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Unassigned Property Agent', ['Agent']);
+        $customer = $this->makeUser('Unassignment Customer', [CustomerRole::NAME]);
+        $secondCustomer = $this->makeUser('Second Unassignment Customer', [CustomerRole::NAME]);
+        $closedCustomer = $this->makeUser('Closed Inquiry Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::query()->create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $openInquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'in_progress'
+        );
+        $secondOpenInquiry = $this->createAssignedInquiry(
+            $property,
+            $secondCustomer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $closedInquiry = $this->createAssignedInquiry(
+            $property,
+            $closedCustomer,
+            $previousAgent,
+            $admin,
+            'closed'
+        );
+        $activeAppointments = [
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_PENDING
+            ),
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_CONFIRMED
+            ),
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_RESCHEDULED
+            ),
+            $this->createAssignedAppointment(
+                $secondOpenInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_PENDING
+            ),
+        ];
+        $unchangedAppointments = [
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_COMPLETED
+            ),
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_CANCELLED
+            ),
+            $this->createAssignedAppointment(
+                $openInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_REJECTED
+            ),
+            $this->createAssignedAppointment(
+                $closedInquiry,
+                $previousAgent,
+                $admin,
+                Appointment::STATUS_PENDING
+            ),
+        ];
+        $appointments = array_merge($activeAppointments, $unchangedAppointments);
+        $originalAppointmentValues = collect($appointments)
+            ->mapWithKeys(static fn (Appointment $appointment): array => [
+                $appointment->id => [
+                    'status' => $appointment->status,
+                    'scheduled_at' => $appointment->scheduled_at->toDateTimeString(),
+                ],
+            ])
+            ->all();
+        foreach ($appointments as $index => $appointment) {
+            $customerMessage = 'Customer message '.$index;
+            $appointment->update([
+                'customer_message' => $customerMessage,
+            ]);
+            $originalAppointmentValues[$appointment->id]['customer_message'] = $customerMessage;
+        }
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->unassignAgent($property->id);
+
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNotNull('unassigned_at')
+            ->count());
+        $this->assertSame(0, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame('in_progress', $openInquiry->fresh()->status);
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $openInquiry->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNotNull('unassigned_at')
+            ->count());
+        $this->assertSame(0, InquiryAssignment::query()
+            ->where('inquiry_id', $openInquiry->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame('new', $secondOpenInquiry->fresh()->status);
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $secondOpenInquiry->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNotNull('unassigned_at')
+            ->count());
+        $this->assertSame(0, InquiryAssignment::query()
+            ->where('inquiry_id', $secondOpenInquiry->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame('closed', $closedInquiry->fresh()->status);
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $closedInquiry->id)
+            ->whereNull('unassigned_at')
+            ->count());
+
+        foreach ($activeAppointments as $appointment) {
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['status'],
+                $appointment->fresh()->status
+            );
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['scheduled_at'],
+                $appointment->fresh()->scheduled_at->toDateTimeString()
+            );
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['customer_message'],
+                $appointment->fresh()->customer_message
+            );
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNotNull('unassigned_at')
+                ->count());
+            $this->assertSame(0, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->count());
+        }
+
+        foreach ($unchangedAppointments as $appointment) {
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['status'],
+                $appointment->fresh()->status
+            );
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['scheduled_at'],
+                $appointment->fresh()->scheduled_at->toDateTimeString()
+            );
+            $this->assertSame(
+                $originalAppointmentValues[$appointment->id]['customer_message'],
+                $appointment->fresh()->customer_message
+            );
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->count());
+        }
+
+        $this->assertDatabaseCount('inquiry_status_history', 0);
+        $this->assertDatabaseCount('appointment_history', 0);
+        $this->actAsRole($previousAgent, 'Agent');
+        $this->assertFalse(app(InquiryPolicy::class)->view($previousAgent, $openInquiry));
+        $this->assertFalse(app(InquiryPolicy::class)->view($previousAgent, $secondOpenInquiry));
+        foreach ($activeAppointments as $appointment) {
+            $this->assertFalse(
+                app(AppointmentPolicy::class)->viewAsAgent($previousAgent, $appointment)
+            );
+        }
+
+        $this->assertNotificationRecipients('property.unassigned', [$previousAgent->id]);
+        $this->assertSame(2, AppNotification::query()
+            ->where('type', 'inquiry.unassigned')
+            ->where('user_id', $previousAgent->id)
+            ->count());
+        $this->assertSame(4, AppNotification::query()
+            ->where('type', 'appointment.unassigned')
+            ->where('user_id', $previousAgent->id)
+            ->count());
+        $this->assertSame(2, AppNotification::query()
+            ->where('type', 'inquiry.agent_unassigned')
+            ->whereIn('user_id', [$customer->id, $secondCustomer->id])
+            ->count());
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'inquiry.agent_unassigned',
+            'user_id' => $closedCustomer->id,
+        ]);
+        $this->assertSame(1, AppNotification::query()
+            ->where('type', 'property.assignments_unassigned')
+            ->where('user_id', $otherAdmin->id)
+            ->count());
+        $adminNotification = AppNotification::query()
+            ->where('type', 'property.assignments_unassigned')
+            ->where('user_id', $otherAdmin->id)
+            ->firstOrFail();
+        $this->assertSame(2, count($adminNotification->data['affected_inquiry_ids']));
+        $this->assertSame(4, count($adminNotification->data['affected_appointment_ids']));
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'property.assignments_unassigned',
+            'user_id' => $admin->id,
+        ]);
+    }
+
+    public function test_property_reassignment_rolls_back_all_related_assignments_on_failure(): void
+    {
+        $admin = $this->makeUser('Rollback Transfer Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Rollback Previous Agent', ['Agent']);
+        $newAgent = $this->makeUser('Rollback New Agent', ['Agent']);
+        $customer = $this->makeUser('Rollback Inquiry Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $inquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $appointment = $this->createAssignedAppointment(
+            $inquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        Event::listen(
+            'eloquent.creating: '.AppointmentAssignment::class,
+            static function (): void {
+                throw new RuntimeException('Force appointment assignment rollback.');
+            }
+        );
+
+        $this->actAsRole($admin, 'Admin');
+        try {
+            app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+            $this->fail('Assignment failure should roll back Property reassignment.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(
+                'Force appointment assignment rollback.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, AppointmentAssignment::query()
+            ->where('appointment_id', $appointment->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertDatabaseCount('property_assignments', 1);
+        $this->assertDatabaseCount('inquiry_assignments', 1);
+        $this->assertDatabaseCount('appointment_assignments', 1);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_property_unassignment_rolls_back_all_related_changes_on_failure(): void
+    {
+        $admin = $this->makeUser('Unassignment Rollback Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Unassignment Rollback Agent', ['Agent']);
+        $customer = $this->makeUser('Unassignment Rollback Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::query()->create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $inquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $appointment = $this->createAssignedAppointment(
+            $inquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        Event::listen(
+            'eloquent.updated: '.AppointmentAssignment::class,
+            static function (): void {
+                throw new RuntimeException('Force appointment unassignment rollback.');
+            }
+        );
+
+        $this->actAsRole($admin, 'Admin');
+        try {
+            app(PropertyService::class)->unassignAgent($property->id);
+            $this->fail('Related assignment failure should roll back Property unassignment.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(
+                'Force appointment unassignment rollback.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, InquiryAssignment::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, AppointmentAssignment::query()
+            ->where('appointment_id', $appointment->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
         $this->assertDatabaseCount('notifications', 0);
     }
 
@@ -368,6 +1029,58 @@ class PropertyNotificationTriggerTest extends TestCase
             'listing_status' => 'available',
         ]);
         return $property;
+    }
+
+    private function createAssignedInquiry(
+        Property $property,
+        User $customer,
+        User $agent,
+        User $admin,
+        string $status
+    ): Inquiry {
+        $inquiry = Inquiry::query()->create([
+            'property_listing_id' => $property->listings()->firstOrFail()->id,
+            'customer_id' => $customer->id,
+            'subject' => 'Property assignment inquiry '.Str::random(8),
+            'status' => $status,
+            'source' => 'test',
+        ]);
+        InquiryAssignment::query()->create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        return $inquiry;
+    }
+
+    private function createAssignedAppointment(
+        Inquiry $inquiry,
+        User $agent,
+        User $admin,
+        string $status
+    ): Appointment {
+        $appointment = Appointment::query()->create([
+            'inquiry_id' => $inquiry->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => now()->addDays(5)->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => $status,
+            'location' => 'Main entrance',
+            'notes' => 'Original internal notes.',
+            'created_by' => $admin->id,
+        ]);
+        AppointmentAssignment::query()->create([
+            'appointment_id' => $appointment->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        return $appointment;
     }
 
     private function createAddress(string $suffix): Address

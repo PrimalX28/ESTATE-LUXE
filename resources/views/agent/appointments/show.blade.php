@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Appointment Details')
-@section('description', 'Review your assigned appointment.')
+@section('description', 'Review and respond to your assigned appointment.')
 
 @push('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,10 +23,12 @@
             'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
             'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
             'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
+            'rejected' => 'border-rose-200 bg-rose-50 text-rose-700',
             'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
             default => 'border-slate-200 bg-slate-50 text-slate-700',
         };
-        $nextStatus = $appointment->nextAgentStatus();
+        $pendingProposal = $appointment->pendingProposal;
+        $nextStatus = $pendingProposal ? null : $appointment->nextAgentStatus();
         $nextStatusLabel = match ($nextStatus) {
             \App\Models\Appointment::STATUS_CONFIRMED => 'Confirm Appointment',
             \App\Models\Appointment::STATUS_COMPLETED => 'Mark as Completed',
@@ -39,7 +41,7 @@
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Appointment #{{ $appointment->id }}</p>
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
-                <p class="mt-1 text-sm text-slate-500">Review this appointment and move it through the allowed status steps.</p>
+                <p class="mt-1 text-sm text-slate-500">Review the request, confirm its schedule, or respond with an alternative.</p>
             </div>
             <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -88,12 +90,76 @@
                         </button>
                     </form>
                 @else
-                    <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
-                        No status action is available for this appointment.
-                    </p>
+                    @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING && $pendingProposal)
+                        <p class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700">
+                            Waiting for the Customer to respond to the proposed time.
+                        </p>
+                    @else
+                        <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
+                            No status action is available for this appointment.
+                        </p>
+                    @endif
                 @endif
             </div>
         </section>
+
+        @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING && ! $pendingProposal)
+            <section class="grid gap-6 lg:grid-cols-2">
+                <form method="POST" action="{{ route('role.agent-appointments.reject', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                    @csrf
+                    <h3 class="text-sm font-bold text-[#0F172A]">Reject appointment request</h3>
+                    <p class="mt-1 text-xs text-slate-500">Provide a reason that will be shared with the Customer.</p>
+                    <label for="appointment-rejection-reason" class="sr-only">Rejection reason</label>
+                    <textarea
+                        id="appointment-rejection-reason"
+                        name="reason"
+                        rows="3"
+                        maxlength="2000"
+                        required
+                        class="mt-4 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                    >{{ old('reason') }}</textarea>
+                    @error('reason')
+                        <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                    @enderror
+                    <button type="submit" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300 sm:w-auto">
+                        Reject Request
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('role.agent-appointments.proposals.store', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                    @csrf
+                    <h3 class="text-sm font-bold text-[#0F172A]">Propose an alternative time</h3>
+                    <p class="mt-1 text-xs text-slate-500">The requested schedule remains unchanged until the Customer accepts.</p>
+                    <label for="appointment-proposed-datetime" class="mt-4 block text-xs font-semibold text-slate-700">Alternative date and time</label>
+                    <input
+                        id="appointment-proposed-datetime"
+                        name="proposed_datetime"
+                        type="datetime-local"
+                        min="{{ now()->format('Y-m-d\TH:i') }}"
+                        value="{{ old('proposed_datetime') }}"
+                        required
+                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                    >
+                    @error('proposed_datetime')
+                        <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                    @enderror
+                    <label for="appointment-proposal-message" class="mt-4 block text-xs font-semibold text-slate-700">Message (optional)</label>
+                    <textarea
+                        id="appointment-proposal-message"
+                        name="message"
+                        rows="3"
+                        maxlength="2000"
+                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                    >{{ old('message') }}</textarea>
+                    @error('message')
+                        <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                    @enderror
+                    <button type="submit" class="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 sm:w-auto">
+                        Send Alternative
+                    </button>
+                </form>
+            </section>
+        @endif
 
         <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
@@ -134,7 +200,47 @@
                 </div>
             </dl>
 
+            @if ($appointment->customer_message)
+                <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer message</h4>
+                    <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $appointment->customer_message }}</p>
+                </div>
+            @endif
         </section>
+
+        @if ($appointment->proposals->isNotEmpty())
+            <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                <h3 class="text-sm font-bold text-[#0F172A]">Alternative time proposals</h3>
+                <div class="mt-4 space-y-3">
+                    @foreach ($appointment->proposals as $proposal)
+                        @php
+                            $proposalStatusClasses = match ($proposal->status) {
+                                \App\Models\AppointmentProposal::STATUS_PENDING => 'border-amber-200 bg-amber-50 text-amber-700',
+                                \App\Models\AppointmentProposal::STATUS_ACCEPTED => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                                \App\Models\AppointmentProposal::STATUS_DECLINED => 'border-rose-200 bg-rose-50 text-rose-700',
+                                default => 'border-slate-200 bg-slate-50 text-slate-700',
+                            };
+                        @endphp
+                        <article class="rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-sm font-semibold text-[#0F172A]">
+                                    {{ $proposal->proposed_datetime->format('M j, Y g:i A') }}
+                                </p>
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $proposalStatusClasses }}">
+                                    {{ \Illuminate\Support\Str::headline($proposal->status) }}
+                                </span>
+                            </div>
+                            @if ($proposal->message)
+                                <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $proposal->message }}</p>
+                            @endif
+                            <p class="mt-2 text-xs text-slate-500">
+                                Proposed by {{ $proposal->proposedBy?->name ?: 'Agent' }}
+                            </p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
@@ -201,6 +307,12 @@
                                 {{ $history->previous_scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}
                                 <span class="mx-1 text-slate-400">&rarr;</span>
                                 {{ $history->new_scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}
+                            </p>
+                        @endif
+                        @if ($history->customer_visible_reason)
+                            <p class="mt-2 text-sm text-rose-800">
+                                <span class="font-semibold">Rejection reason:</span>
+                                {{ $history->customer_visible_reason }}
                             </p>
                         @endif
                         @if ($history->changedBy?->name)

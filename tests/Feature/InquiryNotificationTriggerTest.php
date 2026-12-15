@@ -9,6 +9,7 @@ use App\Models\District;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -29,7 +30,7 @@ class InquiryNotificationTriggerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_new_inquiry_notifies_all_active_admin_users(): void
+    public function test_new_inquiry_for_an_unassigned_property_notifies_all_active_admin_users(): void
     {
         $adminOne = $this->makeUser('Admin One', ['Admin']);
         $adminTwo = $this->makeUser('Admin Two', ['Admin']);
@@ -54,6 +55,121 @@ class InquiryNotificationTriggerTest extends TestCase
         );
         $this->assertSame(['inquiry_id' => $inquiry->id], $notifications->first()->data);
         $this->assertSame($customer->id, $inquiry->customer_id);
+        $this->assertDatabaseCount('inquiry_assignments', 0);
+    }
+
+    public function test_new_inquiry_is_assigned_to_the_property_agent_without_notifying_admins(): void
+    {
+        $admin = $this->makeUser('Property Assignment Admin', ['Admin']);
+        $agent = $this->makeUser('Property Assignment Agent', ['Agent']);
+        $customer = $this->makeUser('Property Assignment Customer', [CustomerRole::NAME]);
+        $property = $this->createAvailableProperty();
+        $this->assignPropertyAgent($property, $agent, $admin);
+
+        $this->actAsRole($customer, CustomerRole::NAME);
+        $inquiry = app(InquiryService::class)->createForCustomer(
+            $property,
+            'Property question',
+            'Please provide more information.'
+        );
+
+        $assignment = InquiryAssignment::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->whereNull('unassigned_at')
+            ->firstOrFail();
+        $notification = AppNotification::query()
+            ->where('type', 'inquiry.assigned')
+            ->firstOrFail();
+
+        $this->assertSame($agent->id, $assignment->agent_id);
+        $this->assertSame($admin->id, $assignment->assigned_by);
+        $this->assertSame($agent->id, $notification->user_id);
+        $this->assertSame([
+            'inquiry_id' => $inquiry->id,
+            'assignment_id' => $assignment->id,
+        ], $notification->data);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $admin->id,
+            'type' => 'inquiry.created',
+        ]);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    public function test_inactive_property_agent_leaves_new_inquiry_unassigned_and_notifies_admins(): void
+    {
+        $admin = $this->makeUser('Inactive Property Agent Admin', ['Admin']);
+        $inactiveAgent = $this->makeUser('Inactive Property Agent', ['Agent'], false);
+        $customer = $this->makeUser('Inactive Property Agent Customer', [CustomerRole::NAME]);
+        $property = $this->createAvailableProperty();
+        $this->assignPropertyAgent($property, $inactiveAgent, $admin);
+
+        $this->actAsRole($customer, CustomerRole::NAME);
+        $inquiry = app(InquiryService::class)->createForCustomer(
+            $property,
+            null,
+            'Please contact me about this property.'
+        );
+
+        $this->assertDatabaseMissing('inquiry_assignments', [
+            'inquiry_id' => $inquiry->id,
+            'unassigned_at' => null,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $admin->id,
+            'type' => 'inquiry.created',
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $inactiveAgent->id,
+            'type' => 'inquiry.assigned',
+        ]);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    public function test_each_customer_inquiry_for_a_property_is_assigned_to_its_property_agent(): void
+    {
+        $admin = $this->makeUser('Shared Property Admin', ['Admin']);
+        $agent = $this->makeUser('Shared Property Agent', ['Agent']);
+        $firstCustomer = $this->makeUser('First Property Customer', [CustomerRole::NAME]);
+        $secondCustomer = $this->makeUser('Second Property Customer', [CustomerRole::NAME]);
+        $property = $this->createAvailableProperty();
+        $this->assignPropertyAgent($property, $agent, $admin);
+        $service = app(InquiryService::class);
+
+        $this->actAsRole($firstCustomer, CustomerRole::NAME);
+        $firstInquiry = $service->createForCustomer(
+            $property,
+            'First question',
+            'Please provide more information.'
+        );
+
+        $this->actAsRole($secondCustomer, CustomerRole::NAME);
+        $secondInquiry = $service->createForCustomer(
+            $property,
+            'Second question',
+            'I would like to know more.'
+        );
+
+        $assignments = InquiryAssignment::query()
+            ->whereIn('inquiry_id', [$firstInquiry->id, $secondInquiry->id])
+            ->whereNull('unassigned_at')
+            ->get();
+
+        $this->assertCount(2, $assignments);
+        $this->assertEqualsCanonicalizing(
+            [$agent->id, $agent->id],
+            $assignments->pluck('agent_id')->all()
+        );
+        $this->assertSame($firstCustomer->id, $firstInquiry->customer_id);
+        $this->assertSame($secondCustomer->id, $secondInquiry->customer_id);
+        $this->assertSame(
+            2,
+            AppNotification::query()->where('type', 'inquiry.assigned')->count()
+        );
+        $this->assertDatabaseCount('notifications', 2);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $admin->id,
+            'type' => 'inquiry.created',
+        ]);
     }
 
     public function test_new_inquiry_does_not_notify_inactive_admin_users(): void
@@ -294,6 +410,17 @@ class InquiryNotificationTriggerTest extends TestCase
     {
         return InquiryAssignment::query()->create([
             'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+    }
+
+    private function assignPropertyAgent(Property $property, User $agent, User $admin): PropertyAssignment
+    {
+        return PropertyAssignment::query()->create([
+            'property_id' => $property->id,
             'agent_id' => $agent->id,
             'assigned_by' => $admin->id,
             'assigned_at' => now(),

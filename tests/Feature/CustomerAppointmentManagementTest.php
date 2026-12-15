@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use App\Models\AppNotification;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
 use App\Models\AppointmentHistory;
+use App\Models\AppointmentProposal;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
+use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -315,13 +319,467 @@ class CustomerAppointmentManagementTest extends TestCase
             ->get(route('role.customer-appointments.index', ['roleSlug' => 'admin']))
             ->assertForbidden();
 
+        $this->flushSession();
         $this->actingAs($agent)
             ->get(route('role.customer-appointments.index', ['roleSlug' => 'agent']))
             ->assertForbidden();
 
+        $this->flushSession();
         $this->actingAs($customer)
             ->get(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
             ->assertOk();
+    }
+
+    public function test_customer_can_submit_a_request_for_an_owned_eligible_inquiry(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Property Agent');
+        $inquiryAgent = $this->createActiveAgent('Inquiry Agent');
+        $inquiry = $this->createInquiry($customer);
+        $inquiry->propertyListing->update(['listing_status' => 'AvAiLaBlE']);
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
+        $inquiry->assignments()->create([
+            'agent_id' => $inquiryAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $scheduledAt = now()->addDays(3)->setTime(10, 0)->format('Y-m-d\TH:i');
+
+        $this->actingAs($customer)
+            ->post(route('role.inquiries.appointments.store', [
+                'roleSlug' => 'customer',
+                'inquiry' => $inquiry->id,
+            ]), [
+                'scheduled_at' => $scheduledAt,
+                'customer_message' => 'Please call before arriving.',
+            ])
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+            ->assertSessionHas('status', 'Appointment request submitted successfully.');
+
+        $appointment = Appointment::query()->where('inquiry_id', $inquiry->id)->firstOrFail();
+
+        $this->assertSame('pending', $appointment->status);
+        $this->assertSame('property_viewing', $appointment->appointment_type);
+        $this->assertSame('Please call before arriving.', $appointment->customer_message);
+        $this->assertNull($appointment->notes);
+        $this->assertSame($customer->id, $appointment->created_by);
+        $this->assertSame(
+            $scheduledAt,
+            $appointment->scheduled_at->format('Y-m-d\TH:i')
+        );
+        $this->assertDatabaseHas('appointment_assignments', [
+            'appointment_id' => $appointment->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'unassigned_at' => null,
+        ]);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'changed_by' => $customer->id,
+            'previous_status' => null,
+            'new_status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $agent->id,
+            'type' => 'appointment.requested',
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $admin->id,
+            'type' => 'appointment.requested',
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $inquiryAgent->id,
+            'type' => 'appointment.requested',
+        ]);
+    }
+
+    public function test_customer_cannot_request_another_customers_inquiry(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($otherCustomer);
+
+        $this->actingAs($customer)
+            ->post(route('role.inquiries.appointments.store', [
+                'roleSlug' => 'customer',
+                'inquiry' => $inquiry->id,
+            ]), $this->customerAppointmentRequestPayload())
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('appointments', 0);
+    }
+
+    public function test_only_customers_can_submit_appointment_requests(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($this->createUserWithRole('Customer'));
+        $route = route('role.inquiries.appointments.store', [
+            'roleSlug' => 'customer',
+            'inquiry' => $inquiry->id,
+        ]);
+        $payload = $this->customerAppointmentRequestPayload();
+
+        $this->post($route, $payload)
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($admin)
+            ->post($route, $payload)
+            ->assertForbidden();
+
+        $this->actingAs($agent)
+            ->post($route, $payload)
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('appointments', 0);
+    }
+
+    public function test_customer_request_rejects_unapproved_deleted_or_unavailable_properties(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $unapprovedInquiry = $this->createInquiry($customer, 'Unapproved');
+        $unapprovedInquiry->propertyListing->property->update(['approval_status' => 'pending']);
+
+        $deletedInquiry = $this->createInquiry($customer, 'Deleted');
+        $deletedInquiry->propertyListing->property->delete();
+
+        $unavailableInquiry = $this->createInquiry($customer, 'Unavailable');
+        $unavailableInquiry->propertyListing->update(['listing_status' => 'unavailable']);
+
+        foreach ([$unapprovedInquiry, $deletedInquiry, $unavailableInquiry] as $inquiry) {
+            $this->actingAs($customer)
+                ->from(route('role.inquiries.index', ['roleSlug' => 'customer']))
+                ->post(route('role.inquiries.appointments.store', [
+                    'roleSlug' => 'customer',
+                    'inquiry' => $inquiry->id,
+                ]), $this->customerAppointmentRequestPayload())
+                ->assertSessionHasErrors('inquiry_id');
+        }
+
+        $this->assertDatabaseCount('appointments', 0);
+    }
+
+    public function test_customer_request_without_an_active_agent_remains_unassigned(): void
+    {
+        $admin = $this->createUserWithRole('Admin', ['name' => 'First Active Admin']);
+        $secondAdmin = $this->createUserWithRole('Admin', ['name' => 'Second Active Admin']);
+        $inactiveAdmin = $this->createUserWithRole('Admin', ['name' => 'Inactive Admin']);
+        $admin->forceFill(['is_active' => true])->save();
+        $secondAdmin->forceFill(['is_active' => true])->save();
+        $inactiveAdmin->forceFill(['is_active' => false])->save();
+        $admin->givePermissionTo(Permission::query()->firstOrCreate([
+            'name' => 'manage appointments',
+            'guard_name' => 'web',
+        ]));
+        $customer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($customer)
+            ->post(route('role.inquiries.appointments.store', [
+                'roleSlug' => 'customer',
+                'inquiry' => $inquiry->id,
+            ]), $this->customerAppointmentRequestPayload())
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+            ->assertSessionHas('status', 'Appointment request submitted successfully.');
+
+        $appointment = Appointment::query()->where('inquiry_id', $inquiry->id)->firstOrFail();
+        $this->assertSame('pending', $appointment->status);
+        $this->assertNull($appointment->activeAssignment);
+        $this->assertDatabaseCount('appointment_assignments', 0);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'changed_by' => $customer->id,
+            'new_status' => Appointment::STATUS_PENDING,
+        ]);
+
+        foreach ([$admin, $secondAdmin] as $activeAdmin) {
+            $notification = AppNotification::query()
+                ->where('user_id', $activeAdmin->id)
+                ->where('type', 'appointment.requested')
+                ->firstOrFail();
+
+            $expectedData = [
+                'appointment_id' => $appointment->id,
+                'inquiry_id' => $inquiry->id,
+                'scheduled_at' => $appointment->scheduled_at->toIso8601String(),
+                'assignment_required' => true,
+            ];
+            $actualData = $notification->data;
+            ksort($expectedData);
+            ksort($actualData);
+
+            $this->assertSame($expectedData, $actualData);
+        }
+
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $inactiveAdmin->id,
+            'type' => 'appointment.requested',
+        ]);
+
+        $this->flushSession();
+        $this->actingAs($admin)
+            ->get(route('role.appointments.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('#'.$appointment->id)
+            ->assertSee('Unassigned');
+
+        $this->get(route('role.appointments.edit', [
+            'roleSlug' => 'admin',
+            'appointment' => $appointment->id,
+        ]))
+            ->assertOk()
+            ->assertSee('Currently Assigned Agent')
+            ->assertSee('Unassigned')
+            ->assertDontSee('name="agent_id"', false);
+    }
+
+    public function test_customer_cannot_submit_a_second_active_appointment_for_an_inquiry(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        foreach (Appointment::ACTIVE_STATUSES as $status) {
+            $inquiry = $this->createInquiry($customer, ucfirst($status).' appointment');
+            $this->createAppointment($inquiry, ['status' => $status]);
+
+            $this->actingAs($customer)
+                ->from(route('role.inquiries.index', ['roleSlug' => 'customer']))
+                ->post(route('role.inquiries.appointments.store', [
+                    'roleSlug' => 'customer',
+                    'inquiry' => $inquiry->id,
+                ]), $this->customerAppointmentRequestPayload())
+                ->assertSessionHasErrors('inquiry_id');
+        }
+
+        $this->assertDatabaseCount('appointments', count(Appointment::ACTIVE_STATUSES));
+    }
+
+    public function test_completed_and_cancelled_appointments_do_not_block_new_requests(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+
+        foreach ([Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED] as $status) {
+            $inquiry = $this->createInquiry($customer, ucfirst($status).' appointment');
+            $this->createAppointment($inquiry, ['status' => $status]);
+
+            $this->actingAs($customer)
+                ->post(route('role.inquiries.appointments.store', [
+                    'roleSlug' => 'customer',
+                    'inquiry' => $inquiry->id,
+                ]), $this->customerAppointmentRequestPayload())
+                ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+                ->assertSessionHas('status', 'Appointment request submitted successfully.');
+        }
+
+        $this->assertDatabaseCount('appointments', 4);
+    }
+
+    public function test_customer_request_rejects_a_past_datetime(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($customer);
+
+        $this->actingAs($customer)
+            ->from(route('role.inquiries.index', ['roleSlug' => 'customer']))
+            ->post(route('role.inquiries.appointments.store', [
+                'roleSlug' => 'customer',
+                'inquiry' => $inquiry->id,
+            ]), $this->customerAppointmentRequestPayload([
+                'scheduled_at' => now()->subDay()->format('Y-m-d\TH:i'),
+            ]))
+            ->assertSessionHasErrors('scheduled_at');
+
+        $this->assertDatabaseCount('appointments', 0);
+    }
+
+    public function test_customer_cannot_forge_the_agent_assignment(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $assignedAgent = $this->createActiveAgent('Assigned Agent');
+        $forgedAgent = $this->createActiveAgent('Forged Agent');
+        $inquiry = $this->createInquiry($customer);
+        $inquiry->assignments()->create([
+            'agent_id' => $assignedAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($customer)
+            ->from(route('role.inquiries.index', ['roleSlug' => 'customer']))
+            ->post(route('role.inquiries.appointments.store', [
+                'roleSlug' => 'customer',
+                'inquiry' => $inquiry->id,
+            ]), $this->customerAppointmentRequestPayload([
+                'agent_id' => $forgedAgent->id,
+            ]))
+            ->assertSessionHasErrors('agent_id');
+
+        $this->assertDatabaseCount('appointments', 0);
+        $this->assertDatabaseCount('appointment_assignments', 0);
+    }
+
+    public function test_customer_can_accept_a_pending_proposal_and_confirm_the_proposed_schedule(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Assigned Agent');
+        $appointment = $this->createAppointment($this->createInquiry($customer), [
+            'scheduled_at' => now()->addDays(2)->setTime(10, 0),
+        ]);
+        $this->assignAgent($appointment, $agent, $admin);
+        $proposedAt = now()->addDays(5)->setTime(14, 30);
+        $proposal = AppointmentProposal::query()->create([
+            'appointment_id' => $appointment->id,
+            'proposed_by' => $agent->id,
+            'proposed_datetime' => $proposedAt,
+            'message' => 'An alternative time for your visit.',
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+        $originalSchedule = $appointment->scheduled_at->copy();
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.proposals.respond', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+                'proposal' => $proposal->id,
+            ]), ['decision' => 'accepted'])
+            ->assertRedirect(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertSessionHas('status', 'Appointment proposal accepted.');
+
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+        $this->assertSame($proposedAt->timestamp, $appointment->fresh()->scheduled_at->timestamp);
+        $this->assertSame(AppointmentProposal::STATUS_ACCEPTED, $proposal->fresh()->status);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'changed_by' => $customer->id,
+            'previous_status' => Appointment::STATUS_PENDING,
+            'new_status' => Appointment::STATUS_CONFIRMED,
+            'previous_scheduled_at' => $originalSchedule->format('Y-m-d H:i:s'),
+            'new_scheduled_at' => $proposedAt->format('Y-m-d H:i:s'),
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $agent->id,
+            'type' => 'appointment.proposal_accepted',
+        ]);
+    }
+
+    public function test_customer_can_decline_a_pending_proposal_without_changing_the_requested_schedule(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAppointment($this->createInquiry($customer), [
+            'scheduled_at' => now()->addDays(2)->setTime(10, 0),
+        ]);
+        $this->assignAgent($appointment, $agent, $admin);
+        $proposal = AppointmentProposal::query()->create([
+            'appointment_id' => $appointment->id,
+            'proposed_by' => $agent->id,
+            'proposed_datetime' => now()->addDays(5)->setTime(14, 30),
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+        $originalSchedule = $appointment->scheduled_at->copy();
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.proposals.respond', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+                'proposal' => $proposal->id,
+            ]), ['decision' => 'declined'])
+            ->assertRedirect(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertSessionHas('status', 'Appointment proposal declined.');
+
+        $this->assertSame(Appointment::STATUS_PENDING, $appointment->fresh()->status);
+        $this->assertSame($originalSchedule->timestamp, $appointment->fresh()->scheduled_at->timestamp);
+        $this->assertSame(AppointmentProposal::STATUS_DECLINED, $proposal->fresh()->status);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'changed_by' => $customer->id,
+            'previous_status' => Appointment::STATUS_PENDING,
+            'new_status' => Appointment::STATUS_PENDING,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $agent->id,
+            'type' => 'appointment.proposal_declined',
+        ]);
+    }
+
+    public function test_proposal_response_requires_appointment_ownership_and_a_pending_proposal(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAppointment($this->createInquiry($customer));
+        $this->assignAgent($appointment, $agent, $admin);
+        $proposal = AppointmentProposal::query()->create([
+            'appointment_id' => $appointment->id,
+            'proposed_by' => $agent->id,
+            'proposed_datetime' => now()->addDays(5)->setTime(14, 30),
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+        $route = route('role.customer-appointments.proposals.respond', [
+            'roleSlug' => 'customer',
+            'appointment' => $appointment->id,
+            'proposal' => $proposal->id,
+        ]);
+
+        $this->actingAs($otherCustomer)
+            ->post($route, ['decision' => 'accepted'])
+            ->assertNotFound();
+
+        $proposal->update(['status' => AppointmentProposal::STATUS_DECLINED]);
+        $this->actingAs($customer)
+            ->from(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->post($route, ['decision' => 'accepted'])
+            ->assertSessionHasErrors('decision');
+
+        $this->assertSame(Appointment::STATUS_PENDING, $appointment->fresh()->status);
+        $this->assertSame(AppointmentProposal::STATUS_DECLINED, $proposal->fresh()->status);
+        $this->assertDatabaseCount('appointment_history', 0);
+    }
+
+    public function test_customer_appointment_history_displays_rejection_reason_but_not_internal_remarks(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $appointment = $this->createAppointment($this->createInquiry($customer), [
+            'status' => Appointment::STATUS_REJECTED,
+            'notes' => 'PRIVATE-INTERNAL-NOTE',
+        ]);
+        AppointmentHistory::create([
+            'appointment_id' => $appointment->id,
+            'changed_by' => $admin->id,
+            'previous_status' => Appointment::STATUS_PENDING,
+            'new_status' => Appointment::STATUS_REJECTED,
+            'remarks' => 'Customer-visible rejection reason.',
+        ]);
+        AppointmentHistory::create([
+            'appointment_id' => $appointment->id,
+            'changed_by' => $admin->id,
+            'previous_status' => Appointment::STATUS_REJECTED,
+            'new_status' => Appointment::STATUS_REJECTED,
+            'remarks' => 'PRIVATE-INTERNAL-HISTORY-REMARK',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Customer-visible rejection reason.')
+            ->assertDontSee('PRIVATE-INTERNAL-NOTE')
+            ->assertDontSee('PRIVATE-INTERNAL-HISTORY-REMARK');
     }
 
     private function createAppointment(Inquiry $inquiry, array $attributes = []): Appointment
@@ -337,6 +795,14 @@ class CustomerAppointmentManagementTest extends TestCase
         ], $attributes));
     }
 
+    private function customerAppointmentRequestPayload(array $overrides = []): array
+    {
+        return array_replace([
+            'scheduled_at' => now()->addDays(3)->setTime(10, 0)->format('Y-m-d\TH:i'),
+            'customer_message' => 'Please contact me about the viewing.',
+        ], $overrides);
+    }
+
     private function assignAgent(Appointment $appointment, User $agent, User $admin): AppointmentAssignment
     {
         return AppointmentAssignment::create([
@@ -344,6 +810,17 @@ class CustomerAppointmentManagementTest extends TestCase
             'agent_id' => $agent->id,
             'assigned_by' => $admin->id,
             'assigned_at' => now(),
+        ]);
+    }
+
+    private function assignPropertyAgent(Inquiry $inquiry, User $agent, User $admin): PropertyAssignment
+    {
+        return PropertyAssignment::query()->create([
+            'property_id' => $inquiry->propertyListing->property_id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
         ]);
     }
 

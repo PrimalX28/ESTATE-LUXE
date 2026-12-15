@@ -29,45 +29,28 @@
 
         $appointmentInquiryOptions = $eligibleInquiries->map(function ($inquiry) use ($appointmentProperties): array {
             $propertyId = $inquiry->propertyListing?->property?->id;
-            $currentAgent = $inquiry->currentAssignment?->agent;
 
             return [
                 'id' => $inquiry->id,
                 'customerName' => $inquiry->customer?->name ?: 'Customer unavailable',
                 'propertyTitle' => $inquiry->propertyListing?->property?->title ?: 'Property unavailable',
                 'propertyAddress' => $appointmentProperties->get($propertyId)?->address?->address_line ?: '',
-                'currentAgentId' => $currentAgent?->id,
-                'currentAgentName' => $currentAgent?->name,
-                'currentAgentInactive' => (bool) $inquiry->getAttribute('current_agent_is_inactive'),
             ];
         })->values();
-
-        $appointmentAgentOptions = $selectableAgents->map(fn ($agent): array => [
-            'id' => $agent->id,
-            'name' => $agent->name,
-        ])->values();
     @endphp
     <div
         x-data="{
             eligibleInquiries: @js($appointmentInquiryOptions),
-            activeAgents: @js($appointmentAgentOptions),
             selectedInquiryId: @js((string) old('inquiry_id', '')),
-            selectedAgentId: @js((string) old('agent_id', '')),
             appointmentType: @js(old('appointment_type', 'property_viewing')),
             location: @js(old('location', '')),
             locationWasSubmitted: @js(old('location') !== null),
             get selectedInquiry() {
                 return this.eligibleInquiries.find(inquiry => String(inquiry.id) === String(this.selectedInquiryId)) || null;
             },
-            get hasActiveInquiryAgent() {
-                return this.selectedInquiry
-                    && !this.selectedInquiry.currentAgentInactive
-                    && this.activeAgents.some(agent => String(agent.id) === String(this.selectedInquiry.currentAgentId));
-            },
             selectInquiry(inquiryId) {
                 this.selectedInquiryId = inquiryId;
                 const inquiry = this.selectedInquiry;
-                this.selectedAgentId = this.hasActiveInquiryAgent ? String(inquiry.currentAgentId) : '';
                 if (this.appointmentType === 'property_viewing') {
                     this.location = inquiry ? inquiry.propertyAddress : '';
                 }
@@ -81,12 +64,8 @@
         }"
         x-init="
             if (selectedInquiryId) {
-                const submittedAgentId = selectedAgentId;
                 const submittedLocation = location;
                 selectInquiry(selectedInquiryId);
-                if (activeAgents.some(agent => String(agent.id) === String(submittedAgentId))) {
-                    selectedAgentId = String(submittedAgentId);
-                }
                 if (locationWasSubmitted) {
                     location = submittedLocation;
                 }
@@ -160,31 +139,8 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label for="appointment-agent" class="mb-1.5 block text-xs font-semibold text-slate-700">Agent <span class="text-rose-500">*</span></label>
-                        <select
-                            id="appointment-agent"
-                            name="agent_id"
-                            :required="!hasActiveInquiryAgent"
-                            :disabled="activeAgents.length === 0"
-                            :value="selectedAgentId"
-                            @change="selectedAgentId = $event.target.value"
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
-                        >
-                            <option value="">Select an active Agent</option>
-                            @foreach ($selectableAgents as $agent)
-                                <option value="{{ $agent->id }}">{{ $agent->name }}</option>
-                            @endforeach
-                        </select>
-                        <p x-cloak x-show="selectedInquiry && selectedInquiry.currentAgentInactive" class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">
-                            The inquiry's current Agent <span class="font-semibold" x-text="selectedInquiry ? selectedInquiry.currentAgentName : ''"></span> is inactive. Select another active Agent to continue.
-                        </p>
-                        @if ($selectableAgents->isEmpty())
-                            <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" role="status">No active Agents are available. An active Agent must be available before an appointment can be created.</p>
-                        @endif
-                        @error('agent_id')
-                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                        @enderror
+                    <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800" role="status">
+                        The Agent is assigned automatically from the Property's current active assignment. If no eligible Agent is assigned, this appointment will remain unassigned and active Admins will be notified.
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -241,7 +197,7 @@
                 <div class="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div class="flex justify-end gap-2">
                         <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</a>
-                        <button type="submit" :disabled="activeAgents.length === 0" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">Create Appointment</button>
+                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Create Appointment</button>
                     </div>
                 </div>
             </form>
