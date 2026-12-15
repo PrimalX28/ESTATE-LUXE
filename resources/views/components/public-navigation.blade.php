@@ -298,7 +298,7 @@
         aria-label="Open Navigation Menu"
         aria-expanded="false"
         aria-controls="mobileDrawer"
-        class="xl:hidden inline-flex h-9 w-9 items-center justify-center shrink-0 rounded-full border border-primary/10 bg-white/60 text-primary hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
+        class="xl:hidden inline-flex h-11 w-11 items-center justify-center shrink-0 rounded-full border border-primary/10 bg-white/60 text-primary hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
       >
         <svg id="mobileMenuIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
           <path stroke-linecap="square" d="M4 7h16M4 12h16M4 17h16" />

@@ -18,6 +18,7 @@
             color: var(--el-text);
         }
 
+        .customer-dashboard h1,
         .customer-dashboard h2,
         .customer-dashboard h3,
         .customer-dashboard h4 {
@@ -256,7 +257,7 @@
 
         .customer-dashboard .elx-property-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 1rem;
             margin-top: 1rem;
         }
@@ -361,7 +362,7 @@
             color: var(--el-accent);
         }
 
-        .customer-dashboard .elx-empty h4 {
+        .customer-dashboard .elx-empty h3 {
             margin-top: 0.9rem;
             font-size: 1rem;
             font-weight: 600;
@@ -385,6 +386,10 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 1.25rem;
             margin-top: 1.25rem;
+        }
+
+        .customer-dashboard .elx-columns--empty-notifications {
+            align-items: start;
         }
 
         .customer-dashboard .elx-list {
@@ -473,9 +478,6 @@
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
-            .customer-dashboard .elx-property-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
         }
 
         @media (max-width: 768px) {
@@ -518,10 +520,10 @@
                     <span class="elx-eyebrow-line" aria-hidden="true"></span>
                     Private client workspace
                 </p>
-                <h2 id="customer-welcome" class="elx-title">
+                <h1 id="customer-welcome" class="elx-title">
                     Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening') }},
                     {{ explode(' ', auth()->user()->name)[0] }}
-                </h2>
+                </h1>
                 <p class="elx-subtitle">
                     {{ now()->format('l, F j, Y') }} — your private overview, current activity and next steps in one place.
                 </p>
@@ -555,7 +557,7 @@
             <div class="elx-panel-head">
                 <div>
                     <p class="elx-eyebrow">Curated residences</p>
-                    <h3 id="explore-heading" class="elx-heading">Explore properties</h3>
+                    <h2 id="explore-heading" class="elx-heading">Explore properties</h2>
                     <p class="elx-heading-note">
                         {{ $availablePropertiesCount }} {{ \Illuminate\Support\Str::plural('residence', $availablePropertiesCount) }} currently available to view.
                     </p>
@@ -593,7 +595,7 @@
                                         <span class="elx-badge">{{ $property['purpose_label'] }}</span>
                                     @endif
                                 </div>
-                                <h4 class="elx-property-title">{{ $property['title'] }}</h4>
+                                <h3 class="elx-property-title">{{ $property['title'] }}</h3>
                                 <p class="elx-property-location">{{ $property['location'] }}</p>
 
                                 <div class="elx-property-meta">
@@ -622,7 +624,7 @@
                     <span class="elx-empty-icon">
                         <x-icon name="house" class="h-6 w-6" />
                     </span>
-                    <h4>No residences are available yet</h4>
+                    <h3>No residences are available yet</h3>
                     <p>
                         Approved homes with an available listing will appear here. In the meantime, explore the public collection.
                     </p>
@@ -631,12 +633,12 @@
             @endif
         </section>
 
-        <div class="elx-columns">
+        <div class="elx-columns @if ($notifications->isEmpty()) elx-columns--empty-notifications @endif">
             <section class="elx-panel" aria-labelledby="activity-heading">
                 <div class="elx-panel-head">
                     <div>
                         <p class="elx-eyebrow">Your timeline</p>
-                        <h3 id="activity-heading" class="elx-heading">Recent activity</h3>
+                        <h2 id="activity-heading" class="elx-heading">Recent activity</h2>
                     </div>
                 </div>
 
@@ -669,7 +671,7 @@
                         <span class="elx-empty-icon">
                             <x-icon name="activity" class="h-6 w-6" />
                         </span>
-                        <h4>No activity yet</h4>
+                        <h3>No activity yet</h3>
                         <p>Your inquiries, viewings and agreements will appear here as they happen.</p>
                     </div>
                 @endif
@@ -679,7 +681,7 @@
                 <div class="elx-panel-head">
                     <div>
                         <p class="elx-eyebrow">Updates</p>
-                        <h3 id="notifications-heading" class="elx-heading">Notifications</h3>
+                        <h2 id="notifications-heading" class="elx-heading">Notifications</h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <span
@@ -731,7 +733,7 @@
                         <span class="elx-empty-icon">
                             <x-icon name="bell" class="h-6 w-6" />
                         </span>
-                        <h4>No notifications</h4>
+                        <h3>No notifications</h3>
                         <p>Updates about your inquiries and transactions will appear here.</p>
                     </div>
                 @endif
