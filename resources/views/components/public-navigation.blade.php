@@ -24,6 +24,21 @@
   <style>
     #mainHeader {
       z-index: 40;
+      transform: translateY(0);
+      opacity: 1;
+      transition: transform 300ms ease-in-out, opacity 300ms ease-in-out;
+    }
+
+    #mainHeader.is-hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #mainHeader {
+        transition: none;
+      }
     }
 
     #mainHeader[data-typography-context="public"] #brandLogoLink > span {
@@ -106,7 +121,7 @@
       data-notification-read-url-template="{{ route('notifications.read', ['notification' => '__notification__']) }}"
       data-notifications-read-all-url="{{ route('notifications.read-all') }}"
     @endif
-    class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-5 pt-3 text-primary transition-all duration-300"
+    class="fixed {{ request()->routeIs('home') ? 'pt-8' : 'pt-3' }} top-0 left-0 right-0 z-40 px-3 sm:px-5 text-primary transition-all duration-300"
   >
     <div
       id="navPill"
@@ -632,21 +647,80 @@
         return;
       }
 
+      const hideThreshold = 100;
+      let previousScrollY = window.scrollY;
+      let previousScrolledState = null;
+      let headerHidden = false;
+      let scrollFramePending = false;
+
+      function hasOpenNavigationInteraction() {
+        const notificationPanels = [
+          document.getElementById('customerNotificationsDesktop'),
+          document.getElementById('customerNotificationsMobile'),
+        ];
+        const notificationOpen = notificationPanels.some((panel) =>
+          panel && window.getComputedStyle(panel).display !== 'none'
+        );
+
+        return Boolean(
+          mainHeader.querySelector('details[open]')
+          || notificationOpen
+          || !mobileDrawer.classList.contains('hidden')
+          || mainHeader.contains(document.activeElement)
+        );
+      }
+
+      function setHeaderHidden(hidden) {
+        if (headerHidden === hidden) return;
+
+        headerHidden = hidden;
+        mainHeader.classList.toggle('is-hidden', hidden);
+        mainHeader.inert = hidden;
+        mainHeader.setAttribute('aria-hidden', String(hidden));
+      }
+
       function updateHeaderOnScroll() {
-        const isScrolled = mainHeader.dataset.homepage !== 'true' || window.scrollY > 48;
-        if (isScrolled) {
-          navPill.style.background = 'rgba(255, 255, 255, 0.95)';
-          navPill.style.borderColor = '#E2E8F0';
-          navPill.style.boxShadow = '0 12px 38px rgba(15, 23, 42, 0.16)';
-          navPill.classList.remove('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
-          navPill.classList.add('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
-        } else {
-          navPill.style.background = 'rgba(255, 255, 255, 0.80)';
-          navPill.style.borderColor = 'rgba(255, 255, 255, 0.70)';
-          navPill.style.boxShadow = '0 10px 35px rgba(15, 23, 42, 0.12)';
-          navPill.classList.remove('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
-          navPill.classList.add('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
+        const currentScrollY = Math.max(0, window.scrollY);
+        const keepVisible = currentScrollY <= hideThreshold || hasOpenNavigationInteraction();
+
+        if (keepVisible) {
+          setHeaderHidden(false);
+        } else if (currentScrollY > previousScrollY) {
+          setHeaderHidden(true);
+        } else if (currentScrollY < previousScrollY) {
+          setHeaderHidden(false);
         }
+
+        previousScrollY = currentScrollY;
+
+        const isScrolled = mainHeader.dataset.homepage !== 'true' || currentScrollY > 48;
+        if (previousScrolledState !== isScrolled) {
+          if (isScrolled) {
+            navPill.style.background = 'rgba(255, 255, 255, 0.95)';
+            navPill.style.borderColor = '#E2E8F0';
+            navPill.style.boxShadow = '0 12px 38px rgba(15, 23, 42, 0.16)';
+            navPill.classList.remove('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
+            navPill.classList.add('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
+          } else {
+            navPill.style.background = 'rgba(255, 255, 255, 0.80)';
+            navPill.style.borderColor = 'rgba(255, 255, 255, 0.70)';
+            navPill.style.boxShadow = '0 10px 35px rgba(15, 23, 42, 0.12)';
+            navPill.classList.remove('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
+            navPill.classList.add('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
+          }
+
+          previousScrolledState = isScrolled;
+        }
+      }
+
+      function scheduleHeaderUpdate() {
+        if (scrollFramePending) return;
+
+        scrollFramePending = true;
+        window.requestAnimationFrame(() => {
+          scrollFramePending = false;
+          updateHeaderOnScroll();
+        });
       }
 
       function setMobileMenuOpen(open) {
@@ -657,7 +731,7 @@
         mobileMenuToggle.setAttribute('aria-label', open ? 'Close Navigation Menu' : 'Open Navigation Menu');
       }
 
-      window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
+      window.addEventListener('scroll', scheduleHeaderUpdate, { passive: true });
       updateHeaderOnScroll();
 
       mobileMenuToggle.addEventListener('click', () => {

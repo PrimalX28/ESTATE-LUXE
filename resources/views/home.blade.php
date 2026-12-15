@@ -245,7 +245,7 @@
          2. FULL-BLEED ARCHITECTURAL HERO SECTION
          Restrained typography, architectural framing lines, and clear space.
     ====================================================================== -->
-    <section class="relative min-h-[90vh] lg:min-h-[94vh] flex items-end bg-primary text-white overflow-hidden pt-20">
+    <section class="relative min-h-[90vh] lg:min-h-[94vh] flex items-start bg-primary text-white overflow-hidden">
       <!-- Full-bleed architectural imagery with fallback graphic -->
       <div class="absolute inset-0 z-0">
         <img
@@ -278,27 +278,28 @@
 
       <!-- Quiet Architectural Content & Monograph Elevation Line -->
       <div class="relative z-10 arch-container pb-16 sm:pb-20 lg:pb-24 pt-28">
-        <div class="max-w-2xl space-y-6">
+        <div class="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-14">
+        <div class="max-w-3xl space-y-6 lg:col-span-7">
           <div class="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
             <span class="w-7 h-[1px] bg-accent"></span>
-            <span>Architectural Monograph</span>
+            <span>Thoughtful real estate, made personal</span>
           </div>
 
-          <h1 class="font-display text-4xl sm:text-5xl lg:text-[4.35rem] font-semibold tracking-[-0.03em] leading-[1.05] text-white">
-            Residences conceived as enduring architecture.
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-[-0.03em] leading-[1.05] text-white">
+            Find a home that feels right for the life you want.
           </h1>
 
-          <p class="text-base sm:text-lg text-slate-200/85 leading-[1.65] max-w-lg font-normal">
-            Quiet proportions, honest materials, and light shaped over time.
+          <p class="text-base sm:text-lg text-slate-200/90 leading-[1.65] max-w-2xl font-normal">
+            Explore distinctive homes for sale and rent, compare the details that matter, and get considered guidance at every step.
           </p>
 
           <div class="flex flex-wrap items-center gap-7 pt-3">
             <a
-              href="#discover"
-              class="inline-flex items-center justify-center gap-3 px-6 py-3.5 bg-white text-primary text-xs font-semibold uppercase tracking-[0.12em] rounded-none hover:bg-canvas transition-colors"
+              href="#properties"
+              class="inline-flex min-h-12 items-center justify-center gap-3 px-6 py-3.5 bg-white text-primary text-xs font-semibold uppercase tracking-[0.12em] rounded-none hover:bg-canvas transition-colors"
             >
-              <span>Explore Properties</span>
-              <span aria-hidden="true">ΓåÆ</span>
+              <span>Search properties</span>
+              <span aria-hidden="true">&rarr;</span>
             </a>
 
             <button
@@ -306,13 +307,47 @@
               id="heroConsultationBtn"
               class="editorial-link text-xs font-medium uppercase tracking-[0.14em] text-slate-200 hover:text-accent transition-colors py-2"
             >
-              <span>Private Consultation</span>
+              <span>Talk with our team</span>
             </button>
           </div>
         </div>
 
+        <aside aria-label="How we help you find a property" class="border border-white/20 bg-primary/55 p-6 backdrop-blur-sm sm:p-7 lg:col-span-5">
+          <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">A clearer way to move</p>
+          <h2 class="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">From first search to front door.</h2>
+          <div class="mt-6 divide-y divide-white/15 border-y border-white/15">
+            <div class="flex gap-4 py-4">
+              <span class="text-xs font-semibold tabular-nums text-accent">01</span>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Explore with purpose</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-300">Find available homes by location, price, and the features you need.</p>
+              </div>
+            </div>
+            <div class="flex gap-4 py-4">
+              <span class="text-xs font-semibold tabular-nums text-accent">02</span>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Choose your next step</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-300">Browse options to buy or rent, then arrange a conversation when you are ready.</p>
+              </div>
+            </div>
+          </div>
+          <a href="#discover" class="editorial-link mt-5 min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:text-accent">
+            <span>See the collection</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </aside>
+
+        </div>
+        <div class="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-5 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-14 sm:text-[11px]">
+          <span>Homes for sale</span>
+          <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
+          <span>Homes for rent</span>
+          <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
+          <span>Personal guidance</span>
+        </div>
+
         <!-- Minimal Architectural Datum Line -->
-        <div class="mt-14 pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-[11px] uppercase tracking-[0.16em] text-slate-300/80 tabular-nums-strict">
+        <div class="hidden mt-14 pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-[11px] uppercase tracking-[0.16em] text-slate-300/80 tabular-nums-strict">
           <span>Selected Works ┬╖ Acquisition &amp; Lease</span>
           <span class="text-accent">EL.01 ΓÇö EL.06</span>
         </div>
