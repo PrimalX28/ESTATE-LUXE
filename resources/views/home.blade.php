@@ -237,6 +237,7 @@
       ->unique()
       ->sort()
       ->values();
+    $hasActiveSearchFilters = collect($filters)->contains(fn ($value) => $value !== '' && $value !== null);
   @endphp
 
   <main id="top">
@@ -316,6 +317,90 @@
           <span class="text-accent">EL.01 ΓÇö EL.06</span>
         </div>
       </div>
+    </section>
+
+    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1360px] px-4 sm:px-8">
+      <form id="catalogFilters" method="GET" action="{{ route('home') }}" class="space-y-5 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card sm:p-7">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div class="md:col-span-6">
+            <label for="searchInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Location or Property Name</label>
+            <div class="relative">
+              <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="searchInput" name="search" type="search" value="{{ $search }}" placeholder="City, neighborhood, or property name" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] pl-10 pr-4 text-[13.5px] text-[#09090B] placeholder-[#71717A] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none">
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="typeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Property Type</label>
+            <select id="typeSelect" name="category_id" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
+              <option value="">All Property Types</option>
+              @foreach ($categories as $category)
+                <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
+              @endforeach
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="listingTypeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Listing Type</label>
+            <select id="listingTypeSelect" name="purpose" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
+              <option value="">All Available Listings</option>
+              <option value="sale" @selected(($filters['purpose'] ?? '') === 'sale')>For Sale</option>
+              <option value="rent" @selected(($filters['purpose'] ?? '') === 'rent')>For Rent</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="border-t border-[#E4E4E7]"></div>
+
+        <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-12">
+          <div class="lg:col-span-2">
+            <label for="currencySelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Currency</label>
+            <select id="currencySelect" name="currency" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
+              <option value="">All Currencies</option>
+              @foreach ($currencies as $currency)
+                <option value="{{ $currency }}" @selected(($filters['currency'] ?? '') === $currency)>{{ $currency }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label for="minPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Minimum Price</label>
+            <input id="minPriceInput" name="min_price" type="number" min="0" step="any" value="{{ $filters['min_price'] ?? '' }}" placeholder="No minimum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
+          </div>
+          <div class="lg:col-span-2">
+            <label for="maxPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Maximum Price</label>
+            <input id="maxPriceInput" name="max_price" type="number" min="0" step="any" value="{{ $filters['max_price'] ?? '' }}" placeholder="No maximum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
+          </div>
+          <div class="lg:col-span-2">
+            <label for="bedroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bedrooms</label>
+            <select id="bedroomsSelect" name="min_bedrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
+              <option value="">Any Beds</option>
+              @foreach (range(1, 6) as $bedrooms)
+                <option value="{{ $bedrooms }}" @selected((string) ($filters['min_bedrooms'] ?? '') === (string) $bedrooms)>{{ $bedrooms }}+ Bedrooms</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label for="bathroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bathrooms</label>
+            <select id="bathroomsSelect" name="min_bathrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
+              <option value="">Any Baths</option>
+              @foreach (range(1, 5) as $bathrooms)
+                <option value="{{ $bathrooms }}" @selected((string) ($filters['min_bathrooms'] ?? '') === (string) $bathrooms)>{{ $bathrooms }}+ Bathrooms</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
+            <button type="submit" class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#111111] px-5 text-[13.5px] font-medium text-white shadow-subtle transition-colors hover:bg-[#27272A]">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              Search
+            </button>
+            <a href="{{ route('home') }}#properties" class="inline-flex h-11 items-center whitespace-nowrap rounded-xl border border-[#E4E4E7] bg-white px-4 text-[13px] font-medium text-[#52525B] transition-colors hover:border-[#111111] hover:bg-[#FAFAFA] hover:text-[#09090B]">Reset Filters</a>
+          </div>
+        </div>
+      </form>
     </section>
 
     <!-- =====================================================================
@@ -563,7 +648,11 @@
 
           <div id="catalogEmptyState" @if (count($catalogProperties) > 0) hidden @endif class="col-span-1 md:col-span-2 bg-surface border border-hairline p-12 text-center space-y-4" role="status" aria-live="polite">
             <p id="catalogEmptyMessage" class="font-display text-lg font-medium text-primary">
-              No eligible properties are currently available.
+              @if ($hasActiveSearchFilters)
+                No properties match your search criteria.
+              @else
+                No eligible properties are currently available.
+              @endif
             </p>
           </div>
         </div>
@@ -876,6 +965,8 @@
 
       const FEATURED_PROPERTIES = {{ \Illuminate\Support\Js::from($featuredProperties) }};
       const CATALOG_PROPERTIES = {{ \Illuminate\Support\Js::from($catalogProperties) }};
+      const HAS_ACTIVE_SEARCH_FILTERS = {{ \Illuminate\Support\Js::from($hasActiveSearchFilters) }};
+      const HOMEPAGE_RESET_URL = {{ \Illuminate\Support\Js::from(route('home').'#properties') }};
 
       // Application state
       const state = {
@@ -968,14 +1059,14 @@
         catalogCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'work' : 'works'}`;
         catalogEmptyState.hidden = visibleCount > 0;
         document.getElementById('catalogEmptyMessage').textContent = catalogCards.length === 0
-          ? 'No eligible properties are currently available.'
+          ? (HAS_ACTIVE_SEARCH_FILTERS
+            ? 'No properties match your search criteria.'
+            : 'No eligible properties are currently available.')
           : 'No works match this filter.';
       }
 
       resetFiltersBtn.addEventListener('click', () => {
-        state.typology = 'ALL';
-        regionFilterSelect.value = 'ALL';
-        applyTenureFilter('ALL');
+        window.location.assign(HOMEPAGE_RESET_URL);
       });
 
       function configurePropertyImage(image) {
