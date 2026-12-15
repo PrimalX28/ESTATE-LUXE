@@ -54,6 +54,251 @@
       .property-management-page ::-webkit-scrollbar-thumb:hover {
         background: #94a3b8;
       }
+
+      #propertyDrawerOverlay {
+        isolation: isolate;
+      }
+
+      #propertyDrawerOverlay > .property-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: rgba(15, 23, 42, 0.56);
+      }
+
+      #propertyDrawerOverlay > .property-drawer-shell {
+        position: fixed;
+        inset: 0 0 0 auto;
+        z-index: 1;
+        display: flex;
+        width: min(42rem, 100vw);
+        min-width: 0;
+      }
+
+      #propertyDrawerPanel {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        flex-direction: column;
+        overflow: hidden;
+        border-left: 1px solid #e2e8f0;
+        background: #fff !important;
+        isolation: isolate;
+      }
+
+      #propertyDrawerPanel > .property-drawer-header {
+        position: relative;
+        z-index: 1;
+        flex: 0 0 auto;
+        background: #0f172a;
+      }
+
+      #propertyDrawerBody {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: #fff !important;
+        padding: 1.25rem 1rem;
+      }
+
+      #propertyDrawerBody > * {
+        min-width: 0;
+      }
+
+      #propertyDrawerBody .property-drawer-summary {
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #f8f9fa !important;
+      }
+
+      #propertyDrawerBody .property-drawer-status-badges {
+        position: absolute;
+        inset: 0.75rem 0.75rem auto;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      #propertyDrawerBody .property-drawer-summary-info {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+        align-items: center;
+        gap: 1rem;
+        min-width: 0;
+        border-top: 1px solid #e2e8f0;
+        background: #fff !important;
+        padding: 1rem;
+      }
+
+      #propertyDrawerBody .property-drawer-summary-copy,
+      #propertyDrawerBody .property-drawer-summary-price,
+      #propertyDrawerBody .property-drawer-listing-info {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #propertyDrawerBody .property-drawer-summary-price {
+        text-align: right;
+      }
+
+      #propertyDrawerBody .property-drawer-listings {
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #fff !important;
+        padding: 1rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listings-heading,
+      #propertyDrawerBody .property-drawer-listing-meta {
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listing-meta > span {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      #propertyDrawerBody .property-drawer-listing {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        background: #f8f9fa !important;
+        padding: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listing-price {
+        margin-top: 0.25rem;
+        overflow-wrap: anywhere;
+      }
+
+      #propertyDrawerBody .property-drawer-specifications {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-specification {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        background: #f8f9fa !important;
+        padding: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-governance {
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #f8f9fa !important;
+        padding: 1rem;
+      }
+
+      #propertyDrawerBody .property-drawer-governance-heading {
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      #propertyDrawerBody .property-drawer-governance-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-governance-field {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      #propertyDrawerFooter {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex: 0 0 auto;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.625rem;
+        border-top: 1px solid #e2e8f0;
+        background: #f8f9fa !important;
+        padding: 0.875rem 1rem;
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-group {
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      @media (max-width: 767px) {
+        #propertyDrawerBody .property-drawer-summary-info,
+        #propertyDrawerBody .property-drawer-listing,
+        #propertyDrawerBody .property-drawer-governance-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        #propertyDrawerBody .property-drawer-summary-price {
+          text-align: left;
+        }
+
+        #propertyDrawerBody .property-drawer-specifications {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #propertyDrawerBody .property-drawer-listing-action,
+        #propertyDrawerFooter .property-drawer-footer-group > button,
+        #propertyDrawerFooter .property-drawer-footer-group > a {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+
+      @media (max-width: 479px) {
+        #propertyDrawerBody .property-drawer-specifications {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (min-width: 768px) {
+        #propertyDrawerBody {
+          padding: 1.5rem;
+        }
+
+        #propertyDrawerFooter {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          padding-right: 1.5rem;
+          padding-left: 1.5rem;
+        }
+
+        #propertyDrawerFooter .property-drawer-footer-secondary {
+          justify-content: flex-end;
+        }
+      }
     </style>
 @endpush
 
@@ -195,12 +440,13 @@
                           $listing = $property->listings->first();
                           $activeAssignment = $property->assignments->first();
                           $approvalStatus = $property->approval_status;
+                          $thumbnailImage = $property->media->firstWhere('is_primary', true) ?? $property->media->first();
                         @endphp
                         <tr class="transition-colors hover:bg-[#F8F9FA]/70">
                           <td class="px-5 py-4">
                             <div class="flex min-w-0 items-center gap-3">
-                              @if ($property->media->isNotEmpty())
-                                <img src="{{ route('properties.image', ['id' => $property->id]) }}" alt="{{ $property->title }}" class="h-14 w-[76px] shrink-0 rounded-lg border border-[#E2E8F0] object-cover" loading="lazy">
+                              @if ($thumbnailImage)
+                                <img src="{{ route('properties.image', ['id' => $property->id, 'media' => $thumbnailImage->id]) }}" alt="{{ $property->title }}" class="h-14 w-[76px] shrink-0 rounded-lg border border-[#E2E8F0] object-cover" loading="lazy">
                               @else
                                 <span class="flex h-14 w-[76px] shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8]"><x-icon name="house" class="h-6 w-6" /></span>
                               @endif
@@ -255,11 +501,12 @@
                       $listing = $property->listings->first();
                       $activeAssignment = $property->assignments->first();
                       $approvalStatus = $property->approval_status;
+                      $thumbnailImage = $property->media->firstWhere('is_primary', true) ?? $property->media->first();
                     @endphp
                     <article class="p-4 sm:p-5">
                       <div class="flex min-w-0 gap-3 sm:gap-4">
-                        @if ($property->media->isNotEmpty())
-                          <img src="{{ route('properties.image', ['id' => $property->id]) }}" alt="{{ $property->title }}" class="h-24 w-28 shrink-0 rounded-lg border border-[#E2E8F0] object-cover sm:h-28 sm:w-36" loading="lazy">
+                        @if ($thumbnailImage)
+                          <img src="{{ route('properties.image', ['id' => $property->id, 'media' => $thumbnailImage->id]) }}" alt="{{ $property->title }}" class="h-24 w-28 shrink-0 rounded-lg border border-[#E2E8F0] object-cover sm:h-28 sm:w-36" loading="lazy">
                         @else
                           <span class="flex h-24 w-28 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-[#94A3B8] sm:h-28 sm:w-36"><x-icon name="house" class="h-7 w-7" /></span>
                         @endif
@@ -371,7 +618,7 @@
     <!-- Main Operational Content -->
     <div class="w-full space-y-6">
         @if ($errors->any())
-          <div role="alert" class="rounded-[4px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <ul class="list-inside list-disc space-y-1">
               @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
@@ -382,7 +629,7 @@
 
         <!-- 5. Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <span id="policyModePill" class="text-[11px] font-medium px-2 py-0.5 rounded-[4px] bg-slate-100 text-slate-700 border border-[#E2E8F0]">
+          <span id="policyModePill" class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-semantic-border">
             Admin Operations
           </span>
 
@@ -390,7 +637,7 @@
             <button
               type="button"
               onclick="refreshPropertyManagement()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              class="btn-secondary min-h-10 px-3.5 text-xs"
               title="Refresh property inventory"
             >
               <svg id="syncIcon" class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
@@ -402,9 +649,9 @@
 
             <a
               href="{{ route('role.add-property') }}"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold tracking-wide transition-colors"
+              class="btn-primary min-h-10 px-4 text-xs"
             >
-              <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <line x1="12" y1="5" x2="12" y2="19" stroke-linecap="round" />
                 <line x1="5" y1="12" x2="19" y2="12" stroke-linecap="round" />
               </svg>
@@ -419,15 +666,15 @@
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'ALL')"
-            class="text-left bg-white rounded-[6px] border border-[#E2E8F0] hover:border-slate-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+            class="surface-card text-left hover:border-slate-300 p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus focus-visible:ring-offset-2"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Total Properties</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-[#0F172A]"></span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Total Properties</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-luxe-primary"></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
-              <span id="metricTotal" class="font-heading text-2xl font-bold text-[#0F172A] tabular-nums">{{ $statistics['total_properties'] }}</span>
-              <span id="metricPortfolioValue" class="text-[11px] text-[#64748B] tabular-nums">{{ $statistics['sale_listings'] }} sale listing{{ $statistics['sale_listings'] === 1 ? '' : 's' }}</span>
+              <span id="metricTotal" class="font-heading text-2xl font-bold text-luxe-primary tabular-nums">{{ $statistics['total_properties'] }}</span>
+              <span id="metricPortfolioValue" class="text-[11px] text-semantic-text-muted tabular-nums">{{ $statistics['sale_listings'] }} sale listing{{ $statistics['sale_listings'] === 1 ? '' : 's' }}</span>
             </div>
           </button>
 
@@ -435,10 +682,10 @@
           <button
             type="button"
             onclick="quickFilterMetric('Pending Approval', 'ALL')"
-            class="text-left bg-white rounded-[6px] border border-[#E2E8F0] hover:border-amber-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-amber-600"
+            class="surface-card text-left hover:border-amber-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-amber-600"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Pending Approval</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Pending Approval</span>
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
@@ -451,15 +698,15 @@
           <button
             type="button"
             onclick="quickFilterMetric('Approved', 'ALL')"
-            class="text-left bg-white rounded-[6px] border border-[#E2E8F0] hover:border-emerald-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            class="surface-card text-left hover:border-emerald-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-600"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Approved Properties</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Approved Properties</span>
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricApproved" class="font-heading text-2xl font-bold text-emerald-700 tabular-nums">{{ $statistics['approved_properties'] }}</span>
-              <span class="text-[11px] text-[#64748B]">Verified</span>
+              <span class="text-[11px] text-semantic-text-muted">Verified</span>
             </div>
           </button>
 
@@ -467,15 +714,15 @@
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'Available')"
-            class="text-left bg-white rounded-[6px] border border-[#E2E8F0] hover:border-blue-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-600"
+            class="surface-card text-left hover:border-blue-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-600"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Available Listings</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Available Listings</span>
               <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricAvailable" class="font-heading text-2xl font-bold text-blue-700 tabular-nums">{{ $statistics['available_listings'] }}</span>
-              <span class="text-[11px] text-[#64748B]">Active market</span>
+              <span class="text-[11px] text-semantic-text-muted">Active market</span>
             </div>
           </button>
 
@@ -483,24 +730,24 @@
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'SOLD_OR_RENTED')"
-            class="col-span-2 sm:col-span-1 text-left bg-white rounded-[6px] border border-[#E2E8F0] hover:border-slate-400 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+            class="col-span-2 sm:col-span-1 surface-card text-left hover:border-slate-400 p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus focus-visible:ring-offset-2"
           >
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Sold / Rented</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Sold / Rented</span>
               <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
-              <span id="metricClosed" class="font-heading text-2xl font-bold text-[#0F172A] tabular-nums">{{ $statistics['closed_listings'] }}</span>
-              <span class="text-[11px] text-[#64748B]">Closed deals</span>
+              <span id="metricClosed" class="font-heading text-2xl font-bold text-luxe-primary tabular-nums">{{ $statistics['closed_listings'] }}</span>
+              <span class="text-[11px] text-semantic-text-muted">Closed deals</span>
             </div>
           </button>
         </section>
 
         <!-- Primary Operational Surface: Filtering Toolbar + Property Table -->
-        <section class="bg-white rounded-[6px] border border-[#E2E8F0] overflow-hidden">
+        <section class="surface-card overflow-hidden">
           <!-- Search and 6-Dimension Filtering Toolbar -->
           <form id="propertyFiltersForm" method="GET" action="{{ route('role.property-management') }}">
-          <div class="p-4 border-b border-[#E2E8F0] bg-[#F8F9FA]/70 space-y-3">
+          <div class="p-4 border-b border-semantic-border bg-semantic-page/70 space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <!-- 1. Search by property title or property code -->
               <div class="md:col-span-4 relative">
@@ -517,7 +764,7 @@
                   value="{{ $filters['search'] }}"
                   placeholder="Search title or property code..."
                   aria-label="Search by property title or property code"
-                  class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] placeholder-[#64748B] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A]"
+                  class="input-control py-2 pl-9 pr-3 text-xs"
                 />
               </div>
 
@@ -528,7 +775,7 @@
                   name="approval_status"
                   onchange="this.form.submit()"
                   aria-label="Approval Status"
-                  class="w-full px-2.5 py-2 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] font-medium focus:outline-none focus:border-[#0F172A]"
+                  class="input-control px-2.5 py-2 text-xs font-medium"
                 >
                   <option value="ALL" @selected($filters['approval_status'] === 'ALL')>Approval: All</option>
                   <option value="Approved" @selected($filters['approval_status'] === 'Approved')>Approved</option>
@@ -544,7 +791,7 @@
                   name="listing_status"
                   onchange="this.form.submit()"
                   aria-label="Listing Status"
-                  class="w-full px-2.5 py-2 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] font-medium focus:outline-none focus:border-[#0F172A]"
+                  class="input-control px-2.5 py-2 text-xs font-medium"
                 >
                   <option value="ALL" @selected($filters['listing_status'] === 'ALL')>Listing: All</option>
                   <option value="Available" @selected($filters['listing_status'] === 'Available')>Available</option>
@@ -562,7 +809,7 @@
                   name="category_id"
                   onchange="this.form.submit()"
                   aria-label="Property Category"
-                  class="w-full px-2.5 py-2 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] font-medium focus:outline-none focus:border-[#0F172A]"
+                  class="input-control px-2.5 py-2 text-xs font-medium"
                 >
                   <option value="">Category: All</option>
                   @foreach ($categoryDropdown as $category)
@@ -580,7 +827,7 @@
                   name="purpose"
                   onchange="this.form.submit()"
                   aria-label="Listing Purpose"
-                  class="w-full px-2.5 py-2 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] font-medium focus:outline-none focus:border-[#0F172A]"
+                  class="input-control px-2.5 py-2 text-xs font-medium"
                 >
                   <option value="ALL" @selected($filters['purpose'] === 'ALL')>Purpose: All</option>
                   <option value="Sale" @selected($filters['purpose'] === 'Sale')>Sale</option>
@@ -595,12 +842,12 @@
               <div class="flex flex-wrap items-center gap-2.5">
                 <!-- 6. Assigned Agent -->
                 <div class="flex items-center gap-2">
-                  <label for="agentFilter" class="text-[11px] font-medium text-[#64748B]">Assigned Agent:</label>
+                  <label for="agentFilter" class="text-[11px] font-medium text-semantic-text-muted">Assigned Agent:</label>
                   <select
                     id="agentFilter"
                     name="agent_id"
                     onchange="this.form.submit()"
-                    class="px-2.5 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-[4px] text-[#0F172A] font-medium focus:outline-none focus:border-[#0F172A]"
+                    class="px-2.5 py-1.5 text-xs bg-semantic-surface border border-semantic-border rounded-lg text-luxe-primary font-medium focus:outline-none focus:border-luxe-primary"
                   >
                     <option value="ALL" @selected($filters['agent_id'] === 'ALL')>All Agents</option>
                     @foreach ($agentDropdown as $agent)
@@ -612,7 +859,7 @@
                   </select>
                 </div>
 
-                <span id="filterSummaryBadge" class="hidden text-[11px] text-[#64748B] pl-2 border-l border-[#E2E8F0]"></span>
+                <span id="filterSummaryBadge" class="hidden text-[11px] text-semantic-text-muted pl-2 border-l border-semantic-border"></span>
               </div>
 
               <button
@@ -620,7 +867,7 @@
                 type="button"
                 onclick="window.location.href='{{ route('role.property-management') }}'"
                 @disabled(!request()->query())
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[4px] text-xs font-medium border border-[#E2E8F0] bg-white text-slate-400 disabled:opacity-50 disabled:cursor-not-allowed enabled:text-[#0F172A] enabled:hover:bg-slate-50 transition-colors"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-semantic-border bg-semantic-surface text-slate-400 disabled:opacity-50 disabled:cursor-not-allowed enabled:text-luxe-primary enabled:hover:bg-slate-50 transition-colors"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -635,7 +882,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse min-w-[1120px]">
               <thead>
-                <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <tr class="border-b border-semantic-border bg-semantic-page text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">
                   <th scope="col" class="py-3 pl-4 pr-3 w-[28%]">Property &amp; Code</th>
                   <th scope="col" class="py-3 px-3 w-[13%]">Category / Purpose</th>
                   <th scope="col" class="py-3 px-3 w-[12%]">Valuation / Rate</th>
@@ -645,44 +892,44 @@
                   <th scope="col" class="py-3 pl-3 pr-4 text-right w-[11%]">Actions</th>
                 </tr>
               </thead>
-              <tbody id="propertyTableBody" class="divide-y divide-[#E2E8F0] text-xs bg-white">
+              <tbody id="propertyTableBody" class="divide-y divide-semantic-border text-xs bg-semantic-surface">
                 <!-- Populated dynamically -->
               </tbody>
             </table>
           </div>
 
           <!-- Empty Filter State -->
-          <div id="emptyState" class="hidden py-14 px-6 text-center bg-white">
-            <div class="mx-auto w-10 h-10 rounded-[4px] bg-slate-100 border border-[#E2E8F0] flex items-center justify-center text-slate-500 mb-3">
+          <div id="emptyState" class="hidden py-14 px-6 text-center bg-semantic-surface">
+            <div class="mx-auto w-10 h-10 rounded-lg bg-slate-100 border border-semantic-border flex items-center justify-center text-slate-500 mb-3">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" stroke-linecap="round" />
               </svg>
             </div>
-            <h3 class="font-heading text-sm font-semibold text-[#0F172A]">No properties match the active criteria</h3>
-            <p class="text-xs text-[#64748B] max-w-md mx-auto mt-1">
+            <h3 class="font-heading text-sm font-semibold text-luxe-primary">No properties match the active criteria</h3>
+            <p class="text-xs text-semantic-text-muted max-w-md mx-auto mt-1">
               Adjust your search query, approval status, listing status, category, or assigned agent filter.
             </p>
             <button
               type="button"
               onclick="resetFilters()"
-              class="mt-4 px-3.5 py-2 rounded-[4px] bg-[#0F172A] text-white text-xs font-medium hover:bg-[#1E293B] transition-colors"
+              class="mt-4 px-3.5 py-2 rounded-lg bg-luxe-primary text-white text-xs font-medium hover:bg-luxe-secondary transition-colors"
             >
               Reset all filters
             </button>
           </div>
 
           <!-- Pagination Footer -->
-          <div id="paginationBar" class="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8F9FA] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
+          <div id="paginationBar" class="px-4 py-3 border-t border-semantic-border bg-semantic-page flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-semantic-text-muted">
             <div class="flex items-center gap-3">
-              <span id="paginationInfo" class="tabular-nums font-medium text-[#0F172A]">
+              <span id="paginationInfo" class="tabular-nums font-medium text-luxe-primary">
                 @if ($properties->total() > 0)
                   Showing {{ $properties->firstItem() }}–{{ $properties->lastItem() }} of {{ $properties->total() }} properties
                 @else
                   Showing 0 properties
                 @endif
               </span>
-              <form method="GET" action="{{ route('role.property-management') }}" class="flex items-center gap-1.5 border-l border-[#E2E8F0] pl-3">
+              <form method="GET" action="{{ route('role.property-management') }}" class="flex items-center gap-1.5 border-l border-semantic-border pl-3">
                 @foreach (['search', 'approval_status', 'listing_status', 'category_id', 'purpose', 'agent_id'] as $queryKey)
                   @if (filled(request()->input($queryKey)))
                     <input type="hidden" name="{{ $queryKey }}" value="{{ request()->input($queryKey) }}" />
@@ -693,7 +940,7 @@
                   id="pageSizeSelect"
                   name="per_page"
                   onchange="this.form.submit()"
-                  class="bg-white border border-[#E2E8F0] rounded-[4px] px-2 py-1 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0F172A]"
+                  class="bg-semantic-surface border border-semantic-border rounded-lg px-2 py-1 text-xs font-medium text-luxe-primary focus:outline-none focus:border-luxe-primary"
                 >
                   <option value="8" @selected($filters['per_page'] === 8)>8</option>
                   <option value="12" @selected($filters['per_page'] === 12)>12</option>
@@ -704,9 +951,9 @@
             <div id="paginationButtons" class="flex items-center gap-1.5">
               @if ($properties->hasPages())
                 @if ($properties->onFirstPage())
-                  <span aria-disabled="true" class="px-2.5 py-1 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] opacity-40 cursor-not-allowed">Prev</span>
+                  <span aria-disabled="true" class="px-2.5 py-1 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary opacity-40 cursor-not-allowed">Prev</span>
                 @else
-                  <a href="{{ $properties->previousPageUrl() }}" class="px-2.5 py-1 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50">Prev</a>
+                  <a href="{{ $properties->previousPageUrl() }}" class="px-2.5 py-1 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary hover:bg-slate-50">Prev</a>
                 @endif
 
                 @php($pageStart = max(1, $properties->currentPage() - 2))
@@ -715,14 +962,14 @@
                   <a
                     href="{{ $url }}"
                     @if ($page === $properties->currentPage()) aria-current="page" @endif
-                    class="w-7 py-1 rounded-[4px] border text-center font-semibold tabular-nums {{ $page === $properties->currentPage() ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-slate-50' }}"
+                    class="w-7 py-1 rounded-lg border text-center font-semibold tabular-nums {{ $page === $properties->currentPage() ? 'bg-luxe-primary text-white border-luxe-primary' : 'bg-semantic-surface text-luxe-primary border-semantic-border hover:bg-slate-50' }}"
                   >{{ $page }}</a>
                 @endforeach
 
                 @if ($properties->hasMorePages())
-                  <a href="{{ $properties->nextPageUrl() }}" class="px-2.5 py-1 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50">Next</a>
+                  <a href="{{ $properties->nextPageUrl() }}" class="px-2.5 py-1 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary hover:bg-slate-50">Next</a>
                 @else
-                  <span aria-disabled="true" class="px-2.5 py-1 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] opacity-40 cursor-not-allowed">Next</span>
+                  <span aria-disabled="true" class="px-2.5 py-1 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary opacity-40 cursor-not-allowed">Next</span>
                 @endif
               @endif
             </div>
@@ -732,13 +979,13 @@
 
     <!-- Slide-Over Drawer: Property Record Details, Policy Actions & Approval Review -->
     <div id="propertyDrawerOverlay" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="drawerHeading">
-      <div onclick="closePropertyDrawer()" class="fixed inset-0 bg-slate-950/50 transition-opacity"></div>
-      <div class="fixed inset-y-0 right-0 max-w-full flex pl-8 sm:pl-16">
-        <div class="w-screen max-w-2xl bg-white border-l border-[#E2E8F0] flex flex-col h-full overflow-hidden">
+      <div onclick="closePropertyDrawer()" class="property-drawer-backdrop"></div>
+      <div class="property-drawer-shell">
+        <div id="propertyDrawerPanel" class="max-w-2xl">
           <!-- Drawer Header -->
-          <div class="px-6 py-4 bg-[#0F172A] text-white flex items-center justify-between shrink-0">
+          <div class="property-drawer-header px-6 py-4 text-white flex items-center justify-between">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span id="drawerPropertyCode" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-[4px] bg-[#1E293B] text-[#B49155] border border-slate-700 tabular-nums">
+              <span id="drawerPropertyCode" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-lg bg-luxe-secondary text-luxe-accent border border-slate-700 tabular-nums">
                 EL-2026-001
               </span>
               <h2 id="drawerHeading" class="font-heading text-sm font-semibold truncate">Property Record Specification</h2>
@@ -746,7 +993,7 @@
             <button
               type="button"
               onclick="closePropertyDrawer()"
-              class="p-1.5 rounded-[4px] text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
               aria-label="Close drawer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -756,12 +1003,12 @@
           </div>
 
           <!-- Drawer Body -->
-          <div id="propertyDrawerBody" class="flex-1 overflow-y-auto p-6 space-y-6">
+          <div id="propertyDrawerBody" class="space-y-6">
             <!-- Populated dynamically -->
           </div>
 
           <!-- Drawer Policy-Enforced Footer -->
-          <div id="propertyDrawerFooter" class="px-6 py-3.5 bg-[#F8F9FA] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <div id="propertyDrawerFooter">
             <!-- Populated dynamically -->
           </div>
         </div>
@@ -771,16 +1018,16 @@
     <!-- Modal: Create Property Record -->
     <div id="propertyFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
       <div onclick="closePropertyFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative bg-white rounded-[6px] border border-[#E2E8F0] max-w-2xl w-full overflow-hidden z-10 max-h-[92vh] flex flex-col">
+      <div class="relative surface-card max-w-2xl w-full overflow-hidden z-10 max-h-[92vh] flex flex-col">
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F9FA] flex items-center justify-between shrink-0">
+        <div class="px-6 py-4 border-b border-semantic-border bg-semantic-page flex items-center justify-between shrink-0">
           <div>
-            <h3 id="formModalTitle" class="font-heading text-base font-bold text-[#0F172A]">Create Property Record</h3>
-            <p id="formModalSubtitle" class="text-xs text-[#64748B] mt-0.5">
+            <h3 id="formModalTitle" class="font-heading text-base font-bold text-luxe-primary">Create Property Record</h3>
+            <p id="formModalSubtitle" class="text-xs text-semantic-text-muted mt-0.5">
               Register a new property into the ESTATE LUXE portfolio.
             </p>
           </div>
-          <button type="button" onclick="closePropertyFormModal()" class="p-1.5 rounded-[4px] text-slate-400 hover:text-[#0F172A]">
+          <button type="button" onclick="closePropertyFormModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-luxe-primary">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -790,46 +1037,46 @@
         <!-- Form Body -->
         <form id="propertyForm" onsubmit="submitPropertyForm(event)" class="p-6 overflow-y-auto space-y-4 text-xs">
           <!-- Policy Notice Banner (Adapts dynamically to Super Admin/Admin vs Agent) -->
-          <div id="formPolicyNotice" class="p-3 rounded-[4px] bg-slate-50 border border-[#E2E8F0] text-slate-700 leading-relaxed"></div>
+          <div id="formPolicyNotice" class="p-3 rounded-lg bg-slate-50 border border-semantic-border text-slate-700 leading-relaxed"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2">
-              <label for="propTitle" class="block font-semibold text-[#0F172A] mb-1">Property Title *</label>
+              <label for="propTitle" class="block font-semibold text-luxe-primary mb-1">Property Title *</label>
               <input
                 id="propTitle"
                 type="text"
                 required
                 placeholder="e.g., The Belvedere Sky Penthouse"
-                class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]"
+                class="input-control py-2"
               />
             </div>
 
             <div>
-              <label for="propCode" class="block font-semibold text-[#0F172A] mb-1">Property Code</label>
+              <label for="propCode" class="block font-semibold text-luxe-primary mb-1">Property Code</label>
               <input
                 id="propCode"
                 type="text"
                 readonly
-                class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-[#F8F9FA] font-mono text-slate-600 tabular-nums"
+                class="input-control py-2 bg-semantic-page font-mono text-slate-600 tabular-nums"
               />
             </div>
           </div>
 
           <div>
-            <label for="propAddress" class="block font-semibold text-[#0F172A] mb-1">Full Property Address *</label>
+            <label for="propAddress" class="block font-semibold text-luxe-primary mb-1">Full Property Address *</label>
             <input
               id="propAddress"
               type="text"
               required
               placeholder="e.g., 432 Park Avenue, Penthouse 82B, New York, NY 10022"
-              class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]"
+              class="input-control py-2"
             />
           </div>
 
           <div class="grid grid-cols-1 gap-4">
             <div>
-              <label for="propCategory" class="block font-semibold text-[#0F172A] mb-1">Property Category *</label>
-              <select id="propCategory" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+              <label for="propCategory" class="block font-semibold text-luxe-primary mb-1">Property Category *</label>
+              <select id="propCategory" class="input-control py-2">
                 <option value="Penthouse">Penthouse</option>
                 <option value="Villa">Villa</option>
                 <option value="Townhouse">Townhouse</option>
@@ -841,34 +1088,34 @@
 
           <div class="grid grid-cols-3 gap-4">
             <div>
-              <label for="propBeds" class="block font-semibold text-[#0F172A] mb-1">Bedrooms</label>
-              <input id="propBeds" type="number" min="0" max="30" value="4" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] tabular-nums focus:outline-none focus:border-[#0F172A]" />
+              <label for="propBeds" class="block font-semibold text-luxe-primary mb-1">Bedrooms</label>
+              <input id="propBeds" type="number" min="0" max="30" value="4" class="input-control py-2 tabular-nums" />
             </div>
             <div>
-              <label for="propBaths" class="block font-semibold text-[#0F172A] mb-1">Bathrooms</label>
-              <input id="propBaths" type="number" min="1" max="30" step="0.5" value="4.5" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] tabular-nums focus:outline-none focus:border-[#0F172A]" />
+              <label for="propBaths" class="block font-semibold text-luxe-primary mb-1">Bathrooms</label>
+              <input id="propBaths" type="number" min="1" max="30" step="0.5" value="4.5" class="input-control py-2 tabular-nums" />
             </div>
             <div>
-              <label for="propSqft" class="block font-semibold text-[#0F172A] mb-1">Area (Sq Ft)</label>
-              <input id="propSqft" type="number" min="250" step="10" value="4850" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] tabular-nums focus:outline-none focus:border-[#0F172A]" />
+              <label for="propSqft" class="block font-semibold text-luxe-primary mb-1">Area (Sq Ft)</label>
+              <input id="propSqft" type="number" min="250" step="10" value="4850" class="input-control py-2 tabular-nums" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="propOwner" class="block font-semibold text-[#0F172A] mb-1">Property Owner *</label>
+              <label for="propOwner" class="block font-semibold text-luxe-primary mb-1">Property Owner *</label>
               <input
                 id="propOwner"
                 type="text"
                 required
                 placeholder="e.g., Kensington Holdings LLC"
-                class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]"
+                class="input-control py-2"
               />
             </div>
 
             <div>
-              <label for="propAgent" class="block font-semibold text-[#0F172A] mb-1">Assigned Agent</label>
-              <select id="propAgent" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+              <label for="propAgent" class="block font-semibold text-luxe-primary mb-1">Assigned Agent</label>
+              <select id="propAgent" class="input-control py-2">
                 <option value="Julian Vance">Julian Vance</option>
                 <option value="Camille Laurent">Camille Laurent</option>
                 <option value="Sophia Al-Mansoor">Sophia Al-Mansoor</option>
@@ -881,18 +1128,18 @@
           </div>
 
           <!-- Footer Actions -->
-          <div class="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+          <div class="pt-4 border-t border-semantic-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onclick="closePropertyFormModal()"
-              class="px-4 py-2 rounded-[4px] border border-[#E2E8F0] bg-white font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              class="px-4 py-2 rounded-lg border border-semantic-border bg-semantic-surface font-medium text-slate-700 hover:bg-slate-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               id="formSubmitBtn"
-              class="px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold transition-colors"
+              class="px-4 py-2 rounded-lg bg-luxe-primary hover:bg-luxe-secondary text-white font-semibold transition-colors"
             >
               Save Property
             </button>
@@ -904,13 +1151,13 @@
     <!-- Modal: Create / Edit Property Listing -->
     <div id="listingFormModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="listingFormTitle">
       <div onclick="closeListingFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative bg-white rounded-[6px] border border-[#E2E8F0] max-w-lg w-full overflow-hidden z-10">
-        <div class="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F9FA] flex items-center justify-between">
+      <div class="relative surface-card max-w-lg w-full overflow-hidden z-10">
+        <div class="px-6 py-4 border-b border-semantic-border bg-semantic-page flex items-center justify-between">
           <div>
-            <h3 id="listingFormTitle" class="font-heading text-base font-bold text-[#0F172A]">Add Property Listing</h3>
-            <p id="listingFormSubtitle" class="text-xs text-[#64748B] mt-0.5"></p>
+            <h3 id="listingFormTitle" class="font-heading text-base font-bold text-luxe-primary">Add Property Listing</h3>
+            <p id="listingFormSubtitle" class="text-xs text-semantic-text-muted mt-0.5"></p>
           </div>
-          <button type="button" onclick="closeListingFormModal()" class="p-1.5 rounded-[4px] text-slate-400 hover:text-[#0F172A]" aria-label="Close listing form">
+          <button type="button" onclick="closeListingFormModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-luxe-primary" aria-label="Close listing form">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -925,29 +1172,29 @@
           <input id="listingIdField" type="hidden" name="_listingId" value="" />
 
           <div>
-            <label for="listingPurposeField" class="block font-semibold text-[#0F172A] mb-1">Purpose *</label>
-            <select id="listingPurposeField" name="purpose" required class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+            <label for="listingPurposeField" class="block font-semibold text-luxe-primary mb-1">Purpose *</label>
+            <select id="listingPurposeField" name="purpose" required class="input-control py-2">
               <option value="sale">Sale</option>
               <option value="rent">Rent</option>
             </select>
-            <p id="listingPurposeNote" class="mt-1 text-[11px] text-[#64748B]"></p>
+            <p id="listingPurposeNote" class="mt-1 text-[11px] text-semantic-text-muted"></p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="listingPriceField" class="block font-semibold text-[#0F172A] mb-1">Price *</label>
-              <input id="listingPriceField" name="price" type="number" min="0.01" max="9999999999999.99" step="0.01" required value="{{ old('price') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0F172A]" />
+              <label for="listingPriceField" class="block font-semibold text-luxe-primary mb-1">Price *</label>
+              <input id="listingPriceField" name="price" type="number" min="0.01" max="9999999999999.99" step="0.01" required value="{{ old('price') }}" class="input-control py-2 tabular-nums" />
             </div>
             <div>
-              <label for="listingCurrencyField" class="block font-semibold text-[#0F172A] mb-1">Currency *</label>
-              <input id="listingCurrencyField" name="currency" type="text" maxlength="10" required value="{{ old('currency', 'MMK') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+              <label for="listingCurrencyField" class="block font-semibold text-luxe-primary mb-1">Currency *</label>
+              <input id="listingCurrencyField" name="currency" type="text" maxlength="10" required value="{{ old('currency', 'MMK') }}" class="input-control py-2" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="listingStatusField" class="block font-semibold text-[#0F172A] mb-1">Listing Status *</label>
-              <select id="listingStatusField" name="listing_status" required class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+              <label for="listingStatusField" class="block font-semibold text-luxe-primary mb-1">Listing Status *</label>
+              <select id="listingStatusField" name="listing_status" required class="input-control py-2">
                 <option value="available">Available</option>
                 <option value="reserved">Reserved</option>
                 <option value="sold">Sold</option>
@@ -955,16 +1202,16 @@
               </select>
             </div>
             <div>
-              <label for="listingPublishedAtField" class="block font-semibold text-[#0F172A] mb-1">Published At</label>
-              <input id="listingPublishedAtField" name="published_at" type="datetime-local" value="{{ old('published_at') }}" class="w-full px-3 py-2 border border-[#E2E8F0] rounded-[4px] text-[#0F172A] focus:outline-none focus:border-[#0F172A]" />
+              <label for="listingPublishedAtField" class="block font-semibold text-luxe-primary mb-1">Published At</label>
+              <input id="listingPublishedAtField" name="published_at" type="datetime-local" value="{{ old('published_at') }}" class="input-control py-2" />
             </div>
           </div>
 
-          <div class="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
-            <button type="button" onclick="closeListingFormModal()" class="px-4 py-2 rounded-[4px] border border-[#E2E8F0] bg-white font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          <div class="pt-4 border-t border-semantic-border flex items-center justify-end gap-2.5">
+            <button type="button" onclick="closeListingFormModal()" class="px-4 py-2 rounded-lg border border-semantic-border bg-semantic-surface font-medium text-slate-700 hover:bg-slate-50 transition-colors">
               Cancel
             </button>
-            <button id="listingSubmitButton" type="submit" class="px-4 py-2 rounded-[4px] bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold transition-colors">
+            <button id="listingSubmitButton" type="submit" class="px-4 py-2 rounded-lg bg-luxe-primary hover:bg-luxe-secondary text-white font-semibold transition-colors">
               Save Listing
             </button>
           </div>
@@ -975,27 +1222,27 @@
     <!-- Confirmation Dialog: Approve, Reject, or Delete Property -->
     <div id="confirmDialogModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
       <div onclick="closeConfirmDialog()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative bg-white rounded-[6px] border border-[#E2E8F0] max-w-md w-full overflow-hidden z-10 p-6">
-        <h3 id="confirmTitle" class="font-heading text-base font-bold text-[#0F172A]">Confirm Action</h3>
-        <p id="confirmDescription" class="text-xs text-[#64748B] mt-1.5 leading-relaxed"></p>
+      <div class="relative surface-card max-w-md w-full overflow-hidden z-10 p-6">
+        <h3 id="confirmTitle" class="font-heading text-base font-bold text-luxe-primary">Confirm Action</h3>
+        <p id="confirmDescription" class="text-xs text-semantic-text-muted mt-1.5 leading-relaxed"></p>
 
         <div id="confirmReasonWrap" class="mt-4">
-          <label for="confirmReasonInput" class="block text-xs font-semibold text-[#0F172A] mb-1">
+          <label for="confirmReasonInput" class="block text-xs font-semibold text-luxe-primary mb-1">
             Audit / Review Note
           </label>
           <input
             id="confirmReasonInput"
             type="text"
             placeholder="Record reason for audit trail..."
-            class="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-[4px] focus:outline-none focus:border-[#0F172A]"
+            class="input-control py-2 text-xs"
           />
         </div>
 
-        <div class="mt-5 pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-2.5">
+        <div class="mt-5 pt-4 border-t border-semantic-border flex items-center justify-end gap-2.5">
           <button
             type="button"
             onclick="closeConfirmDialog()"
-            class="px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            class="px-3.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>
@@ -1003,7 +1250,7 @@
             id="confirmProceedBtn"
             type="button"
             onclick="executeConfirmedAction()"
-            class="px-4 py-2 rounded-[4px] text-xs font-semibold text-white transition-colors"
+            class="px-4 py-2 rounded-lg text-xs font-semibold text-white transition-colors"
           >
             Confirm
           </button>
@@ -1170,38 +1417,38 @@
       // Status Badges (Exact Color Specification: Approved=Green, Pending=Amber, Rejected=Red, Available=Blue, Reserved=Purple, Sold/Rented=Neutral Dark)
       function renderApprovalBadge(status) {
         if (status === "Approved") {
-          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Approved
           </span>`;
         }
         if (status === "Pending Approval") {
-          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Pending Approval
           </span>`;
         }
-        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
           <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Rejected
         </span>`;
       }
 
       function renderListingStatusBadge(status) {
         if (!status) {
-          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
           <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>No listing
         </span>`;
         }
         const normalizedStatus = formatListingStatus(status);
         if (normalizedStatus === "Available") {
-          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>Available
           </span>`;
         }
         if (normalizedStatus === "Reserved") {
-          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
             <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>Reserved
           </span>`;
         }
-        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-slate-800 text-slate-100 border border-slate-700">
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-100 border border-slate-700">
           <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>${normalizedStatus}
         </span>`;
       }
@@ -1234,7 +1481,7 @@
             .map(
               () => `
             <tr class="skeleton-pulse">
-              <td class="py-3.5 pl-4 pr-3"><div class="flex items-center gap-3"><div class="w-12 h-9 rounded-[4px] bg-slate-200"></div><div class="space-y-1.5 flex-1"><div class="h-3.5 bg-slate-200 rounded w-44"></div><div class="h-3 bg-slate-100 rounded w-56"></div></div></div></td>
+              <td class="py-3.5 pl-4 pr-3"><div class="flex items-center gap-3"><div class="w-12 h-9 rounded-lg bg-slate-200"></div><div class="space-y-1.5 flex-1"><div class="h-3.5 bg-slate-200 rounded w-44"></div><div class="h-3 bg-slate-100 rounded w-56"></div></div></div></td>
               <td class="py-3.5 px-3"><div class="h-3.5 bg-slate-200 rounded w-24"></div></td>
               <td class="py-3.5 px-3"><div class="h-3.5 bg-slate-200 rounded w-24"></div></td>
               <td class="py-3.5 px-3"><div class="h-5 bg-slate-200 rounded w-24"></div></td>
@@ -1268,11 +1515,11 @@
             const purposes = listings.map((listing) => formatListingPurpose(listing.purpose)).filter(Boolean);
 
             return `
-            <tr class="hover:bg-[#F8F9FA] transition-colors group">
+            <tr class="hover:bg-semantic-page transition-colors group">
               <!-- Property & Code -->
               <td class="py-3 pl-4 pr-3 max-w-[330px]">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-12 h-9 rounded-[4px] bg-slate-100 border border-[#E2E8F0] overflow-hidden shrink-0">
+                  <div class="w-12 h-9 rounded-lg bg-slate-100 border border-semantic-border overflow-hidden shrink-0">
                     <img
                       src="${p.thumbnail || 'https://placehold.co/96x72/0F172A/B49155?text=EL'}"
                       alt="${p.title}"
@@ -1282,26 +1529,26 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
-                      <span class="font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">${p.code}</span>
+                      <span class="font-mono text-[11px] font-semibold text-semantic-text-muted tabular-nums">${p.code}</span>
                       <span class="text-slate-300">·</span>
                       <button
                         type="button"
                         onclick="openPropertyDrawer(${p.id})"
-                        class="font-semibold text-[#0F172A] hover:text-[#9A7A42] truncate text-left transition-colors"
+                        class="font-semibold text-luxe-primary hover:text-semantic-brand-text truncate text-left transition-colors"
                         title="${p.title}"
                       >
                         ${p.title}
                       </button>
                     </div>
-                    <p class="text-[11px] text-[#64748B] truncate mt-0.5" title="${p.address}">${p.address}</p>
+                    <p class="text-[11px] text-semantic-text-muted truncate mt-0.5" title="${p.address}">${p.address}</p>
                   </div>
                 </div>
               </td>
 
               <!-- Category / Purpose -->
               <td class="py-3 px-3 whitespace-nowrap">
-                <div class="font-medium text-[#0F172A]">${p.category}</div>
-                <div class="text-[11px] text-[#64748B] mt-0.5">
+                <div class="font-medium text-luxe-primary">${p.category}</div>
+                <div class="text-[11px] text-semantic-text-muted mt-0.5">
                   ${purposes.length ? `For ${purposes.join(" / ")}` : "No listing"} · <span class="tabular-nums">${p.sqft === null ? "Area unavailable" : `${p.sqft.toLocaleString()} ${p.area_unit || "sq ft"}`}</span>
                 </div>
               </td>
@@ -1311,12 +1558,12 @@
                 ${listings.length
                   ? listings.map((listing) =>
                       `<div class="mb-1">
-                        <div class="text-[11px] text-[#64748B]">${formatListingPurpose(listing.purpose)}</div>
-                        <div class="font-semibold text-[#0F172A]">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
+                        <div class="text-[11px] text-semantic-text-muted">${formatListingPurpose(listing.purpose)}</div>
+                        <div class="font-semibold text-luxe-primary">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
                       </div>`
                     ).join("")
-                  : `<div class="font-semibold text-[#0F172A]">No listing</div>`}
-                <div class="text-[11px] text-[#64748B] mt-0.5">${p.beds} bd · ${p.baths} ba</div>
+                  : `<div class="font-semibold text-luxe-primary">No listing</div>`}
+                <div class="text-[11px] text-semantic-text-muted mt-0.5">${p.beds} bd · ${p.baths} ba</div>
               </td>
 
               <!-- Approval Status -->
@@ -1337,9 +1584,9 @@
               <td class="py-3 px-3 whitespace-nowrap">
                 ${
                   p.assigned_agent
-                    ? `<div class="font-medium text-[#0F172A]">${p.assigned_agent}</div>
-                       <div class="text-[11px] text-[#64748B] mt-0.5 truncate max-w-[140px]">${p.owner}</div>`
-                    : `<span class="italic text-[#64748B]">Unassigned</span>`
+                    ? `<div class="font-medium text-luxe-primary">${p.assigned_agent}</div>
+                       <div class="text-[11px] text-semantic-text-muted mt-0.5 truncate max-w-[140px]">${p.owner}</div>`
+                    : `<span class="italic text-semantic-text-muted">Unassigned</span>`
                 }
               </td>
 
@@ -1351,7 +1598,7 @@
                       ? `<button
                           type="button"
                           onclick="openConfirmDialog('approve', ${p.id})"
-                          class="px-2 py-1 rounded-[4px] text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                          class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
                           title="Approve pending property"
                         >
                           Approve
@@ -1362,7 +1609,7 @@
                     canEdit
                       ? `<a
                           href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
-                          class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-white text-slate-700 hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
+                          class="px-2 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-slate-700 hover:bg-slate-100 border border-semantic-border transition-colors"
                         >
                           Edit
                         </a>`
@@ -1373,7 +1620,7 @@
                       ? `<button
                           type="button"
                           onclick="openCreateListingModal(${p.id})"
-                          class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-white text-[#0F172A] hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
+                          class="px-2 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-luxe-primary hover:bg-slate-100 border border-semantic-border transition-colors"
                         >
                           Add Listing
                         </button>`
@@ -1382,7 +1629,7 @@
                   <button
                     type="button"
                     onclick="openPropertyDrawer(${p.id})"
-                    class="px-2.5 py-1 rounded-[4px] text-[11px] font-medium bg-white text-[#0F172A] hover:bg-slate-100 border border-[#E2E8F0] transition-colors"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-luxe-primary hover:bg-slate-100 border border-semantic-border transition-colors"
                   >
                     Inspect
                   </button>
@@ -1433,7 +1680,7 @@
         const body = document.getElementById("propertyDrawerBody");
         body.innerHTML = `
           <!-- Top Visual + Badges -->
-          <div class="rounded-[6px] border border-[#E2E8F0] overflow-hidden bg-[#F8F9FA]">
+          <div class="property-drawer-summary">
             <div class="h-44 w-full bg-slate-900 relative">
               <img
                 src="${p.thumbnail || 'https://placehold.co/800x360/0F172A/B49155?text=ESTATE+LUXE'}"
@@ -1441,7 +1688,7 @@
                 onerror="this.src='https://placehold.co/800x360/0F172A/B49155?text=ESTATE+LUXE'"
                 class="w-full h-full object-cover"
               />
-              <div class="absolute top-3 left-3 flex items-center gap-2">
+              <div class="property-drawer-status-badges">
                 ${renderApprovalBadge(p.approval_status)}
                 ${listings.length
                   ? listings.map((listing) =>
@@ -1450,106 +1697,106 @@
                   : renderListingStatusBadge(null)}
               </div>
             </div>
-            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border-t border-[#E2E8F0]">
-              <div>
-                <h3 class="font-heading text-base font-bold text-[#0F172A]">${p.title}</h3>
-                <p class="text-xs text-[#64748B] mt-0.5">${p.address}</p>
+            <div class="property-drawer-summary-info">
+              <div class="property-drawer-summary-copy">
+                <h3 class="break-words font-heading text-base font-bold text-luxe-primary">${p.title}</h3>
+                <p class="mt-0.5 break-words text-xs text-semantic-text-muted">${p.address}</p>
               </div>
-              <div class="sm:text-right shrink-0">
+              <div class="property-drawer-summary-price space-y-1">
                 ${listings.length
                   ? listings.map((listing) =>
-                      `<div class="font-heading text-lg font-bold text-[#0F172A] tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>`
+                      `<div class="font-heading text-lg font-bold text-luxe-primary tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>`
                     ).join("")
-                  : `<div class="font-heading text-lg font-bold text-[#0F172A] tabular-nums">No listing</div>`}
-                <div class="text-[11px] text-[#64748B]">${p.category}${purposes.length ? ` · For ${purposes.join(" / ")}` : ""}</div>
+                  : `<div class="font-heading text-lg font-bold text-luxe-primary tabular-nums">No listing</div>`}
+                <div class="break-words text-[11px] text-semantic-text-muted">${p.category}${purposes.length ? ` · For ${purposes.join(" / ")}` : ""}</div>
               </div>
             </div>
           </div>
 
           <!-- Property Listings -->
-          <section class="rounded-[6px] border border-[#E2E8F0] bg-white p-4">
-            <div class="flex items-center justify-between gap-3">
-              <h3 class="text-xs font-semibold text-[#0F172A]">Property Listings</h3>
+          <section class="property-drawer-listings">
+            <div class="property-drawer-listings-heading">
+              <h3 class="text-xs font-semibold text-luxe-primary">Property Listings</h3>
               ${canEdit
                 ? `<button
                     type="button"
                     onclick="openCreateListingModal(${p.id})"
-                    class="px-2.5 py-1.5 rounded-[4px] border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50"
+                    class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-semantic-border px-3 py-1.5 text-[11px] font-semibold text-luxe-primary hover:bg-slate-50"
                   >Add Listing</button>`
                 : ""}
             </div>
             <div class="mt-3 space-y-2">
               ${listings.length
                 ? listings.map((listing) => `
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5">
-                      <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="text-xs font-semibold text-[#0F172A]">${formatListingPurpose(listing.purpose)}</span>
+                    <div class="property-drawer-listing">
+                      <div class="property-drawer-listing-info">
+                        <div class="property-drawer-listing-meta">
+                          <span class="break-words text-xs font-semibold text-luxe-primary">${formatListingPurpose(listing.purpose)}</span>
                           ${renderListingStatusBadge(listing.listing_status)}
                         </div>
-                        <div class="mt-1 text-xs font-medium text-[#0F172A] tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
+                        <div class="property-drawer-listing-price text-xs font-medium text-luxe-primary tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>
                       </div>
                       ${canEdit
                         ? `<button
                             type="button"
                             onclick="openEditListingModal(${p.id}, ${listing.id})"
-                            class="px-2.5 py-1.5 rounded-[4px] border border-[#E2E8F0] bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                            class="property-drawer-listing-action inline-flex min-h-9 items-center justify-center rounded-lg border border-semantic-border bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                           >Edit Listing</button>`
                         : ""}
                     </div>
                   `).join("")
-                : `<p class="text-xs text-[#64748B]">No listings have been added to this property.</p>`}
+                : `<p class="text-xs text-semantic-text-muted">No listings have been added to this property.</p>`}
             </div>
           </section>
 
           <!-- Key Specifications -->
-          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="p-3 rounded-[4px] border border-[#E2E8F0] bg-white">
-              <dt class="text-[#64748B]">Bedrooms</dt>
-              <dd class="mt-1 font-semibold text-[#0F172A] tabular-nums">${p.beds}</dd>
+          <dl class="property-drawer-specifications text-xs">
+            <div class="property-drawer-specification">
+              <dt class="text-semantic-text-muted">Bedrooms</dt>
+              <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${p.beds}</dd>
             </div>
-            <div class="p-3 rounded-[4px] border border-[#E2E8F0] bg-white">
-              <dt class="text-[#64748B]">Bathrooms</dt>
-              <dd class="mt-1 font-semibold text-[#0F172A] tabular-nums">${p.baths}</dd>
+            <div class="property-drawer-specification">
+              <dt class="text-semantic-text-muted">Bathrooms</dt>
+              <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${p.baths}</dd>
             </div>
-            <div class="p-3 rounded-[4px] border border-[#E2E8F0] bg-white">
-              <dt class="text-[#64748B]">Interior Area</dt>
-              <dd class="mt-1 font-semibold text-[#0F172A] tabular-nums">${p.sqft === null ? "Unavailable" : `${p.sqft.toLocaleString()} ${p.area_unit || "sq ft"}`}</dd>
+            <div class="property-drawer-specification">
+              <dt class="text-semantic-text-muted">Interior Area</dt>
+              <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${p.sqft === null ? "Unavailable" : `${p.sqft.toLocaleString()} ${p.area_unit || "sq ft"}`}</dd>
             </div>
-            <div class="p-3 rounded-[4px] border border-[#E2E8F0] bg-white">
-              <dt class="text-[#64748B]">Owner Entity</dt>
-              <dd class="mt-1 font-semibold text-[#0F172A] truncate" title="${p.owner}">${p.owner}</dd>
+            <div class="property-drawer-specification">
+              <dt class="text-semantic-text-muted">Owner Entity</dt>
+              <dd class="mt-1 break-words font-semibold text-luxe-primary" title="${p.owner}">${p.owner}</dd>
             </div>
           </dl>
 
           <!-- Agent Assignment & Policy Governance Box -->
-          <div class="p-4 rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-[#0F172A]">Agent Assignment &amp; Policy Authorization</span>
-              <span class="text-[11px] font-medium text-[#64748B]">Session: ${state.currentRole}</span>
+          <div class="property-drawer-governance space-y-3">
+            <div class="property-drawer-governance-heading">
+              <span class="text-xs font-semibold text-luxe-primary">Agent Assignment &amp; Policy Authorization</span>
+              <span class="text-[11px] font-medium text-semantic-text-muted">Session: ${state.currentRole}</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label class="block text-[11px] font-medium text-[#64748B] mb-1">Assigned Advisory Agent</label>
+            <div class="property-drawer-governance-grid text-xs">
+              <div class="property-drawer-governance-field">
+                <label class="block text-[11px] font-medium text-semantic-text-muted mb-1">Assigned Advisory Agent</label>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] font-medium">
+                  <span class="px-2.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary font-medium">
                     ${p.assigned_agent || "Not currently assigned"}
                   </span>
                   ${
                     canAssign
                       ? `<a
                           href="${propertyAssignmentUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
-                          class="inline-flex items-center rounded-[4px] border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0F172A] hover:bg-slate-50"
+                          class="inline-flex items-center rounded-lg border border-semantic-border bg-semantic-surface px-2.5 py-2 font-semibold text-luxe-primary hover:bg-slate-50"
                         >${p.assigned_agent ? "Reassign Agent" : "Assign Agent"}</a>`
                       : ""
                   }
                 </div>
               </div>
 
-              <div>
-                <label class="block text-[11px] font-medium text-[#64748B] mb-1">Submission &amp; Sign-Off</label>
-                <div class="px-2.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-[#0F172A] truncate">
+              <div class="property-drawer-governance-field">
+                <label class="block text-[11px] font-medium text-semantic-text-muted mb-1">Submission &amp; Sign-Off</label>
+                <div class="px-2.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-luxe-primary truncate">
                   ${p.approved_by ? `Approved by ${p.approved_by}` : `Submitted by ${p.submitted_by}`}
                 </div>
               </div>
@@ -1557,7 +1804,7 @@
 
             ${
               !canApprove
-                ? `<p class="text-[11px] text-[#64748B] border-t border-[#E2E8F0] pt-2.5">
+                ? `<p class="text-[11px] text-semantic-text-muted border-t border-semantic-border pt-2.5">
                     <strong>Policy Notice:</strong> Agents cannot approve, reject, or delete properties. Submissions require Super Admin or Admin review.
                   </p>`
                 : ""
@@ -1566,17 +1813,17 @@
 
           <!-- Immutable Audit Trail -->
           <div>
-            <h4 class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-2.5">Governance &amp; Audit History</h4>
-            <div class="p-4 rounded-[6px] border border-[#E2E8F0] bg-white space-y-3">
+            <h4 class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted mb-2.5">Governance &amp; Audit History</h4>
+            <div class="p-4 rounded-xl border border-semantic-border bg-semantic-surface space-y-3">
               ${p.audit_trail
                 .map(
                   (entry) => `
                 <div class="border-l-2 border-slate-300 pl-3 py-0.5">
                   <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-[#0F172A]">${entry.event}</span>
-                    <span class="text-[11px] text-[#64748B] tabular-nums">${entry.time}</span>
+                    <span class="font-semibold text-luxe-primary">${entry.event}</span>
+                    <span class="text-[11px] text-semantic-text-muted tabular-nums">${entry.time}</span>
                   </div>
-                  <p class="text-xs text-[#64748B] mt-0.5">${entry.note}</p>
+                  <p class="text-xs text-semantic-text-muted mt-0.5">${entry.note}</p>
                   <p class="text-[11px] text-slate-400 mt-0.5">Actor: ${entry.actor}</p>
                 </div>
               `
@@ -1594,20 +1841,20 @@
             <button
               type="button"
               onclick="openConfirmDialog('delete', ${p.id})"
-              class="px-3 py-2 rounded-[4px] border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition-colors"
+              class="px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition-colors"
             >
               Delete Property
             </button>
           `;
         } else {
-          leftBtns += `<span class="text-[11px] text-[#64748B]">Read-only governance permissions</span>`;
+          leftBtns += `<span class="text-[11px] text-semantic-text-muted">Read-only governance permissions</span>`;
         }
 
         let rightBtns = `
           <button
             type="button"
             onclick="closePropertyDrawer()"
-            class="px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+            class="px-3.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Close
           </button>
@@ -1617,7 +1864,7 @@
           rightBtns += `
             <a
               href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
-              class="px-3.5 py-2 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0F172A] hover:bg-slate-50"
+              class="px-3.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-xs font-semibold text-luxe-primary hover:bg-slate-50"
             >
               Edit Record
             </a>
@@ -1629,21 +1876,21 @@
             <button
               type="button"
               onclick="openConfirmDialog('reject', ${p.id})"
-              class="px-3.5 py-2 rounded-[4px] bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition-colors"
+              class="px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition-colors"
             >
               Reject
             </button>
             <button
               type="button"
               onclick="openConfirmDialog('approve', ${p.id})"
-              class="px-3.5 py-2 rounded-[4px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
+              class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
             >
               Approve Property
             </button>
           `;
         }
 
-        footer.innerHTML = `<div class="flex items-center gap-2">${leftBtns}</div><div class="flex items-center gap-2">${rightBtns}</div>`;
+        footer.innerHTML = `<div class="property-drawer-footer-group property-drawer-footer-primary">${leftBtns}</div><div class="property-drawer-footer-group property-drawer-footer-secondary">${rightBtns}</div>`;
         document.getElementById("propertyDrawerOverlay").classList.remove("hidden");
       }
 
@@ -1913,17 +2160,17 @@
         if (type === "approve") {
           title.textContent = `Approve ${p.code}`;
           desc.textContent = `Approve "${p.title}" (${p.address}) for active portfolio publication?`;
-          btn.className = "px-4 py-2 rounded-[4px] text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800";
+          btn.className = "px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800";
           btn.textContent = "Approve Property";
         } else if (type === "reject") {
           title.textContent = `Reject ${p.code}`;
           desc.textContent = `Reject "${p.title}" submission and return feedback to ${p.submitted_by}?`;
-          btn.className = "px-4 py-2 rounded-[4px] text-xs font-semibold text-white bg-red-700 hover:bg-red-800";
+          btn.className = "px-4 py-2 rounded-lg text-xs font-semibold text-white bg-red-700 hover:bg-red-800";
           btn.textContent = "Reject Submission";
         } else {
           title.textContent = `Delete ${p.code}`;
           desc.textContent = `Permanently remove "${p.title}" from active property records? This action cannot be undone.`;
-          btn.className = "px-4 py-2 rounded-[4px] text-xs font-semibold text-white bg-red-700 hover:bg-red-800";
+          btn.className = "px-4 py-2 rounded-lg text-xs font-semibold text-white bg-red-700 hover:bg-red-800";
           btn.textContent = "Delete Property";
         }
 
@@ -1978,9 +2225,9 @@
         const container = document.getElementById("toastContainer");
         const toast = document.createElement("div");
         const dotColor =
-          type === "success" ? "bg-emerald-600" : type === "warning" ? "bg-red-600" : "bg-[#B49155]";
+          type === "success" ? "bg-emerald-600" : type === "warning" ? "bg-red-600" : "bg-luxe-accent";
         toast.className =
-          "pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] shadow-sm max-w-sm transition-opacity";
+          "pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-semantic-border bg-semantic-surface text-xs font-medium text-luxe-primary shadow-sm max-w-sm transition-opacity";
         toast.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0"></span><span>${message}</span>`;
         container.appendChild(toast);
         setTimeout(() => {

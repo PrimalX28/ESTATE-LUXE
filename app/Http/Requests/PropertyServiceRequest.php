@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Media;
+use App\Models\Property;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -79,16 +82,17 @@ class PropertyServiceRequest extends FormRequest
                     ->whereNotNull('ward_id'),
             ],
 
-            'image' => [
-                'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
-            ],
         ];
 
         if ($this->isMethod('post')) {
             $rules += [
+                'image' => [
+                    'nullable',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'max:5120',
+                ],
+
                 'images' => [
                     'nullable',
                     'array',
@@ -132,8 +136,65 @@ class PropertyServiceRequest extends FormRequest
                     Rule::in(['available', 'reserved', 'sold', 'rented']),
                 ],
             ];
+        } elseif ($this->isMethod('put') || $this->isMethod('patch')) {
+            $rules += [
+                'image' => ['prohibited'],
+
+                'images' => [
+                    'nullable',
+                    'array',
+                    'max:12',
+                ],
+
+                'images.*' => [
+                    'file',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'max:5120',
+                ],
+            ];
         }
 
         return $rules;
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        if (! $this->isMethod('put') && ! $this->isMethod('patch')) {
+            return;
+        }
+
+        $validator->after(function ($validator): void {
+            $images = $this->file('images', []);
+
+            if (! is_array($images) || $images === []) {
+                return;
+            }
+
+            $propertyId = $this->route('id');
+            $property = is_numeric($propertyId)
+                ? Property::query()->find((int) $propertyId)
+                : null;
+
+            if (! $property) {
+                return;
+            }
+
+            $existingImageCount = $property->media()
+                ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                ->count();
+            $remainingSlots = max(0, 12 - $existingImageCount);
+
+            if (count($images) > $remainingSlots) {
+                $validator->errors()->add(
+                    'images',
+                    sprintf(
+                        'This property can have up to 12 gallery images. You can add %d more image%s.',
+                        $remainingSlots,
+                        $remainingSlots === 1 ? '' : 's'
+                    )
+                );
+            }
+        });
     }
 }

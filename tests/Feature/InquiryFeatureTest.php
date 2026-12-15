@@ -9,6 +9,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\InquiryMessage;
 use App\Models\InquiryStatusHistory;
+use App\Models\Permission;
 use App\Models\Property;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
@@ -149,6 +150,43 @@ class InquiryFeatureTest extends TestCase
         $this->actingAs($admin)
             ->get(route('properties.image', $property->id))
             ->assertOk();
+    }
+
+    public function test_admin_inquiry_customer_profile_link_uses_the_authorized_user_route(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $permission = Permission::query()->firstOrCreate([
+            'name' => 'manage users',
+            'guard_name' => 'web',
+        ]);
+        $admin->roles()->where('roles.name', 'Admin')->firstOrFail()->givePermissionTo($permission);
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $this->createInquiry($customer);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $admin->roles()->where('roles.name', 'Admin')->value('roles.id')])
+            ->get(route('role.inquiries.index', ['roleSlug' => 'admin']))
+            ->assertOk();
+
+        $response->assertSee('id="drawer-customer-profile-link"', false)
+            ->assertSee('"customerProfileUrl":"'.route('role.users.show', [
+                'roleSlug' => 'admin',
+                'user' => $customer,
+            ]).'"', false);
+    }
+
+    public function test_admin_inquiry_customer_profile_link_is_hidden_without_user_management_permission(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $this->createInquiry($customer);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $admin->roles()->where('roles.name', 'Admin')->value('roles.id')])
+            ->get(route('role.inquiries.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertDontSee('id="drawer-customer-profile-link"', false)
+            ->assertSee('"customerProfileUrl":null', false);
     }
 
     public function test_agent_inquiry_list_shows_assigned_data_without_admin_controls(): void

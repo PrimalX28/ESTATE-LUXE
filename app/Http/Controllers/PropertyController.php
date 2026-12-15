@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\User;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -110,8 +111,18 @@ class PropertyController extends Controller
 
         $this->authorize('update', $property);
 
+        $propertyImages = $property->media()
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+            ->where('disk', 'private')
+            ->where('collection_name', 'default')
+            ->where('file_path', 'like', 'uploads/%')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
         return view($this->getBladePath(), [
             'data' => $property,
+            'propertyImages' => $propertyImages,
 
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
@@ -186,17 +197,27 @@ class PropertyController extends Controller
     }
 
 
-    public function image(int $id)
+    public function image(Request $request, int $id)
     {
         $property = \App\Models\Property::with('media')->findOrFail($id);
 
         $this->authorize('view', $property);
 
-        $media = $property->media()
-            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
-            ->orderByDesc('is_primary')
-            ->orderBy('sort_order')
-            ->first();
+        $mediaQuery = $property->media()
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES);
+
+        $requestedMediaId = $request->query('media');
+
+        if ($requestedMediaId !== null) {
+            abort_unless(filter_var($requestedMediaId, FILTER_VALIDATE_INT) !== false, 404);
+            $mediaQuery->whereKey((int) $requestedMediaId);
+        } else {
+            $mediaQuery->orderByDesc('is_primary')
+                ->orderBy('sort_order')
+                ->orderBy('id');
+        }
+
+        $media = $mediaQuery->first();
 
         abort_unless($media, 404);
         abort_unless($media->disk === 'private', 404);
@@ -212,6 +233,127 @@ class PropertyController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ]
         );
+    }
+
+    public function setPrimaryImage(int $id, int $media): RedirectResponse
+    {
+        $property = $this->service->findById($id);
+
+        $this->authorize('update', $property);
+
+        try {
+            $changed = $this->service->setPrimaryImage($id, $media);
+        } catch (ModelNotFoundException) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'That image is not available in this property gallery.');
+        } catch (\RuntimeException) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'The primary image change could not be confirmed. Please try again.');
+        }
+
+        if (! $changed) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'That image is already the primary image.');
+        }
+
+        $primaryWasPersisted = $property->media()
+            ->whereKey($media)
+            ->where('is_primary', true)
+            ->where('disk', 'private')
+            ->exists();
+
+        if (! $primaryWasPersisted) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'The primary image change could not be confirmed. Please try again.');
+        }
+
+        return redirect()
+            ->route('properties.edit', ['id' => $id])
+            ->with('success', 'Primary property image updated.');
+    }
+
+    public function destroyGalleryImage(int $id, int $media): RedirectResponse
+    {
+        $property = $this->service->findById($id);
+        $this->authorize('update', $property);
+
+        try {
+            $deleted = $this->service->deleteGalleryImage($id, $media);
+        } catch (ModelNotFoundException) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'That image is not available in this property gallery.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'The image could not be deleted safely. Please try again.');
+        }
+
+        if (! $deleted) {
+            return redirect()
+                ->route('properties.edit', ['id' => $id])
+                ->with('error', 'The image deletion could not be confirmed. Please try again.');
+        }
+
+        return redirect()
+            ->route('properties.edit', ['id' => $id])
+            ->with('success', 'Property gallery image deleted.');
+    }
+
+    public function reorderGalleryImages(Request $request, int $id): RedirectResponse
+    {
+        $property = $this->service->findById($id);
+        $this->authorize('update', $property);
+
+        $validated = $request->validate([
+            'media_ids' => ['nullable', 'array', 'min:1'],
+            'media_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'positions' => ['nullable', 'array', 'min:1'],
+            'positions.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        if (isset($validated['media_ids'])) {
+            $orderedMediaIds = $validated['media_ids'];
+        }
+
+        if (isset($validated['positions'])) {
+            $positions = $validated['positions'] ?? [];
+            $positionValues = array_map('intval', array_values($positions));
+            sort($positionValues, SORT_NUMERIC);
+
+            if ($positionValues !== range(1, count($positions))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'positions' => 'Choose each gallery position exactly once.',
+                ]);
+            }
+
+            asort($positions, SORT_NUMERIC);
+            $positionMediaIds = array_map('intval', array_keys($positions));
+
+            if (isset($orderedMediaIds) && array_map('intval', $orderedMediaIds) !== $positionMediaIds) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'positions' => 'The selected positions do not match the submitted gallery order.',
+                ]);
+            }
+
+            $orderedMediaIds ??= array_keys($positions);
+        }
+
+        $orderedMediaIds ??= [];
+
+        $this->service->reorderGalleryImages($id, $orderedMediaIds);
+
+        return redirect()
+            ->route('properties.edit', ['id' => $id])
+            ->with('success', 'Property gallery order updated.');
     }
 
     public function store(Request $request)
@@ -231,6 +373,16 @@ class PropertyController extends Controller
     {
         $response = parent::update($request);
         $user = $request->user();
+
+        if (
+            ! $this->isApiRequest()
+            && $response instanceof RedirectResponse
+            && $request->hasFile('images')
+        ) {
+            $response->setTargetUrl(route('properties.edit', ['id' => $request->route('id')]));
+
+            return $response;
+        }
 
         if (
             ! $this->isApiRequest()
@@ -331,7 +483,13 @@ class PropertyController extends Controller
             'creator:id,name',
             'listings',
             'approvalHistories.reviewer:id,name',
-            'media',
+            'media' => function ($mediaQuery): void {
+                $mediaQuery
+                    ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                    ->where('disk', 'private')
+                    ->orderBy('sort_order')
+                    ->orderBy('id');
+            },
         ]);
 
         $propertyRecords = $properties->getCollection()->map(function (Property $property) {
@@ -354,6 +512,8 @@ class PropertyController extends Controller
                     'published_at' => $listing->published_at?->toDateTimeString(),
                 ])
                 ->values();
+            $thumbnailImage = $property->media->firstWhere('is_primary', true)
+                ?? $property->media->first();
 
             $auditTrail = $property->approvalHistories
                 ->sortByDesc('id')
@@ -388,8 +548,11 @@ class PropertyController extends Controller
                 'submitted_by' => $property->creator?->name ?? '',
                 'approved_by' => $latestApprovalHistory?->reviewer?->name,
                 'updated_at' => optional($property->updated_at)->toDateTimeString(),
-                'thumbnail' => $property->media->isNotEmpty()
-                    ? route('properties.image', $property->id)
+                'thumbnail' => $thumbnailImage
+                    ? route('properties.image', [
+                        'id' => $property->id,
+                        'media' => $thumbnailImage->id,
+                    ])
                     : null,
                 'audit_trail' => $auditTrail,
             ];

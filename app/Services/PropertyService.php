@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
@@ -122,6 +123,7 @@ class PropertyService extends Common
 
         $property['images'] = array_map(
             static fn (array $image): array => [
+                'id' => $image['id'],
                 'url' => route('public.properties.images.show', [
                     'property' => $propertyId,
                     'media' => $image['id'],
@@ -129,9 +131,12 @@ class PropertyService extends Common
                 'alt' => filled($image['alt_text'] ?? null)
                     ? $image['alt_text']
                     : $property['title'],
+                'is_primary' => $image['is_primary'],
             ],
             $imageReferences
         );
+        $property['image'] = collect($property['images'])->firstWhere('is_primary', true)
+            ?? ($property['images'][0] ?? null);
 
         return $property;
     }
@@ -533,77 +538,142 @@ class PropertyService extends Common
             throw new AuthenticationException;
         }
 
-        return DB::transaction(function () use ($id, $data, $user) {
-            $property = $this->propertyRepository
-                ->query()
-                ->lockForUpdate()
-                ->findOrFail($id);
+        $images = Arr::pull($data, 'images', []);
+        $images ??= [];
 
-            $isAdmin = $this->isAdmin($user);
+        if (! is_array($images)) {
+            throw ValidationException::withMessages([
+                'images' => 'The images field must be an array.',
+            ]);
+        }
 
-            $significantFields = [
-                'category_id',
-                'owner_id',
-                'title',
-                'description',
-                'area',
-                'area_unit',
-                'bedrooms',
-                'bathrooms',
-                'garage_spaces',
-                'address_id',
-            ];
+        if (isset($data['image'])) {
+            throw ValidationException::withMessages([
+                'image' => 'Single-image replacement is not supported when editing a property. Add images to the gallery instead.',
+            ]);
+        }
 
-            $requiresReapproval = false;
+        $storedImagePaths = [];
 
-            if (! $isAdmin && $property->approval_status === 'approved') {
-                foreach ($significantFields as $field) {
-                    if (
-                        array_key_exists($field, $data)
-                        && $property->getAttribute($field) != $data[$field]
-                    ) {
-                        $requiresReapproval = true;
-                        break;
+        try {
+            return DB::transaction(function () use ($id, $data, $images, $user, &$storedImagePaths) {
+                $property = $this->propertyRepository
+                    ->query()
+                    ->lockForUpdate()
+                    ->findOrFail($id);
+
+                if ($images !== []) {
+                    $existingImageCount = $property->media()
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->count();
+
+                    if ($existingImageCount + count($images) > 12) {
+                        throw ValidationException::withMessages([
+                            'images' => sprintf(
+                                'This property can have up to 12 gallery images. You can add %d more image%s.',
+                                max(0, 12 - $existingImageCount),
+                                max(0, 12 - $existingImageCount) === 1 ? '' : 's'
+                            ),
+                        ]);
+                    }
+
+                    $hasPrimaryImage = $property->media()
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->where('is_primary', true)
+                        ->exists();
+                    $sortOrderOffset = ((int) ($property->media()
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->max('sort_order'))) + 1;
+                }
+
+                $isAdmin = $this->isAdmin($user);
+
+                $significantFields = [
+                    'category_id',
+                    'owner_id',
+                    'title',
+                    'description',
+                    'area',
+                    'area_unit',
+                    'bedrooms',
+                    'bathrooms',
+                    'garage_spaces',
+                    'address_id',
+                ];
+
+                $requiresReapproval = false;
+
+                if (! $isAdmin && $property->approval_status === 'approved') {
+                    foreach ($significantFields as $field) {
+                        if (
+                            array_key_exists($field, $data)
+                            && $property->getAttribute($field) != $data[$field]
+                        ) {
+                            $requiresReapproval = true;
+                            break;
+                        }
                     }
                 }
-            }
 
-            // Prevent users from changing system-controlled fields.
-            unset(
-                $data['created_by'],
-                $data['property_code'],
-                $data['slug'],
-                $data['approval_status'],
-                $data['reviewed_at'],
-                $data['rejection_reason']
-            );
+                // Prevent users from changing system-controlled fields.
+                unset(
+                    $data['created_by'],
+                    $data['property_code'],
+                    $data['slug'],
+                    $data['approval_status'],
+                    $data['reviewed_at'],
+                    $data['rejection_reason']
+                );
 
-            if ($requiresReapproval) {
-                $data['approval_status'] = 'pending';
-                $data['reviewed_at'] = null;
-                $data['rejection_reason'] = null;
-            }
+                if ($requiresReapproval) {
+                    $data['approval_status'] = 'pending';
+                    $data['reviewed_at'] = null;
+                    $data['rejection_reason'] = null;
+                }
 
-            /** @var Property $updatedProperty */
-            $updatedProperty = parent::update($id, $data);
-            $updatedProperty = $updatedProperty->fresh() ?? $updatedProperty;
+                /** @var Property $updatedProperty */
+                $updatedProperty = parent::update($id, $data);
+                $updatedProperty = $updatedProperty->fresh() ?? $updatedProperty;
 
-            if ($requiresReapproval) {
-                $this->notifyAdminUsers(
-                    $user,
-                    'property.submitted_for_approval',
-                    'Property submitted for approval',
-                    'A Property has been returned to pending approval.',
-                    [
-                        'property_id' => (int) $updatedProperty->getKey(),
-                        'previous_status' => 'approved',
-                        'status' => 'pending',
-                    ]
+                if ($images !== []) {
+                    $storedImagePaths = $this->appendMediaBatch(
+                        $updatedProperty,
+                        $images,
+                        $sortOrderOffset,
+                        ! $hasPrimaryImage
+                    );
+                }
+
+                if ($requiresReapproval) {
+                    $this->notifyAdminUsers(
+                        $user,
+                        'property.submitted_for_approval',
+                        'Property submitted for approval',
+                        'A Property has been returned to pending approval.',
+                        [
+                            'property_id' => (int) $updatedProperty->getKey(),
+                            'previous_status' => 'approved',
+                            'status' => 'pending',
+                        ]
+                    );
+                }
+
+                return $updatedProperty;
+            });
+        } catch (Throwable $exception) {
+            try {
+                $this->deleteStoredMediaFiles($storedImagePaths);
+            } catch (Throwable $cleanupException) {
+                throw new \RuntimeException(
+                    'Property update failed: '.$exception->getMessage()
+                    .'; uploaded image cleanup failed: '.$cleanupException->getMessage(),
+                    0,
+                    $cleanupException
                 );
             }
 
-            return $updatedProperty;
-        });
+            throw $exception;
+        }
     }
 
     public function approveProperty(int $id, ?string $remarks = null): Property
@@ -1178,6 +1248,289 @@ class PropertyService extends Common
         $property = $this->propertyRepository->findById($id);
 
         $this->deleteMedia($property);
+    }
+
+    public function setPrimaryImage(int $propertyId, int $mediaId): bool
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
+        }
+
+        $changed = DB::transaction(function () use ($propertyId, $mediaId, $user): bool {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($propertyId);
+
+            Gate::forUser($user)->authorize('update', $property);
+
+            $selectedImage = $property->media()
+                ->whereKey($mediaId)
+                ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                ->where('disk', 'private')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $collectionPrimaries = $property->media()
+                ->where('collection_name', $selectedImage->collection_name)
+                ->where('is_primary', true)
+                ->lockForUpdate()
+                ->get(['id']);
+
+            if ($selectedImage->is_primary) {
+                if (
+                    $collectionPrimaries->count() !== 1
+                    || (int) $collectionPrimaries->first()->id !== (int) $selectedImage->getKey()
+                ) {
+                    throw new \RuntimeException('The primary image state is inconsistent.');
+                }
+
+                return false;
+            }
+
+            // Free the collection's unique primary slot before assigning it.
+            $property->media()
+                ->where('collection_name', $selectedImage->collection_name)
+                ->where('is_primary', true)
+                ->lockForUpdate()
+                ->update(['is_primary' => false]);
+
+            $selectedImage->is_primary = true;
+            $selectedImage->save();
+
+            $primaryIds = $property->media()
+                ->where('collection_name', $selectedImage->collection_name)
+                ->where('is_primary', true)
+                ->pluck('id');
+
+            if (
+                $primaryIds->count() !== 1
+                || (int) $primaryIds->first() !== (int) $selectedImage->getKey()
+            ) {
+                throw new \RuntimeException('The primary image change could not be verified.');
+            }
+
+            return true;
+        });
+
+        if (! $changed) {
+            return false;
+        }
+
+        $persistedPrimary = $this->propertyRepository
+            ->findById($propertyId)
+            ->media()
+            ->whereKey($mediaId)
+            ->where('is_primary', true)
+            ->where('disk', 'private')
+            ->exists();
+
+        if (! $persistedPrimary) {
+            throw new \RuntimeException('The primary image change was not persisted.');
+        }
+
+        return true;
+    }
+
+    public function deleteGalleryImage(int $propertyId, int $mediaId): bool
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
+        }
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('private');
+        $originalPath = null;
+        $stagedPath = null;
+
+        try {
+            $deleted = DB::transaction(function () use (
+                $propertyId,
+                $mediaId,
+                $user,
+                $disk,
+                &$originalPath,
+                &$stagedPath
+            ): bool {
+                $property = $this->propertyRepository
+                    ->query()
+                    ->lockForUpdate()
+                    ->findOrFail($propertyId);
+
+                Gate::forUser($user)->authorize('update', $property);
+
+                $selectedImage = $property->media()
+                    ->whereKey($mediaId)
+                    ->where('collection_name', 'default')
+                    ->where('disk', 'private')
+                    ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                    ->where('file_path', 'like', 'uploads/%')
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $wasPrimary = (bool) $selectedImage->is_primary;
+                $nextPrimary = null;
+
+                if ($wasPrimary) {
+                    $nextPrimary = $property->media()
+                        ->where('collection_name', $selectedImage->collection_name)
+                        ->where('disk', 'private')
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->where('file_path', 'like', 'uploads/%')
+                        ->whereKeyNot($selectedImage->getKey())
+                        ->orderBy('sort_order')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                $sharedPathExists = Media::query()
+                    ->where('disk', $selectedImage->disk)
+                    ->where('file_path', $selectedImage->file_path)
+                    ->whereKeyNot($selectedImage->getKey())
+                    ->lockForUpdate()
+                    ->exists();
+
+                $originalPath = $selectedImage->file_path;
+
+                if (! $sharedPathExists && $disk->exists($originalPath)) {
+                    $stagedPath = 'uploads/.deleting/'.$selectedImage->getKey().'-'.Str::uuid();
+
+                    if (! $disk->move($originalPath, $stagedPath)) {
+                        throw new \RuntimeException('Unable to stage the selected image file for deletion.');
+                    }
+                }
+
+                if (! $selectedImage->delete()) {
+                    throw new \RuntimeException('Unable to delete the selected image record.');
+                }
+
+                if ($nextPrimary instanceof Media) {
+                    $nextPrimary->is_primary = true;
+
+                    if (! $nextPrimary->save()) {
+                        throw new \RuntimeException('Unable to promote the next gallery image.');
+                    }
+                }
+
+                $remainingImages = $property->media()
+                    ->where('collection_name', 'default')
+                    ->where('disk', 'private')
+                    ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                    ->where('file_path', 'like', 'uploads/%')
+                    ->get(['id', 'is_primary']);
+
+                if (
+                    ($nextPrimary instanceof Media && (
+                        $remainingImages->where('is_primary', true)->count() !== 1
+                        || (int) $remainingImages->firstWhere('is_primary', true)?->id !== (int) $nextPrimary->getKey()
+                    ))
+                    || ($wasPrimary && ! $nextPrimary && $remainingImages->where('is_primary', true)->isNotEmpty())
+                ) {
+                    throw new \RuntimeException('The gallery primary state could not be confirmed after deletion.');
+                }
+
+                return true;
+            });
+        } catch (Throwable $exception) {
+            if ($stagedPath && $originalPath && $disk->exists($stagedPath)) {
+                try {
+                    $disk->move($stagedPath, $originalPath);
+                } catch (Throwable $restoreException) {
+                    throw new \RuntimeException(
+                        'Gallery deletion failed and the image file could not be restored.',
+                        0,
+                        $restoreException
+                    );
+                }
+            }
+
+            throw $exception;
+        }
+
+        if ($stagedPath && $disk->exists($stagedPath) && ! $disk->delete($stagedPath)) {
+            throw new \RuntimeException('The selected image file could not be permanently removed.');
+        }
+
+        return $deleted
+            && ! Media::query()
+                ->whereKey($mediaId)
+                ->where('mediable_type', Property::class)
+                ->where('mediable_id', $propertyId)
+                ->exists()
+            && (! $stagedPath || ! $disk->exists($stagedPath));
+    }
+
+    /** @param array<int, int|string> $orderedMediaIds */
+    public function reorderGalleryImages(int $propertyId, array $orderedMediaIds): void
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            throw new AuthenticationException;
+        }
+
+        DB::transaction(function () use ($propertyId, $orderedMediaIds, $user): void {
+            $property = $this->propertyRepository
+                ->query()
+                ->lockForUpdate()
+                ->findOrFail($propertyId);
+
+            Gate::forUser($user)->authorize('update', $property);
+
+            $eligibleMedia = $this->propertyRepository->lockEligibleGalleryMedia($property);
+            $eligibleIds = $eligibleMedia->map(fn (Media $media): int => (int) $media->getKey())
+                ->values()
+                ->all();
+            $orderedMediaIds = array_map(static fn ($id): int => (int) $id, $orderedMediaIds);
+            $submittedIds = $orderedMediaIds;
+            sort($submittedIds, SORT_NUMERIC);
+            $eligibleIdsForComparison = $eligibleIds;
+            sort($eligibleIdsForComparison, SORT_NUMERIC);
+
+            if (
+                ! array_is_list($orderedMediaIds)
+                || count($orderedMediaIds) !== count(array_unique($orderedMediaIds))
+                || $submittedIds !== $eligibleIdsForComparison
+            ) {
+                throw ValidationException::withMessages([
+                    'media_ids' => 'The order must contain every eligible gallery image exactly once.',
+                ]);
+            }
+
+            $primaryById = $eligibleMedia->mapWithKeys(fn (Media $media): array => [
+                (int) $media->getKey() => (bool) $media->is_primary,
+            ])->all();
+
+            foreach ($orderedMediaIds as $sortOrder => $mediaId) {
+                DB::table('media')
+                    ->where('id', $mediaId)
+                    ->where('mediable_type', Property::class)
+                    ->where('mediable_id', $propertyId)
+                    ->update(['sort_order' => $sortOrder]);
+            }
+
+            $persistedMedia = DB::table('media')
+                ->where('mediable_type', Property::class)
+                ->where('mediable_id', $propertyId)
+                ->whereIn('id', $eligibleIds)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get(['id', 'is_primary']);
+            $persistedOrder = $persistedMedia->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            $persistedPrimaryById = $persistedMedia->mapWithKeys(fn ($media): array => [
+                (int) $media->id => (bool) $media->is_primary,
+            ])->all();
+            ksort($primaryById);
+            ksort($persistedPrimaryById);
+
+            if ($persistedOrder !== $orderedMediaIds || $persistedPrimaryById !== $primaryById) {
+                throw new \RuntimeException('The property gallery order could not be confirmed.');
+            }
+        });
     }
 
     public function delete(int $id): bool

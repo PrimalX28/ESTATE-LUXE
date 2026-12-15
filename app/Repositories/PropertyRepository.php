@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\PropertyListing;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,6 +17,20 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
     public function __construct()
     {
         parent::__construct('Property');
+    }
+
+    /** @return EloquentCollection<int, Media> */
+    public function lockEligibleGalleryMedia(Property $property): EloquentCollection
+    {
+        return $property->media()
+            ->where('collection_name', 'default')
+            ->where('disk', 'private')
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+            ->where('file_path', 'like', 'uploads/%')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
     }
 
     public function getPaginatedProperties(array $filters = []): LengthAwarePaginator
@@ -107,10 +122,9 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 'address.ward.township.district:id,name',
                 'media' => function ($mediaQuery): void {
                     $mediaQuery
-                        ->select('id', 'mediable_id', 'mediable_type', 'alt_text')
+                        ->select('id', 'mediable_id', 'mediable_type', 'alt_text', 'is_primary')
                         ->where('disk', 'private')
                         ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
-                        ->orderByDesc('is_primary')
                         ->orderBy('sort_order')
                         ->orderBy('id');
                 },
@@ -144,6 +158,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                     ->map(fn (Media $media): array => [
                         'id' => (int) $media->getKey(),
                         'alt_text' => $media->alt_text,
+                        'is_primary' => (bool) $media->is_primary,
                     ])
                     ->values()
                     ->all(),
@@ -361,7 +376,6 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             'media' => function ($mediaQuery): void {
                 $mediaQuery
                     ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
-                    ->orderByDesc('is_primary')
                     ->orderBy('sort_order')
                     ->orderBy('id');
             },

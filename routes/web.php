@@ -29,9 +29,26 @@ use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Web\ContractSigningController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
+use App\Services\PropertyService;
 use App\Models\Appointment;
 
-Route::get('/', PublicHomeController::class)->name('home');
+Route::get('/', function (
+    Request $request,
+    PublicHomeController $publicHome,
+    PropertyService $propertyService
+) {
+    $user = $request->user();
+
+    if ($user) {
+        $destination = AdminDashboardAccess::postLoginUrlFor($user);
+
+        if ($destination !== route('home')) {
+            return redirect()->to($destination);
+        }
+    }
+
+    return $publicHome($request, $propertyService);
+})->name('home');
 Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
     ->name('consultation-requests.store')
     ->middleware('throttle:10,1');
@@ -476,6 +493,20 @@ Route::middleware(['auth', 'active.account', 'share.active.role'])
         // Property CRUD
         Route::get('/{id}/image', [PropertyController::class, 'image'])
             ->name('image');
+
+        Route::post('/{id}/images/{media}/primary', [PropertyController::class, 'setPrimaryImage'])
+            ->whereNumber('id')
+            ->whereNumber('media')
+            ->name('images.primary');
+
+        Route::delete('/{id}/images/{media}', [PropertyController::class, 'destroyGalleryImage'])
+            ->whereNumber('id')
+            ->whereNumber('media')
+            ->name('images.destroy');
+
+        Route::put('/{id}/images/order', [PropertyController::class, 'reorderGalleryImages'])
+            ->whereNumber('id')
+            ->name('images.reorder');
 
         Route::delete('/{id}/image', [PropertyController::class, 'removeImage'])
             ->name('image.destroy');

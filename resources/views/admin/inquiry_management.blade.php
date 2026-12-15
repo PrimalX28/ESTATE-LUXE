@@ -426,8 +426,8 @@
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Customer Information</h3>
-                            @if ($isAdminInquiryView)
-                            <a href="#" onclick="event.preventDefault(); showFlash('info', 'Navigating to customer profile record.')" class="text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
+                            @if ($isAdminInquiryView && auth()->user()?->can('manage users'))
+                            <a id="drawer-customer-profile-link" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
                                 View Customer Profile
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -854,6 +854,14 @@
                     'customerName' => $inquiry->customer?->name ?? 'Unknown customer',
                     'customerEmail' => $inquiry->customer?->email ?? '',
                     'customerPhone' => $inquiry->customer?->phone ?? '',
+                    'customerProfileUrl' => $isAdminInquiryView
+                        && auth()->user()?->can('manage users')
+                        && $inquiry->customer
+                            ? route('role.users.show', [
+                                'roleSlug' => request()->route('roleSlug'),
+                                'user' => $inquiry->customer,
+                            ])
+                            : null,
                     'propertyTitle' => $property?->title ?? 'Property unavailable',
                     'propertyDetailsUrl' => $canViewProperty
                         ? route('properties.show', ['id' => $property->id])
@@ -1628,6 +1636,16 @@
             document.getElementById('drawer-customer-name').textContent = item.customerName || 'Unknown customer';
             document.getElementById('drawer-customer-email').textContent = item.customerEmail || 'Not provided';
             document.getElementById('drawer-customer-phone').textContent = item.customerPhone || 'Not provided';
+            const customerProfileLink = document.getElementById('drawer-customer-profile-link');
+            if (customerProfileLink) {
+                if (item.customerProfileUrl) {
+                    customerProfileLink.href = item.customerProfileUrl;
+                    customerProfileLink.classList.remove('hidden');
+                } else {
+                    customerProfileLink.removeAttribute('href');
+                    customerProfileLink.classList.add('hidden');
+                }
+            }
 
             // Property Info
             const propertyImage = document.getElementById('drawer-property-image');

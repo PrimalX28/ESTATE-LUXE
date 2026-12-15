@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use App\Models\Property;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -92,4 +93,7 @@ interface PropertyInterface extends BaseInterface
      * }
      */
     public function getManagementStatisticsByRole(string $role): array;
+
+    /** @return EloquentCollection<int, \App\Models\Media> */
+    public function lockEligibleGalleryMedia(Property $property): EloquentCollection;
 }

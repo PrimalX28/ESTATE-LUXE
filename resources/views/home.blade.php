@@ -344,7 +344,7 @@
       <div class="arch-portfolio-grid mt-12">
         @forelse ($featuredProperties as $featuredProperty)
           @php
-            $featuredImage = $featuredProperty['images'][0] ?? null;
+            $featuredImage = $featuredProperty['image'] ?? $featuredProperty['images'][0] ?? null;
           @endphp
           <article class="arch-card">
             <div class="arch-photo-frame relative" data-image-frame>
@@ -487,7 +487,7 @@
         <div id="propertiesCatalogGrid" class="arch-portfolio-grid">
           @foreach ($catalogProperties as $catalogIndex => $property)
             @php
-              $catalogImage = $property['images'][0] ?? null;
+              $catalogImage = $property['image'] ?? $property['images'][0] ?? null;
             @endphp
             <article
               class="arch-card"

@@ -70,6 +70,73 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_customer_detail_gallery_uses_sort_order_while_cover_uses_primary_image(): void
+    {
+        Storage::fake('private');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Reorderable Detail Gallery']);
+        $firstInOrder = $property->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/customer-order-first.jpg',
+            'original_name' => 'first.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 1,
+            'is_primary' => false,
+            'sort_order' => 0,
+        ]);
+        $secondInOrder = $property->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/customer-order-second.jpg',
+            'original_name' => 'second.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 1,
+            'is_primary' => false,
+            'sort_order' => 1,
+        ]);
+        $primary = $property->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/customer-order-primary.jpg',
+            'original_name' => 'primary.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 1,
+            'is_primary' => true,
+            'sort_order' => 2,
+        ]);
+        $coverUrl = route('role.properties.images.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+            'media' => $primary->id,
+        ]);
+
+        $response = $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee($coverUrl, false);
+
+        $galleryStart = strpos($response->getContent(), 'id="gallery-heading"');
+        $this->assertNotFalse($galleryStart);
+        $coverPosition = strpos($response->getContent(), $coverUrl);
+        $this->assertNotFalse($coverPosition);
+        $this->assertLessThan($galleryStart, $coverPosition);
+        $galleryHtml = substr($response->getContent(), $galleryStart);
+        $firstUrl = route('role.properties.images.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+            'media' => $firstInOrder->id,
+        ]);
+        $secondUrl = route('role.properties.images.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+            'media' => $secondInOrder->id,
+        ]);
+
+        $this->assertLessThan(strpos($galleryHtml, $secondUrl), strpos($galleryHtml, $firstUrl));
+        $this->assertLessThan(strpos($galleryHtml, $coverUrl), strpos($galleryHtml, $secondUrl));
+    }
+
     public function test_catalog_only_lists_approved_properties_with_an_available_listing(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);

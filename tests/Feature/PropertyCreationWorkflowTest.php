@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\AgencySetting;
 use App\Models\Country;
 use App\Models\District;
+use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
@@ -20,6 +21,8 @@ use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
@@ -125,6 +128,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('properties.create'))
             ->assertOk()
+            ->assertSee('name="image"', false)
             ->assertSee('<option value="USD" selected>USD ($)</option>', false)
             ->assertSee('value="SGD"', false);
 
@@ -486,7 +490,11 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get(route('properties.edit', ['id' => $property->id]))
             ->assertOk()
             ->assertSee(route('properties.update', ['id' => $property->id]), false)
-            ->assertSee('name="_method" value="PUT"', false);
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="images[]"', false)
+            ->assertDontSee('name="image"', false)
+            ->assertDontSee('New Image Preview')
+            ->assertDontSee('Cancel Replacement');
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
@@ -553,6 +561,7 @@ class PropertyCreationWorkflowTest extends TestCase
 
     public function test_active_agent_can_edit_a_property_with_their_active_assignment(): void
     {
+        Storage::fake('private');
         [$agent, $agentRole] = $this->createUserWithRoles('Agent');
         [$creator] = $this->createUserWithRoles('Admin');
         $property = $this->createProperty($creator);
@@ -565,8 +574,798 @@ class PropertyCreationWorkflowTest extends TestCase
 
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
-            ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [UploadedFile::fake()->image('assigned-agent-image.jpg')]]
+            ))
             ->assertRedirect();
+
+        $this->assertDatabaseHas('media', [
+            'mediable_type' => Property::class,
+            'mediable_id' => $property->id,
+            'original_name' => 'assigned-agent-image.jpg',
+            'is_primary' => true,
+        ]);
+    }
+
+    public function test_admin_can_append_images_without_replacing_existing_gallery_or_primary(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $existingImage = $this->createStoredPropertyImage($property, $admin, 'existing-primary.jpg', true, 0);
+        $existingPath = $existingImage->file_path;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [
+                    UploadedFile::fake()->image('additional.jpg'),
+                    UploadedFile::fake()->image('additional-two.jpg'),
+                ]]
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]));
+
+        $existingImage->refresh();
+        $this->assertSame($existingPath, $existingImage->file_path);
+        $this->assertTrue($existingImage->is_primary);
+        Storage::disk('private')->assertExists($existingPath);
+
+        $addedImage = $property->fresh()->media()
+            ->where('original_name', 'additional.jpg')
+            ->firstOrFail();
+
+        $this->assertFalse($addedImage->is_primary);
+        $this->assertSame(1, $addedImage->sort_order);
+        Storage::disk('private')->assertExists($addedImage->file_path);
+
+        $secondAddedImage = $property->fresh()->media()
+            ->where('original_name', 'additional-two.jpg')
+            ->firstOrFail();
+        $this->assertFalse($secondAddedImage->is_primary);
+        $this->assertSame(2, $secondAddedImage->sort_order);
+        Storage::disk('private')->assertExists($secondAddedImage->file_path);
+        $this->assertSame(3, $property->fresh()->media()->count());
+    }
+
+    public function test_first_appended_image_becomes_primary_when_property_has_no_primary_image(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [UploadedFile::fake()->image('first-gallery-image.jpg')]]
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]));
+
+        $this->assertDatabaseHas('media', [
+            'mediable_type' => Property::class,
+            'mediable_id' => $property->id,
+            'original_name' => 'first-gallery-image.jpg',
+            'is_primary' => true,
+            'sort_order' => 0,
+        ]);
+    }
+
+    public function test_gallery_upload_enforces_twelve_image_total_limit(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+
+        for ($index = 0; $index < 12; $index++) {
+            $this->createStoredPropertyImage(
+                $property,
+                $admin,
+                'existing-'.$index.'.jpg',
+                $index === 0,
+                $index
+            );
+        }
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [UploadedFile::fake()->image('over-limit.jpg')]]
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHasErrors('images');
+
+        $this->assertSame(12, $property->fresh()->media()->count());
+        $this->assertCount(12, Storage::disk('private')->allFiles());
+    }
+
+    public function test_gallery_upload_rejects_invalid_files_and_legacy_single_image_replacement(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $existingImage = $this->createStoredPropertyImage($property, $admin, 'existing.jpg', true, 0);
+        $existingPath = $existingImage->file_path;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [UploadedFile::fake()->create('notes.txt', 5, 'text/plain')]]
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHasErrors('images.0');
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['image' => UploadedFile::fake()->image('replacement.jpg')]
+            ))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHasErrors('image');
+
+        $existingImage->refresh();
+        $this->assertSame($existingPath, $existingImage->file_path);
+        $this->assertSame(1, $property->fresh()->media()->count());
+        Storage::disk('private')->assertExists($existingPath);
+    }
+
+    public function test_unassigned_agent_cannot_append_property_gallery_images(): void
+    {
+        Storage::fake('private');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['images' => [UploadedFile::fake()->image('unauthorized.jpg')]]
+            ))
+            ->assertForbidden();
+
+        $this->assertSame(0, $property->fresh()->media()->count());
+        $this->assertSame([], Storage::disk('private')->allFiles());
+    }
+
+    public function test_admin_can_change_primary_image_without_changing_gallery_order_or_files(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $oldPrimary = $this->createStoredPropertyImage($property, $admin, 'old-primary.jpg', true, 0);
+        $newPrimary = $this->createStoredPropertyImage($property, $admin, 'new-primary.jpg', false, 4);
+        $otherImage = $this->createStoredPropertyImage($property, $admin, 'other-image.jpg', false, 8);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $newPrimary->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success', 'Primary property image updated.');
+
+        $oldPrimary->refresh();
+        $newPrimary->refresh();
+        $otherImage->refresh();
+
+        $this->assertFalse($oldPrimary->is_primary);
+        $this->assertTrue($newPrimary->is_primary);
+        $this->assertFalse($otherImage->is_primary);
+        $this->assertSame([0, 4, 8], $property->fresh()->media()->orderBy('sort_order')->pluck('sort_order')->all());
+        $this->assertSame(3, $property->fresh()->media()->count());
+        Storage::disk('private')->assertExists($oldPrimary->file_path);
+        Storage::disk('private')->assertExists($newPrimary->file_path);
+        Storage::disk('private')->assertExists($otherImage->file_path);
+    }
+
+    public function test_edit_gallery_primary_button_uses_a_standalone_csrf_protected_post_form(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $this->createStoredPropertyImage($property, $admin, 'current-primary.jpg', true, 0);
+        $selectableImage = $this->createStoredPropertyImage($property, $admin, 'selectable-image.jpg', false, 1);
+        $actionUrl = route('properties.images.primary', [
+            'id' => $property->id,
+            'media' => $selectableImage->id,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('action="'.$actionUrl.'"', false)
+            ->assertSee('method="POST"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('Set as Primary')
+            ->assertDontSee('form="set-primary-image-', false);
+
+        $this->assertStringContainsString($actionUrl, $response->getContent());
+    }
+
+    public function test_gallery_delete_form_targets_one_media_record_with_csrf_and_delete_method(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $firstImage = $this->createStoredPropertyImage($property, $admin, 'first.jpg', true, 0);
+        $secondImage = $this->createStoredPropertyImage($property, $admin, 'second.jpg', false, 1);
+        $deleteUrl = route('properties.images.destroy', [
+            'id' => $property->id,
+            'media' => $secondImage->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('action="'.$deleteUrl.'"', false)
+            ->assertSee('method="POST"', false)
+            ->assertSee('name="_method" value="DELETE"', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('Delete Image');
+    }
+
+    public function test_edit_gallery_renders_separate_reorder_form_and_position_fallback(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'reorder-form-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'reorder-form-second.jpg', false, 1);
+        $reorderUrl = route('properties.images.reorder', ['id' => $property->id]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('action="'.$reorderUrl.'"', false)
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="positions['.$first->id.']"', false)
+            ->assertSee('name="positions['.$second->id.']"', false)
+            ->assertSee('data-gallery-drag-handle', false)
+            ->assertSee('Save Gallery Order');
+    }
+
+    public function test_deleting_non_primary_gallery_image_preserves_primary_and_other_images(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $primary = $this->createStoredPropertyImage($property, $admin, 'primary.jpg', true, 0);
+        $deletedImage = $this->createStoredPropertyImage($property, $admin, 'delete-me.jpg', false, 1);
+        $otherImage = $this->createStoredPropertyImage($property, $admin, 'keep.jpg', false, 2);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $deletedImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success', 'Property gallery image deleted.');
+
+        $this->assertDatabaseMissing('media', ['id' => $deletedImage->id]);
+        $this->assertDatabaseHas('media', ['id' => $primary->id, 'is_primary' => true]);
+        $this->assertDatabaseHas('media', ['id' => $otherImage->id]);
+        $this->assertSame(2, $property->fresh()->media()->count());
+        $this->assertTrue($primary->fresh()->is_primary);
+        $this->assertDatabaseHas('media', ['id' => $otherImage->id, 'sort_order' => 2]);
+        Storage::disk('private')->assertMissing($deletedImage->file_path);
+        Storage::disk('private')->assertExists($primary->file_path);
+        Storage::disk('private')->assertExists($otherImage->file_path);
+    }
+
+    public function test_deleting_primary_gallery_image_promotes_next_by_sort_order_then_id(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $primary = $this->createStoredPropertyImage($property, $admin, 'primary-to-delete.jpg', true, 0);
+        $laterById = $this->createStoredPropertyImage($property, $admin, 'later-id.jpg', false, 1);
+        $nextPrimary = $this->createStoredPropertyImage($property, $admin, 'next-primary.jpg', false, 1);
+        $this->assertLessThan($nextPrimary->id, $laterById->id);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $primary->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('media', ['id' => $primary->id]);
+        $this->assertTrue($laterById->fresh()->is_primary);
+        $this->assertFalse($nextPrimary->fresh()->is_primary);
+        $this->assertSame([1, 1], $property->fresh()->media()->orderBy('sort_order')->pluck('sort_order')->all());
+        Storage::disk('private')->assertMissing($primary->file_path);
+    }
+
+    public function test_deleting_final_gallery_image_leaves_no_primary_image(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $onlyImage = $this->createStoredPropertyImage($property, $admin, 'only.jpg', true, 0);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $onlyImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, $property->fresh()->media()->count());
+        $this->assertSame(0, $property->fresh()->media()->where('is_primary', true)->count());
+        Storage::disk('private')->assertMissing($onlyImage->file_path);
+    }
+
+    public function test_gallery_delete_rejects_foreign_property_media(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $otherProperty = $this->createProperty($admin);
+        $foreignImage = $this->createStoredPropertyImage($otherProperty, $admin, 'foreign.jpg', true, 0);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $foreignImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('error', 'That image is not available in this property gallery.');
+
+        $this->assertDatabaseHas('media', ['id' => $foreignImage->id]);
+        $this->assertTrue($foreignImage->fresh()->is_primary);
+        Storage::disk('private')->assertExists($foreignImage->file_path);
+    }
+
+    public function test_gallery_delete_rejects_media_outside_the_property_uploads_collection(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $unrelatedMedia = $this->createStoredPropertyImage($property, $admin, 'unrelated.jpg', true, 0);
+        $unrelatedMedia->update(['collection_name' => 'documents']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $unrelatedMedia->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('error', 'That image is not available in this property gallery.');
+
+        $this->assertDatabaseHas('media', ['id' => $unrelatedMedia->id, 'collection_name' => 'documents']);
+        Storage::disk('private')->assertExists($unrelatedMedia->file_path);
+    }
+
+    public function test_gallery_delete_keeps_a_file_still_referenced_by_other_media(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $firstReference = $this->createStoredPropertyImage($property, $admin, 'shared-one.jpg', false, 0);
+        $secondReference = $this->createStoredPropertyImage($property, $admin, 'shared-two.jpg', true, 1);
+        $secondReference->update(['file_path' => $firstReference->file_path]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $firstReference->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('media', ['id' => $firstReference->id]);
+        $this->assertDatabaseHas('media', ['id' => $secondReference->id, 'file_path' => $firstReference->file_path]);
+        Storage::disk('private')->assertExists($firstReference->file_path);
+    }
+
+    public function test_gallery_delete_requires_property_update_authorization(): void
+    {
+        Storage::fake('private');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $image = $this->createStoredPropertyImage($property, $admin, 'protected.jpg', true, 0);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $image->id,
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('media', ['id' => $image->id]);
+
+        $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->delete(route('properties.images.destroy', [
+                'id' => $property->id,
+                'media' => $image->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('media', ['id' => $image->id]);
+        Storage::disk('private')->assertMissing($image->file_path);
+    }
+
+    public function test_admin_can_reorder_the_complete_gallery_without_changing_primary_image(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'order-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'order-second.jpg', false, 1);
+        $third = $this->createStoredPropertyImage($property, $admin, 'order-third.jpg', false, 2);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$third->id, $first->id, $second->id],
+            ])
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success', 'Property gallery order updated.');
+
+        $this->assertSame(
+            [$third->id, $first->id, $second->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
+        $this->assertSame([0, 1, 2], $property->fresh()->media()->orderBy('sort_order')->pluck('sort_order')->all());
+        $this->assertTrue($first->fresh()->is_primary);
+        $this->assertFalse($second->fresh()->is_primary);
+        $this->assertFalse($third->fresh()->is_primary);
+    }
+
+    public function test_reorder_fallback_accepts_a_complete_unique_position_map(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'position-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'position-second.jpg', false, 1);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'positions' => [$first->id => '2', $second->id => '1'],
+            ])
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertSame(
+            [$second->id, $first->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
+        $this->assertTrue($first->fresh()->is_primary);
+    }
+
+    public function test_reorder_accepts_matching_media_id_and_position_representations(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'both-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'both-second.jpg', false, 1);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$second->id, $first->id],
+                'positions' => [$second->id => '1', $first->id => '2'],
+            ])
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success', 'Property gallery order updated.');
+
+        $this->assertSame(
+            [$second->id, $first->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
+        $this->assertTrue($first->fresh()->is_primary);
+    }
+
+    public function test_reorder_rejects_inconsistent_media_id_and_position_representations(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'mismatch-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'mismatch-second.jpg', false, 1);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$second->id, $first->id],
+                'positions' => [$first->id => '1', $second->id => '2'],
+            ])
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHasErrors('positions');
+
+        $this->assertSame(
+            [$first->id, $second->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
+        $this->assertTrue($first->fresh()->is_primary);
+    }
+
+    public function test_reorder_rejects_missing_duplicate_foreign_and_ineligible_media_ids(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'eligible-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'eligible-second.jpg', false, 1);
+        $otherProperty = $this->createProperty($admin);
+        $foreignImage = $this->createStoredPropertyImage($otherProperty, $admin, 'foreign-order.jpg', false, 0);
+        $unsupportedImage = $this->createStoredPropertyImage($property, $admin, 'unsupported-order.jpg', false, 2);
+        $unsupportedImage->update(['collection_name' => 'documents']);
+
+        $requests = [
+            ['media_ids' => [$first->id]],
+            ['media_ids' => [$first->id, $first->id]],
+            ['media_ids' => [$first->id, $foreignImage->id]],
+            ['media_ids' => [$first->id, $unsupportedImage->id]],
+        ];
+
+        foreach ($requests as $index => $payload) {
+            $expectedError = $index === 1 ? 'media_ids.1' : 'media_ids';
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->from(route('properties.edit', ['id' => $property->id]))
+                ->put(route('properties.images.reorder', ['id' => $property->id]), $payload)
+                ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+                ->assertSessionHasErrors($expectedError);
+        }
+
+        $this->assertSame([0, 1, 2], $property->fresh()->media()->orderBy('sort_order')->pluck('sort_order')->all());
+        $this->assertTrue($first->fresh()->is_primary);
+        $this->assertDatabaseHas('media', ['id' => $foreignImage->id]);
+    }
+
+    public function test_assigned_agent_can_reorder_but_unassigned_agent_cannot(): void
+    {
+        Storage::fake('private');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $first = $this->createStoredPropertyImage($property, $admin, 'agent-order-first.jpg', true, 0);
+        $second = $this->createStoredPropertyImage($property, $admin, 'agent-order-second.jpg', false, 1);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$second->id, $first->id],
+            ])
+            ->assertForbidden();
+
+        $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$second->id, $first->id],
+            ])
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('success');
+
+        $this->assertSame(
+            [$second->id, $first->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
+        $this->assertTrue($first->fresh()->is_primary);
+    }
+
+    public function test_customer_cannot_reorder_property_gallery(): void
+    {
+        [$customer, $customerRole] = $this->createUserWithRoles('Customer');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $image = $this->createStoredPropertyImage($property, $admin, 'customer-order.jpg', true, 0);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->put(route('properties.images.reorder', ['id' => $property->id]), [
+                'media_ids' => [$image->id],
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(0, $image->fresh()->sort_order);
+    }
+
+    public function test_admin_management_cover_uses_primary_after_gallery_order_changes(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $primary = $this->createStoredPropertyImage($property, $admin, 'admin-cover-primary.jpg', true, 2);
+        $firstInOrder = $this->createStoredPropertyImage($property, $admin, 'admin-cover-first.jpg', false, 0);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee(route('properties.image', ['id' => $property->id, 'media' => $primary->id]), false)
+            ->assertDontSee(route('properties.image', ['id' => $property->id, 'media' => $firstInOrder->id]), false);
+    }
+
+    public function test_admin_edit_gallery_follows_sort_order_without_moving_primary_status(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $firstInOrder = $this->createStoredPropertyImage($property, $admin, 'edit-order-first.jpg', false, 0);
+        $primary = $this->createStoredPropertyImage($property, $admin, 'edit-order-primary.jpg', true, 2);
+        $secondInOrder = $this->createStoredPropertyImage($property, $admin, 'edit-order-second.jpg', false, 1);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('Primary Image');
+
+        $content = $response->getContent();
+        $firstPosition = strpos($content, route('properties.image', ['id' => $property->id, 'media' => $firstInOrder->id]));
+        $secondPosition = strpos($content, route('properties.image', ['id' => $property->id, 'media' => $secondInOrder->id]));
+        $primaryPosition = strpos($content, route('properties.image', ['id' => $property->id, 'media' => $primary->id]));
+
+        $this->assertNotFalse($firstPosition);
+        $this->assertNotFalse($secondPosition);
+        $this->assertNotFalse($primaryPosition);
+        $this->assertLessThan($secondPosition, $firstPosition);
+        $this->assertLessThan($primaryPosition, $secondPosition);
+        $this->assertTrue($primary->fresh()->is_primary);
+    }
+
+    public function test_edit_gallery_marks_and_loads_the_persisted_primary_media_id(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $this->createStoredPropertyImage($property, $admin, 'old-preview.jpg', false, 0);
+        $primaryImage = $this->createStoredPropertyImage($property, $admin, 'current-primary.jpg', true, 1);
+        $primaryUrl = route('properties.image', [
+            'id' => $property->id,
+            'media' => $primaryImage->id,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk();
+
+        $response->assertSee($primaryUrl, false)
+            ->assertSee('Primary Image');
+    }
+
+    public function test_controller_does_not_report_success_when_selected_image_is_already_primary(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $primaryImage = $this->createStoredPropertyImage($property, $admin, 'already-primary.jpg', true, 0);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $primaryImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('error', 'That image is already the primary image.')
+            ->assertSessionMissing('success');
+
+        $this->assertTrue($primaryImage->fresh()->is_primary);
+    }
+
+    public function test_admin_property_management_uses_the_current_primary_media_url(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $previousPrimary = $this->createStoredPropertyImage($property, $admin, 'management-old.jpg', true, 0);
+        $selectedImage = $this->createStoredPropertyImage($property, $admin, 'management-current.jpg', false, 1);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $selectedImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]));
+
+        $currentImageUrl = route('properties.image', [
+            'id' => $property->id,
+            'media' => $selectedImage->id,
+        ]);
+        $previousImageUrl = route('properties.image', [
+            'id' => $property->id,
+            'media' => $previousPrimary->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee($currentImageUrl, false)
+            ->assertDontSee($previousImageUrl, false);
+    }
+
+    public function test_primary_action_rejects_media_from_another_property(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $otherProperty = $this->createProperty($admin);
+        $propertyPrimary = $this->createStoredPropertyImage($property, $admin, 'property-primary.jpg', true, 0);
+        $foreignImage = $this->createStoredPropertyImage($otherProperty, $admin, 'foreign-image.jpg', true, 0);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $foreignImage->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]))
+            ->assertSessionHas('error', 'That image is not available in this property gallery.');
+
+        $this->assertTrue($propertyPrimary->fresh()->is_primary);
+        $this->assertTrue($foreignImage->fresh()->is_primary);
+    }
+
+    public function test_assigned_agent_can_set_primary_but_unassigned_agent_cannot(): void
+    {
+        Storage::fake('private');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $oldPrimary = $this->createStoredPropertyImage($property, $admin, 'agent-old-primary.jpg', true, 0);
+        $newPrimary = $this->createStoredPropertyImage($property, $admin, 'agent-new-primary.jpg', false, 1);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $newPrimary->id,
+            ]))
+            ->assertForbidden();
+
+        $this->assertTrue($oldPrimary->fresh()->is_primary);
+
+        $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('properties.images.primary', [
+                'id' => $property->id,
+                'media' => $newPrimary->id,
+            ]))
+            ->assertRedirect(route('properties.edit', ['id' => $property->id]));
+
+        $this->assertFalse($oldPrimary->fresh()->is_primary);
+        $this->assertTrue($newPrimary->fresh()->is_primary);
     }
 
     public function test_active_agent_cannot_edit_another_agents_unassigned_property(): void
@@ -864,6 +1663,28 @@ class PropertyCreationWorkflowTest extends TestCase
             ->withSession(['active_role_id' => $activeRole->id])
             ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
             ->assertForbidden();
+    }
+
+    private function createStoredPropertyImage(
+        Property $property,
+        User $uploader,
+        string $name,
+        bool $primary,
+        int $sortOrder
+    ): Media {
+        $path = 'uploads/'.$name;
+        Storage::disk('private')->put($path, 'stored-test-image');
+
+        return $property->media()->create([
+            'disk' => 'private',
+            'file_path' => $path,
+            'original_name' => $name,
+            'mime_type' => 'image/jpeg',
+            'file_size' => strlen('stored-test-image'),
+            'is_primary' => $primary,
+            'sort_order' => $sortOrder,
+            'uploaded_by' => $uploader->id,
+        ]);
     }
 
     private function createProperty(User $creator): Property

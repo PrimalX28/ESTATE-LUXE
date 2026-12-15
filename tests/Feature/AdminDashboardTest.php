@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\users as UserManagementService;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -37,12 +38,68 @@ class AdminDashboardTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
+            ->assertViewIs('home')
             ->assertSee('Contemporary Architectural Real Estate')
             ->assertSee('Sign In');
 
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('My Account');
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertViewIs('home')
+            ->assertSee('My Account');
         $this->get(route('dashboard'))->assertForbidden();
+    }
+
+    public function test_root_redirects_admins_to_their_role_dashboard(): void
+    {
+        $role = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertRedirect(route('role.dashboard', [
+                'roleSlug' => AdminDashboardAccess::slugFor($role),
+            ]));
+    }
+
+    public function test_root_redirects_agents_to_their_role_dashboard(): void
+    {
+        $role = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertRedirect(route('role.dashboard', [
+                'roleSlug' => AdminDashboardAccess::slugFor($role),
+            ]));
+    }
+
+    public function test_root_keeps_customers_on_the_public_homepage(): void
+    {
+        $role = CustomerRole::ensureExists();
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertViewIs('home');
+    }
+
+    public function test_root_sends_a_stale_active_role_to_recovery(): void
+    {
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $staleAdminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($agentRole);
+
+        $this->actingAs($user)
+            ->withSession(['active_role_id' => $staleAdminRole->id])
+            ->get('/')
+            ->assertRedirect(route('active-role.recovery'));
     }
 
     public function test_dashboard_renders_database_backed_totals_and_the_recent_registration_panel(): void

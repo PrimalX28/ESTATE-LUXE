@@ -7,7 +7,14 @@
     'isRequired' => false,
     'hint' => null,
     'rows' => 4,
+    'accessibleErrors' => false,
 ])
+
+@php
+    $hasError = $accessibleErrors && $errors->has($name);
+    $errorId = $name . '-error';
+    $invalidControlClasses = 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground';
+@endphp
 
 <div {{ $attributes->class(['space-y-1.5']) }}>
     <label for="{{ $name }}" class="field-label">
@@ -23,7 +30,8 @@
             id="{{ $name }}"
             name="{{ $name }}"
             rows="{{ $rows }}"
-            class="input-control"
+            @class(['input-control', $invalidControlClasses => $hasError])
+            @if ($hasError) aria-invalid="true" aria-describedby="{{ $errorId }}" @endif
             @if ($placeholder) placeholder="{{ $placeholder }}" @endif
             {{ $attributes->except(['class', 'required']) }}
         >{{ old($name, $value) }}</textarea>
@@ -32,7 +40,8 @@
             id="{{ $name }}"
             name="{{ $name }}"
             type="{{ $type }}"
-            class="input-control"
+            @class(['input-control', $invalidControlClasses => $hasError])
+            @if ($hasError) aria-invalid="true" aria-describedby="{{ $errorId }}" @endif
             value="{{ old($name, $value) }}"
             @if ($placeholder) placeholder="{{ $placeholder }}" @endif
             {{ $attributes->except(['class', 'required']) }}
@@ -43,5 +52,9 @@
         <p class="text-xs text-slate-500">{{ $hint }}</p>
     @endif
 
-    <x-input-error :messages="$errors->get($name)" />
+    @if ($hasError)
+        <x-input-error :messages="$errors->get($name)" :id="$errorId" />
+    @else
+        <x-input-error :messages="$errors->get($name)" />
+    @endif
 </div>

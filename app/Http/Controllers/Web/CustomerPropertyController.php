@@ -163,6 +163,8 @@ class CustomerPropertyController
             ])
             ->values()
             ->all();
+        $primaryImageId = $property->media->firstWhere('is_primary', true)?->getKey();
+        $coverImage = collect($images)->firstWhere('id', $primaryImageId) ?? ($images[0] ?? null);
 
         $data = [
             'id' => $property->id,
@@ -184,7 +186,7 @@ class CustomerPropertyController
                 'roleSlug' => $roleSlug,
                 'property' => $property->id,
             ]),
-            'image' => $images[0] ?? null,
+            'image' => $coverImage,
             'images' => $images,
         ];
 

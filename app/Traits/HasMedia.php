@@ -99,6 +99,62 @@ trait HasMedia
     }
 
     /**
+     * Append property gallery images without changing existing media records.
+     *
+     * @param array<int, UploadedFile> $mediaFiles
+     * @return array<int, string>
+     */
+    protected function appendMediaBatch(
+        $model,
+        array $mediaFiles,
+        int $sortOrderOffset,
+        bool $makeFirstPrimary
+    ): array {
+        $storedPaths = [];
+
+        try {
+            foreach (array_values($mediaFiles) as $index => $file) {
+                if (! $file instanceof UploadedFile) {
+                    throw new \InvalidArgumentException('Every property image must be an uploaded file.');
+                }
+
+                $path = $file->store('uploads', 'private');
+                if (! is_string($path) || $path === '') {
+                    throw new \RuntimeException('Unable to store an uploaded property image.');
+                }
+
+                $storedPaths[] = $path;
+
+                $model->media()->create([
+                    'file_path' => $path,
+                    'disk' => 'private',
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
+                    'file_size' => $file->getSize() ?? 0,
+                    'uploaded_by' => Auth::id(),
+                    'is_primary' => $index === 0 && $makeFirstPrimary,
+                    'sort_order' => $sortOrderOffset + $index,
+                ]);
+            }
+        } catch (Throwable $exception) {
+            try {
+                $this->deleteStoredMediaFiles($storedPaths);
+            } catch (Throwable $cleanupException) {
+                throw new \RuntimeException(
+                    'Property image persistence failed: '.$exception->getMessage()
+                    .'; file cleanup failed: '.$cleanupException->getMessage(),
+                    0,
+                    $cleanupException
+                );
+            }
+
+            throw $exception;
+        }
+
+        return $storedPaths;
+    }
+
+    /**
      * @param array<int, string> $paths
      */
     protected function deleteStoredMediaFiles(array $paths): void

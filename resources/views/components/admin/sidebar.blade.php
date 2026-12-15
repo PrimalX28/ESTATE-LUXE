@@ -222,7 +222,7 @@
     </div>
 
     <div>
-        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Transactions &amp; Finance</p>
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Deals &amp; Contracts</p>
         <ul class="space-y-1">
             <li>
                 @if (($activeRole ?? null)?->name === 'Admin')

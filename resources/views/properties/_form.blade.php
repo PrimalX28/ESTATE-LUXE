@@ -1,6 +1,17 @@
-@php($property = $data ?? null)
+@php
+    $property = $data ?? null;
+@endphp
 
 <div class="grid gap-5 sm:grid-cols-2">
+
+    @if ($property)
+        <section class="surface-card p-5 sm:col-span-2 sm:p-6" aria-labelledby="property-information-heading">
+            <div class="border-b border-semantic-border pb-4">
+                <h2 id="property-information-heading" class="font-heading text-base font-semibold text-semantic-text-primary">Property Information</h2>
+                <p class="mt-1 text-sm text-semantic-text-muted">Classification, ownership, address, and title.</p>
+            </div>
+            <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    @endif
 
     {{-- Property Category --}}
     <div class="space-y-1.5">
@@ -8,7 +19,13 @@
             Property Category <span class="text-rose-600">*</span>
         </label>
 
-        <select id="category_id" name="category_id" class="input-control" required>
+        <select
+            id="category_id"
+            name="category_id"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('category_id')])
+            @if ($property && $errors->has('category_id')) aria-invalid="true" aria-describedby="category_id-error" @endif
+            required
+        >
             <option value="">Select category</option>
             @foreach ($categoryDropdown ?? [] as $id => $name)
                 <option value="{{ $id }}"
@@ -18,7 +35,7 @@
             @endforeach
         </select>
 
-        <x-input-error :messages="$errors->get('category_id')" />
+        <x-input-error :messages="$errors->get('category_id')" :id="$property && $errors->has('category_id') ? 'category_id-error' : null" />
     </div>
 
     {{-- Property Owner --}}
@@ -27,7 +44,13 @@
             Property Owner <span class="text-rose-600">*</span>
         </label>
 
-        <select id="owner_id" name="owner_id" class="input-control" required>
+        <select
+            id="owner_id"
+            name="owner_id"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('owner_id')])
+            @if ($property && $errors->has('owner_id')) aria-invalid="true" aria-describedby="owner_id-error" @endif
+            required
+        >
             <option value="">Select owner</option>
             @foreach ($ownerDropdown ?? [] as $id => $name)
                 <option value="{{ $id }}"
@@ -37,7 +60,7 @@
             @endforeach
         </select>
 
-        <x-input-error :messages="$errors->get('owner_id')" />
+        <x-input-error :messages="$errors->get('owner_id')" :id="$property && $errors->has('owner_id') ? 'owner_id-error' : null" />
     </div>
 
     {{-- Address --}}
@@ -46,7 +69,13 @@
             Address <span class="text-rose-600">*</span>
         </label>
 
-        <select id="address_id" name="address_id" class="input-control" required>
+        <select
+            id="address_id"
+            name="address_id"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('address_id')])
+            @if ($property && $errors->has('address_id')) aria-invalid="true" aria-describedby="address_id-error" @endif
+            required
+        >
             <option value="">Select address</option>
             @foreach ($addressDropdown ?? [] as $id => $address)
                 <option value="{{ $id }}"
@@ -56,7 +85,7 @@
             @endforeach
         </select>
 
-        <x-input-error :messages="$errors->get('address_id')" />
+        <x-input-error :messages="$errors->get('address_id')" :id="$property && $errors->has('address_id') ? 'address_id-error' : null" />
     </div>
 
     {{-- Title --}}
@@ -67,7 +96,20 @@
         placeholder="Modern Apartment in Yangon"
         maxlength="255"
         is-required
+        :accessible-errors="$property !== null"
     />
+
+    @if ($property)
+            </div>
+        </section>
+
+        <section class="surface-card p-5 sm:col-span-2 sm:p-6" aria-labelledby="property-details-heading">
+            <div class="border-b border-semantic-border pb-4">
+                <h2 id="property-details-heading" class="font-heading text-base font-semibold text-semantic-text-primary">Property Details</h2>
+                <p class="mt-1 text-sm text-semantic-text-muted">Dimensions and descriptive information.</p>
+            </div>
+            <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    @endif
 
     {{-- Area --}}
     <x-crud.field
@@ -77,6 +119,7 @@
         :value="$property?->area"
         min="0"
         step="0.01"
+        :accessible-errors="$property !== null"
     />
 
     {{-- Area Unit --}}
@@ -86,6 +129,7 @@
         :value="$property?->area_unit"
         placeholder="sqft"
         maxlength="20"
+        :accessible-errors="$property !== null"
     />
 
     {{-- Bedrooms --}}
@@ -95,6 +139,7 @@
         type="number"
         :value="$property?->bedrooms"
         min="0"
+        :accessible-errors="$property !== null"
     />
 
     {{-- Bathrooms --}}
@@ -105,6 +150,7 @@
         :value="$property?->bathrooms"
         min="0"
         step="0.5"
+        :accessible-errors="$property !== null"
     />
 
     {{-- Garage Spaces --}}
@@ -114,6 +160,7 @@
         type="number"
         :value="$property?->garage_spaces ?? 0"
         min="0"
+        :accessible-errors="$property !== null"
     />
 
     {{-- Description --}}
@@ -126,10 +173,18 @@
         maxlength="5000"
         rows="5"
         class="sm:col-span-2"
+        :accessible-errors="$property !== null"
     />
 
+    @if ($property)
+            </div>
+        </section>
+    @endif
+
     @if (! $property)
-        @php($isAgentCreation = isset($activeRole) && $activeRole?->name === 'Agent')
+        @php
+            $isAgentCreation = isset($activeRole) && $activeRole?->name === 'Agent';
+        @endphp
 
         <div class="space-y-1.5">
             <label for="purpose" class="field-label">
@@ -164,7 +219,9 @@
             <label for="currency" class="field-label">
                 Currency <span class="text-rose-600" aria-hidden="true">*</span>
             </label>
-            @php($selectedCurrency = old('currency', $defaultCurrency ?? 'MMK'))
+            @php
+                $selectedCurrency = old('currency', $defaultCurrency ?? 'MMK');
+            @endphp
             <select id="currency" name="currency" class="input-control" required>
                 <option value="MMK" @selected($selectedCurrency === 'MMK')>MMK (Ks)</option>
                 <option value="USD" @selected($selectedCurrency === 'USD')>USD ($)</option>
@@ -199,32 +256,68 @@
     @endif
 
     {{-- Property Image --}}
-    <div class="space-y-3 sm:col-span-2">
-        <label for="image" class="field-label">
-            Property Image
-        </label>
+    @if ($property)
+        <section class="surface-card p-5 sm:col-span-2 sm:p-6" aria-labelledby="property-image-section-heading">
+            <div class="border-b border-semantic-border pb-4">
+                <h2 id="property-image-section-heading" class="font-heading text-base font-semibold text-semantic-text-primary">Image Management</h2>
+                <p class="mt-1 text-sm text-semantic-text-muted">Add supported images to the existing property gallery.</p>
+            </div>
+            <div class="mt-5 space-y-3">
+            @php
+                $galleryUploadErrors = collect($errors->getMessages())
+                    ->filter(fn ($messages, $field) => $field === 'image' || $field === 'images' || str_starts_with($field, 'images.'))
+                    ->flatten()
+                    ->all();
+                $galleryUploadHasErrors = $galleryUploadErrors !== [];
+                $galleryRemainingSlots = max(0, 12 - ($propertyImages ?? collect())->count());
+            @endphp
 
-        @if ($property && $property->media()->exists())
-            <img
-                src="{{ route('properties.image', $property->id) }}"
-                alt="Current property image"
-                class="h-48 w-auto rounded-lg border border-slate-200 object-cover"
+                <label for="additional-property-images" class="field-label">
+                    Add Images to Gallery
+                </label>
+                <input
+                    type="file"
+                    id="additional-property-images"
+                    name="images[]"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    multiple
+                    data-remaining-slots="{{ $galleryRemainingSlots }}"
+                    @if ($galleryRemainingSlots === 0) disabled @endif
+                    @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $galleryUploadHasErrors])
+                    @if ($galleryUploadHasErrors) aria-invalid="true" @endif
+                    aria-describedby="additional-property-images-help additional-property-images-errors"
+                />
+                <p id="additional-property-images-help" class="text-xs text-semantic-text-muted" role="status" aria-live="polite">
+                    Add up to {{ $galleryRemainingSlots }} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.
+                </p>
+                <div id="additional-property-images-errors" @class(['space-y-1 text-sm text-rose-600', 'hidden' => ! $galleryUploadHasErrors]) role="alert">
+                    @foreach ($errors->getMessages() as $field => $messages)
+                        @if ($field === 'image' || $field === 'images' || str_starts_with($field, 'images.'))
+                            @foreach ($messages as $message)
+                                <p>{{ $message }}</p>
+                            @endforeach
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @else
+        <div class="space-y-3 sm:col-span-2">
+            <label for="image" class="field-label">
+                Property Image
+            </label>
+            <input
+                type="file"
+                id="image"
+                name="image"
+                accept=".jpg,.jpeg,.png,.webp"
+                class="input-control"
             />
-        @endif
-
-        <input
-            type="file"
-            id="image"
-            name="image"
-            accept=".jpg,.jpeg,.png,.webp"
-            class="input-control"
-        />
-
-        <p class="text-xs text-slate-500">
-            JPG, PNG, or WEBP. Maximum size: 5 MB.
-        </p>
-
-        <x-input-error :messages="$errors->get('image')" />
-    </div>
+            <p class="text-xs text-slate-500">
+                JPG, PNG, or WEBP. Maximum size: 5 MB.
+            </p>
+            <x-input-error :messages="$errors->get('image')" />
+        </div>
+    @endif
 
 </div>

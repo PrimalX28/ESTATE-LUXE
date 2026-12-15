@@ -3,48 +3,327 @@
 @section('title', 'Edit Property')
 @section('description', 'Update property information.')
 
+@php
+    $propertyImages = $propertyImages ?? collect();
+
+    $propertyEditFirstErrorField = collect([
+        'category_id',
+        'owner_id',
+        'address_id',
+        'title',
+        'area',
+        'area_unit',
+        'bedrooms',
+        'bathrooms',
+        'garage_spaces',
+        'description',
+        'image',
+        'images',
+        'media_ids',
+        'positions',
+    ])->first(fn ($field) => $errors->has($field));
+
+    if (in_array($propertyEditFirstErrorField, ['image', 'images'], true)) {
+        $propertyEditFirstErrorField = 'additional-property-images';
+    }
+
+    if (
+        in_array($propertyEditFirstErrorField, ['media_ids', 'positions'], true)
+        || collect($errors->getMessages())->keys()->contains(fn ($field) =>
+            str_starts_with($field, 'media_ids.') || str_starts_with($field, 'positions.'))
+    ) {
+        $propertyEditFirstErrorField = 'gallery-order-controls';
+    }
+@endphp
+
 @section('content')
 <div class="mx-auto max-w-4xl">
     <x-crud.page-heading
         title="Edit property"
         description="Update the property details."
-        :back-url="route('properties.index')"
+        :back-url="route('role.property-management', ['roleSlug' => 'admin'])"
         back-label="Back to properties"
     />
 
     <x-crud.panel>
         <form action="{{ route('properties.update', $data->id) }}" method="POST" class="space-y-5" enctype="multipart/form-data">
+            @if ($errors->any())
+                <div role="alert" aria-labelledby="property-edit-validation-heading" class="rounded-xl border border-status-danger-border bg-status-danger-background p-4">
+                    <h2 id="property-edit-validation-heading" class="text-sm font-semibold text-status-danger-foreground">
+                        Some details need attention
+                    </h2>
+                    <p class="mt-1 text-sm text-status-danger-foreground">
+                        Review the messages beside the highlighted fields.
+                    </p>
+                    @if ($propertyEditFirstErrorField)
+                        <a href="#{{ $propertyEditFirstErrorField }}" class="mt-2 inline-flex text-sm font-medium text-status-danger-foreground underline underline-offset-2">
+                            Go to the first field with an error
+                        </a>
+                    @endif
+                </div>
+            @endif
+
             @csrf
             @method('PUT')
 
             @include('properties._form')
 
-            <x-crud.form-actions
-                :cancel-url="route('properties.index')"
-                submit-label="Save changes"
-                loading-label="Saving changes"
-            />
+            <div class="border-t border-semantic-border pt-5">
+                <x-crud.form-actions
+                    style="margin-top: 0;"
+                    :cancel-url="route('properties.index')"
+                    submit-label="Save changes"
+                    loading-label="Saving changes"
+                />
+            </div>
         </form>
 
-        @if ($data->media()->exists())
-            <form
-                action="{{ route('properties.image.destroy', $data->id) }}"
-                method="POST"
-                class="mt-4"
-                onsubmit="return confirm('Are you sure you want to remove this property image?')"
-            >
-                @csrf
-                @method('DELETE')
+        <section class="surface-card mt-5 p-5 sm:p-6" aria-labelledby="property-gallery-heading">
+            <div class="border-b border-semantic-border pb-4">
+                <h2 id="property-gallery-heading" class="font-heading text-base font-semibold text-semantic-text-primary">Existing Property Gallery</h2>
+                <p class="mt-1 text-sm text-semantic-text-muted">Arrange the gallery order. The Primary Image designation is preserved separately.</p>
+            </div>
 
-                <button
-                    type="submit"
-                    class="text-sm font-medium text-rose-600 hover:text-rose-700"
+            @if ($propertyImages->isNotEmpty())
+                <form
+                    id="gallery-reorder-form"
+                    action="{{ route('properties.images.reorder', ['id' => $data->id]) }}"
+                    method="POST"
+                    class="mt-5"
+                    data-gallery-reorder-form
                 >
-                    Remove Image
-                </button>
-            </form>
-        @endif
+                    @csrf
+                    @method('PUT')
+                    <div id="gallery-reorder-hidden-fields"></div>
+                    <div id="gallery-order-controls" class="mb-4 flex flex-col gap-3 rounded-xl border border-semantic-border bg-semantic-page p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-semantic-text-primary">Drag images to reorder</p>
+                            <p class="mt-1 text-xs text-semantic-text-muted">You can also choose a unique position for each image, then save the order. Position selectors work without JavaScript.</p>
+                        </div>
+                        <button type="submit" class="btn-primary shrink-0">Save Gallery Order</button>
+                    </div>
+                    @php
+                        $galleryOrderErrors = collect($errors->getMessages())
+                            ->filter(fn ($messages, $field) => $field === 'media_ids' || $field === 'positions' || str_starts_with($field, 'media_ids.') || str_starts_with($field, 'positions.'))
+                            ->flatten();
+                    @endphp
+                    @if ($galleryOrderErrors->isNotEmpty())
+                        <div class="mb-4 space-y-1 rounded-xl border border-status-danger-border bg-status-danger-background p-3 text-sm text-status-danger-foreground" role="alert">
+                            @foreach ($galleryOrderErrors as $message)
+                                <p>{{ $message }}</p>
+                            @endforeach
+                        </div>
+                    @endif
+                </form>
+
+                <div id="gallery-sortable-items" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-describedby="gallery-order-controls">
+                    @foreach ($propertyImages as $galleryImage)
+                        <figure class="min-w-0 overflow-hidden rounded-xl border border-semantic-border bg-semantic-page" data-gallery-sort-item data-media-id="{{ $galleryImage->id }}">
+                            <div class="relative overflow-hidden bg-semantic-page" style="aspect-ratio: 4 / 3;">
+                                @if (\Illuminate\Support\Facades\Storage::disk('private')->exists($galleryImage->file_path))
+                                    <img
+                                        src="{{ route('properties.image', ['id' => $data->id, 'media' => $galleryImage->id]) }}"
+                                        alt="{{ $galleryImage->alt_text ?: 'Property image ' . $loop->iteration . ' for ' . $data->title }}"
+                                        class="h-full w-full object-cover"
+                                        loading="lazy"
+                                        data-property-gallery-image
+                                    />
+                                    <span data-property-gallery-fallback class="absolute inset-0 hidden items-center justify-center p-3 text-center text-xs text-semantic-text-muted" role="status">
+                                        This image is currently unavailable.
+                                    </span>
+                                @else
+                                    <span class="absolute inset-0 flex items-center justify-center p-3 text-center text-xs text-semantic-text-muted" role="status">
+                                        This image file is unavailable.
+                                    </span>
+                                @endif
+
+                                @if ($galleryImage->is_primary)
+                                    <span class="absolute left-2 top-2 rounded-full bg-semantic-text-primary px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+                                        Primary Image
+                                    </span>
+                                @endif
+                            </div>
+                            <figcaption class="truncate px-3 py-2 text-xs text-semantic-text-muted" title="{{ $galleryImage->original_name }}">
+                                {{ $galleryImage->original_name ?: 'Property image ' . $loop->iteration }}
+                            </figcaption>
+                            <div class="flex items-center justify-between gap-2 border-t border-semantic-border px-3 py-2">
+                                <button
+                                    type="button"
+                                    class="cursor-grab rounded-md border border-semantic-border bg-white px-2 py-1 text-xs font-medium text-semantic-text-secondary active:cursor-grabbing"
+                                    draggable="true"
+                                    data-gallery-drag-handle
+                                    aria-label="Drag {{ $galleryImage->original_name ?: 'image ' . $loop->iteration }} to reorder"
+                                >
+                                    ↕ Drag
+                                </button>
+                                <label for="gallery-position-{{ $galleryImage->id }}" class="text-xs text-semantic-text-muted">Position</label>
+                                <select
+                                    id="gallery-position-{{ $galleryImage->id }}"
+                                    name="positions[{{ $galleryImage->id }}]"
+                                    form="gallery-reorder-form"
+                                    class="input-control w-20 py-1 text-sm"
+                                    data-gallery-position
+                                    required
+                                >
+                                    @foreach (range(1, $propertyImages->count()) as $position)
+                                        <option value="{{ $position }}" @selected((int) old('positions.'.$galleryImage->id, $loop->parent->iteration) === $position)>{{ $position }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="sr-only" data-gallery-position-label>Position {{ $loop->iteration }}</span>
+                            </div>
+                            @unless ($galleryImage->is_primary)
+                                <form
+                                    action="{{ route('properties.images.primary', ['id' => $data->id, 'media' => $galleryImage->id]) }}"
+                                    method="POST"
+                                    class="px-3 pb-3"
+                                >
+                                    @csrf
+                                    <button type="submit" class="btn-secondary w-full text-sm">
+                                        Set as Primary
+                                    </button>
+                                </form>
+                            @endunless
+                            <form
+                                action="{{ route('properties.images.destroy', ['id' => $data->id, 'media' => $galleryImage->id]) }}"
+                                method="POST"
+                                class="px-3 pb-3"
+                                onsubmit="return confirm('Delete this image from the property gallery?')"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-secondary w-full text-sm text-rose-700">
+                                    Delete Image
+                                </button>
+                            </form>
+                        </figure>
+                    @endforeach
+                </div>
+            @else
+                <p class="mt-5 rounded-xl border border-semantic-border bg-semantic-page p-4 text-sm text-semantic-text-muted" role="status">
+                    No supported saved images are available for this property.
+                </p>
+            @endif
+        </section>
 
     </x-crud.panel>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+    (() => {
+        const additionalImagesInput = document.getElementById('additional-property-images');
+        const additionalImagesHelp = document.getElementById('additional-property-images-help');
+
+        if (additionalImagesInput && additionalImagesHelp) {
+            const remainingSlots = Number(additionalImagesInput.dataset.remainingSlots || 0);
+
+            additionalImagesInput.addEventListener('change', () => {
+                const selectedCount = additionalImagesInput.files?.length || 0;
+
+                if (selectedCount > remainingSlots) {
+                    additionalImagesHelp.textContent = `You selected ${selectedCount} images, but only ${remainingSlots} gallery slot${remainingSlots === 1 ? '' : 's'} remain. Remove some selections before saving.`;
+                    return;
+                }
+
+                additionalImagesHelp.textContent = selectedCount > 0
+                    ? `${selectedCount} image${selectedCount === 1 ? '' : 's'} selected. Existing gallery images will be kept.`
+                    : `Add up to ${remainingSlots} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.`;
+            });
+        }
+
+        document.querySelectorAll('[data-property-gallery-image]').forEach((image) => {
+            image.addEventListener('error', () => {
+                image.classList.add('hidden');
+                const fallback = image.parentElement?.querySelector('[data-property-gallery-fallback]');
+                fallback?.classList.remove('hidden');
+                fallback?.classList.add('flex');
+            }, { once: true });
+        });
+
+        const galleryList = document.getElementById('gallery-sortable-items');
+        const reorderForm = document.getElementById('gallery-reorder-form');
+        const hiddenOrderFields = document.getElementById('gallery-reorder-hidden-fields');
+
+        if (galleryList && reorderForm && hiddenOrderFields) {
+            let draggedItem = null;
+
+            const syncGalleryOrder = () => {
+                const items = [...galleryList.querySelectorAll('[data-gallery-sort-item]')];
+                hiddenOrderFields.replaceChildren();
+
+                items.forEach((item, index) => {
+                    const position = index + 1;
+                    const mediaId = item.dataset.mediaId;
+                    const positionSelect = item.querySelector('[data-gallery-position]');
+                    const positionLabel = item.querySelector('[data-gallery-position-label]');
+                    const hiddenInput = document.createElement('input');
+
+                    hiddenInput.type = 'hidden';
+                    hiddenInput.name = 'media_ids[]';
+                    hiddenInput.value = mediaId;
+                    hiddenOrderFields.append(hiddenInput);
+
+                    if (positionSelect) {
+                        positionSelect.value = String(position);
+                    }
+
+                    if (positionLabel) {
+                        positionLabel.textContent = `Position ${position}`;
+                    }
+                });
+            };
+
+            const moveItemToPosition = (item, requestedPosition) => {
+                const remainingItems = [...galleryList.querySelectorAll('[data-gallery-sort-item]')]
+                    .filter((candidate) => candidate !== item);
+                const targetIndex = Math.max(0, Math.min(requestedPosition - 1, remainingItems.length));
+                galleryList.insertBefore(item, remainingItems[targetIndex] ?? null);
+                syncGalleryOrder();
+            };
+
+            galleryList.querySelectorAll('[data-gallery-drag-handle]').forEach((handle) => {
+                handle.addEventListener('dragstart', (event) => {
+                    draggedItem = handle.closest('[data-gallery-sort-item]');
+                    if (!draggedItem) return;
+
+                    draggedItem.classList.add('opacity-50', 'ring-2', 'ring-amber-500');
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', draggedItem.dataset.mediaId);
+                });
+
+                handle.addEventListener('dragend', () => {
+                    draggedItem?.classList.remove('opacity-50', 'ring-2', 'ring-amber-500');
+                    draggedItem = null;
+                    syncGalleryOrder();
+                });
+            });
+
+            galleryList.addEventListener('dragover', (event) => {
+                if (!draggedItem) return;
+                event.preventDefault();
+
+                const targetItem = event.target.closest?.('[data-gallery-sort-item]');
+                if (!targetItem || targetItem === draggedItem) return;
+
+                const bounds = targetItem.getBoundingClientRect();
+                const sameRow = event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+                const insertAfter = sameRow
+                    ? event.clientX > bounds.left + bounds.width / 2
+                    : event.clientY > bounds.top + bounds.height / 2;
+                galleryList.insertBefore(draggedItem, insertAfter ? targetItem.nextSibling : targetItem);
+            });
+
+            galleryList.querySelectorAll('[data-gallery-position]').forEach((select) => {
+                select.addEventListener('change', () => {
+                    const item = select.closest('[data-gallery-sort-item]');
+                    if (item) moveItemToPosition(item, Number(select.value));
+                });
+            });
+
+            syncGalleryOrder();
+        }
+
+    })();
+</script>
 @endsection
