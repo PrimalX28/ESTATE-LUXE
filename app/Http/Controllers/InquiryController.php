@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ConfirmAgentInquiryAgreementRequest;
 use App\Http\Requests\ConfirmCustomerInquiryAgreementRequest;
+use App\Models\Appointment;
 use App\Models\Inquiry;
+use App\Models\Property;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\InquiryService;
@@ -90,12 +92,54 @@ class InquiryController extends Controller
 
         if ($role === 'Customer') {
             $user = $request->user();
-            $inquiries = $inquiries->through(function (Inquiry $inquiry) use ($user): array {
+            $inquiryRows = $inquiries->getCollection();
+            $inquiryIds = $inquiryRows->pluck('id')->all();
+            $propertyIds = $inquiryRows
+                ->map(fn (Inquiry $inquiry) => $inquiry->propertyListing?->property_id)
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+            $eligiblePropertyIds = $propertyIds->isEmpty()
+                ? []
+                : array_fill_keys(
+                    Property::query()
+                        ->whereIn('id', $propertyIds)
+                        ->where('approval_status', 'approved')
+                        ->pluck('id')
+                        ->map(fn ($id): int => (int) $id)
+                        ->all(),
+                    true
+                );
+            $activeInquiryIds = $inquiryIds === []
+                ? []
+                : array_fill_keys(
+                    Appointment::query()
+                        ->whereIn('inquiry_id', $inquiryIds)
+                        ->whereIn('status', Appointment::ACTIVE_STATUSES)
+                        ->pluck('inquiry_id')
+                        ->map(fn ($id): int => (int) $id)
+                        ->all(),
+                    true
+                );
+
+            $inquiries = $inquiries->through(function (Inquiry $inquiry) use (
+                $user,
+                $eligiblePropertyIds,
+                $activeInquiryIds
+            ): array {
                 $listing = $inquiry->propertyListing;
                 $property = $listing?->property;
 
                 return [
                     'id' => $inquiry->id,
+                    'can_request_appointment' => $user !== null
+                        && (int) $inquiry->customer_id === (int) $user->getKey()
+                        && in_array((string) $inquiry->status, ['new', 'assigned', 'contacted'], true)
+                        && $listing !== null
+                        && strtolower((string) $listing->listing_status) === 'available'
+                        && isset($eligiblePropertyIds[(int) $listing->property_id])
+                        && ! isset($activeInquiryIds[(int) $inquiry->getKey()]),
                     'subject' => $inquiry->subject ?: 'Property inquiry',
                     'status' => $inquiry->status,
                     'source' => $inquiry->source,

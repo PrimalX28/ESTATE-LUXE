@@ -6,14 +6,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AppointmentProposal extends BaseModel
 {
+    public const DIRECTION_CUSTOMER = 'customer';
+
+    public const DIRECTION_AGENT = 'agent';
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_ACCEPTED = 'accepted';
 
     public const STATUS_DECLINED = 'declined';
 
+    protected $attributes = [
+        'direction' => self::DIRECTION_AGENT,
+    ];
+
     protected $fillable = [
         'appointment_id',
+        'direction',
         'proposed_by',
         'proposed_datetime',
         'message',

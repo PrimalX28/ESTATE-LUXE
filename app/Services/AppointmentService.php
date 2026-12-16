@@ -259,6 +259,258 @@ class AppointmentService
         });
     }
 
+    public function cancelCustomerAppointment(
+        User $customer,
+        int $appointmentId,
+        string $reason
+    ): Appointment {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($customer, CustomerRole::NAME),
+            403
+        );
+
+        return DB::transaction(function () use ($customer, $appointmentId, $reason): Appointment {
+            $appointment = $this->appointmentRepository->findCustomerAppointmentForUpdate(
+                (int) $customer->getKey(),
+                $appointmentId
+            );
+            abort_if($appointment === null, 404);
+
+            if ($appointment->status === Appointment::STATUS_CANCELLED) {
+                throw ValidationException::withMessages([
+                    'status' => 'This appointment has already been cancelled.',
+                ]);
+            }
+
+            if (!$appointment->isCancellable()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending, confirmed, or rescheduled appointments can be cancelled.',
+                ]);
+            }
+
+            $reason = trim($reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'A cancellation reason is required.',
+                ]);
+            }
+
+            $previousStatus = (string) $appointment->status;
+            $scheduledAt = $appointment->scheduled_at?->copy();
+
+            $appointment = $this->appointmentRepository->updateAppointment($appointment, [
+                'status' => Appointment::STATUS_CANCELLED,
+            ]);
+
+            $this->appointmentRepository->createAppointmentHistory([
+                'appointment_id' => (int) $appointment->getKey(),
+                'changed_by' => (int) $customer->getKey(),
+                'previous_status' => $previousStatus,
+                'new_status' => Appointment::STATUS_CANCELLED,
+                'previous_scheduled_at' => $scheduledAt,
+                'new_scheduled_at' => $scheduledAt,
+                'remarks' => $reason,
+            ]);
+
+            $this->notifyCustomerCancellationRecipients(
+                $appointment,
+                $customer,
+                $previousStatus,
+                $reason
+            );
+
+            return $this->getCustomerAppointmentDetails(
+                $customer,
+                (int) $appointment->getKey()
+            );
+        });
+    }
+
+    public function createCustomerRescheduleRequest(
+        User $customer,
+        int $appointmentId,
+        array $data
+    ): Appointment {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($customer, CustomerRole::NAME),
+            403
+        );
+
+        return DB::transaction(function () use ($customer, $appointmentId, $data): Appointment {
+            $appointment = $this->appointmentRepository->findCustomerAppointmentForUpdate(
+                (int) $customer->getKey(),
+                $appointmentId
+            );
+            abort_if($appointment === null, 404);
+
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only confirmed or rescheduled appointments can be rescheduled.',
+                ]);
+            }
+
+            $scheduledAt = $appointment->scheduled_at?->copy();
+            if ($scheduledAt === null || ! $scheduledAt->isFuture()) {
+                throw ValidationException::withMessages([
+                    'status' => 'The appointment must still be scheduled for a future time.',
+                ]);
+            }
+
+            if ($this->appointmentRepository->findPendingCustomerRescheduleRequestForUpdate(
+                $appointmentId
+            ) !== null) {
+                throw ValidationException::withMessages([
+                    'requested_datetime' => 'A reschedule request is already awaiting Agent review.',
+                ]);
+            }
+
+            $agentId = $appointment->activeAssignment?->agent_id;
+            if ($agentId === null) {
+                throw ValidationException::withMessages([
+                    'status' => 'This appointment has no active assigned Agent.',
+                ]);
+            }
+
+            $agent = $this->appointmentRepository->findActiveAgentForAppointment((int) $agentId);
+            if ($agent === null) {
+                throw ValidationException::withMessages([
+                    'status' => 'The assigned Agent is no longer active.',
+                ]);
+            }
+
+            $pendingAgentProposals = $this->appointmentRepository
+                ->findPendingAgentCounterProposalsForUpdate($appointmentId);
+            $hasCurrentAgentCounterProposal = $pendingAgentProposals->contains(
+                static fn (AppointmentProposal $proposal): bool =>
+                    (int) $proposal->proposed_by === (int) $agentId
+            );
+            if ($hasCurrentAgentCounterProposal) {
+                throw ValidationException::withMessages([
+                    'requested_datetime' => 'An Agent counter-proposal is already awaiting your response.',
+                ]);
+            }
+
+            foreach ($pendingAgentProposals as $pendingAgentProposal) {
+                $this->invalidatePendingAgentCounterProposal(
+                    $appointment,
+                    $pendingAgentProposal,
+                    $customer,
+                    (int) $agentId,
+                    'The proposal author is no longer the assigned Agent.'
+                );
+            }
+
+            $requestedAt = Carbon::parse($data['requested_datetime']);
+            if (! $requestedAt->isFuture()) {
+                throw ValidationException::withMessages([
+                    'requested_datetime' => 'The requested date and time must be in the future.',
+                ]);
+            }
+
+            $reason = trim((string) $data['reason']);
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'A reason for the reschedule request is required.',
+                ]);
+            }
+
+            $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+            if ($this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $requestedAt,
+                $durationMinutes,
+                (int) $appointment->getKey()
+            )) {
+                throw ValidationException::withMessages([
+                    'requested_datetime' => 'The assigned Agent already has an appointment during this time.',
+                ]);
+            }
+
+            $proposal = $this->appointmentRepository->createAppointmentProposal([
+                'appointment_id' => (int) $appointment->getKey(),
+                'direction' => AppointmentProposal::DIRECTION_CUSTOMER,
+                'proposed_by' => (int) $customer->getKey(),
+                'proposed_datetime' => $requestedAt,
+                'message' => $reason,
+                'status' => AppointmentProposal::STATUS_PENDING,
+            ]);
+
+            $this->appointmentRepository->createAppointmentHistory([
+                'appointment_id' => (int) $appointment->getKey(),
+                'changed_by' => (int) $customer->getKey(),
+                'previous_status' => (string) $appointment->status,
+                'new_status' => (string) $appointment->status,
+                'previous_scheduled_at' => $scheduledAt,
+                'new_scheduled_at' => $scheduledAt,
+                'remarks' => 'Customer requested a reschedule from '
+                    .$this->formatDateTime($scheduledAt)
+                    .' to '.$this->formatDateTime($requestedAt)
+                    .'. Reason: '.$reason,
+            ]);
+
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                $agent,
+                $customer,
+                'appointment.reschedule_requested',
+                'Customer requested an appointment reschedule',
+                'A Customer requested a new appointment time: '
+                    .$this->formatDateTime($requestedAt)
+                    .'. Reason: '.$reason,
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $appointment->inquiry_id,
+                    'proposal_id' => (int) $proposal->getKey(),
+                    'direction' => AppointmentProposal::DIRECTION_CUSTOMER,
+                    'requested_datetime' => $requestedAt->toIso8601String(),
+                ]
+            );
+
+            return $this->getCustomerAppointmentDetails(
+                $customer,
+                (int) $appointment->getKey()
+            );
+        });
+    }
+
+    public function invalidatePendingAgentCounterProposalsForReassignment(
+        Appointment $appointment,
+        array $outgoingAgentIds,
+        int $newAgentId,
+        User $actor
+    ): void {
+        if (! in_array($appointment->status, [
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_RESCHEDULED,
+        ], true)) {
+            return;
+        }
+
+        $outgoingAgentIds = array_map('intval', $outgoingAgentIds);
+        foreach ($this->appointmentRepository->findPendingAgentCounterProposalsForUpdate(
+            (int) $appointment->getKey()
+        ) as $proposal) {
+            $proposalAgentId = (int) $proposal->proposed_by;
+            if (
+                $proposalAgentId === $newAgentId
+                || ! in_array($proposalAgentId, $outgoingAgentIds, true)
+            ) {
+                continue;
+            }
+
+            $this->invalidatePendingAgentCounterProposal(
+                $appointment,
+                $proposal,
+                $actor,
+                $newAgentId,
+                'The Property was reassigned.'
+            );
+        }
+    }
+
     public function cancelAppointment(int $id, string $reason, User $admin): Appointment
     {
         $this->authorizeAdminContext($admin);
@@ -320,6 +572,46 @@ class AppointmentService
 
             return $this->getAppointmentDetails((int) $appointment->id);
         });
+    }
+
+    private function notifyCustomerCancellationRecipients(
+        Appointment $appointment,
+        User $customer,
+        string $previousStatus,
+        string $reason
+    ): void {
+        $admins = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', static function ($roles): void {
+                $roles
+                    ->where('roles.name', 'Admin')
+                    ->where('roles.guard_name', 'web');
+            })
+            ->get();
+        $agent = $appointment->activeAssignment?->agent;
+        $data = array_filter([
+            'appointment_id' => (int) $appointment->getKey(),
+            'inquiry_id' => (int) $appointment->inquiry_id,
+            'previous_status' => $previousStatus,
+            'status' => Appointment::STATUS_CANCELLED,
+            'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
+            'reason' => $reason,
+        ], static fn ($value): bool => $value !== null);
+
+        collect([$agent])
+            ->merge($admins)
+            ->filter(static fn ($recipient): bool => $recipient instanceof User)
+            ->reject(fn (User $recipient): bool =>
+                (int) $recipient->getKey() === (int) $customer->getKey())
+            ->unique(static fn (User $recipient): int => (int) $recipient->getKey())
+            ->each(function (User $recipient) use ($data): void {
+                $this->appNotificationService->createForRecipient($recipient, [
+                    'type' => 'appointment.cancelled',
+                    'title' => 'Customer cancelled appointment',
+                    'message' => 'The Customer cancelled an appointment.',
+                    'data' => $data,
+                ]);
+            });
     }
 
     /**
@@ -591,6 +883,269 @@ class AppointmentService
         });
     }
 
+    public function respondToCustomerRescheduleRequest(
+        User $agent,
+        int $appointmentId,
+        int $proposalId,
+        array $data
+    ): Appointment {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($agent, 'Agent')
+            && (bool) $agent->is_active,
+            403
+        );
+        if (! in_array($data['decision'] ?? null, ['accepted', 'declined', 'countered'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => 'Choose whether to accept, decline, or counter-propose.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $agent,
+            $appointmentId,
+            $proposalId,
+            $data
+        ): Appointment {
+            $appointment = $this->appointmentRepository->findAgentAppointmentForUpdate(
+                (int) $agent->getKey(),
+                $appointmentId
+            );
+
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This appointment is no longer eligible for rescheduling.',
+                ]);
+            }
+
+            $scheduledAt = $appointment->scheduled_at?->copy();
+            $previousStatus = (string) $appointment->status;
+            if ($scheduledAt === null || ! $scheduledAt->isFuture()) {
+                throw ValidationException::withMessages([
+                    'decision' => 'The current appointment time has passed and can no longer be changed.',
+                ]);
+            }
+
+            $activeAssignment = $appointment->activeAssignment;
+            if (
+                $activeAssignment === null
+                || (int) $activeAssignment->agent_id !== (int) $agent->getKey()
+            ) {
+                abort(403);
+            }
+
+            $proposal = $this->appointmentRepository->findCustomerRescheduleProposalForUpdate(
+                $appointmentId,
+                $proposalId
+            );
+            abort_if($proposal === null, 404);
+
+            if ($proposal->status !== AppointmentProposal::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This Customer reschedule request has already been answered.',
+                ]);
+            }
+
+            $pendingCustomerRequest = $this->appointmentRepository
+                ->findPendingCustomerRescheduleRequestForUpdate($appointmentId);
+            if (
+                $pendingCustomerRequest === null
+                || (int) $pendingCustomerRequest->getKey() !== (int) $proposal->getKey()
+            ) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This Customer reschedule request is no longer the active request.',
+                ]);
+            }
+
+            if ($this->appointmentRepository->findPendingAppointmentProposalForUpdate(
+                $appointmentId
+            ) !== null) {
+                throw ValidationException::withMessages([
+                    'decision' => 'An Agent counter-proposal is already awaiting the Customer.',
+                ]);
+            }
+
+            if ($this->appointmentRepository->findActiveAgentForAppointment(
+                (int) $agent->getKey()
+            ) === null) {
+                abort(403);
+            }
+
+            $decision = (string) $data['decision'];
+            $customerRequestedAt = $proposal->proposed_datetime;
+            $customerReason = trim((string) $proposal->message);
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if (in_array($decision, ['declined', 'countered'], true) && $reason === '') {
+                throw ValidationException::withMessages([
+                    'reason' => 'A reason is required for declining or counter-proposing.',
+                ]);
+            }
+
+            if ($decision === 'accepted') {
+                if (! $customerRequestedAt->isFuture()) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'The requested time has passed and can no longer be accepted.',
+                    ]);
+                }
+
+                $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+                if ($this->appointmentRepository->hasScheduleConflict(
+                    (int) $agent->getKey(),
+                    $customerRequestedAt,
+                    $durationMinutes,
+                    (int) $appointment->getKey()
+                )) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'The requested time is no longer available for the assigned Agent.',
+                    ]);
+                }
+
+                $appointment = $this->appointmentRepository->updateAppointment($appointment, [
+                    'scheduled_at' => $customerRequestedAt,
+                    'status' => Appointment::STATUS_RESCHEDULED,
+                ]);
+                $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
+                    'status' => AppointmentProposal::STATUS_ACCEPTED,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $agent->getKey(),
+                    'previous_status' => $previousStatus,
+                    'new_status' => Appointment::STATUS_RESCHEDULED,
+                    'previous_scheduled_at' => $scheduledAt,
+                    'new_scheduled_at' => $customerRequestedAt,
+                    'remarks' => 'Assigned Agent accepted Customer reschedule request #'
+                        .$proposal->getKey().' from '
+                        .$this->formatDateTime($scheduledAt).' to '
+                        .$this->formatDateTime($customerRequestedAt).'. Customer reason: '
+                        .$customerReason,
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    null,
+                    $agent,
+                    'appointment.reschedule_accepted',
+                    'Reschedule request accepted',
+                    'Your Agent accepted your requested appointment time: '
+                        .$this->formatDateTime($customerRequestedAt).'.',
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'proposal_id' => (int) $proposal->getKey(),
+                        'scheduled_at' => $customerRequestedAt->toIso8601String(),
+                        'status' => Appointment::STATUS_RESCHEDULED,
+                    ]
+                );
+            } elseif ($decision === 'declined') {
+                $this->appointmentRepository->updateAppointmentProposal($proposal, [
+                    'status' => AppointmentProposal::STATUS_DECLINED,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $agent->getKey(),
+                    'previous_status' => (string) $appointment->status,
+                    'new_status' => (string) $appointment->status,
+                    'previous_scheduled_at' => $scheduledAt,
+                    'new_scheduled_at' => $scheduledAt,
+                    'remarks' => 'Assigned Agent declined Customer reschedule request #'
+                        .$proposal->getKey().' for '
+                        .$this->formatDateTime($customerRequestedAt).'. Customer reason: '
+                        .$customerReason.'. Decline reason: '.$reason,
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    null,
+                    $agent,
+                    'appointment.reschedule_declined',
+                    'Reschedule request declined',
+                    'Your Agent declined your requested appointment time. Reason: '.$reason,
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'proposal_id' => (int) $proposal->getKey(),
+                        'requested_datetime' => $customerRequestedAt->toIso8601String(),
+                        'reason' => $reason,
+                    ]
+                );
+            } else {
+                $counterAt = Carbon::parse($data['counter_datetime']);
+                if (! $counterAt->isFuture()) {
+                    throw ValidationException::withMessages([
+                        'counter_datetime' => 'The counter-proposed date and time must be in the future.',
+                    ]);
+                }
+
+                $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+                if ($this->appointmentRepository->hasScheduleConflict(
+                    (int) $agent->getKey(),
+                    $counterAt,
+                    $durationMinutes,
+                    (int) $appointment->getKey()
+                )) {
+                    throw ValidationException::withMessages([
+                        'counter_datetime' => 'The counter-proposed time is not available for the assigned Agent.',
+                    ]);
+                }
+
+                $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
+                    'status' => AppointmentProposal::STATUS_DECLINED,
+                ]);
+                $counterProposal = $this->appointmentRepository->createAppointmentProposal([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'direction' => AppointmentProposal::DIRECTION_AGENT,
+                    'proposed_by' => (int) $agent->getKey(),
+                    'proposed_datetime' => $counterAt,
+                    'message' => $reason,
+                    'status' => AppointmentProposal::STATUS_PENDING,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $agent->getKey(),
+                    'previous_status' => (string) $appointment->status,
+                    'new_status' => (string) $appointment->status,
+                    'previous_scheduled_at' => $scheduledAt,
+                    'new_scheduled_at' => $scheduledAt,
+                    'remarks' => 'Assigned Agent counter-proposed for Customer reschedule request #'
+                        .$proposal->getKey().' (proposal #'.$counterProposal->getKey().'): Customer requested '
+                        .$this->formatDateTime($customerRequestedAt).'; Agent proposed '
+                        .$this->formatDateTime($counterAt).'. Customer reason: '
+                        .$customerReason.'. Agent reason: '.$reason,
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    null,
+                    $agent,
+                    'appointment.reschedule_counter_proposed',
+                    'New appointment time proposed',
+                    'Your Agent proposed another appointment time: '
+                        .$this->formatDateTime($counterAt).'. Reason: '.$reason,
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'customer_proposal_id' => (int) $proposal->getKey(),
+                        'proposal_id' => (int) $counterProposal->getKey(),
+                        'direction' => AppointmentProposal::DIRECTION_AGENT,
+                        'requested_datetime' => $customerRequestedAt->toIso8601String(),
+                        'proposed_datetime' => $counterAt->toIso8601String(),
+                    ]
+                );
+            }
+
+            return $this->getAgentAppointmentDetails(
+                $agent,
+                (int) $appointment->getKey()
+            );
+        });
+    }
+
     private function buildUpdateRemarks(
         Appointment $appointment,
         ?CarbonInterface $previousScheduledAt,
@@ -764,6 +1319,12 @@ class AppointmentService
             );
 
             abort_if($inquiry === null, 404);
+
+            if (!(in_array((string) $inquiry->status, ['new', 'assigned', 'contacted'], true))) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'This inquiry is no longer eligible for an appointment request.',
+                ]);
+            }
 
             $listing = $inquiry->propertyListing;
             $publicProperty = $listing === null
@@ -1021,6 +1582,205 @@ class AppointmentService
         });
     }
 
+    public function respondToAgentRescheduleCounterProposal(
+        User $customer,
+        int $appointmentId,
+        int $proposalId,
+        array $data
+    ): Appointment {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($customer, CustomerRole::NAME),
+            403
+        );
+
+        $decision = $data['decision'] ?? null;
+        if (! in_array($decision, ['accepted', 'declined'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => 'Choose whether to accept or decline the counter-proposal.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $customer,
+            $appointmentId,
+            $proposalId,
+            $decision,
+            $data
+        ): Appointment {
+            $appointment = $this->appointmentRepository->findCustomerAppointmentForUpdate(
+                (int) $customer->getKey(),
+                $appointmentId
+            );
+            abort_if($appointment === null, 404);
+
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This appointment is no longer eligible for rescheduling.',
+                ]);
+            }
+
+            $previousScheduledAt = $appointment->scheduled_at?->copy();
+            $previousStatus = (string) $appointment->status;
+            if ($previousScheduledAt === null || ! $previousScheduledAt->isFuture()) {
+                throw ValidationException::withMessages([
+                    'decision' => 'The current appointment time has passed and can no longer be changed.',
+                ]);
+            }
+
+            $proposal = $this->appointmentRepository->findAppointmentProposalForUpdate(
+                $appointmentId,
+                $proposalId
+            );
+            abort_if($proposal === null, 404);
+
+            if ($proposal->status !== AppointmentProposal::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This counter-proposal has already been answered.',
+                ]);
+            }
+
+            $pendingProposal = $this->appointmentRepository
+                ->findPendingAppointmentProposalForUpdate($appointmentId);
+            if (
+                $pendingProposal === null
+                || (int) $pendingProposal->getKey() !== (int) $proposal->getKey()
+            ) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This counter-proposal is no longer the active proposal.',
+                ]);
+            }
+
+            $activeAssignment = $appointment->activeAssignment;
+            $assignedAgentId = $activeAssignment?->agent_id;
+            if (
+                $assignedAgentId === null
+                || (int) $proposal->proposed_by !== (int) $assignedAgentId
+            ) {
+                throw ValidationException::withMessages([
+                    'decision' => 'This counter-proposal is no longer associated with the assigned Agent.',
+                ]);
+            }
+
+            $assignedAgent = $this->appointmentRepository->findActiveAgentForAppointment(
+                (int) $assignedAgentId
+            );
+            if ($assignedAgent === null) {
+                throw ValidationException::withMessages([
+                    'decision' => 'The assigned Agent is no longer active.',
+                ]);
+            }
+
+            $proposedAt = $proposal->proposed_datetime;
+            $agentReason = trim((string) $proposal->message);
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if ($decision === 'declined' && ($reason === '' || mb_strlen($reason) > 2000)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'A decline reason of at most 2,000 characters is required.',
+                ]);
+            }
+
+            if ($decision === 'accepted') {
+                if (! $proposedAt->isFuture()) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'The counter-proposed time has passed and can no longer be accepted.',
+                    ]);
+                }
+
+                $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+                if ($this->appointmentRepository->hasScheduleConflict(
+                    (int) $assignedAgent->getKey(),
+                    $proposedAt,
+                    $durationMinutes,
+                    (int) $appointment->getKey()
+                )) {
+                    throw ValidationException::withMessages([
+                        'decision' => 'The counter-proposed time is no longer available.',
+                    ]);
+                }
+
+                $appointment = $this->appointmentRepository->updateAppointment($appointment, [
+                    'scheduled_at' => $proposedAt,
+                    'status' => Appointment::STATUS_RESCHEDULED,
+                ]);
+                $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
+                    'status' => AppointmentProposal::STATUS_ACCEPTED,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $customer->getKey(),
+                    'previous_status' => $previousStatus,
+                    'new_status' => Appointment::STATUS_RESCHEDULED,
+                    'previous_scheduled_at' => $previousScheduledAt,
+                    'new_scheduled_at' => $proposedAt,
+                    'remarks' => 'Customer accepted Agent counter-proposal #'
+                        .$proposal->getKey().' from '
+                        .$this->formatDateTime($previousScheduledAt).' to '
+                        .$this->formatDateTime($proposedAt).'. Agent reason: '
+                        .$agentReason,
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $assignedAgent,
+                    $customer,
+                    'appointment.reschedule_counter_accepted',
+                    'Counter-proposed appointment time accepted',
+                    'The Customer accepted your counter-proposed appointment time: '
+                        .$this->formatDateTime($proposedAt).'.',
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'proposal_id' => (int) $proposal->getKey(),
+                        'scheduled_at' => $proposedAt->toIso8601String(),
+                        'status' => Appointment::STATUS_RESCHEDULED,
+                    ]
+                );
+            } else {
+                $this->appointmentRepository->updateAppointmentProposal($proposal, [
+                    'status' => AppointmentProposal::STATUS_DECLINED,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $customer->getKey(),
+                    'previous_status' => $previousStatus,
+                    'new_status' => $previousStatus,
+                    'previous_scheduled_at' => $previousScheduledAt,
+                    'new_scheduled_at' => $previousScheduledAt,
+                    'remarks' => 'Customer declined Agent counter-proposal #'
+                        .$proposal->getKey().' for '
+                        .$this->formatDateTime($proposedAt).'. Agent reason: '
+                        .$agentReason.'. Customer reason: '.$reason,
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $assignedAgent,
+                    $customer,
+                    'appointment.reschedule_counter_declined',
+                    'Counter-proposal declined',
+                    'The Customer declined your counter-proposed appointment time. Reason: '.$reason,
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'proposal_id' => (int) $proposal->getKey(),
+                        'proposed_datetime' => $proposedAt->toIso8601String(),
+                        'reason' => $reason,
+                    ]
+                );
+            }
+
+            return $this->getCustomerAppointmentDetails(
+                $customer,
+                (int) $appointment->getKey()
+            );
+        });
+    }
+
     private function notifyActiveAdminsOfUnassignedAppointmentRequest(Appointment $appointment): void
     {
         $data = [
@@ -1108,5 +1868,48 @@ class AppointmentService
                 'data' => $data,
             ]);
         });
+    }
+
+    private function invalidatePendingAgentCounterProposal(
+        Appointment $appointment,
+        AppointmentProposal $proposal,
+        User $actor,
+        int $currentAgentId,
+        string $reason
+    ): void {
+        $scheduledAt = $appointment->scheduled_at?->copy();
+        $proposalAgentId = (int) $proposal->proposed_by;
+        $this->appointmentRepository->updateAppointmentProposal($proposal, [
+            'status' => AppointmentProposal::STATUS_DECLINED,
+        ]);
+        $this->appointmentRepository->createAppointmentHistory([
+            'appointment_id' => (int) $appointment->getKey(),
+            'changed_by' => (int) $actor->getKey(),
+            'previous_status' => (string) $appointment->status,
+            'new_status' => (string) $appointment->status,
+            'previous_scheduled_at' => $scheduledAt,
+            'new_scheduled_at' => $scheduledAt,
+            'remarks' => 'Agent counter-proposal invalidated: proposal #'
+                .$proposal->getKey().' from Agent #'.$proposalAgentId
+                .' to current Agent #'.$currentAgentId
+                .' is no longer valid. '.$reason
+                .' The Customer may submit a new rescheduling request.',
+        ]);
+
+        $this->notifyCustomerAndAgent(
+            $appointment,
+            null,
+            $actor,
+            'appointment.reschedule_counter_invalidated',
+            'Agent counter-proposal no longer valid',
+            'The Agent assignment changed, so the previous counter-proposal is no longer valid. '
+                .'You can submit a new rescheduling request.',
+            [
+                'appointment_id' => (int) $appointment->getKey(),
+                'inquiry_id' => (int) $appointment->inquiry_id,
+                'proposal_id' => (int) $proposal->getKey(),
+                'status' => AppointmentProposal::STATUS_DECLINED,
+            ]
+        );
     }
 }

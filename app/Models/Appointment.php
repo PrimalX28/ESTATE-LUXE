@@ -41,6 +41,7 @@ class Appointment extends BaseModel
     public const AGENT_STATUS_TRANSITIONS = [
         self::STATUS_PENDING => self::STATUS_CONFIRMED,
         self::STATUS_CONFIRMED => self::STATUS_COMPLETED,
+        self::STATUS_RESCHEDULED => self::STATUS_COMPLETED,
     ];
 
     protected $fillable = [
@@ -81,6 +82,7 @@ class Appointment extends BaseModel
     public function pendingProposal(): HasOne
     {
         return $this->hasOne(AppointmentProposal::class)
+            ->where('direction', AppointmentProposal::DIRECTION_AGENT)
             ->where('status', AppointmentProposal::STATUS_PENDING)
             ->orderByDesc('id');
     }

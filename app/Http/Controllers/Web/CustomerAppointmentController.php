@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CancelCustomerAppointmentRequest;
+use App\Http\Requests\RespondToCustomerCounterProposalRequest;
 use App\Http\Requests\RespondToAppointmentProposalRequest;
 use App\Http\Requests\StoreCustomerAppointmentRequest;
+use App\Http\Requests\StoreCustomerRescheduleRequest;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Services\AppointmentService;
@@ -104,6 +107,56 @@ class CustomerAppointmentController extends Controller
             ->with('status', 'Appointment request submitted successfully.');
     }
 
+    public function cancel(
+        CancelCustomerAppointmentRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $this->ensureCustomer($request);
+        $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+
+        $this->appointmentService->cancelCustomerAppointment(
+            $customer,
+            $appointment,
+            (string) $request->validated()['reason']
+        );
+
+        return redirect()
+            ->route('role.customer-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Appointment cancelled successfully.');
+    }
+
+    public function storeRescheduleRequest(
+        StoreCustomerRescheduleRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $this->ensureCustomer($request);
+        $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+
+        $this->appointmentService->createCustomerRescheduleRequest(
+            $customer,
+            $appointment,
+            $request->validated()
+        );
+
+        return redirect()
+            ->route('role.customer-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Reschedule request sent to your Agent.');
+    }
+
     public function respondToProposal(
         RespondToAppointmentProposalRequest $request,
         string $roleSlug,
@@ -134,6 +187,39 @@ class CustomerAppointmentController extends Controller
                 $decision === 'accepted'
                     ? 'Appointment proposal accepted.'
                     : 'Appointment proposal declined.'
+            );
+    }
+
+    public function respondToCounterProposal(
+        RespondToCustomerCounterProposalRequest $request,
+        string $roleSlug,
+        int $appointment,
+        int $proposal
+    ): RedirectResponse {
+        $this->ensureCustomer($request);
+        $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+        $validated = $request->validated();
+
+        $this->appointmentService->respondToAgentRescheduleCounterProposal(
+            $customer,
+            $appointment,
+            $proposal,
+            $validated
+        );
+
+        return redirect()
+            ->route('role.customer-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with(
+                'status',
+                $validated['decision'] === 'accepted'
+                    ? 'Counter-proposed appointment time accepted.'
+                    : 'Counter-proposal declined.'
             );
     }
 

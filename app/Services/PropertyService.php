@@ -12,6 +12,7 @@ use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Repositories\InquiryRepository;
+use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\PropertyRepository;
 use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
@@ -33,17 +34,25 @@ class PropertyService extends Common
 
     protected InquiryRepository $inquiryRepository;
 
+    protected AppointmentRepositoryInterface $appointmentRepository;
+
     protected AppNotificationService $appNotificationService;
+
+    protected AppointmentService $appointmentService;
 
     public function __construct(
         PropertyRepository $propertyRepository,
         AppNotificationService $appNotificationService,
-        InquiryRepository $inquiryRepository
+        InquiryRepository $inquiryRepository,
+        AppointmentRepositoryInterface $appointmentRepository,
+        AppointmentService $appointmentService
     ) {
         parent::__construct($propertyRepository);
         $this->propertyRepository = $propertyRepository;
         $this->appNotificationService = $appNotificationService;
         $this->inquiryRepository = $inquiryRepository;
+        $this->appointmentRepository = $appointmentRepository;
+        $this->appointmentService = $appointmentService;
     }
 
     protected function isAdmin(User $user): bool
@@ -212,6 +221,8 @@ class PropertyService extends Common
             if ($activeAssignment && $activeAssignment->agent_id === $agent->id) {
                 return $property;
             }
+
+            $this->assertNoAppointmentScheduleConflicts($property, $agent);
 
             $previousAgent = $activeAssignment?->agent()->first();
 
@@ -967,6 +978,12 @@ class PropertyService extends Common
                 'assigned_at' => now(),
                 'unassigned_at' => null,
             ]);
+            $this->appointmentService->invalidatePendingAgentCounterProposalsForReassignment(
+                $appointment,
+                $previousAgentIds,
+                (int) $agent->getKey(),
+                $admin
+            );
             $previousAgentId = collect($previousAgentIds)->first(
                 static fn (int $previousAgentId): bool =>
                     $previousAgentId !== (int) $agent->getKey()
@@ -1024,6 +1041,33 @@ class PropertyService extends Common
                     $appointmentData
                 );
             }
+        }
+    }
+
+    private function assertNoAppointmentScheduleConflicts(
+        Property $property,
+        User $agent
+    ): void {
+        $inquiryIds = $this->getOpenInquiriesForProperty($property)->modelKeys();
+
+        if ($inquiryIds === []) {
+            return;
+        }
+
+        $appointments = Appointment::query()
+            ->whereIn('inquiry_id', $inquiryIds)
+            ->whereIn('status', Appointment::ACTIVE_STATUSES)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($this->appointmentRepository->hasScheduleConflictsForAppointments(
+            (int) $agent->getKey(),
+            $appointments
+        )) {
+            throw ValidationException::withMessages([
+                'agent_id' => 'The Property cannot be reassigned because the destination Agent has an appointment schedule conflict.',
+            ]);
         }
     }
 

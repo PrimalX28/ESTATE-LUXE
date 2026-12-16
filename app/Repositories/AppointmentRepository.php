@@ -310,6 +310,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     ): ?AppointmentProposal {
         return AppointmentProposal::query()
             ->where('appointment_id', $appointmentId)
+            ->where('direction', AppointmentProposal::DIRECTION_AGENT)
             ->whereKey($proposalId)
             ->lockForUpdate()
             ->first();
@@ -319,8 +320,44 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     {
         return AppointmentProposal::query()
             ->where('appointment_id', $appointmentId)
+            ->where('direction', AppointmentProposal::DIRECTION_AGENT)
             ->where('status', AppointmentProposal::STATUS_PENDING)
             ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function findPendingAgentCounterProposalsForUpdate(int $appointmentId): Collection
+    {
+        return AppointmentProposal::query()
+            ->where('appointment_id', $appointmentId)
+            ->where('direction', AppointmentProposal::DIRECTION_AGENT)
+            ->where('status', AppointmentProposal::STATUS_PENDING)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
+    public function findPendingCustomerRescheduleRequestForUpdate(
+        int $appointmentId
+    ): ?AppointmentProposal {
+        return AppointmentProposal::query()
+            ->where('appointment_id', $appointmentId)
+            ->where('direction', AppointmentProposal::DIRECTION_CUSTOMER)
+            ->where('status', AppointmentProposal::STATUS_PENDING)
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function findCustomerRescheduleProposalForUpdate(
+        int $appointmentId,
+        int $proposalId
+    ): ?AppointmentProposal {
+        return AppointmentProposal::query()
+            ->where('appointment_id', $appointmentId)
+            ->where('direction', AppointmentProposal::DIRECTION_CUSTOMER)
+            ->whereKey($proposalId)
             ->lockForUpdate()
             ->first();
     }
@@ -465,29 +502,138 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         $requestedStart = CarbonImmutable::instance($scheduledAt);
         $requestedEnd = $requestedStart->addMinutes($durationMinutes);
 
+        $this->lockAgentSchedule($agentId);
+
         $appointments = Appointment::query()
             ->when(
                 $excludeAppointmentId !== null,
                 static fn (Builder $query): Builder => $query->whereKeyNot($excludeAppointmentId)
             )
-            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected'])
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $requestedEnd)
             ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
                 $assignments->where('agent_id', $agentId);
             })
+            ->lockForUpdate()
             ->get(['id', 'scheduled_at', 'duration_minutes']);
 
-        return $appointments->contains(static function (Appointment $appointment) use ($requestedStart): bool {
-            if ($appointment->scheduled_at === null || $appointment->duration_minutes === null) {
-                return false;
+        return $appointments->contains(function (Appointment $appointment) use (
+            $requestedStart,
+            $durationMinutes
+        ): bool {
+            return $appointment->scheduled_at !== null
+                && $appointment->duration_minutes !== null
+                && $this->schedulesOverlap(
+                    $requestedStart,
+                    $durationMinutes,
+                    CarbonImmutable::instance($appointment->scheduled_at),
+                    (int) $appointment->duration_minutes
+                );
+        });
+    }
+
+    public function hasScheduleConflictsForAppointments(
+        int $agentId,
+        Collection $appointments
+    ): bool {
+        $appointmentIds = $appointments
+            ->map(static fn (Appointment $appointment): int => (int) $appointment->getKey())
+            ->all();
+        $incomingSchedules = $appointments
+            ->filter(static fn (Appointment $appointment): bool => $appointment->scheduled_at !== null
+                && $appointment->duration_minutes !== null)
+            ->map(static function (Appointment $appointment): array {
+                $start = CarbonImmutable::instance($appointment->scheduled_at);
+
+                return [
+                    'start' => $start,
+                    'end' => $start->addMinutes((int) $appointment->duration_minutes),
+                    'duration' => (int) $appointment->duration_minutes,
+                ];
+            })
+            ->values();
+
+        if ($incomingSchedules->isEmpty()) {
+            return false;
+        }
+
+        $this->lockAgentSchedule($agentId);
+
+        $latestIncomingEnd = $incomingSchedules->reduce(
+            static function (?CarbonImmutable $latestEnd, array $schedule): CarbonImmutable {
+                if ($latestEnd === null || $schedule['end']->greaterThan($latestEnd)) {
+                    return $schedule['end'];
+                }
+
+                return $latestEnd;
+            },
+            null
+        );
+
+        $existingAppointments = Appointment::query()
+            ->whereNotIn('id', $appointmentIds)
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected'])
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<', $latestIncomingEnd)
+            ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
+                $assignments->where('agent_id', $agentId);
+            })
+            ->lockForUpdate()
+            ->get(['id', 'scheduled_at', 'duration_minutes']);
+
+        foreach ($incomingSchedules as $index => $schedule) {
+            foreach ($existingAppointments as $existingAppointment) {
+                if (
+                    $existingAppointment->scheduled_at !== null
+                    && $existingAppointment->duration_minutes !== null
+                    && $this->schedulesOverlap(
+                        $schedule['start'],
+                        $schedule['duration'],
+                        CarbonImmutable::instance($existingAppointment->scheduled_at),
+                        (int) $existingAppointment->duration_minutes
+                    )
+                ) {
+                    return true;
+                }
             }
 
-            $existingEnd = CarbonImmutable::instance($appointment->scheduled_at)
-                ->addMinutes((int) $appointment->duration_minutes);
+            for ($otherIndex = $index + 1; $otherIndex < $incomingSchedules->count(); $otherIndex++) {
+                $otherSchedule = $incomingSchedules->get($otherIndex);
 
-            return $existingEnd->greaterThan($requestedStart);
-        });
+                if ($this->schedulesOverlap(
+                    $schedule['start'],
+                    $schedule['duration'],
+                    $otherSchedule['start'],
+                    $otherSchedule['duration']
+                )) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function lockAgentSchedule(int $agentId): void
+    {
+        User::query()
+            ->whereKey($agentId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+    private function schedulesOverlap(
+        CarbonInterface $firstStart,
+        int $firstDuration,
+        CarbonInterface $secondStart,
+        int $secondDuration
+    ): bool {
+        $firstStart = CarbonImmutable::instance($firstStart);
+        $secondStart = CarbonImmutable::instance($secondStart);
+
+        return $firstStart->lessThan($secondStart->addMinutes($secondDuration))
+            && $secondStart->lessThan($firstStart->addMinutes($firstDuration));
     }
 
     public function createAppointment(array $data): Appointment
@@ -624,8 +770,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                         'created_at',
                     ])
                     ->selectRaw(
-                        'CASE WHEN new_status = ? THEN remarks ELSE NULL END AS customer_visible_reason',
-                        [Appointment::STATUS_REJECTED]
+                        'CASE WHEN new_status = ? OR remarks LIKE ? THEN remarks ELSE NULL END AS customer_visible_reason',
+                        [
+                            Appointment::STATUS_REJECTED,
+                            'Agent counter-proposal invalidated:%',
+                        ]
+                    )
+                    ->selectRaw(
+                        'CASE WHEN remarks LIKE ? THEN remarks ELSE NULL END AS counter_proposal_invalidation_reference',
+                        ['Agent counter-proposal invalidated:%']
                     );
             },
             'statusHistories.changedBy:id,name',
@@ -668,13 +821,12 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'inquiry.propertyListing:id,property_id',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
-            'activeAssignment.agent:id,name,email,phone',
+            'activeAssignment.agent:id,name,email,phone,is_active',
         ];
     }
 
     /**
-     * Only rejection reasons are customer-visible; other history remarks can
-     * contain internal appointment notes.
+     * Only rejection reasons and explicit proposal invalidations are customer-visible.
      *
      * @return array<int|string, mixed>
      */
@@ -696,8 +848,17 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                         'created_at',
                     ])
                     ->selectRaw(
-                        'CASE WHEN previous_status = ? AND new_status = ? THEN remarks ELSE NULL END AS customer_visible_reason',
-                        [Appointment::STATUS_PENDING, Appointment::STATUS_REJECTED]
+                        'CASE WHEN previous_status = ? AND new_status = ? THEN remarks WHEN remarks LIKE ? THEN ? ELSE NULL END AS customer_visible_reason',
+                        [
+                            Appointment::STATUS_PENDING,
+                            Appointment::STATUS_REJECTED,
+                            'Agent counter-proposal invalidated:%',
+                            'The Agent assignment changed, so the previous counter-proposal is no longer valid. You can submit a new rescheduling request.',
+                        ]
+                    )
+                    ->selectRaw(
+                        'CASE WHEN remarks LIKE ? THEN remarks ELSE NULL END AS counter_proposal_invalidation_reference',
+                        ['Agent counter-proposal invalidated:%']
                     );
             },
             'statusHistories.changedBy:id,name',

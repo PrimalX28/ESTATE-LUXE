@@ -6,6 +6,8 @@ use App\Models\Address;
 use App\Models\AppNotification;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
+use App\Models\AppointmentHistory;
+use App\Models\AppointmentProposal;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
@@ -214,6 +216,33 @@ class PropertyNotificationTriggerTest extends TestCase
             $admin,
             Appointment::STATUS_PENDING
         );
+        foreach ([
+            $pendingAppointment,
+            $confirmedAppointment,
+            $rescheduledAppointment,
+            $secondInquiryAppointment,
+        ] as $index => $appointment) {
+            $appointment->update([
+                'scheduled_at' => now()->addDays(5)->setTime(8, 0)->addHours($index),
+            ]);
+        }
+        $outgoingCounterProposal = AppointmentProposal::query()->create([
+            'appointment_id' => $confirmedAppointment->id,
+            'direction' => AppointmentProposal::DIRECTION_AGENT,
+            'proposed_by' => $previousAgent->id,
+            'proposed_datetime' => now()->addDays(10)->setTime(14, 0),
+            'message' => 'The outgoing Agent counter-proposed this time.',
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+        $newAgentCounterProposal = AppointmentProposal::query()->create([
+            'appointment_id' => $rescheduledAppointment->id,
+            'direction' => AppointmentProposal::DIRECTION_AGENT,
+            'proposed_by' => $newAgent->id,
+            'proposed_datetime' => now()->addDays(11)->setTime(14, 0),
+            'message' => 'The incoming Agent counter-proposed this time.',
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+
         $originalSchedules = collect([
             $pendingAppointment,
             $confirmedAppointment,
@@ -334,7 +363,47 @@ class PropertyNotificationTriggerTest extends TestCase
             );
         }
 
-        $this->assertDatabaseCount('appointment_history', 0);
+        $this->assertSame(
+            AppointmentProposal::STATUS_DECLINED,
+            $outgoingCounterProposal->fresh()->status
+        );
+        $this->assertSame(
+            AppointmentProposal::STATUS_PENDING,
+            $newAgentCounterProposal->fresh()->status
+        );
+        $invalidationHistory = AppointmentHistory::query()
+            ->where('appointment_id', $confirmedAppointment->id)
+            ->sole();
+        $this->assertSame($admin->id, $invalidationHistory->changed_by);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $invalidationHistory->previous_status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $invalidationHistory->new_status);
+        $this->assertSame(
+            $originalSchedules[$confirmedAppointment->id],
+            $invalidationHistory->previous_scheduled_at->toDateTimeString()
+        );
+        $this->assertSame(
+            $originalSchedules[$confirmedAppointment->id],
+            $invalidationHistory->new_scheduled_at->toDateTimeString()
+        );
+        $this->assertStringContainsString(
+            'Agent counter-proposal invalidated',
+            $invalidationHistory->remarks
+        );
+        $this->assertStringContainsString(
+            (string) $outgoingCounterProposal->id,
+            $invalidationHistory->remarks
+        );
+        $this->assertSame(0, AppointmentHistory::query()
+            ->where('appointment_id', '!=', $confirmedAppointment->id)
+            ->count());
+        $this->assertSame(1, AppNotification::query()
+            ->where('user_id', $firstCustomer->id)
+            ->where('type', 'appointment.reschedule_counter_invalidated')
+            ->count());
+        $this->assertNotificationRecipients(
+            'appointment.reschedule_counter_invalidated',
+            [$firstCustomer->id]
+        );
         $this->assertNotificationRecipients(
             'property.reassigned',
             [$previousAgent->id, $newAgent->id]
@@ -371,7 +440,6 @@ class PropertyNotificationTriggerTest extends TestCase
             'type' => 'appointment.reassigned',
             'user_id' => $closedCustomer->id,
         ]);
-
         $notificationCount = AppNotification::query()->count();
         $assignmentCounts = [
             PropertyAssignment::query()->count(),
@@ -385,6 +453,250 @@ class PropertyNotificationTriggerTest extends TestCase
             InquiryAssignment::query()->count(),
             AppointmentAssignment::query()->count(),
         ]);
+
+        $this->actAsRole($firstCustomer, CustomerRole::NAME);
+        $this->get(route('role.customer-appointments.show', [
+            'roleSlug' => 'customer',
+            'appointment' => $confirmedAppointment->id,
+        ]))
+            ->assertOk()
+            ->assertSee('Invalidated')
+            ->assertSee('Request a new appointment time')
+            ->assertSee('You can submit a new rescheduling request.');
+    }
+
+    public function test_property_reassignment_succeeds_when_destination_schedule_is_available(): void
+    {
+        $admin = $this->makeUser('Available Destination Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Available Previous Agent', ['Agent']);
+        $newAgent = $this->makeUser('Available Destination Agent', ['Agent']);
+        $customer = $this->makeUser('Available Schedule Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $inquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $appointment = $this->createAssignedAppointment(
+            $inquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $newAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, AppointmentAssignment::query()
+            ->where('appointment_id', $appointment->id)
+            ->where('agent_id', $newAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(Appointment::STATUS_PENDING, $appointment->fresh()->status);
+    }
+
+    public function test_property_reassignment_is_rejected_when_destination_agent_has_a_conflict(): void
+    {
+        $admin = $this->makeUser('Conflicting Destination Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Conflicting Previous Agent', ['Agent']);
+        $destinationAgent = $this->makeUser('Conflicting Destination Agent', ['Agent']);
+        $customer = $this->makeUser('Conflicting Transfer Customer', [CustomerRole::NAME]);
+        $destinationCustomer = $this->makeUser('Existing Schedule Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        $destinationProperty = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        PropertyAssignment::create([
+            'property_id' => $destinationProperty->id,
+            'agent_id' => $destinationAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $inquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $destinationInquiry = $this->createAssignedInquiry(
+            $destinationProperty,
+            $destinationCustomer,
+            $destinationAgent,
+            $admin,
+            'new'
+        );
+        $transferredAppointment = $this->createAssignedAppointment(
+            $inquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        $existingAppointment = $this->createAssignedAppointment(
+            $destinationInquiry,
+            $destinationAgent,
+            $admin,
+            Appointment::STATUS_CONFIRMED
+        );
+        $conflictingSchedule = now()->addDays(8)->setTime(10, 0);
+        $transferredAppointment->update(['scheduled_at' => $conflictingSchedule]);
+        $existingAppointment->update(['scheduled_at' => $conflictingSchedule]);
+        $assignmentCounts = [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+            AppointmentHistory::query()->count(),
+            AppNotification::query()->count(),
+        ];
+        $transferredSchedule = $transferredAppointment->scheduled_at->toDateTimeString();
+        $existingSchedule = $existingAppointment->scheduled_at->toDateTimeString();
+
+        $this->actAsRole($admin, 'Admin');
+        $this->assertScheduleConflictRejected($property->id, $destinationAgent->id);
+
+        $this->assertSame($assignmentCounts, [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+            AppointmentHistory::query()->count(),
+            AppNotification::query()->count(),
+        ]);
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $destinationProperty->id)
+            ->where('agent_id', $destinationAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, AppointmentAssignment::query()
+            ->where('appointment_id', $transferredAppointment->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(1, AppointmentAssignment::query()
+            ->where('appointment_id', $existingAppointment->id)
+            ->where('agent_id', $destinationAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+        $this->assertSame(Appointment::STATUS_PENDING, $transferredAppointment->fresh()->status);
+        $this->assertSame(
+            $transferredSchedule,
+            $transferredAppointment->fresh()->scheduled_at->toDateTimeString()
+        );
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $existingAppointment->fresh()->status);
+        $this->assertSame(
+            $existingSchedule,
+            $existingAppointment->fresh()->scheduled_at->toDateTimeString()
+        );
+    }
+
+    public function test_property_reassignment_is_rejected_when_transferred_appointments_conflict(): void
+    {
+        $admin = $this->makeUser('Batch Conflict Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Batch Conflict Previous Agent', ['Agent']);
+        $destinationAgent = $this->makeUser('Batch Conflict Destination Agent', ['Agent']);
+        $firstCustomer = $this->makeUser('First Batch Customer', [CustomerRole::NAME]);
+        $secondCustomer = $this->makeUser('Second Batch Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $firstInquiry = $this->createAssignedInquiry(
+            $property,
+            $firstCustomer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+        $secondInquiry = $this->createAssignedInquiry(
+            $property,
+            $secondCustomer,
+            $previousAgent,
+            $admin,
+            'contacted'
+        );
+        $firstAppointment = $this->createAssignedAppointment(
+            $firstInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_PENDING
+        );
+        $secondAppointment = $this->createAssignedAppointment(
+            $secondInquiry,
+            $previousAgent,
+            $admin,
+            Appointment::STATUS_RESCHEDULED
+        );
+        $conflictingSchedule = now()->addDays(8)->setTime(10, 0);
+        $firstAppointment->update(['scheduled_at' => $conflictingSchedule]);
+        $secondAppointment->update(['scheduled_at' => $conflictingSchedule]);
+        $firstSchedule = $firstAppointment->scheduled_at->toDateTimeString();
+        $secondSchedule = $secondAppointment->scheduled_at->toDateTimeString();
+        $assignmentCounts = [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+            AppointmentHistory::query()->count(),
+            AppNotification::query()->count(),
+        ];
+
+        $this->actAsRole($admin, 'Admin');
+        $this->assertScheduleConflictRejected($property->id, $destinationAgent->id);
+
+        $this->assertSame($assignmentCounts, [
+            PropertyAssignment::query()->count(),
+            InquiryAssignment::query()->count(),
+            AppointmentAssignment::query()->count(),
+            AppointmentHistory::query()->count(),
+            AppNotification::query()->count(),
+        ]);
+        $this->assertSame(1, PropertyAssignment::query()
+            ->where('property_id', $property->id)
+            ->where('agent_id', $previousAgent->id)
+            ->whereNull('unassigned_at')
+            ->count());
+
+        foreach ([
+            [$firstAppointment, Appointment::STATUS_PENDING, $firstSchedule],
+            [$secondAppointment, Appointment::STATUS_RESCHEDULED, $secondSchedule],
+        ] as [$appointment, $status, $scheduledAt]) {
+            $this->assertSame($status, $appointment->fresh()->status);
+            $this->assertSame(
+                $scheduledAt,
+                $appointment->fresh()->scheduled_at->toDateTimeString()
+            );
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->where('agent_id', $previousAgent->id)
+                ->whereNull('unassigned_at')
+                ->count());
+            $this->assertSame(1, AppointmentAssignment::query()
+                ->where('appointment_id', $appointment->id)
+                ->count());
+        }
     }
 
     public function test_property_reassignment_rejects_inactive_and_non_agent_users(): void
@@ -1029,6 +1341,20 @@ class PropertyNotificationTriggerTest extends TestCase
             'listing_status' => 'available',
         ]);
         return $property;
+    }
+
+    private function assertScheduleConflictRejected(int $propertyId, int $agentId): void
+    {
+        try {
+            app(PropertyService::class)->assignAgent($propertyId, $agentId);
+            $this->fail('Property reassignment should be rejected because of an appointment schedule conflict.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('agent_id', $exception->errors());
+            $this->assertStringContainsString(
+                'schedule conflict',
+                strtolower($exception->errors()['agent_id'][0])
+            );
+        }
     }
 
     private function createAssignedInquiry(

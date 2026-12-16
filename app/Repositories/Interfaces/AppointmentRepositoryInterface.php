@@ -60,6 +60,17 @@ interface AppointmentRepositoryInterface
 
     public function findPendingAppointmentProposalForUpdate(int $appointmentId): ?AppointmentProposal;
 
+    public function findPendingAgentCounterProposalsForUpdate(int $appointmentId): Collection;
+
+    public function findPendingCustomerRescheduleRequestForUpdate(
+        int $appointmentId
+    ): ?AppointmentProposal;
+
+    public function findCustomerRescheduleProposalForUpdate(
+        int $appointmentId,
+        int $proposalId
+    ): ?AppointmentProposal;
+
     public function createAppointmentProposal(array $data): AppointmentProposal;
 
     public function updateAppointmentProposal(
@@ -93,6 +104,11 @@ interface AppointmentRepositoryInterface
         CarbonInterface $scheduledAt,
         int $durationMinutes,
         ?int $excludeAppointmentId = null
+    ): bool;
+
+    public function hasScheduleConflictsForAppointments(
+        int $agentId,
+        Collection $appointments
     ): bool;
 
     public function createAppointment(array $data): Appointment;

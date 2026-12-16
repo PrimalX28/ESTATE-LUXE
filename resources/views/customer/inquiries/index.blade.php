@@ -201,6 +201,52 @@
                                                 </form>
                                             @endif
                                         </section>
+
+                                        @if ($inquiry['can_request_appointment'])
+                                            <section class="mt-4 rounded-xl border border-[#E2E8F0] bg-white p-4" aria-label="Request an appointment for inquiry {{ $inquiry['id'] }}">
+                                                <h3 class="text-sm font-semibold text-[#0F172A]">Request an appointment</h3>
+                                                <p class="mt-1 text-xs text-[#64748B]">
+                                                    Choose your preferred date and time. This is a request only; your Agent will confirm the final appointment time.
+                                                </p>
+
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('role.inquiries.appointments.store', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry['id']]) }}"
+                                                    class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+                                                >
+                                                    @csrf
+                                                    <div>
+                                                        <label for="appointment-scheduled-at-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
+                                                            Preferred date and time
+                                                        </label>
+                                                        <input
+                                                            id="appointment-scheduled-at-{{ $inquiry['id'] }}"
+                                                            name="scheduled_at"
+                                                            type="datetime-local"
+                                                            step="60"
+                                                            required
+                                                            value="{{ old('scheduled_at') }}"
+                                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+                                                        >
+                                                    </div>
+                                                    <div>
+                                                        <label for="appointment-customer-message-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
+                                                            Message to the Agent <span class="font-normal text-[#64748B]">(optional)</span>
+                                                        </label>
+                                                        <textarea
+                                                            id="appointment-customer-message-{{ $inquiry['id'] }}"
+                                                            name="customer_message"
+                                                            rows="2"
+                                                            maxlength="2000"
+                                                            class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
+                                                        >{{ old('customer_message') }}</textarea>
+                                                    </div>
+                                                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155]/50">
+                                                        Request appointment
+                                                    </button>
+                                                </form>
+                                            </section>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

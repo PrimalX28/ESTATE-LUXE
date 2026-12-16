@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectAgentAppointmentRequest;
+use App\Http\Requests\RespondToCustomerRescheduleRequest;
 use App\Http\Requests\StoreAgentAppointmentProposalRequest;
 use App\Http\Requests\UpdateAgentAppointmentStatusRequest;
 use App\Models\Role;
@@ -132,6 +133,36 @@ class AppointmentController extends Controller
                 'appointment' => $appointment,
             ])
             ->with('status', 'Alternative appointment time sent to the Customer.');
+    }
+
+    public function respondToCustomerRescheduleRequest(
+        RespondToCustomerRescheduleRequest $request,
+        string $roleSlug,
+        int $appointment,
+        int $proposal
+    ): RedirectResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $validated = $request->validated();
+
+        $this->appointmentService->respondToCustomerRescheduleRequest(
+            $agent,
+            $appointment,
+            $proposal,
+            $validated
+        );
+
+        $message = match ($validated['decision']) {
+            'accepted' => 'Customer reschedule request accepted.',
+            'declined' => 'Customer reschedule request declined.',
+            'countered' => 'Counter-proposal sent to the Customer.',
+        };
+
+        return redirect()
+            ->route('role.agent-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', $message);
     }
 
     private function resolveAuthenticatedAgent(Request $request): User

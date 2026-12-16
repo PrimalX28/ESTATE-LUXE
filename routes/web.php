@@ -208,6 +208,22 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->whereNumber('appointment')
                     ->name('show');
 
+                Route::patch('/{appointment}/cancel', [
+                    CustomerAppointmentController::class,
+                    'cancel',
+                ])
+                    ->whereNumber('appointment')
+                    ->where('roleSlug', 'customer(?:--[0-9]+)?')
+                    ->name('cancel');
+
+                Route::post('/{appointment}/reschedule-requests', [
+                    CustomerAppointmentController::class,
+                    'storeRescheduleRequest',
+                ])
+                    ->whereNumber('appointment')
+                    ->where('roleSlug', 'customer(?:--[0-9]+)?')
+                    ->name('reschedule-requests.store');
+
                 Route::post('/{appointment}/proposals/{proposal}/response', [
                     CustomerAppointmentController::class,
                     'respondToProposal',
@@ -216,6 +232,15 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->whereNumber('proposal')
                     ->where('roleSlug', 'customer(?:--[0-9]+)?')
                     ->name('proposals.respond');
+
+                Route::post('/{appointment}/reschedule-counter-proposals/{proposal}/response', [
+                    CustomerAppointmentController::class,
+                    'respondToCounterProposal',
+                ])
+                    ->whereNumber('appointment')
+                    ->whereNumber('proposal')
+                    ->where('roleSlug', 'customer(?:--[0-9]+)?')
+                    ->name('reschedule-counter-proposals.respond');
             });
 
         Route::prefix('inquiries')
@@ -386,6 +411,15 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->whereNumber('appointment')
             ->where('roleSlug', 'agent(?:--[0-9]+)?')
             ->name('agent-appointments.proposals.store');
+
+        Route::post('/agent-appointments/{appointment}/customer-reschedule-requests/{proposal}/respond', [
+            AgentAppointmentController::class,
+            'respondToCustomerRescheduleRequest',
+        ])
+            ->whereNumber('appointment')
+            ->whereNumber('proposal')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.customer-reschedule-requests.respond');
 
         Route::get('/appointments/create', [AppointmentController::class, 'create'])
             ->name('appointments.create');
