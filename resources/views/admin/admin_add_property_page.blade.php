@@ -313,6 +313,7 @@
                     Please enter a property description.
                   </p>
                 </div>
+                @include('properties._featured_control', ['featuredProperty' => null])
               </div>
             </section>
 

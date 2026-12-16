@@ -121,6 +121,7 @@ class PropertyService extends Common
         $imageReferences = $property['_image_references'];
         unset($property['_property_id'], $property['_image_references']);
 
+        $property['property_id'] = (int) $propertyId;
         $property['images'] = array_map(
             static fn (array $image): array => [
                 'id' => $image['id'],
@@ -449,6 +450,7 @@ class PropertyService extends Common
         }
 
         $isAdmin = $this->isAdmin($user);
+        $data['is_featured'] = $isAdmin && (bool) ($data['is_featured'] ?? false);
         if (! $isAdmin) {
             $listingData['listing_status'] = 'available';
         }
@@ -587,6 +589,11 @@ class PropertyService extends Common
                 }
 
                 $isAdmin = $this->isAdmin($user);
+                if ($isAdmin) {
+                    $data['is_featured'] = (bool) ($data['is_featured'] ?? false);
+                } else {
+                    unset($data['is_featured']);
+                }
 
                 $significantFields = [
                     'category_id',

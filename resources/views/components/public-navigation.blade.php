@@ -103,6 +103,12 @@
       background: rgba(255, 255, 255, 0.78);
     }
 
+    #mainHeader[data-homepage="true"] #navPill [aria-current="page"],
+    #mainHeader[data-homepage="true"] #navPill .nav-item:hover {
+      color: #806332;
+      background: rgba(255, 255, 255, 0.88);
+    }
+
     @media (max-width: 639px) {
       #navPill {
         height: 56px;
@@ -121,7 +127,7 @@
       data-notification-read-url-template="{{ route('notifications.read', ['notification' => '__notification__']) }}"
       data-notifications-read-all-url="{{ route('notifications.read-all') }}"
     @endif
-    class="fixed {{ request()->routeIs('home') ? 'pt-8' : 'pt-3' }} top-0 left-0 right-0 z-40 px-3 sm:px-5 text-primary transition-all duration-300"
+    class="fixed {{ request()->routeIs('home') ? 'pt-4' : 'pt-3' }} top-0 left-0 right-0 z-40 px-3 sm:px-5 text-primary transition-all duration-300"
   >
     <div
       id="navPill"
@@ -702,8 +708,8 @@
             navPill.classList.remove('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');
             navPill.classList.add('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
           } else {
-            navPill.style.background = 'rgba(255, 255, 255, 0.80)';
-            navPill.style.borderColor = 'rgba(255, 255, 255, 0.70)';
+            navPill.style.background = 'rgba(255, 255, 255, 0.90)';
+            navPill.style.borderColor = 'rgba(255, 255, 255, 0.84)';
             navPill.style.boxShadow = '0 10px 35px rgba(15, 23, 42, 0.12)';
             navPill.classList.remove('bg-white/95', 'border-hairline', 'shadow-[0_12px_38px_rgba(15,23,42,0.16)]');
             navPill.classList.add('bg-white/80', 'border-white/70', 'shadow-[0_10px_35px_rgba(15,23,42,0.12)]');

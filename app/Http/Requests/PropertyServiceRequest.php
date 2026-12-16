@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Models\Media;
 use App\Models\Property;
+use App\Models\User;
+use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -155,16 +157,27 @@ class PropertyServiceRequest extends FormRequest
             ];
         }
 
+        if (
+            $this->isFeaturedAdmin()
+            && ($this->isMethod('post') || $this->isMethod('put') || $this->isMethod('patch'))
+        ) {
+            $rules['is_featured'] = ['sometimes', 'boolean'];
+        }
+
         return $rules;
     }
 
     public function withValidator(Validator $validator): void
     {
-        if (! $this->isMethod('put') && ! $this->isMethod('patch')) {
-            return;
-        }
-
         $validator->after(function ($validator): void {
+            if (! $this->isFeaturedAdmin() && $this->exists('is_featured')) {
+                $validator->errors()->add('is_featured', 'Only an Admin may change Featured status.');
+            }
+
+            if (! $this->isMethod('put') && ! $this->isMethod('patch')) {
+                return;
+            }
+
             $images = $this->file('images', []);
 
             if (! is_array($images) || $images === []) {
@@ -196,5 +209,13 @@ class PropertyServiceRequest extends FormRequest
                 );
             }
         });
+    }
+
+    private function isFeaturedAdmin(): bool
+    {
+        $user = $this->user();
+
+        return $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin');
     }
 }

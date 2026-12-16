@@ -80,7 +80,7 @@ class PublicHomePropertyDataTest extends TestCase
 
         $data = app(PropertyService::class)->getPublicHomePageProperties();
 
-        $this->assertSame(['Eligible'], array_column($data['featured'], 'title'));
+        $this->assertSame([], array_column($data['featured'], 'title'));
         $this->assertSame(['Eligible'], array_column($data['catalog'], 'title'));
         $this->assertSame($eligible->title, $data['catalog'][0]['title']);
         $this->assertSame([
@@ -92,11 +92,16 @@ class PublicHomePropertyDataTest extends TestCase
             'area_unit',
             'bedrooms',
             'bathrooms',
+            'is_featured',
             'purpose',
             'price',
             'currency',
+            'property_id',
             'images',
+            'image',
         ], array_keys($data['catalog'][0]));
+        $this->assertSame($eligible->id, $data['catalog'][0]['property_id']);
+        $this->assertFalse($data['catalog'][0]['is_featured']);
         $this->assertNotContains('Private full address', $data['catalog'][0]);
     }
 
@@ -126,18 +131,17 @@ class PublicHomePropertyDataTest extends TestCase
         $this->assertSame('USD', $entries['sale']['currency']);
         $this->assertSame('2500.00', $entries['rent']['price']);
         $this->assertSame('EUR', $entries['rent']['currency']);
-        $this->assertCount(1, $data['featured']);
-        $this->assertCount(2, $data['featured'][0]['listings']);
+        $this->assertSame([], $data['featured']);
     }
 
-    public function test_featured_properties_are_distinct_and_ordered_newest_first(): void
+    public function test_featured_properties_are_persisted_and_not_capped_at_two(): void
     {
         $older = $this->createProperty('Older', [
             ['purpose' => 'sale', 'price' => 100000, 'currency' => 'MMK'],
             ['purpose' => 'rent', 'price' => 1000, 'currency' => 'MMK'],
-        ]);
-        $newer = $this->createProperty('Newer');
-        $sameTimestamp = $this->createProperty('Same Timestamp');
+        ], ['is_featured' => true]);
+        $newer = $this->createProperty('Newer', overrides: ['is_featured' => true]);
+        $sameTimestamp = $this->createProperty('Same Timestamp', overrides: ['is_featured' => true]);
         $this->setCreatedAt($older, '2026-01-01 10:00:00');
         $this->setCreatedAt($newer, '2026-02-01 10:00:00');
         $this->setCreatedAt($sameTimestamp, '2026-02-01 10:00:00');
@@ -145,14 +149,31 @@ class PublicHomePropertyDataTest extends TestCase
         $data = app(PropertyService::class)->getPublicHomePageProperties();
 
         $this->assertSame(
-            ['Same Timestamp', 'Newer'],
+            ['Same Timestamp', 'Newer', 'Older'],
             array_column($data['featured'], 'title')
         );
-        $this->assertCount(2, $data['featured']);
+        $this->assertCount(3, $data['featured']);
         $this->assertSame(
             ['Same Timestamp', 'Newer', 'Older', 'Older'],
             array_column($data['catalog'], 'title')
         );
+    }
+
+    public function test_homepage_badges_only_explicitly_featured_eligible_properties(): void
+    {
+        $this->createProperty('Featured One', overrides: ['is_featured' => true]);
+        $this->createProperty('Featured Two', overrides: ['is_featured' => true]);
+        $this->createProperty('Featured Three', overrides: ['is_featured' => true]);
+        $this->createProperty('Ordinary Property');
+
+        $response = $this->get(route('home'))->assertOk();
+        $page = $response->getContent();
+
+        $this->assertSame(3, substr_count($page, '>Featured</span>'));
+        $response->assertSee('Featured One')
+            ->assertSee('Featured Two')
+            ->assertSee('Featured Three')
+            ->assertSee('Ordinary Property');
     }
 
     /**

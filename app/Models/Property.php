@@ -28,6 +28,7 @@ class Property extends BaseModel
         'garage_spaces',
         'address_id',
         'approval_status',
+        'is_featured',
         'rejection_reason',
         'reviewed_at',
     ];
@@ -39,6 +40,7 @@ class Property extends BaseModel
             'bathrooms' => 'decimal:1',
             'bedrooms' => 'integer',
             'garage_spaces' => 'integer',
+            'is_featured' => 'boolean',
             'reviewed_at' => 'datetime',
         ];
     }

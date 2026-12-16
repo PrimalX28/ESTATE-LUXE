@@ -84,19 +84,21 @@
         .customer-property .cpd-hero-image {
             position: absolute;
             inset: 0;
+            display: block;
             width: 100%;
             height: 100%;
+            min-height: 20rem;
             object-fit: cover;
         }
 
         .customer-property .cpd-gallery-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
             gap: 0.75rem;
         }
 
         .customer-property .cpd-gallery-item {
-            aspect-ratio: 4 / 3;
+            aspect-ratio: 16 / 10;
             margin: 0;
             overflow: hidden;
             border-radius: 0.75rem;
@@ -196,11 +198,34 @@
             color: var(--el-muted);
         }
 
+        .customer-property .cpd-listings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+            gap: 0.65rem;
+            margin-top: 0.2rem;
+        }
+
+        .customer-property .cpd-listing {
+            padding: 0.75rem;
+            border: 1px solid var(--el-line);
+            border-radius: 0.75rem;
+            background: #F8F9FA;
+        }
+
+        .customer-property .cpd-listing .cpd-badges {
+            margin-top: 0;
+        }
+
+        .customer-property .cpd-listing .cpd-price {
+            margin-top: 0.55rem;
+            font-size: 1.15rem;
+        }
+
         .customer-property .cpd-columns {
             display: grid;
             grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
             gap: 1.25rem;
-            align-items: start;
+            align-items: stretch;
         }
 
         .customer-property .cpd-panel {
@@ -226,6 +251,11 @@
             font-size: 0.92rem;
             line-height: 1.75;
             color: var(--el-text);
+        }
+
+        .customer-property .cpd-about-copy {
+            min-height: 4.5rem;
+            color: #475569;
         }
 
         .customer-property .cpd-facts {
@@ -289,8 +319,8 @@
         }
 
         .customer-property .cpd-aside {
-            position: sticky;
-            top: 6rem;
+            display: flex;
+            flex-direction: column;
         }
 
         .customer-property .cpd-summary-list {
@@ -325,13 +355,30 @@
             text-align: right;
         }
 
+        .customer-property .cpd-summary-row-stacked {
+            display: block;
+        }
+
+        .customer-property .cpd-summary-row-stacked dd {
+            margin-top: 0.35rem;
+            text-align: left;
+            line-height: 1.6;
+        }
+
+        .customer-property .cpd-actions {
+            display: grid;
+            gap: 0.65rem;
+            margin-top: auto;
+            padding-top: 1.25rem;
+        }
+
         .customer-property .cpd-button {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
             width: 100%;
-            margin-top: 1.25rem;
+            margin-top: 0;
             padding: 0.75rem 1.1rem;
             border-radius: 0.6rem;
             border: 1px solid var(--el-accent);
@@ -346,6 +393,24 @@
         .customer-property .cpd-button:hover {
             background: #C7A46A;
             border-color: #C7A46A;
+        }
+
+        .customer-property .cpd-secondary-action {
+            display: inline-flex;
+            min-height: 2.75rem;
+            align-items: center;
+            justify-content: center;
+            color: var(--el-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 160ms ease;
+        }
+
+        .customer-property .cpd-secondary-action:hover {
+            color: var(--el-navy);
+            text-decoration: underline;
+            text-underline-offset: 0.2rem;
         }
 
         .customer-property .cpd-inquiry-form {
@@ -400,10 +465,6 @@
                 grid-template-columns: 1fr;
             }
 
-            .customer-property .cpd-visual {
-                min-height: 12rem;
-            }
-
             .customer-property .cpd-aside {
                 position: static;
             }
@@ -412,6 +473,22 @@
 @endpush
 
 @section('content')
+    @php
+        $primaryImage = $property['image'] ?? null;
+        $galleryImages = collect($property['images'] ?? [])
+            ->reject(function (array $image) use ($primaryImage): bool {
+                if (! $primaryImage) {
+                    return false;
+                }
+
+                return (isset($primaryImage['id'], $image['id'])
+                        && (int) $image['id'] === (int) $primaryImage['id'])
+                    || (! empty($primaryImage['url'])
+                        && ($image['url'] ?? null) === $primaryImage['url']);
+            })
+            ->values();
+    @endphp
+
     <div class="customer-property">
         <a href="{{ route('role.properties.index') }}" class="cpd-back">
             <x-icon name="arrow-left" class="h-4 w-4" />
@@ -441,29 +518,34 @@
 
                 <div class="cpd-badges">
                     <span class="cpd-badge">{{ $property['category'] }}</span>
-                    @if ($property['purpose_label'])
-                        <span class="cpd-badge cpd-badge-accent">{{ $property['purpose_label'] }}</span>
-                    @endif
                     <span class="cpd-badge cpd-badge-accent">Available</span>
                 </div>
 
-                @if ($property['price'] !== null)
-                    <p class="cpd-price">
-                        {{ $property['currency'] }} {{ number_format((float) $property['price']) }}
-                        <span>{{ $property['purpose'] === 'rent' ? '· per period' : '' }}</span>
-                    </p>
-                @else
-                    <p class="cpd-price">Price on request</p>
-                @endif
+                <div class="cpd-listings" aria-label="Available listings">
+                    @forelse ($property['listings'] as $listing)
+                        <div class="cpd-listing">
+                            <div class="cpd-badges">
+                                <span class="cpd-badge cpd-badge-accent">{{ $listing['purpose_label'] }}</span>
+                                <span class="cpd-badge">{{ ucfirst(strtolower($listing['listing_status'])) }}</span>
+                            </div>
+                            <p class="cpd-price">
+                                {{ $listing['currency'] }} {{ number_format((float) $listing['price']) }}
+                                <span>{{ $listing['purpose'] === 'rent' ? ' / per rental period' : '' }}</span>
+                            </p>
+                        </div>
+                    @empty
+                        <p class="cpd-price">Price on request</p>
+                    @endforelse
+                </div>
             </div>
         </section>
 
-        @if (! empty($property['images']))
+        @if ($galleryImages->isNotEmpty())
             <section class="cpd-panel cpd-gallery" aria-labelledby="gallery-heading">
                 <h3 id="gallery-heading" class="cpd-heading">Property gallery</h3>
 
                 <div class="cpd-gallery-grid">
-                    @foreach ($property['images'] as $image)
+                    @foreach ($galleryImages as $image)
                         <figure class="cpd-gallery-item">
                             <img
                                 src="{{ $image['url'] }}"
@@ -480,7 +562,7 @@
         <div class="cpd-columns">
             <section class="cpd-panel" aria-labelledby="about-heading">
                 <h3 id="about-heading" class="cpd-heading">About this residence</h3>
-                <p class="cpd-copy">
+                <p class="cpd-copy cpd-about-copy">
                     @if (filled($property['description']))
                         {!! nl2br(e($property['description'])) !!}
                     @else
@@ -527,19 +609,6 @@
                     @endif
                 </ul>
 
-                @if (! empty($property['features']))
-                    <div class="cpd-divider" role="presentation"></div>
-
-                    <h3 class="cpd-heading">Features</h3>
-                    <ul class="cpd-features">
-                        @foreach ($property['features'] as $feature)
-                            <li class="cpd-feature">
-                                <x-icon name="check" class="h-3.5 w-3.5" />
-                                {{ $feature }}
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
             </section>
 
             <aside class="cpd-panel cpd-aside" aria-labelledby="glance-heading">
@@ -554,28 +623,30 @@
                         <dt>Availability</dt>
                         <dd>Available</dd>
                     </div>
-                    @if ($property['purpose_label'])
-                        <div class="cpd-summary-row">
-                            <dt>Listing</dt>
-                            <dd>{{ $property['purpose_label'] }}</dd>
-                        </div>
-                    @endif
                     <div class="cpd-summary-row">
                         <dt>Location</dt>
                         <dd>{{ $property['location'] }}</dd>
                     </div>
-                    @if ($property['price'] !== null)
-                        <div class="cpd-summary-row">
-                            <dt>Guide price</dt>
-                            <dd>{{ $property['currency'] }} {{ number_format((float) $property['price']) }}</dd>
+                    @if (! empty($property['features']))
+                        <div class="cpd-summary-row cpd-summary-row-stacked">
+                            <dt>Key amenities</dt>
+                            <dd>{{ implode(', ', $property['features']) }}</dd>
                         </div>
                     @endif
                 </dl>
 
-                <a href="{{ route('role.properties.index') }}" class="cpd-button">
-                    Browse more residences
-                    <x-icon name="arrow-right" class="h-4 w-4" />
-                </a>
+                <div class="cpd-actions">
+                    <a href="#inquiry-heading" class="cpd-button" data-inquiry-subject="Private viewing request">
+                        Request a private viewing
+                        <x-icon name="arrow-right" class="h-4 w-4" />
+                    </a>
+                    <a href="#inquiry-heading" class="cpd-secondary-action" data-inquiry-subject="Property inquiry">
+                        Inquire / Contact Agent
+                    </a>
+                    <a href="{{ route('role.properties.index') }}" class="cpd-secondary-action">
+                        Browse more residences
+                    </a>
+                </div>
             </aside>
         </div>
 
@@ -588,6 +659,7 @@
             <p class="cpd-copy">Send a message to our team about this property.</p>
 
             <form
+                id="property-inquiry-form"
                 method="POST"
                 action="{{ route('role.properties.inquiries.store', [
                     'roleSlug' => request()->route('roleSlug'),
@@ -633,4 +705,18 @@
             </form>
         </section>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        document.querySelectorAll('[data-inquiry-subject]').forEach((link) => {
+            link.addEventListener('click', () => {
+                const subject = document.getElementById('inquiry-subject');
+
+                if (subject && !subject.value) {
+                    subject.value = link.dataset.inquirySubject || '';
+                }
+            });
+        });
+    </script>
 @endsection

@@ -99,6 +99,8 @@
         :accessible-errors="$property !== null"
     />
 
+    @include('properties._featured_control', ['featuredProperty' => $property])
+
     @if ($property)
             </div>
         </section>

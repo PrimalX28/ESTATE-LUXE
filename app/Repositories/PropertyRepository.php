@@ -104,6 +104,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 'area_unit',
                 'bedrooms',
                 'bathrooms',
+                'is_featured',
                 'created_at',
             ])
             ->where('approval_status', 'approved')
@@ -153,6 +154,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 'area_unit' => $property->area_unit,
                 'bedrooms' => $property->bedrooms,
                 'bathrooms' => $property->bathrooms,
+                'is_featured' => (bool) $property->is_featured,
                 '_property_id' => (int) $property->getKey(),
                 '_image_references' => $property->media
                     ->map(fn (Media $media): array => [
@@ -173,7 +175,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
         return [
             'featured' => $properties
-                ->take(2)
+                ->filter(fn (Property $property): bool => (bool) $property->is_featured)
                 ->map(fn (Property $property): array => $toPropertyFields($property) + [
                     'listings' => $property->listings
                         ->map($toListingFields)

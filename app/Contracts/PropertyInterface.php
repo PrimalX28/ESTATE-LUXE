@@ -32,6 +32,7 @@ interface PropertyInterface extends BaseInterface
      *         area_unit: ?string,
      *         bedrooms: int|null,
      *         bathrooms: string|null,
+     *         is_featured: bool,
      *         listings: array<int, array{purpose: string, price: string, currency: string}>
      *     }>,
      *     catalog: array<int, array{
@@ -45,13 +46,14 @@ interface PropertyInterface extends BaseInterface
      *         area_unit: ?string,
      *         bedrooms: int|null,
      *         bathrooms: string|null,
+     *         is_featured: bool,
      *         purpose: string,
      *         price: string,
      *         currency: string
      *     }>
      * }
      */
-    public function getPublicHomePageProperties(): array;
+    public function getPublicHomePageProperties(array $filters = []): array;
 
     /**
      * Approved properties that have at least one available listing.

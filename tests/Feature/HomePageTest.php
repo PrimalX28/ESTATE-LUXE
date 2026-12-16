@@ -99,7 +99,7 @@ class HomePageTest extends TestCase
 
         $featuredProperties = $this->decodePageData(
             $response->getContent(),
-            'FEATURED_PROPERTIES'
+            'CATALOG_PROPERTIES'
         );
         $this->assertSame(
             [
@@ -116,29 +116,32 @@ class HomePageTest extends TestCase
         );
     }
 
-    public function test_homepage_keeps_sale_and_rent_as_distinct_listing_cards(): void
+    public function test_homepage_shows_sale_and_rent_listings_on_one_property_card(): void
     {
         $this->createProperty('Dual Purpose Residence', [
             ['purpose' => 'sale', 'price' => 120000, 'currency' => 'USD'],
             ['purpose' => 'rent', 'price' => 3000, 'currency' => 'EUR'],
         ]);
 
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('data-purpose="sale"', false)
-            ->assertSee('data-purpose="rent"', false)
+        $response = $this->get(route('home'));
+        $response->assertOk()
+            ->assertSee('data-purposes="rent,sale"', false)
             ->assertSee('USD 120,000')
             ->assertSee('EUR 3,000')
             ->assertSee('data-tenure-filter="BUY"', false)
             ->assertSee('data-tenure-filter="RENT"', false)
             ->assertSee('id="resetFiltersBtn"', false);
+
+        $this->assertSame(
+            1,
+            preg_match_all('/<article\\b(?=[^>]*\\bdata-catalog-card)/', $response->getContent())
+        );
     }
 
     public function test_homepage_shows_empty_state_when_no_eligible_properties_exist(): void
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('No approved properties with available listings are featured at this time.')
             ->assertSee('No eligible properties are currently available.');
     }
 

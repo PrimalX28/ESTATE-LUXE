@@ -136,6 +136,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('role.add-property', ['roleSlug' => 'admin']))
             ->assertOk()
+            ->assertSee('name="is_featured"', false)
             ->assertSee('<option value="USD" selected>USD ($)</option>', false)
             ->assertSee('value="SGD"', false);
 
@@ -490,6 +491,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get(route('properties.edit', ['id' => $property->id]))
             ->assertOk()
             ->assertSee(route('properties.update', ['id' => $property->id]), false)
+            ->assertSee('name="is_featured"', false)
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="images[]"', false)
             ->assertDontSee('name="image"', false)
@@ -524,6 +526,88 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get(route('role.property-management', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee($updatedTitle);
+    }
+
+    public function test_admin_can_create_a_featured_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $payload = array_merge($this->validPayload(), ['is_featured' => '1']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertDatabaseHas('properties', [
+            'title' => $payload['title'],
+            'is_featured' => true,
+        ]);
+    }
+
+    public function test_admin_can_create_a_non_featured_property_when_checkbox_is_omitted(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $payload = $this->validPayload();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertDatabaseHas('properties', [
+            'title' => $payload['title'],
+            'is_featured' => false,
+        ]);
+    }
+
+    public function test_admin_can_enable_and_disable_featured_status_on_update(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['is_featured' => '1']
+            ))
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertTrue((bool) $property->fresh()->is_featured);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertFalse((bool) $property->fresh()->is_featured);
+    }
+
+    public function test_non_admin_cannot_set_featured_status_through_a_crafted_request(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+
+        $creationPayload = array_merge($this->validPayload(), ['is_featured' => '1']);
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.create'))
+            ->post(route('properties.store'), $creationPayload)
+            ->assertSessionHasErrors('is_featured');
+
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['is_featured' => '1']
+            ))
+            ->assertSessionHasErrors('is_featured');
+
+        $this->assertFalse((bool) $property->fresh()->is_featured);
     }
 
     public function test_active_agent_cannot_access_a_property_they_created_without_an_assignment(): void

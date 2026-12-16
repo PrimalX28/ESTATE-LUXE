@@ -70,7 +70,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_customer_detail_gallery_uses_sort_order_while_cover_uses_primary_image(): void
+    public function test_customer_detail_gallery_uses_sort_order_without_repeating_primary_cover(): void
     {
         Storage::fake('private');
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -134,7 +134,7 @@ class CustomerPropertyCatalogTest extends TestCase
         ]);
 
         $this->assertLessThan(strpos($galleryHtml, $secondUrl), strpos($galleryHtml, $firstUrl));
-        $this->assertLessThan(strpos($galleryHtml, $coverUrl), strpos($galleryHtml, $secondUrl));
+        $this->assertStringNotContainsString($coverUrl, $galleryHtml);
     }
 
     public function test_catalog_only_lists_approved_properties_with_an_available_listing(): void

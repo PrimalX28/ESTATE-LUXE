@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCustomerInquiryRequest;
 use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyCategory;
+use App\Models\PropertyListing;
 use App\Services\InquiryService;
 use App\Services\PropertyService;
 use Illuminate\Contracts\View\View;
@@ -193,6 +194,24 @@ class CustomerPropertyController
         if ($withDetail) {
             $data['description'] = $property->description;
             $data['features'] = $property->features->pluck('name')->values()->all();
+            $data['listings'] = $property->listings
+                ->map(static function (PropertyListing $listing): array {
+                    $purpose = strtolower((string) $listing->purpose);
+
+                    return [
+                        'purpose' => $purpose,
+                        'purpose_label' => match ($purpose) {
+                            'rent' => 'Rental',
+                            'sale' => 'Sale',
+                            default => ucfirst($purpose),
+                        },
+                        'price' => $listing->price,
+                        'currency' => $listing->currency,
+                        'listing_status' => $listing->listing_status,
+                    ];
+                })
+                ->values()
+                ->all();
         }
 
         return $data;

@@ -80,7 +80,13 @@
     }
 
     .arch-section-pad {
-      padding-block: 88px;
+      padding-block: 56px;
+    }
+
+    @media (min-width: 768px) {
+      .arch-section-pad {
+        padding-block: 72px;
+      }
     }
 
     /* Uniform 16:10 architectural image container and full-bleed cover framing */
@@ -94,8 +100,11 @@
 
     .arch-photo-frame img {
       width: 100%;
+      min-width: 100%;
+      max-width: none;
       height: 100%;
       object-fit: cover;
+      object-position: center center;
       display: block;
       transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     }
@@ -107,6 +116,8 @@
     .arch-photo-frame .arch-fallback-art {
       width: 100%;
       height: 100%;
+      background-color: #F4F4F5;
+      color: #64748B;
       transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
     }
 
@@ -132,31 +143,38 @@
       flex-direction: column;
       flex: 1 1 auto;
       min-width: 0;
-      padding: 24px;
+      padding: 20px;
     }
 
     .arch-card-footer {
       margin-top: auto;
-      padding-top: 16px;
+      padding-top: 12px;
       border-top: 1px solid #E2E8F0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     /* Equal-height 2-column CSS Grid on desktop, 1fr on mobile */
     .arch-portfolio-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
+      column-gap: 32px;
+      row-gap: 40px;
       align-items: stretch;
     }
 
     @media (min-width: 768px) {
       .arch-portfolio-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .arch-portfolio-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
@@ -231,7 +249,29 @@
       'rent' => 'Rent',
       default => ucfirst($purpose),
     };
-    $typologies = collect($catalogProperties)
+    $catalogCards = collect($catalogProperties)
+      ->groupBy('property_id')
+      ->map(function ($listings): array {
+        $property = $listings->first();
+        $property['listings'] = $listings
+          ->map(fn (array $listing): array => collect($listing)
+            ->only(['purpose', 'price', 'currency'])
+            ->all())
+          ->values()
+          ->all();
+        $property['purposes'] = collect($property['listings'])
+          ->pluck('purpose')
+          ->map(fn ($purpose) => strtolower((string) $purpose))
+          ->unique()
+          ->sort()
+          ->values()
+          ->all();
+        $property['is_featured'] = (bool) ($property['is_featured'] ?? false);
+
+        return $property;
+      })
+      ->values();
+    $typologies = $catalogCards
       ->pluck('category')
       ->filter()
       ->unique()
@@ -245,7 +285,7 @@
          2. FULL-BLEED ARCHITECTURAL HERO SECTION
          Restrained typography, architectural framing lines, and clear space.
     ====================================================================== -->
-    <section class="relative min-h-[90vh] lg:min-h-[94vh] flex items-start bg-primary text-white overflow-hidden">
+    <section class="relative min-h-[82vh] lg:min-h-[86vh] flex items-start bg-primary text-white overflow-hidden">
       <!-- Full-bleed architectural imagery with fallback graphic -->
       <div class="absolute inset-0 z-0">
         <img
@@ -268,35 +308,31 @@
         <!-- Subtle architectural scrim preserving depth and contrast -->
         <div
           class="absolute inset-0"
-          style="background: linear-gradient(95deg, rgba(15,23,42,0.82) 0%, rgba(15,23,42,0.42) 52%, rgba(15,23,42,0.08) 100%);"
-        ></div>
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(180deg, rgba(15,23,42,0.34) 0%, rgba(15,23,42,0.0) 38%, rgba(15,23,42,0.78) 100%);"
+          style="background: linear-gradient(95deg, rgba(15,23,42,0.82) 0%, rgba(15,23,42,0.68) 58%, rgba(15,23,42,0.58) 100%);"
         ></div>
       </div>
 
       <!-- Quiet Architectural Content & Monograph Elevation Line -->
-      <div class="relative z-10 arch-container pb-16 sm:pb-20 lg:pb-24 pt-28">
-        <div class="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-14">
-        <div class="max-w-3xl space-y-6 lg:col-span-7">
+      <div class="relative z-10 arch-container pb-10 sm:pb-12 lg:pb-16 pt-28">
+        <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
+        <div class="max-w-3xl space-y-5 lg:col-span-7">
           <div class="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
             <span class="w-7 h-[1px] bg-accent"></span>
             <span>Thoughtful real estate, made personal</span>
           </div>
 
-          <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-[-0.03em] leading-[1.05] text-white">
+          <h1 class="max-w-[16ch] font-display text-4xl font-semibold tracking-[-0.03em] leading-[1.08] text-white sm:text-5xl lg:text-[3.5rem]">
             Find a home that feels right for the life you want.
           </h1>
 
-          <p class="text-base sm:text-lg text-slate-200/90 leading-[1.65] max-w-2xl font-normal">
+          <p class="max-w-xl text-base leading-relaxed text-white/95 sm:text-lg">
             Explore distinctive homes for sale and rent, compare the details that matter, and get considered guidance at every step.
           </p>
 
-          <div class="flex flex-wrap items-center gap-7 pt-3">
+          <div class="flex flex-wrap items-center gap-6 pt-3">
             <a
               href="#properties"
-              class="inline-flex min-h-12 items-center justify-center gap-3 px-6 py-3.5 bg-white text-primary text-xs font-semibold uppercase tracking-[0.12em] rounded-none hover:bg-canvas transition-colors"
+              class="inline-flex min-h-12 items-center justify-center gap-3 px-6 py-3.5 bg-white text-primary text-xs font-semibold uppercase tracking-[0.12em] rounded-none hover:bg-canvas transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
             >
               <span>Search properties</span>
               <span aria-hidden="true">&rarr;</span>
@@ -305,40 +341,40 @@
             <button
               type="button"
               id="heroConsultationBtn"
-              class="editorial-link text-xs font-medium uppercase tracking-[0.14em] text-slate-200 hover:text-accent transition-colors py-2"
+              class="editorial-link min-h-11 text-xs font-semibold uppercase tracking-[0.14em] text-white hover:text-accent transition-colors py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span>Talk with our team</span>
             </button>
           </div>
         </div>
 
-        <aside aria-label="How we help you find a property" class="border border-white/20 bg-primary/55 p-6 backdrop-blur-sm sm:p-7 lg:col-span-5">
+        <aside aria-label="How we help you find a property" class="border border-white/25 bg-primary/80 p-6 backdrop-blur-sm sm:p-7 lg:col-span-5">
           <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">A clearer way to move</p>
           <h2 class="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">From first search to front door.</h2>
-          <div class="mt-6 divide-y divide-white/15 border-y border-white/15">
+          <div class="mt-5 divide-y divide-white/15 border-y border-white/15">
             <div class="flex gap-4 py-4">
               <span class="text-xs font-semibold tabular-nums text-accent">01</span>
               <div>
                 <h3 class="text-sm font-semibold text-white">Explore with purpose</h3>
-                <p class="mt-1 text-sm leading-relaxed text-slate-300">Find available homes by location, price, and the features you need.</p>
+                <p class="mt-1 text-sm leading-relaxed text-slate-100">Find available homes by location, price, and the features you need.</p>
               </div>
             </div>
             <div class="flex gap-4 py-4">
               <span class="text-xs font-semibold tabular-nums text-accent">02</span>
               <div>
                 <h3 class="text-sm font-semibold text-white">Choose your next step</h3>
-                <p class="mt-1 text-sm leading-relaxed text-slate-300">Browse options to buy or rent, then arrange a conversation when you are ready.</p>
+                <p class="mt-1 text-sm leading-relaxed text-slate-100">Browse options to buy or rent, then arrange a conversation when you are ready.</p>
               </div>
             </div>
           </div>
-          <a href="#discover" class="editorial-link mt-5 min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:text-accent">
+          <a href="#discover" class="editorial-link mt-4 min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:text-accent">
             <span>See the collection</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
         </aside>
 
         </div>
-        <div class="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-5 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-14 sm:text-[11px]">
+        <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-4 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-12 sm:text-[11px]">
           <span>Homes for sale</span>
           <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
           <span>Homes for rent</span>
@@ -355,7 +391,7 @@
     </section>
 
     <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1360px] px-4 sm:px-8">
-      <form id="catalogFilters" method="GET" action="{{ route('home') }}" class="space-y-5 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card sm:p-7">
+      <form id="catalogFilters" method="GET" action="{{ route('home') }}" class="space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-card sm:p-6">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div class="md:col-span-6">
             <label for="searchInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Location or Property Name</label>
@@ -445,8 +481,8 @@
     ====================================================================== -->
     <section id="discover" class="arch-container arch-section-pad">
       <!-- Section Header -->
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-hairline">
-        <div class="space-y-4 max-w-2xl min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-hairline">
+        <div class="space-y-3 max-w-2xl min-w-0">
           <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             <span class="w-5 h-[1px] bg-accent"></span>
             <span>Discover Properties</span>
@@ -460,88 +496,9 @@
         </p>
       </div>
 
-      <!-- Equal-Height Two-Column Featured Pair -->
-      <div class="arch-portfolio-grid mt-12">
-        @forelse ($featuredProperties as $featuredProperty)
-          @php
-            $featuredImage = $featuredProperty['image'] ?? $featuredProperty['images'][0] ?? null;
-          @endphp
-          <article class="arch-card">
-            <div class="arch-photo-frame relative" data-image-frame>
-              <div data-image-loading hidden class="absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300" role="status">
-                Loading image
-              </div>
-              @if ($featuredImage)
-                <img
-                  src="{{ $featuredImage['url'] }}"
-                  alt="{{ $featuredImage['alt'] }}"
-                  loading="eager"
-                  decoding="async"
-                  data-property-image
-                />
-                <div data-image-fallback hidden class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
-                  Property image unavailable
-                </div>
-              @else
-                <div data-image-fallback class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
-                  No property image available
-                </div>
-              @endif
-            </div>
-
-            <div class="arch-card-body space-y-5">
-              <div class="space-y-2.5">
-                <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em]">
-                  <span>{{ $featuredProperty['category'] ?: 'Residence' }} ┬╖ {{ $propertyLocation($featuredProperty) }}</span>
-                  <span>Featured</span>
-                </div>
-                <h3 class="font-display text-2xl font-semibold tracking-[-0.02em] text-primary">
-                  {{ $featuredProperty['title'] }}
-                </h3>
-                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums-strict">
-                  @if ($featuredProperty['area'] !== null)
-                    <span>{{ $formatPropertyNumber($featuredProperty['area']) }} {{ $featuredProperty['area_unit'] }}</span>
-                  @endif
-                  @if ($featuredProperty['bedrooms'] !== null)
-                    <span>{{ $featuredProperty['bedrooms'] }} Bed</span>
-                  @endif
-                  @if ($featuredProperty['bathrooms'] !== null)
-                    <span>{{ $formatPropertyNumber($featuredProperty['bathrooms']) }} Bath</span>
-                  @endif
-                </div>
-              </div>
-
-              <div class="arch-card-footer">
-                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums-strict">
-                  @foreach ($featuredProperty['listings'] as $listing)
-                    <span class="text-primary font-semibold">
-                      {{ $purposeLabel($listing['purpose']) }} ┬╖ {{ $listing['currency'] }} {{ $formatPropertyNumber($listing['price']) }}
-                    </span>
-                  @endforeach
-                </div>
-                <button
-                  type="button"
-                  data-open-dossier
-                  data-property-source="featured"
-                  data-property-index="{{ $loop->index }}"
-                  class="editorial-link min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
-                >
-                  <span>Inspect Dossier</span>
-                  <span aria-hidden="true">ΓåÆ</span>
-                </button>
-              </div>
-            </div>
-          </article>
-        @empty
-          <div class="col-span-1 md:col-span-2 border border-hairline bg-surface p-10 text-center text-sm text-muted" role="status">
-            No approved properties with available listings are featured at this time.
-          </div>
-        @endforelse
-      </div>
-
       <!-- Interactive Filter Bar & Equal-Height Catalog Grid -->
-      <div class="mt-20 pt-10 border-t border-hairline">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-8">
+      <div class="mt-10 pt-6 border-t border-hairline">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <!-- Mode Tabs: All / Buy / Rent -->
           <div class="inline-flex items-center bg-surface border border-hairline p-0.5 rounded-none self-start" role="tablist" aria-label="Listing Tenure Filter">
             <button
@@ -590,7 +547,7 @@
 
             <div class="flex items-center gap-3">
               <span id="catalogCountBadge" class="text-xs text-muted tabular-nums-strict">
-                {{ count($catalogProperties) }} {{ count($catalogProperties) === 1 ? 'work' : 'works' }}
+                {{ $catalogCards->count() }} {{ $catalogCards->count() === 1 ? 'property' : 'properties' }}
               </span>
               <button
                 type="button"
@@ -605,17 +562,20 @@
 
         <!-- Equal-Height 2-Column Editorial Catalog Grid -->
         <div id="propertiesCatalogGrid" class="arch-portfolio-grid">
-          @foreach ($catalogProperties as $catalogIndex => $property)
+          @foreach ($catalogCards as $catalogIndex => $property)
             @php
               $catalogImage = $property['image'] ?? $property['images'][0] ?? null;
             @endphp
             <article
               class="arch-card"
               data-catalog-card
-              data-purpose="{{ $property['purpose'] }}"
+              data-purposes="{{ implode(',', $property['purposes']) }}"
               data-typology="{{ $property['category'] ?? '' }}"
             >
               <div class="arch-photo-frame relative" data-image-frame>
+                @if ($property['is_featured'])
+                  <span class="absolute left-4 top-4 z-20 bg-accent px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">Featured</span>
+                @endif
                 <div data-image-loading hidden class="absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300" role="status">
                   Loading image
                 </div>
@@ -627,61 +587,76 @@
                     decoding="async"
                     data-property-image
                   />
-                  <div data-image-fallback hidden class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
-                    Property image unavailable
+                  <div data-image-fallback hidden class="arch-fallback-art flex flex-col items-center justify-center gap-3 px-4 text-center text-xs uppercase tracking-widest" role="status">
+                    <svg aria-hidden="true" class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M8 10h.01M16 10h.01" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>Property image unavailable</span>
                   </div>
                 @else
-                  <div data-image-fallback class="arch-fallback-art bg-secondary flex items-center justify-center text-slate-300 text-xs uppercase tracking-widest" role="status">
-                    No property image available
+                  <div data-image-fallback class="arch-fallback-art flex flex-col items-center justify-center gap-3 px-4 text-center text-xs uppercase tracking-widest" role="status">
+                    <svg aria-hidden="true" class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M8 10h.01M16 10h.01" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>No property image available</span>
                   </div>
                 @endif
               </div>
-
               <div class="arch-card-body space-y-4">
                 <div class="space-y-2">
-                  <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-muted uppercase tracking-[0.14em]">
-                    <span>{{ $purposeLabel($property['purpose']) }} ┬╖ {{ $propertyLocation($property) }}</span>
-                    <span>{{ $property['category'] ?: 'Residence' }}</span>
+                  <div class="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+                    <span class="min-w-0 max-w-[58%] truncate" title="{{ $propertyLocation($property) }}">{{ $propertyLocation($property) }}</span>
+                    <span class="min-w-0 max-w-[42%] truncate text-right" title="{{ $property['category'] ?: 'Residence' }}">{{ $property['category'] ?: 'Residence' }}</span>
                   </div>
-                  <h3 class="font-display text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-primary">
+                  <h3 class="font-display text-xl font-semibold tracking-[-0.02em] text-primary sm:text-2xl">
                     {{ $property['title'] }}
                   </h3>
-                  <p class="text-sm text-secondary/85 leading-[1.68]">
-                    {{ $property['category'] ?: 'Property' }} in {{ $propertyLocation($property) }}
-                  </p>
+                </div>
+
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-baseline gap-x-6 gap-y-3">
+                    @foreach ($property['listings'] as $listing)
+                      <div
+                        data-listing-purpose="{{ strtolower($listing['purpose']) }}"
+                        class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
+                      >
+                        <span class="rounded-sm border border-hairline px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">{{ $purposeLabel($listing['purpose']) }}</span>
+                        <span class="font-display text-lg font-semibold tabular-nums-strict text-primary">
+                          {{ $listing['currency'] }} {{ $formatPropertyNumber($listing['price']) }}
+                        </span>
+                      </div>
+                    @endforeach
+                  </div>
+
+                  @if ($property['area'] !== null || $property['bedrooms'] !== null || $property['bathrooms'] !== null)
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline/70 pt-3 text-xs text-muted tabular-nums-strict">
+                      @if ($property['area'] !== null)
+                        <span><strong class="font-semibold text-primary">{{ $formatPropertyNumber($property['area']) }}</strong> {{ $property['area_unit'] ?? '' }}</span>
+                      @endif
+                      @if ($property['bedrooms'] !== null)
+                        <span><strong class="font-semibold text-primary">{{ $property['bedrooms'] }}</strong> {{ (int) $property['bedrooms'] === 1 ? 'bedroom' : 'bedrooms' }}</span>
+                      @endif
+                      @if ($property['bathrooms'] !== null)
+                        <span><strong class="font-semibold text-primary">{{ $formatPropertyNumber($property['bathrooms']) }}</strong> {{ (float) $property['bathrooms'] === 1.0 ? 'bathroom' : 'bathrooms' }}</span>
+                      @endif
+                    </div>
+                  @endif
                 </div>
 
                 <div class="arch-card-footer">
-                  <div class="flex flex-wrap items-center gap-4 text-xs text-muted tabular-nums-strict">
-                    <span class="text-sm font-semibold text-primary">
-                      {{ $property['currency'] }} {{ $formatPropertyNumber($property['price']) }}
-                    </span>
-                    @if ($property['area'] !== null)
-                      <span>{{ $formatPropertyNumber($property['area']) }} {{ $property['area_unit'] }}</span>
-                    @endif
-                    @if ($property['bedrooms'] !== null)
-                      <span>{{ $property['bedrooms'] }} Bed</span>
-                    @endif
-                    @if ($property['bathrooms'] !== null)
-                      <span>{{ $formatPropertyNumber($property['bathrooms']) }} Bath</span>
-                    @endif
-                  </div>
-                  <button
-                    type="button"
-                    data-open-dossier
-                    data-property-source="catalog"
-                    data-property-index="{{ $catalogIndex }}"
-                    class="editorial-link min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
+                  <a
+                    href="{{ route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['property_id']]) }}"
+                    class="ml-auto inline-flex min-h-11 items-center gap-1.5 border-b border-primary pb-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent hover:text-accent"
                   >
-                    <span>Dossier</span>
-                    <span aria-hidden="true">ΓåÆ</span>
-                  </button>
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </a>
                 </div>
               </div>
             </article>
           @endforeach
 
-          <div id="catalogEmptyState" @if (count($catalogProperties) > 0) hidden @endif class="col-span-1 md:col-span-2 bg-surface border border-hairline p-12 text-center space-y-4" role="status" aria-live="polite">
+          <div id="catalogEmptyState" @if ($catalogCards->isNotEmpty()) hidden @endif class="col-span-1 md:col-span-2 bg-surface border border-hairline p-8 sm:p-10 text-center space-y-4" role="status" aria-live="polite">
             <p id="catalogEmptyMessage" class="font-display text-lg font-medium text-primary">
               @if ($hasActiveSearchFilters)
                 No properties match your search criteria.
@@ -700,9 +675,9 @@
     ====================================================================== -->
     <section id="about" class="bg-surface border-y border-hairline arch-section-pad">
       <div class="arch-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <!-- Left Column: Concise Architectural Philosophy (7 cols) -->
-          <div class="lg:col-span-7 space-y-6 min-w-0">
+          <div class="lg:col-span-7 space-y-5 min-w-0">
             <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
               <span class="w-5 h-[1px] bg-accent"></span>
               <span>About Us ┬╖ Curation</span>
@@ -712,7 +687,7 @@
               Architecture judged by proportion, light, and restraint.
             </h2>
 
-            <div class="space-y-4 text-sm sm:text-base text-secondary/90 leading-[1.78] max-w-2xl">
+            <div class="space-y-3 text-sm sm:text-base text-secondary/90 leading-[1.78] max-w-2xl">
               <p>
                 {{ $agencyName }} presents residences with the rigor of an architectural monograph. We focus on structural clarity, natural daylight, acoustic stillness, and authentic materials that age with dignity.
               </p>
@@ -721,7 +696,7 @@
               </p>
             </div>
 
-            <div class="pt-4 flex flex-wrap items-center gap-7">
+            <div class="pt-3 flex flex-wrap items-center gap-6">
               <button
                 type="button"
                 id="aboutListPropertyBtn"
@@ -740,30 +715,30 @@
           </div>
 
           <!-- Right Column: Clean Swiss Typographic Grid (5 cols) -->
-          <div class="lg:col-span-5 min-w-0 border-t lg:border-t-0 lg:border-l border-hairline pt-10 lg:pt-0 lg:pl-12">
-            <dl class="grid grid-cols-2 gap-x-8 gap-y-10 tabular-nums-strict">
+          <div class="lg:col-span-5 min-w-0 border-t lg:border-t-0 lg:border-l border-hairline pt-8 lg:pt-0 lg:pl-10">
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-8 tabular-nums-strict">
               <div class="border-l border-accent pl-4">
                 <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Advised Volume</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1.5">$2.4B+</dd>
+                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">$2.4B+</dd>
               </div>
 
               <div class="border-l border-hairline pl-4">
                 <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Selected Share</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1.5">14%</dd>
+                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">14%</dd>
               </div>
 
               <div class="border-l border-hairline pl-4">
                 <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Studios</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1.5">06</dd>
+                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">06</dd>
               </div>
 
               <div class="border-l border-accent pl-4">
                 <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Off-Market</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1.5">38%</dd>
+                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">38%</dd>
               </div>
             </dl>
 
-            <p class="mt-10 pt-6 border-t border-hairline text-xs text-muted leading-relaxed">
+            <p class="mt-8 pt-5 border-t border-hairline text-xs text-muted leading-relaxed">
               Stone, timber, lime, and daylightΓÇöevaluated without decorative excess.
             </p>
           </div>
@@ -776,9 +751,9 @@
     ====================================================================== -->
     <footer id="contact" class="bg-primary text-white arch-section-pad pb-12">
       <div class="arch-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 pb-16 border-b border-white/15">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-white/15">
           <!-- Left Column: Direct Private Inquiry (6 cols) -->
-          <div class="lg:col-span-6 space-y-6 min-w-0">
+          <div class="lg:col-span-6 space-y-5 min-w-0">
             <div class="flex items-center gap-3">
               <span class="w-5 h-[1px] bg-accent"></span>
               <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
@@ -790,7 +765,7 @@
               Private inquiries for acquisition, lease, or architectural representation.
             </h2>
 
-            <form id="footerContactForm" class="space-y-4 max-w-lg pt-2">
+            <form id="footerContactForm" class="space-y-4 max-w-lg pt-1">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="contactName" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">
@@ -862,7 +837,7 @@
           @endphp
 
           @if (filled($agencyEmail) || filled($agencyPhone) || $agencyAddressParts !== [])
-            <div class="mt-8 space-y-3 border-t border-white/15 pt-5 text-sm text-slate-300">
+            <div class="mt-6 space-y-3 border-t border-white/15 pt-4 text-sm text-slate-300">
               @if (filled($agencyEmail))
                 <div>
                   <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Email</span>
@@ -887,12 +862,12 @@
           @endif
 
           <!-- Right Column: Desks & Streamlined Workflows (6 cols) -->
-          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-10 lg:pl-10">
-            <div class="space-y-4">
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:pl-10">
+            <div class="space-y-3">
               <h3 class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
                 Studios
               </h3>
-              <ul class="space-y-4 text-sm text-slate-300">
+              <ul class="space-y-3 text-sm text-slate-300">
                 <li>
                   <div class="font-medium text-white">Zurich</div>
                   <div class="text-xs text-slate-400 mt-0.5">Talstrasse 82 ┬╖ +41 44 580 24 90</div>
@@ -908,7 +883,7 @@
               </ul>
             </div>
 
-            <div class="space-y-4">
+            <div class="space-y-3">
               <h3 class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
                 Portal &amp; Mandates
               </h3>
@@ -933,7 +908,7 @@
         </div>
 
         <!-- Bottom Legal & Copyright Strip -->
-        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div class="flex items-center gap-3">
             <span class="font-display font-semibold tracking-[0.2em] text-white uppercase">{{ $agencyName }}</span>
             <span>┬╖</span>
@@ -998,8 +973,7 @@
     (function () {
       'use strict';
 
-      const FEATURED_PROPERTIES = {{ \Illuminate\Support\Js::from($featuredProperties) }};
-      const CATALOG_PROPERTIES = {{ \Illuminate\Support\Js::from($catalogProperties) }};
+      const CATALOG_PROPERTIES = {{ \Illuminate\Support\Js::from($catalogCards) }};
       const HAS_ACTIVE_SEARCH_FILTERS = {{ \Illuminate\Support\Js::from($hasActiveSearchFilters) }};
       const HOMEPAGE_RESET_URL = {{ \Illuminate\Support\Js::from(route('home').'#properties') }};
 
@@ -1077,12 +1051,20 @@
         let visibleCount = 0;
 
         catalogCards.forEach((card) => {
-          const purpose = (card.dataset.purpose || '').toLowerCase();
-          const tenure = purpose === 'sale' ? 'BUY' : purpose === 'rent' ? 'RENT' : purpose.toUpperCase();
+          const purposes = (card.dataset.purposes || '').split(',').filter(Boolean);
+          const purposeFilter = state.tenure === 'BUY' ? 'sale' : state.tenure === 'RENT' ? 'rent' : null;
           const typology = card.dataset.typology || '';
-          const matchesTenure = state.tenure === 'ALL' || tenure === state.tenure;
+          const matchesTenure = purposeFilter === null || purposes.includes(purposeFilter);
           const matchesTypology = state.typology === 'ALL' || typology === state.typology;
           const visible = matchesTenure && matchesTypology;
+
+          card.querySelectorAll('[data-listing-purpose]').forEach((listing) => {
+            const listingVisible = purposeFilter === null
+              || listing.dataset.listingPurpose === purposeFilter;
+
+            listing.hidden = !listingVisible;
+            listing.style.display = listingVisible ? '' : 'none';
+          });
 
           card.hidden = !visible;
           card.style.display = visible ? '' : 'none';
@@ -1091,13 +1073,13 @@
           }
         });
 
-        catalogCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'work' : 'works'}`;
+        catalogCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'property' : 'properties'}`;
         catalogEmptyState.hidden = visibleCount > 0;
         document.getElementById('catalogEmptyMessage').textContent = catalogCards.length === 0
           ? (HAS_ACTIVE_SEARCH_FILTERS
             ? 'No properties match your search criteria.'
             : 'No eligible properties are currently available.')
-          : 'No works match this filter.';
+          : 'No properties match this filter.';
       }
 
       resetFiltersBtn.addEventListener('click', () => {
@@ -1288,10 +1270,8 @@
         return card;
       }
 
-      function openPropertyDossier(source, propertyIndex) {
-        const property = source === 'featured'
-          ? FEATURED_PROPERTIES[propertyIndex]
-          : CATALOG_PROPERTIES[propertyIndex];
+      function openPropertyDossier(propertyIndex) {
+        const property = CATALOG_PROPERTIES[propertyIndex];
 
         if (!property) {
           return;
@@ -1428,10 +1408,7 @@
       function bindPropertyDossierTriggers() {
         document.querySelectorAll('[data-open-dossier]').forEach((button) => {
           button.addEventListener('click', () => {
-            openPropertyDossier(
-              button.getAttribute('data-property-source'),
-              Number(button.getAttribute('data-property-index'))
-            );
+            openPropertyDossier(Number(button.getAttribute('data-property-index')));
           });
         });
       }
