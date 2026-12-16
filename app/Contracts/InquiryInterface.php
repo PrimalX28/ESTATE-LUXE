@@ -19,6 +19,7 @@ interface InquiryInterface extends BaseInterface
 
     public function createForCustomer(
         int $propertyId,
+        int $propertyListingId,
         int $customerId,
         ?string $subject,
         string $message

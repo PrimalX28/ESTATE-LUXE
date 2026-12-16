@@ -64,6 +64,7 @@ class InquiryService extends Common
 
     public function createForCustomer(
         Property $property,
+        int $propertyListingId,
         ?string $subject,
         string $message
     ): Inquiry {
@@ -78,9 +79,10 @@ class InquiryService extends Common
 
         Gate::authorize('create', Inquiry::class);
 
-        return DB::transaction(function () use ($property, $customer, $subject, $message): Inquiry {
+        return DB::transaction(function () use ($property, $propertyListingId, $customer, $subject, $message): Inquiry {
             $inquiry = $this->inquiryRepository->createForCustomer(
                 (int) $property->getKey(),
+                $propertyListingId,
                 (int) $customer->getKey(),
                 $subject,
                 $message

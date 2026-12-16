@@ -40,6 +40,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($customer, CustomerRole::NAME);
         $inquiry = app(InquiryService::class)->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             'Property question',
             'Please provide more information.'
         );
@@ -69,6 +70,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($customer, CustomerRole::NAME);
         $inquiry = app(InquiryService::class)->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             'Property question',
             'Please provide more information.'
         );
@@ -106,6 +108,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($customer, CustomerRole::NAME);
         $inquiry = app(InquiryService::class)->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             null,
             'Please contact me about this property.'
         );
@@ -138,6 +141,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($firstCustomer, CustomerRole::NAME);
         $firstInquiry = $service->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             'First question',
             'Please provide more information.'
         );
@@ -145,6 +149,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($secondCustomer, CustomerRole::NAME);
         $secondInquiry = $service->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             'Second question',
             'I would like to know more.'
         );
@@ -182,6 +187,7 @@ class InquiryNotificationTriggerTest extends TestCase
         $this->actAsRole($customer, CustomerRole::NAME);
         app(InquiryService::class)->createForCustomer(
             $property,
+            (int) $property->listings()->value('id'),
             null,
             'Please contact me about this property.'
         );
@@ -340,6 +346,7 @@ class InquiryNotificationTriggerTest extends TestCase
             DB::transaction(function () use ($property, $admin): void {
                 $inquiry = app(InquiryService::class)->createForCustomer(
                     $property,
+                    (int) $property->listings()->value('id'),
                     'Will be rolled back',
                     'This inquiry and its notifications must not persist.'
                 );

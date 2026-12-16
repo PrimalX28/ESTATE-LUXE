@@ -670,6 +670,32 @@
                 @csrf
 
                 <div>
+                    <label for="inquiry-property-listing" class="cpd-inquiry-label">Interested listing</label>
+                    <select
+                        id="inquiry-property-listing"
+                        name="property_listing_id"
+                        required
+                        class="cpd-inquiry-control"
+                        @error('property_listing_id') aria-invalid="true" aria-describedby="inquiry-property-listing-error" @enderror
+                    >
+                        <option value="">Select Sale or Rental</option>
+                        @foreach ($property['listings'] as $listing)
+                            <option
+                                value="{{ $listing['id'] }}"
+                                @selected((string) old('property_listing_id') === (string) $listing['id'])
+                            >
+                                {{ $listing['purpose_label'] }} — {{ $listing['currency'] }}
+                                {{ number_format((float) $listing['price']) }}
+                                {{ $listing['purpose'] === 'rent' ? ' / per rental period' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('property_listing_id')
+                        <p id="inquiry-property-listing-error" class="cpd-inquiry-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
                     <label for="inquiry-subject" class="cpd-inquiry-label">Subject <span>(optional)</span></label>
                     <input
                         id="inquiry-subject"

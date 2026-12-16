@@ -129,6 +129,7 @@ class CustomerPropertyController
         $validated = $request->validated();
         $this->inquiryService->createForCustomer(
             $record,
+            (int) $validated['property_listing_id'],
             $validated['subject'] ?? null,
             $validated['message']
         );
@@ -199,6 +200,7 @@ class CustomerPropertyController
                     $purpose = strtolower((string) $listing->purpose);
 
                     return [
+                        'id' => $listing->id,
                         'purpose' => $purpose,
                         'purpose_label' => match ($purpose) {
                             'rent' => 'Rental',

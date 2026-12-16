@@ -19,10 +19,12 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Repositories\InquiryRepository;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CustomerPropertyCatalogTest extends TestCase
@@ -639,17 +641,29 @@ class CustomerPropertyCatalogTest extends TestCase
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
         $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
-        $property = $this->createProperty(['title' => 'Inquiry Residence']);
+        $property = $this->createProperty(
+            ['title' => 'Inquiry Residence'],
+            [
+                ['purpose' => 'sale', 'price' => 80000000],
+                ['purpose' => 'rent', 'price' => 30000000],
+            ]
+        );
         $otherProperty = $this->createProperty(['title' => 'Unselected Residence']);
         $detailUrl = route('role.properties.show', [
             'roleSlug' => 'customer',
             'property' => $property->id,
         ]);
-        $listingId = $property->listings()->orderBy('price')->value('id');
+        $selectedListing = $property->listings()->where('purpose', 'sale')->firstOrFail();
+        $cheapestListingId = $property->listings()->orderBy('price')->value('id');
+        $this->assertNotSame((int) $cheapestListingId, (int) $selectedListing->id);
 
         $this->actingAs($customer)
             ->get($detailUrl)
             ->assertOk()
+            ->assertSee('name="property_listing_id"', false)
+            ->assertSee('value="'.$selectedListing->id.'"', false)
+            ->assertSee('Sale', false)
+            ->assertSee('80,000,000', false)
             ->assertSee('name="subject"', false)
             ->assertSee('name="message"', false)
             ->assertSee('name="_token"', false)
@@ -667,17 +681,17 @@ class CustomerPropertyCatalogTest extends TestCase
                 'roleSlug' => 'customer',
                 'property' => $property->id,
             ]), [
+                'property_listing_id' => $selectedListing->id,
                 'subject' => 'Viewing information',
                 'message' => 'Please share more details about this residence.',
                 'customer_id' => $otherCustomer->id,
                 'property_id' => $otherProperty->id,
-                'property_listing_id' => $otherProperty->listings()->value('id'),
             ])
             ->assertOk()
             ->assertSee('Your inquiry has been submitted.');
 
         $this->assertDatabaseHas('inquiries', [
-            'property_listing_id' => $listingId,
+            'property_listing_id' => $selectedListing->id,
             'customer_id' => $customer->id,
             'subject' => 'Viewing information',
             'status' => 'new',
@@ -685,7 +699,7 @@ class CustomerPropertyCatalogTest extends TestCase
 
         $inquiry = Inquiry::query()
             ->where('customer_id', $customer->id)
-            ->where('property_listing_id', $listingId)
+            ->where('property_listing_id', $selectedListing->id)
             ->firstOrFail();
 
         $this->assertDatabaseHas('inquiry_messages', [
@@ -695,10 +709,150 @@ class CustomerPropertyCatalogTest extends TestCase
         ]);
     }
 
+    public function test_customer_must_select_an_available_listing_for_the_inquiry(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+
+        $this->actingAs($customer)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), [
+                'message' => 'Please contact me about this property.',
+            ])
+            ->assertSessionHasErrors('property_listing_id');
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_customer_cannot_submit_a_listing_from_another_property(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+        $otherProperty = $this->createProperty();
+
+        $this->actingAs($customer)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), [
+                'property_listing_id' => $otherProperty->listings()->value('id'),
+                'message' => 'Please contact me about this property.',
+            ])
+            ->assertSessionHasErrors('property_listing_id');
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_repository_rejects_a_listing_that_does_not_belong_to_the_property(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+        $otherProperty = $this->createProperty();
+
+        try {
+            app(InquiryRepository::class)->createForCustomer(
+                (int) $property->id,
+                (int) $otherProperty->listings()->value('id'),
+                (int) $customer->id,
+                null,
+                'Please contact me about this property.'
+            );
+
+            $this->fail('A listing from another property must not create an inquiry.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('property_listing_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_repository_rejects_a_listing_that_is_no_longer_available(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+        $listing = $property->listings()->firstOrFail();
+        $listing->update(['listing_status' => 'reserved']);
+
+        try {
+            app(InquiryRepository::class)->createForCustomer(
+                (int) $property->id,
+                (int) $listing->id,
+                (int) $customer->id,
+                null,
+                'Please contact me about this property.'
+            );
+
+            $this->fail('A listing that is no longer available must not create an inquiry.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('property_listing_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_customer_cannot_submit_an_unavailable_listing_for_an_eligible_property(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty([], [
+            ['purpose' => 'sale', 'listing_status' => 'available'],
+            ['purpose' => 'rent', 'listing_status' => 'reserved'],
+        ]);
+        $availableListingId = $property->listings()
+            ->where('listing_status', 'available')
+            ->value('id');
+        $unavailableListingId = $property->listings()
+            ->where('listing_status', 'reserved')
+            ->value('id');
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee('value="'.$availableListingId.'"', false)
+            ->assertDontSee('value="'.$unavailableListingId.'"', false);
+
+        $this->actingAs($customer)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), [
+                'property_listing_id' => $unavailableListingId,
+                'message' => 'Please contact me about this property.',
+            ])
+            ->assertSessionHasErrors('property_listing_id');
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
+    public function test_customer_cannot_choose_an_agent_for_an_inquiry(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $agent = $this->createUserWithRole('Agent');
+        $property = $this->createProperty();
+
+        $this->actingAs($customer)
+            ->post(route('role.properties.inquiries.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]), [
+                'property_listing_id' => $property->listings()->value('id'),
+                'agent_id' => $agent->id,
+                'message' => 'Please contact me about this property.',
+            ])
+            ->assertSessionHasErrors('agent_id');
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
     public function test_customer_inquiry_submission_validates_subject_and_message(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
         $property = $this->createProperty();
+        $listingId = $property->listings()->value('id');
         $url = route('role.properties.inquiries.store', [
             'roleSlug' => 'customer',
             'property' => $property->id,
@@ -711,6 +865,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ]))
             ->followingRedirects()
             ->post($url, [
+                'property_listing_id' => $listingId,
                 'subject' => '',
                 'message' => '',
             ])
@@ -723,6 +878,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property' => $property->id,
             ]))
             ->post($url, [
+                'property_listing_id' => $listingId,
                 'subject' => str_repeat('s', 256),
                 'message' => str_repeat('m', 5001),
             ])
@@ -758,8 +914,11 @@ class CustomerPropertyCatalogTest extends TestCase
             ->post(route('role.properties.inquiries.store', [
                 'roleSlug' => 'customer',
                 'property' => $unavailable->id,
-            ]), ['message' => 'Please contact me.'])
-            ->assertNotFound();
+            ]), [
+                'property_listing_id' => $unavailable->listings()->value('id'),
+                'message' => 'Please contact me.',
+            ])
+            ->assertSessionHasErrors('property_listing_id');
 
         $this->assertDatabaseCount('inquiries', 0);
     }

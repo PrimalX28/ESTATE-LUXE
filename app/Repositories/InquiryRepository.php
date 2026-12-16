@@ -160,25 +160,29 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 
     public function createForCustomer(
         int $propertyId,
+        int $propertyListingId,
         int $customerId,
         ?string $subject,
         string $message
     ): Inquiry {
-        return DB::transaction(function () use ($propertyId, $customerId, $subject, $message): Inquiry {
+        return DB::transaction(function () use ($propertyId, $propertyListingId, $customerId, $subject, $message): Inquiry {
             $property = Property::query()
                 ->whereKey($propertyId)
                 ->where('approval_status', 'approved')
-                ->whereHas('listings', function (Builder $listingQuery): void {
-                    $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
-                })
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $listing = $property->listings()
+                ->whereKey($propertyListingId)
                 ->whereRaw('LOWER(listing_status) = ?', ['available'])
-                ->orderBy('price')
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+
+            if ($listing === null) {
+                throw ValidationException::withMessages([
+                    'property_listing_id' => 'The selected listing is no longer available for this property.',
+                ]);
+            }
 
             $inquiry = $this->model->newQuery()->create([
                 'property_listing_id' => $listing->id,

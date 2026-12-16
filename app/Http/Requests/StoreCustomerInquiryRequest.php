@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCustomerInquiryRequest extends FormRequest
 {
@@ -30,8 +31,29 @@ class StoreCustomerInquiryRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'property_listing_id' => [
+                'required',
+                'integer',
+                Rule::exists('property_listings', 'id')
+                    ->where(function ($query): void {
+                        $query
+                            ->where('property_id', (int) $this->route('property'))
+                            ->whereRaw('LOWER(listing_status) = ?', ['available']);
+                    }),
+            ],
             'subject' => ['nullable', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
+            'agent_id' => ['prohibited'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'property_listing_id.required' => 'Select an available listing for this property.',
+            'property_listing_id.integer' => 'Select a valid listing.',
+            'property_listing_id.exists' => 'The selected listing is not available for this property.',
+            'agent_id.prohibited' => 'Agent assignment is determined by the Property.',
         ];
     }
 }
