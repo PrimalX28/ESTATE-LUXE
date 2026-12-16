@@ -10,6 +10,7 @@ use App\Models\Inquiry;
 use App\Models\MasterDataCategory;
 use App\Models\MasterDataItem;
 use App\Models\Organization;
+use App\Models\PropertyOwner;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Policies\InquiryPolicy;
 use App\Policies\MasterDataCategoryPolicy;
 use App\Policies\MasterDataItemPolicy;
 use App\Policies\OrganizationPolicy;
+use App\Policies\PropertyOwnerPolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
@@ -36,6 +38,7 @@ class AuthServiceProvider extends ServiceProvider
         Role::class => RolePolicy::class,
         Permission::class => PermissionPolicy::class,
         Organization::class => OrganizationPolicy::class,
+        PropertyOwner::class => PropertyOwnerPolicy::class,
         ClientProfile::class => ClientProfilePolicy::class,
         Inquiry::class => InquiryPolicy::class,
         CommonTable::class => CommonTablePolicy::class,

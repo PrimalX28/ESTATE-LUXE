@@ -149,8 +149,7 @@
           <!-- A. Page Header -->
           <div class="mb-6 sm:mb-8 flex justify-end">
             <a
-              href="#properties"
-              onclick="handleBackToProperties(event)"
+              href="/admin/property-management"
               class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg border border-luxe-border bg-white text-sm font-medium text-luxe-text hover:bg-slate-50 transition-colors w-full sm:w-auto"
             >
               <svg class="w-4 h-4 text-luxe-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
@@ -319,7 +318,6 @@
 
             <!-- ============================================================= -->
             <!-- SECTION 2: PROPERTY LOCATION                                  -->
-            <!-- Existing Address Lookup                                      -->
             <!-- ============================================================= -->
             <section class="bg-white rounded-xl border border-luxe-border shadow-xs">
               <div class="px-5 sm:px-6 py-4 border-b border-luxe-border">
@@ -328,31 +326,114 @@
                   <h2 class="font-heading text-base font-semibold text-luxe-text">Property Location</h2>
                 </div>
                 <p class="mt-0.5 text-xs text-luxe-muted">
-                  Select an existing address record.
+                  Enter the property's geographic location and address details.
                 </p>
               </div>
 
-              <div class="p-5 sm:p-6">
-                <div class="max-w-3xl">
-                  <label for="address_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                    Existing Address <span class="text-red-600">*</span>
-                  </label>
-                  <select id="address_id" name="address_id" required class="luxe-input">
-                    <option value="">Select an existing address</option>
-                    @forelse ($addressDropdown as $id => $addressLine)
-                      <option value="{{ $id }}" {{ (string) old('address_id') === (string) $id ? 'selected' : '' }}>
-                        {{ $addressLine }}
-                      </option>
-                    @empty
-                      <option value="" selected disabled>No existing addresses are available.</option>
-                    @endforelse
-                  </select>
-                  <p class="mt-1.5 text-xs text-luxe-muted">
-                    Select an address record already registered in the system.
-                  </p>
-                  <p id="error-address_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                    Please select an existing address.
-                  </p>
+              <div class="p-5 sm:p-6 space-y-8">
+                <div>
+                  <div class="mb-4">
+                    <h3 class="text-sm font-semibold text-luxe-text">Geographic Location</h3>
+                    <p class="mt-1 text-xs text-luxe-muted">Choose each area in sequence to load its available locations.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label for="country_id" class="block text-sm font-medium text-luxe-text mb-1.5">
+                        Country <span class="text-red-600" aria-hidden="true">*</span>
+                      </label>
+                      <select
+                        id="country_id"
+                        name="country_id"
+                        required
+                        class="luxe-input @if ($errors->has('country_id')) is-invalid @endif"
+                        aria-describedby="error-country_id"
+                        @if ($errors->has('country_id')) aria-invalid="true" @endif
+                      >
+                        @if ($countries->isEmpty())
+                          <option value="" selected disabled>No countries are available.</option>
+                        @else
+                          <option value="">Select country</option>
+                          @foreach ($countries as $country)
+                            <option value="{{ $country->id }}" @selected((string) old('country_id') === (string) $country->id)>
+                              {{ $country->name }}
+                            </option>
+                          @endforeach
+                        @endif
+                      </select>
+                      <p id="error-country_id" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('country_id')])>
+                        {{ $errors->first('country_id') }}
+                      </p>
+                    </div>
+
+                    @foreach ([
+                      'state_id' => ['State / Region', 'Select a country first.'],
+                      'district_id' => ['District', 'Select a state / region first.'],
+                      'township_id' => ['Township', 'Select a district first.'],
+                      'ward_id' => ['Ward', 'Select a township first.'],
+                    ] as $field => [$label, $initialStatus])
+                      <div>
+                        <label for="{{ $field }}" class="block text-sm font-medium text-luxe-text mb-1.5">
+                          {{ $label }} <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
+                        <select
+                          id="{{ $field }}"
+                          name="{{ $field }}"
+                          required
+                          disabled
+                          class="luxe-input @if ($errors->has($field)) is-invalid @endif"
+                          aria-describedby="{{ $field }}-status error-{{ $field }}"
+                          @if ($errors->has($field)) aria-invalid="true" @endif
+                        >
+                          <option value="">Select {{ strtolower($label) }}</option>
+                        </select>
+                        <p id="{{ $field }}-status" class="mt-1.5 text-xs text-luxe-muted" aria-live="polite">
+                          {{ $initialStatus }}
+                        </p>
+                        <p id="error-{{ $field }}" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has($field)])>
+                          {{ $errors->first($field) }}
+                        </p>
+                      </div>
+                    @endforeach
+                  </div>
+                </div>
+
+                <div class="border-t border-luxe-border pt-6">
+                  <div class="mb-4">
+                    <h3 class="text-sm font-semibold text-luxe-text">Address Details</h3>
+                    <p class="mt-1 text-xs text-luxe-muted">Add the property's street and building details where available.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    @foreach ([
+                      'block' => ['Block', 100],
+                      'building_name' => ['Building Name', 150],
+                      'house_number' => ['House Number', 50],
+                      'street_name' => ['Street Name', 150],
+                      'unit' => ['Unit', 50],
+                      'address_line' => ['Additional Address', 255],
+                      'postal_code' => ['Postal Code', 20],
+                    ] as $field => [$label, $maxLength])
+                      <div>
+                        <label for="{{ $field }}" class="block text-sm font-medium text-luxe-text mb-1.5">
+                          {{ $label }}
+                        </label>
+                        <input
+                          type="text"
+                          id="{{ $field }}"
+                          name="{{ $field }}"
+                          maxlength="{{ $maxLength }}"
+                          value="{{ old($field) }}"
+                          class="luxe-input @if ($errors->has($field)) is-invalid @endif"
+                          aria-describedby="error-{{ $field }}"
+                          @if ($errors->has($field)) aria-invalid="true" @endif
+                        />
+                        <p id="error-{{ $field }}" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has($field)])>
+                          {{ $errors->first($field) }}
+                        </p>
+                      </div>
+                    @endforeach
+                  </div>
                 </div>
               </div>
             </section>
@@ -942,6 +1023,153 @@
   <!-- LIGHTWEIGHT VANILLA JS (Blade-compatible, zero framework dependencies)  -->
   <!-- ======================================================================= -->
   <script>
+    // Cascading geographic location selectors
+    (() => {
+      const nextField = {
+        country_id: 'state_id',
+        state_id: 'district_id',
+        district_id: 'township_id',
+        township_id: 'ward_id',
+      };
+      const dependentFields = {
+        country_id: ['state_id', 'district_id', 'township_id', 'ward_id'],
+        state_id: ['district_id', 'township_id', 'ward_id'],
+        district_id: ['township_id', 'ward_id'],
+        township_id: ['ward_id'],
+      };
+      const labels = {
+        state_id: 'State / Region',
+        district_id: 'District',
+        township_id: 'Township',
+        ward_id: 'Ward',
+      };
+      const parentLabels = {
+        state_id: 'country',
+        district_id: 'state / region',
+        township_id: 'district',
+        ward_id: 'township',
+      };
+      const endpoints = {
+        country_id: (id) => `/address-locations/countries/${encodeURIComponent(id)}/states`,
+        state_id: (id) => `/address-locations/states/${encodeURIComponent(id)}/districts`,
+        district_id: (id) => `/address-locations/districts/${encodeURIComponent(id)}/townships`,
+        township_id: (id) => `/address-locations/townships/${encodeURIComponent(id)}/wards`,
+      };
+      const oldSelections = {
+        state_id: @json(old('state_id')),
+        district_id: @json(old('district_id')),
+        township_id: @json(old('township_id')),
+        ward_id: @json(old('ward_id')),
+      };
+      const requestVersions = {};
+
+      function resetField(field) {
+        const select = document.getElementById(field);
+        requestVersions[field] = (requestVersions[field] || 0) + 1;
+        select.replaceChildren(new Option(`Select ${labels[field].toLowerCase()}`, ''));
+        select.disabled = true;
+        select.removeAttribute('aria-busy');
+        document.getElementById(`${field}-status`).textContent =
+          `Select a ${parentLabels[field]} first.`;
+      }
+
+      function resetDescendants(parentField) {
+        (dependentFields[parentField] || []).forEach(resetField);
+      }
+
+      async function loadLocation(parentField, preferredValue = '') {
+        const field = nextField[parentField];
+        const parent = document.getElementById(parentField);
+        const select = document.getElementById(field);
+        const status = document.getElementById(`${field}-status`);
+        const parentValue = parent.value;
+        const version = (requestVersions[field] || 0) + 1;
+        requestVersions[field] = version;
+
+        if (!parentValue) {
+          return false;
+        }
+
+        select.replaceChildren(new Option(`Loading ${labels[field].toLowerCase()} options...`, ''));
+        select.disabled = true;
+        select.setAttribute('aria-busy', 'true');
+        status.textContent = `Loading ${labels[field].toLowerCase()} options...`;
+
+        try {
+          const response = await fetch(endpoints[parentField](parentValue), {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          });
+          if (!response.ok) {
+            throw new Error('Location lookup failed.');
+          }
+
+          const options = await response.json();
+          if (!Array.isArray(options)) {
+            throw new Error('Location lookup returned invalid data.');
+          }
+          if (requestVersions[field] !== version || parent.value !== parentValue) {
+            return false;
+          }
+
+          select.replaceChildren(new Option(
+            options.length ? `Select ${labels[field].toLowerCase()}` : `No ${labels[field].toLowerCase()} options available`,
+            ''
+          ));
+          options.forEach((option) => select.add(new Option(option.name, option.id)));
+          select.disabled = options.length === 0;
+          status.textContent = options.length
+            ? `Choose a ${labels[field].toLowerCase()}.`
+            : `No ${labels[field].toLowerCase()} options are available for this selection.`;
+
+          if (preferredValue !== null && preferredValue !== undefined && preferredValue !== '') {
+            const matchingOption = options.find((option) => String(option.id) === String(preferredValue));
+            if (matchingOption) {
+              select.value = String(matchingOption.id);
+            }
+          }
+
+          return options.length > 0;
+        } catch (error) {
+          if (requestVersions[field] !== version) {
+            return false;
+          }
+
+          select.replaceChildren(new Option(`Unable to load ${labels[field].toLowerCase()} options`, ''));
+          select.disabled = true;
+          status.textContent = `Unable to load ${labels[field].toLowerCase()} options. Change the parent selection to try again.`;
+          return false;
+        } finally {
+          if (requestVersions[field] === version) {
+            select.removeAttribute('aria-busy');
+          }
+        }
+      }
+
+      Object.keys(nextField).forEach((parentField) => {
+        document.getElementById(parentField).addEventListener('change', () => {
+          resetDescendants(parentField);
+          loadLocation(parentField);
+        });
+      });
+
+      async function restoreOldSelections() {
+        for (const parentField of Object.keys(nextField)) {
+          const parent = document.getElementById(parentField);
+          if (!parent.value) {
+            return;
+          }
+
+          const childField = nextField[parentField];
+          const loaded = await loadLocation(parentField, oldSelections[childField]);
+          if (!loaded || !document.getElementById(childField).value) {
+            return;
+          }
+        }
+      }
+
+      restoreOldSelections();
+    })();
+
     // Description live character counter
     const descriptionInput = document.getElementById('description');
     const charCountLabel = document.getElementById('description-char-count');
@@ -1263,11 +1491,6 @@
       updateFeatureCount();
       charCountLabel.textContent = `${descriptionInput.value.length.toLocaleString()} / 2,000`;
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function handleBackToProperties(e) {
-      e.preventDefault();
-      showToast('Navigating back to Admin Property Management index.');
     }
 
     function handleCancelForm(e) {

@@ -1,0 +1,21 @@
+@extends('layouts.app')
+
+@section('title', 'Edit owner')
+@section('description', 'Update owner contact details.')
+
+@section('content')
+<div class="mx-auto max-w-3xl">
+    <a href="{{ route('role.owners.index') }}" class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
+        <x-icon name="arrow-left" class="h-4 w-4" /> Back to owners
+    </a>
+    <form action="{{ route('role.owners.update', ['owner' => $owner]) }}" method="POST" class="space-y-5">
+        @csrf
+        @method('PUT')
+        @include('owners._form')
+        <div class="flex justify-end gap-3">
+            <a href="{{ route('role.owners.index') }}" class="btn-secondary">Cancel</a>
+            <button type="submit" class="btn-primary">Save changes</button>
+        </div>
+    </form>
+</div>
+@endsection

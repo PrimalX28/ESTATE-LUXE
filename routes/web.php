@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Web\AddressLocationController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\DealController;
@@ -175,6 +176,17 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 
         Route::get('/add-property', [PropertyController::class, 'adminAddPropertyPage'])
             ->name('add-property');
+
+        Route::prefix('owners')
+            ->name('owners.')
+            ->group(function () {
+                Route::get('/', [OwnerController::class, 'index'])->name('index');
+                Route::get('/create', [OwnerController::class, 'create'])->name('create');
+                Route::post('/', [OwnerController::class, 'store'])->name('store');
+                Route::get('/{owner}/edit', [OwnerController::class, 'edit'])->name('edit');
+                Route::put('/{owner}', [OwnerController::class, 'update'])->name('update');
+                Route::delete('/{owner}', [OwnerController::class, 'destroy'])->name('destroy');
+            });
 
         // Customer property catalog and inquiry submission.
         Route::prefix('properties')

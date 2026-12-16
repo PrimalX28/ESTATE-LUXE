@@ -7,6 +7,7 @@ use App\Models\AppointmentAssignment;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Media;
+use App\Models\Address;
 use App\Models\Property;
 use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
@@ -490,8 +491,20 @@ class PropertyService extends Common
                 $listingData,
                 &$storedImagePaths,
             ) {
+                $usesInlineAddress = $isAdmin
+                    && ! array_key_exists('address_id', $data)
+                    && array_key_exists('country_id', $data)
+                    && array_key_exists('state_id', $data)
+                    && array_key_exists('district_id', $data)
+                    && array_key_exists('township_id', $data)
+                    && array_key_exists('ward_id', $data);
+
+                if ($usesInlineAddress) {
+                    $this->persistInlineAddress($data);
+                }
+
                 /** @var Property $property */
-                $property = parent::create($data);
+                $property = $this->propertyRepository->create($data);
 
                 if ($images !== []) {
                     $storedImagePaths = $this->saveMediaBatch(
@@ -606,6 +619,18 @@ class PropertyService extends Common
                     unset($data['is_featured']);
                 }
 
+                $usesInlineAddress = $isAdmin
+                    && ! array_key_exists('address_id', $data)
+                    && array_key_exists('country_id', $data)
+                    && array_key_exists('state_id', $data)
+                    && array_key_exists('district_id', $data)
+                    && array_key_exists('township_id', $data)
+                    && array_key_exists('ward_id', $data);
+
+                if ($usesInlineAddress) {
+                    $this->persistInlineAddress($data);
+                }
+
                 $significantFields = [
                     'category_id',
                     'owner_id',
@@ -691,6 +716,38 @@ class PropertyService extends Common
             }
 
             throw $exception;
+        }
+    }
+
+    private function persistInlineAddress(array &$data): void
+    {
+        $address = Address::create(Arr::only($data, [
+            'ward_id',
+            'block',
+            'building_name',
+            'house_number',
+            'street_name',
+            'unit',
+            'address_line',
+            'postal_code',
+        ]));
+        $data['address_id'] = $address->getKey();
+
+        foreach ([
+            'country_id',
+            'state_id',
+            'district_id',
+            'township_id',
+            'ward_id',
+            'block',
+            'building_name',
+            'house_number',
+            'street_name',
+            'unit',
+            'address_line',
+            'postal_code',
+        ] as $inlineField) {
+            unset($data[$inlineField]);
         }
     }
 

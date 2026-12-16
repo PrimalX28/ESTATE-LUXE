@@ -4,6 +4,7 @@
     $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
     $isNotificationsActive = request()->routeIs('role.notifications.*');
     $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
+    $isOwnerManagementActive = request()->routeIs('role.owners.*');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
     $isAppointmentManagementActive = request()->routeIs('role.appointments.index', 'role.appointments.show');
@@ -143,6 +144,29 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                     </svg>
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">Property Management</span>
+                </a>
+            </li>
+
+            <li>
+                <a
+                    href="{{ route('role.owners.index') }}"
+                    @click="sidebarOpen = false"
+                    @class([
+                        'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isOwnerManagementActive,
+                        'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isOwnerManagementActive,
+                    ])
+                    aria-label="Owner Management"
+                    @if ($isOwnerManagementActive) aria-current="page" @endif
+                >
+                    <svg @class([
+                        'w-4 h-4 shrink-0',
+                        'text-[#B49155]' => $isOwnerManagementActive,
+                        'text-slate-400' => ! $isOwnerManagementActive,
+                    ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M14 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Owner Management</span>
                 </a>
             </li>
 

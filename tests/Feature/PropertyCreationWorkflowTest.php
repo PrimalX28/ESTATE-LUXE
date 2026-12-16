@@ -17,6 +17,7 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Repositories\PropertyRepository;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mockery;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
@@ -189,6 +191,449 @@ class PropertyCreationWorkflowTest extends TestCase
             'property_id' => $property->id,
             'listing_status' => 'reserved',
         ]);
+    }
+
+    public function test_admin_inline_address_requires_a_valid_geographic_hierarchy(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $firstAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $secondAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $firstLocation = $this->locationFieldsFor($firstAddress);
+        $secondLocation = $this->locationFieldsFor($secondAddress);
+        $payload = $this->validPayload();
+        unset($payload['address_id']);
+        $payload['address_line'] = 'Admin-entered address';
+        $validInlinePayload = array_replace($payload, $firstLocation);
+        $formUrl = route('role.add-property', ['roleSlug' => 'admin']);
+        $addressCount = Address::count();
+        $propertyCount = Property::count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($formUrl)
+            ->post(route('properties.store'), $payload)
+            ->assertSessionHasErrors([
+                'country_id',
+                'state_id',
+                'district_id',
+                'township_id',
+                'ward_id',
+            ]);
+        $this->assertSame($addressCount, Address::count());
+
+        $cases = [
+            [['country_id' => $secondLocation['country_id']], 'state_id'],
+            [['district_id' => $secondLocation['district_id']], 'district_id'],
+            [['township_id' => $secondLocation['township_id']], 'township_id'],
+            [['ward_id' => $secondLocation['ward_id']], 'ward_id'],
+        ];
+
+        foreach ($cases as [$overrides, $expectedError]) {
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->from($formUrl)
+                ->post(route('properties.store'), array_replace($validInlinePayload, $overrides))
+                ->assertSessionHasErrors([$expectedError]);
+        }
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($formUrl)
+            ->post(route('properties.store'), array_replace($validInlinePayload, [
+                'address_id' => $firstAddress->id,
+            ]))
+            ->assertSessionHasErrors(['address_id']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($formUrl)
+            ->post(route('properties.store'), array_replace($validInlinePayload, [
+                'block' => str_repeat('x', 101),
+            ]))
+            ->assertSessionHasErrors(['block']);
+
+        $this->assertSame($addressCount, Address::count());
+        $this->assertSame($propertyCount, Property::count());
+    }
+
+    public function test_admin_inline_address_update_persists_optional_fields_at_column_limits(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $location = $this->locationFieldsFor($property->address);
+        $payload = array_replace(
+            $this->updatePayload($property),
+            $location,
+            [
+                'address_mode' => 'new',
+                'block' => str_repeat('B', 100),
+                'building_name' => str_repeat('N', 150),
+                'house_number' => str_repeat('4', 50),
+                'street_name' => str_repeat('S', 150),
+                'unit' => str_repeat('U', 50),
+                'address_line' => str_repeat('A', 255),
+                'postal_code' => str_repeat('1', 20),
+            ]
+        );
+        unset($payload['address_id']);
+
+        $addressCount = Address::count();
+        $propertyAddressId = $property->address_id;
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $updatedProperty = $property->fresh();
+        $address = Address::query()->findOrFail($updatedProperty->address_id);
+
+        $this->assertSame($addressCount + 1, Address::count());
+        $this->assertNotSame($propertyAddressId, $updatedProperty->address_id);
+        $this->assertSame(str_repeat('B', 100), $address->block);
+        $this->assertSame(str_repeat('N', 150), $address->building_name);
+        $this->assertSame(str_repeat('4', 50), $address->house_number);
+        $this->assertSame(str_repeat('S', 150), $address->street_name);
+        $this->assertSame(str_repeat('U', 50), $address->unit);
+        $this->assertSame(str_repeat('A', 255), $address->address_line);
+        $this->assertSame(str_repeat('1', 20), $address->postal_code);
+    }
+
+    public function test_admin_inline_address_update_rejects_invalid_hierarchy_and_mixed_modes(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $otherAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $location = $this->locationFieldsFor($property->address);
+        $otherLocation = $this->locationFieldsFor($otherAddress);
+        $payload = array_replace($this->updatePayload($property), $location, [
+            'address_mode' => 'new',
+            'address_line' => 'New inline address',
+        ]);
+        unset($payload['address_id']);
+        $editUrl = route('properties.edit', ['id' => $property->id]);
+        $addressCount = Address::count();
+        $propertyAddressId = $property->address_id;
+
+        $cases = [
+            [['country_id' => $otherLocation['country_id']], 'state_id'],
+            [['district_id' => $otherLocation['district_id']], 'district_id'],
+            [['township_id' => $otherLocation['township_id']], 'township_id'],
+            [['ward_id' => $otherLocation['ward_id']], 'ward_id'],
+        ];
+
+        foreach ($cases as [$overrides, $expectedError]) {
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->from($editUrl)
+                ->put(route('properties.update', ['id' => $property->id]), array_replace($payload, $overrides))
+                ->assertSessionHasErrors([$expectedError]);
+        }
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($editUrl)
+            ->put(route('properties.update', ['id' => $property->id]), array_replace($payload, [
+                'address_id' => $propertyAddressId,
+            ]))
+            ->assertSessionHasErrors(['address_id']);
+
+        $existingModeWithInlineFields = array_replace(
+            $this->updatePayload($property),
+            $location,
+            ['address_mode' => 'existing']
+        );
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($editUrl)
+            ->put(route('properties.update', ['id' => $property->id]), $existingModeWithInlineFields)
+            ->assertSessionHasErrors(['address_mode', 'country_id', 'ward_id']);
+
+        $missingAddressMode = $this->updatePayload($property);
+        unset($missingAddressMode['address_id']);
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($editUrl)
+            ->put(route('properties.update', ['id' => $property->id]), $missingAddressMode)
+            ->assertSessionHasErrors(['address_id']);
+
+        $this->assertSame($propertyAddressId, $property->fresh()->address_id);
+        $this->assertSame($addressCount, Address::count());
+    }
+
+    public function test_admin_inline_address_update_enforces_optional_field_column_lengths(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $location = $this->locationFieldsFor($property->address);
+        $basePayload = array_replace($this->updatePayload($property), $location, [
+            'address_mode' => 'new',
+        ]);
+        unset($basePayload['address_id']);
+
+        $limits = [
+            'block' => 100,
+            'building_name' => 150,
+            'house_number' => 50,
+            'street_name' => 150,
+            'unit' => 50,
+            'address_line' => 255,
+            'postal_code' => 20,
+        ];
+
+        foreach ($limits as $field => $maxLength) {
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->from(route('properties.edit', ['id' => $property->id]))
+                ->put(route('properties.update', ['id' => $property->id]), array_replace($basePayload, [
+                    $field => str_repeat('x', $maxLength + 1),
+                ]))
+                ->assertSessionHasErrors([$field]);
+        }
+    }
+
+    public function test_agent_keeps_existing_address_update_and_cannot_use_inline_address_mode(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+        $location = $this->locationFieldsFor($property->address);
+        $addressCount = Address::count();
+        $propertyAddressId = $property->address_id;
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
+            ->assertRedirect();
+
+        $this->assertSame($propertyAddressId, $property->fresh()->address_id);
+        $this->assertSame($addressCount, Address::count());
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_replace(
+                $this->updatePayload($property),
+                $location,
+                ['address_mode' => 'new']
+            ))
+            ->assertSessionHasErrors(['address_mode', 'country_id', 'ward_id']);
+
+        $this->assertSame($propertyAddressId, $property->fresh()->address_id);
+        $this->assertSame($addressCount, Address::count());
+    }
+
+    public function test_admin_inline_address_update_creates_a_fresh_address_and_links_it_to_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $oldAddressId = $property->address_id;
+        $locationAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $payload = $this->updatePayload($property);
+        unset($payload['address_id']);
+        $payload = array_replace(
+            $payload,
+            $this->locationFieldsFor($locationAddress),
+            [
+                'address_mode' => 'new',
+                'block' => 'B-19',
+                'building_name' => 'Updated Heights',
+                'house_number' => '87',
+                'street_name' => 'Lake Avenue',
+                'unit' => '12A',
+                'address_line' => '87 Lake Avenue, Unit 12A',
+                'postal_code' => '22202',
+            ]
+        );
+        $addressCount = Address::count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $updatedProperty = $property->fresh();
+        $newAddress = Address::query()->findOrFail($updatedProperty->address_id);
+
+        $this->assertNotSame($oldAddressId, $newAddress->id);
+        $this->assertSame($addressCount + 1, Address::count());
+        $this->assertSame($locationAddress->ward_id, $newAddress->ward_id);
+        $this->assertSame('B-19', $newAddress->block);
+        $this->assertSame('Updated Heights', $newAddress->building_name);
+        $this->assertSame('87', $newAddress->house_number);
+        $this->assertSame('Lake Avenue', $newAddress->street_name);
+        $this->assertSame('12A', $newAddress->unit);
+        $this->assertSame('87 Lake Avenue, Unit 12A', $newAddress->address_line);
+        $this->assertSame('22202', $newAddress->postal_code);
+        $this->assertSame('Updated '.$property->title, $updatedProperty->title);
+    }
+
+    public function test_admin_inline_address_update_does_not_change_a_shared_old_address(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $sharedAddress = $property->address;
+        $sharedAddressSnapshot = $sharedAddress->only([
+            'ward_id',
+            'block',
+            'building_name',
+            'house_number',
+            'street_name',
+            'unit',
+            'address_line',
+            'postal_code',
+        ]);
+        $otherProperty = $this->createProperty($admin);
+        $otherProperty->update(['address_id' => $sharedAddress->id]);
+        $locationAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $payload = $this->updatePayload($property);
+        unset($payload['address_id']);
+        $payload = array_replace(
+            $payload,
+            $this->locationFieldsFor($locationAddress),
+            [
+                'address_mode' => 'new',
+                'address_line' => 'A newly entered address',
+            ]
+        );
+        $addressCount = Address::count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertNotSame($sharedAddress->id, $property->fresh()->address_id);
+        $this->assertSame($sharedAddress->id, $otherProperty->fresh()->address_id);
+        $this->assertSame($sharedAddressSnapshot, $sharedAddress->fresh()->only(array_keys($sharedAddressSnapshot)));
+        $this->assertSame($addressCount + 1, Address::count());
+    }
+
+    public function test_admin_inline_address_update_rolls_back_when_property_update_fails(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $locationAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $payload = $this->updatePayload($property);
+        unset($payload['address_id']);
+        $payload = array_replace($payload, $this->locationFieldsFor($locationAddress), [
+            'address_mode' => 'new',
+            'address_line' => 'Transaction rollback address',
+        ]);
+        $addressCount = Address::count();
+        $propertyAddressId = $property->address_id;
+
+        $repository = Mockery::mock(PropertyRepository::class);
+        $repository->shouldReceive('findById')
+            ->once()
+            ->with($property->id)
+            ->andReturn($property);
+        $repository->shouldReceive('query')
+            ->once()
+            ->andReturn(Property::query());
+        $repository->shouldReceive('getRelations')
+            ->once()
+            ->andReturn([]);
+        $repository->shouldReceive('update')
+            ->once()
+            ->with($property->id, Mockery::type('array'))
+            ->andThrow(new \RuntimeException('Forced property update failure.'));
+        $this->app->instance(PropertyRepository::class, $repository);
+
+        try {
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->withoutExceptionHandling()
+                ->put(route('properties.update', ['id' => $property->id]), $payload);
+            $this->fail('Property update should have failed.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Forced property update failure.', $exception->getMessage());
+        }
+
+        $this->assertSame($addressCount, Address::count());
+        $this->assertSame($propertyAddressId, $property->fresh()->address_id);
+    }
+
+    public function test_admin_inline_address_creates_address_and_links_it_to_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $locationAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $payload = $this->validPayload();
+        unset($payload['address_id']);
+        $payload = array_replace(
+            $payload,
+            $this->locationFieldsFor($locationAddress),
+            [
+                'block' => 'B-12',
+                'building_name' => 'Golden Tower',
+                'house_number' => '45',
+                'street_name' => 'Ocean Road',
+                'unit' => '7C',
+                'address_line' => 'No. 45, Ocean Road',
+                'postal_code' => '11101',
+            ]
+        );
+        $addressCount = Address::count();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $address = Address::query()->findOrFail($property->address_id);
+
+        $this->assertSame($addressCount + 1, Address::count());
+        $this->assertSame($locationAddress->ward_id, $address->ward_id);
+        $this->assertSame('B-12', $address->block);
+        $this->assertSame('Golden Tower', $address->building_name);
+        $this->assertSame('45', $address->house_number);
+        $this->assertSame('Ocean Road', $address->street_name);
+        $this->assertSame('7C', $address->unit);
+        $this->assertSame('No. 45, Ocean Road', $address->address_line);
+        $this->assertSame('11101', $address->postal_code);
+        $this->assertSame('approved', $property->approval_status);
+        $this->assertDatabaseHas('property_listings', [
+            'property_id' => $property->id,
+            'purpose' => 'rent',
+        ]);
+    }
+
+    public function test_address_creation_is_rolled_back_when_property_creation_fails(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $locationAddress = $this->createAddress(Str::lower(Str::random(8)));
+        $payload = $this->validPayload();
+        unset($payload['address_id']);
+        $payload = array_replace(
+            $payload,
+            $this->locationFieldsFor($locationAddress),
+            [
+                'address_line' => 'Transaction rollback address',
+            ]
+        );
+        $addressCount = Address::count();
+        $propertyCount = Property::count();
+
+        $repository = Mockery::mock(PropertyRepository::class);
+        $repository->shouldReceive('create')
+            ->once()
+            ->andThrow(new \RuntimeException('Forced property creation failure.'));
+        $this->app->instance(PropertyRepository::class, $repository);
+
+        try {
+            $this->actingAs($admin)
+                ->withSession(['active_role_id' => $adminRole->id])
+                ->withoutExceptionHandling()
+                ->post(route('properties.store'), $payload);
+            $this->fail('Property creation should have failed.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Forced property creation failure.', $exception->getMessage());
+        }
+
+        $this->assertSame($addressCount, Address::count());
+        $this->assertSame($propertyCount, Property::count());
     }
 
     public function test_property_admin_actions_require_the_active_admin_role(): void
@@ -1845,6 +2290,24 @@ class PropertyCreationWorkflowTest extends TestCase
             'price' => '1234.56',
             'currency' => 'SGD',
             'listing_status' => 'available',
+        ];
+    }
+
+    private function locationFieldsFor(Address $address): array
+    {
+        $ward = $address->ward()
+            ->with('township.district.stateRegion')
+            ->firstOrFail();
+        $township = $ward->township;
+        $district = $township->district;
+        $state = $district->stateRegion;
+
+        return [
+            'country_id' => $state->country_id,
+            'state_id' => $state->id,
+            'district_id' => $district->id,
+            'township_id' => $township->id,
+            'ward_id' => $ward->id,
         ];
     }
 

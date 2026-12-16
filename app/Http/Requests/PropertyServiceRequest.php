@@ -12,6 +12,21 @@ use Illuminate\Validation\Rule;
 
 class PropertyServiceRequest extends FormRequest
 {
+    private const INLINE_ADDRESS_FIELDS = [
+        'country_id',
+        'state_id',
+        'district_id',
+        'township_id',
+        'ward_id',
+        'block',
+        'building_name',
+        'house_number',
+        'street_name',
+        'unit',
+        'address_line',
+        'postal_code',
+    ];
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -76,15 +91,25 @@ class PropertyServiceRequest extends FormRequest
                 'integer',
                 'min:0',
             ],
+        ];
 
-            'address_id' => [
+        if ($this->isAdminInlineAddressSubmission()) {
+            $rules['address_id'] = ['prohibited'];
+            $rules += $this->inlineAddressRules();
+        } else {
+            $rules['address_id'] = [
                 'required',
                 'integer',
                 Rule::exists('addresses', 'id')
                     ->whereNotNull('ward_id'),
-            ],
+            ];
 
-        ];
+            if ($this->isMethod('put') || $this->isMethod('patch')) {
+                foreach (self::INLINE_ADDRESS_FIELDS as $field) {
+                    $rules[$field] = ['prohibited'];
+                }
+            }
+        }
 
         if ($this->isMethod('post')) {
             $rules += [
@@ -167,6 +192,28 @@ class PropertyServiceRequest extends FormRequest
         return $rules;
     }
 
+    public function messages(): array
+    {
+        return [
+            'address_id.prohibited' => 'Do not submit an existing address for this inline-address form.',
+            'country_id.required' => 'Select a country for the property address.',
+            'country_id.integer' => 'Select a valid country.',
+            'country_id.exists' => 'Select a valid country.',
+            'state_id.required' => 'Select a state or region.',
+            'state_id.integer' => 'Select a valid state or region.',
+            'state_id.exists' => 'Select a state or region within the selected country.',
+            'district_id.required' => 'Select a district.',
+            'district_id.integer' => 'Select a valid district.',
+            'district_id.exists' => 'Select a district within the selected state or region.',
+            'township_id.required' => 'Select a township.',
+            'township_id.integer' => 'Select a valid township.',
+            'township_id.exists' => 'Select a township within the selected district.',
+            'ward_id.required' => 'Select a ward.',
+            'ward_id.integer' => 'Select a valid ward.',
+            'ward_id.exists' => 'Select a ward within the selected township.',
+        ];
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function ($validator): void {
@@ -177,6 +224,8 @@ class PropertyServiceRequest extends FormRequest
             if (! $this->isMethod('put') && ! $this->isMethod('patch')) {
                 return;
             }
+
+            $this->validateAddressMode($validator);
 
             $images = $this->file('images', []);
 
@@ -209,6 +258,109 @@ class PropertyServiceRequest extends FormRequest
                 );
             }
         });
+    }
+
+    private function isAdminInlineAddressSubmission(): bool
+    {
+        if (! $this->isFeaturedAdmin()) {
+            return false;
+        }
+
+        if ($this->isMethod('post')) {
+            return $this->hasAny(self::INLINE_ADDRESS_FIELDS);
+        }
+
+        return $this->isMethod('put')
+            && (
+                $this->input('address_mode') === 'new'
+                || (
+                    ! $this->exists('address_mode')
+                    && $this->hasInlineAddressValues()
+                )
+            );
+    }
+
+    private function hasInlineAddressValues(): bool
+    {
+        foreach (self::INLINE_ADDRESS_FIELDS as $field) {
+            if ($this->filled($field)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function validateAddressMode(Validator $validator): void
+    {
+        if (! $this->exists('address_mode')) {
+            return;
+        }
+
+        $addressMode = $this->input('address_mode');
+        if (! is_string($addressMode) || ! in_array($addressMode, ['existing', 'new'], true)) {
+            $validator->errors()->add('address_mode', 'Choose either an existing address or a new address.');
+
+            return;
+        }
+
+        if ($addressMode === 'new' && ! $this->isFeaturedAdmin()) {
+            $validator->errors()->add('address_mode', 'Only an active Admin may add a new address.');
+        }
+
+        if ($addressMode === 'existing' && $this->hasInlineAddressValues()) {
+            $validator->errors()->add(
+                'address_mode',
+                'Use either an existing address or inline address details, not both.'
+            );
+        }
+    }
+
+    private function inlineAddressRules(): array
+    {
+        $countryId = $this->input('country_id');
+        $stateId = $this->input('state_id');
+        $districtId = $this->input('district_id');
+        $townshipId = $this->input('township_id');
+        $countryId = is_scalar($countryId) ? $countryId : null;
+        $stateId = is_scalar($stateId) ? $stateId : null;
+        $districtId = is_scalar($districtId) ? $districtId : null;
+        $townshipId = is_scalar($townshipId) ? $townshipId : null;
+
+        return [
+            'country_id' => [
+                'required',
+                'integer',
+                Rule::exists('countries', 'id'),
+            ],
+            'state_id' => [
+                'required',
+                'integer',
+                Rule::exists('state_regions', 'id')->where('country_id', $countryId),
+            ],
+            'district_id' => [
+                'required',
+                'integer',
+                Rule::exists('districts', 'id')->where('state_region_id', $stateId),
+            ],
+            'township_id' => [
+                'required',
+                'integer',
+                Rule::exists('townships', 'id')->where('district_id', $districtId),
+            ],
+            'ward_id' => [
+                'required',
+                'integer',
+                Rule::exists('wards', 'id')->where('township_id', $townshipId),
+            ],
+            'block' => ['nullable', 'string', 'max:100'],
+            'building_name' => ['nullable', 'string', 'max:150'],
+            'house_number' => ['nullable', 'string', 'max:50'],
+            'street_name' => ['nullable', 'string', 'max:150'],
+            'unit' => ['nullable', 'string', 'max:50'],
+            'address_line' => ['nullable', 'string', 'max:255'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
+        ];
     }
 
     private function isFeaturedAdmin(): bool

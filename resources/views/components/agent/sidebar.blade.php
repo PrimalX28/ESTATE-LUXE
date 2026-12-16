@@ -124,6 +124,25 @@
                 ]) />
                 <span :class="{ 'lg:hidden': sidebarCollapsed }">Add Property</span>
             </a>
+
+            <a
+                href="{{ route('role.owners.index', ['roleSlug' => $agentRoleSlug]) }}"
+                @click="sidebarOpen = false"
+                @class([
+                    'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.owners.*'),
+                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.owners.*'),
+                ])
+                @if (request()->routeIs('role.owners.*')) aria-current="page" @endif
+                :title="sidebarCollapsed ? 'Owner Management' : null"
+            >
+                <x-icon name="users" @class([
+                    'h-[18px] w-[18px] shrink-0',
+                    'text-[#D2B77E]' => request()->routeIs('role.owners.*'),
+                    'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('role.owners.*'),
+                ]) />
+                <span :class="{ 'lg:hidden': sidebarCollapsed }">Owner Management</span>
+            </a>
         </div>
     </div>
 

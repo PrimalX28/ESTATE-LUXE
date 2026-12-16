@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Role;
 use App\Models\PropertyCategory;
 use App\Models\AgencySetting;
+use App\Models\Country;
 use App\Models\Media;
 use App\Models\User;
 use App\Services\PropertyService;
@@ -92,9 +93,9 @@ class PropertyController extends Controller
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
 
-            'addressDropdown' => \App\Models\Address::whereNotNull('ward_id')
-                ->orderBy('address_line')
-                ->pluck('address_line', 'id'),
+            'countries' => Country::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 
@@ -111,6 +112,14 @@ class PropertyController extends Controller
 
         $this->authorize('update', $property);
 
+        $user = request()->user();
+        $canAddInlineAddress = $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin');
+
+        $currentAddress = \App\Models\Address::query()
+            ->with('ward.township.district.stateRegion.country')
+            ->find($property->address_id);
+
         $propertyImages = $property->media()
             ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
             ->where('disk', 'private')
@@ -123,6 +132,11 @@ class PropertyController extends Controller
         return view($this->getBladePath(), [
             'data' => $property,
             'propertyImages' => $propertyImages,
+            'currentAddress' => $currentAddress,
+            'canAddInlineAddress' => $canAddInlineAddress,
+            'countries' => $canAddInlineAddress
+                ? Country::query()->orderBy('name')->get(['id', 'name'])
+                : collect(),
 
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')

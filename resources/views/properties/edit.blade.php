@@ -46,7 +46,7 @@
     />
 
     <x-crud.panel>
-        <form action="{{ route('properties.update', $data->id) }}" method="POST" class="space-y-5" enctype="multipart/form-data">
+        <form id="property-edit-form" action="{{ route('properties.update', $data->id) }}" method="POST" class="space-y-5" enctype="multipart/form-data">
             @if ($errors->any())
                 <div role="alert" aria-labelledby="property-edit-validation-heading" class="rounded-xl border border-status-danger-border bg-status-danger-background p-4">
                     <h2 id="property-edit-validation-heading" class="text-sm font-semibold text-status-danger-foreground">
@@ -210,6 +210,192 @@
 @endsection
 
 @section('scripts')
+@if ($canAddInlineAddress ?? false)
+<script>
+    (() => {
+        const form = document.getElementById('property-edit-form');
+        const existingFields = document.getElementById('existing-address-fields');
+        const newFields = document.getElementById('new-address-fields');
+        const notice = document.getElementById('new-address-phase-notice');
+        const modeInputs = document.querySelectorAll('input[name="address_mode"]');
+        const nextField = {
+            country_id: 'state_id',
+            state_id: 'district_id',
+            district_id: 'township_id',
+            township_id: 'ward_id',
+        };
+        const dependentFields = {
+            country_id: ['state_id', 'district_id', 'township_id', 'ward_id'],
+            state_id: ['district_id', 'township_id', 'ward_id'],
+            district_id: ['township_id', 'ward_id'],
+            township_id: ['ward_id'],
+        };
+        const labels = {
+            state_id: 'State / Region',
+            district_id: 'District',
+            township_id: 'Township',
+            ward_id: 'Ward',
+        };
+        const parentLabels = {
+            state_id: 'country',
+            district_id: 'state / region',
+            township_id: 'district',
+            ward_id: 'township',
+        };
+        const endpoints = {
+            country_id: (id) => `/address-locations/countries/${encodeURIComponent(id)}/states`,
+            state_id: (id) => `/address-locations/states/${encodeURIComponent(id)}/districts`,
+            district_id: (id) => `/address-locations/districts/${encodeURIComponent(id)}/townships`,
+            township_id: (id) => `/address-locations/townships/${encodeURIComponent(id)}/wards`,
+        };
+        const oldSelections = {
+            state_id: @json(old('state_id')),
+            district_id: @json(old('district_id')),
+            township_id: @json(old('township_id')),
+            ward_id: @json(old('ward_id')),
+        };
+        const requestVersions = {};
+        let wasNewAddressSelected = false;
+
+        if (!form || !existingFields || !newFields || !notice || modeInputs.length === 0) {
+            return;
+        }
+
+        function resetField(field) {
+            const select = document.getElementById(field);
+            requestVersions[field] = (requestVersions[field] || 0) + 1;
+            select.replaceChildren(new Option(`Select ${labels[field].toLowerCase()}`, ''));
+            select.disabled = true;
+            select.removeAttribute('aria-busy');
+            document.getElementById(`${field}-status`).textContent =
+                `Select a ${parentLabels[field]} first.`;
+        }
+
+        function resetDescendants(parentField) {
+            (dependentFields[parentField] || []).forEach(resetField);
+        }
+
+        async function loadLocation(parentField, preferredValue = '') {
+            const field = nextField[parentField];
+            const parent = document.getElementById(parentField);
+            const select = document.getElementById(field);
+            const status = document.getElementById(`${field}-status`);
+            const parentValue = parent.value;
+            const version = (requestVersions[field] || 0) + 1;
+            requestVersions[field] = version;
+
+            if (!parentValue) {
+                return false;
+            }
+
+            select.replaceChildren(new Option(`Loading ${labels[field].toLowerCase()} options...`, ''));
+            select.disabled = true;
+            select.setAttribute('aria-busy', 'true');
+            status.textContent = `Loading ${labels[field].toLowerCase()} options...`;
+
+            try {
+                const response = await fetch(endpoints[parentField](parentValue), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!response.ok) {
+                    throw new Error('Location lookup failed.');
+                }
+
+                const options = await response.json();
+                if (!Array.isArray(options)) {
+                    throw new Error('Location lookup returned invalid data.');
+                }
+                if (requestVersions[field] !== version || parent.value !== parentValue) {
+                    return false;
+                }
+
+                select.replaceChildren(new Option(
+                    options.length ? `Select ${labels[field].toLowerCase()}` : `No ${labels[field].toLowerCase()} options available`,
+                    ''
+                ));
+                options.forEach((option) => select.add(new Option(option.name, option.id)));
+                select.disabled = options.length === 0;
+                status.textContent = options.length
+                    ? `Choose a ${labels[field].toLowerCase()}.`
+                    : `No ${labels[field].toLowerCase()} options are available for this selection.`;
+
+                if (preferredValue !== null && preferredValue !== undefined && preferredValue !== '') {
+                    const matchingOption = options.find((option) => String(option.id) === String(preferredValue));
+                    if (matchingOption) {
+                        select.value = String(matchingOption.id);
+                    }
+                }
+
+                return options.length > 0;
+            } catch (error) {
+                if (requestVersions[field] !== version) {
+                    return false;
+                }
+
+                select.replaceChildren(new Option(`Unable to load ${labels[field].toLowerCase()} options`, ''));
+                select.disabled = true;
+                status.textContent =
+                    `Unable to load ${labels[field].toLowerCase()} options. Change the parent selection to try again.`;
+                return false;
+            } finally {
+                if (requestVersions[field] === version) {
+                    select.removeAttribute('aria-busy');
+                }
+            }
+        }
+
+        async function restoreOldSelections() {
+            for (const parentField of Object.keys(nextField)) {
+                const parent = document.getElementById(parentField);
+                if (!parent.value) {
+                    return;
+                }
+
+                const childField = nextField[parentField];
+                const loaded = await loadLocation(parentField, oldSelections[childField]);
+                if (!loaded || !document.getElementById(childField).value) {
+                    return;
+                }
+            }
+        }
+
+        function updateAddressMode() {
+            const isNewAddressSelected = document.querySelector(
+                'input[name="address_mode"]:checked'
+            )?.value === 'new';
+
+            existingFields.disabled = isNewAddressSelected;
+            newFields.disabled = !isNewAddressSelected;
+            newFields.hidden = !isNewAddressSelected;
+            notice.hidden = !isNewAddressSelected;
+            notice.classList.toggle('hidden', !isNewAddressSelected);
+
+            if (isNewAddressSelected && !wasNewAddressSelected) {
+                restoreOldSelections();
+            }
+            wasNewAddressSelected = isNewAddressSelected;
+        }
+
+        Object.keys(nextField).forEach((parentField) => {
+            document.getElementById(parentField).addEventListener('change', () => {
+                resetDescendants(parentField);
+                loadLocation(parentField);
+            });
+        });
+
+        modeInputs.forEach((input) => input.addEventListener('change', updateAddressMode));
+        form.addEventListener('submit', (event) => {
+            if (document.querySelector('input[name="address_mode"]:checked')?.value === 'new') {
+                event.preventDefault();
+                notice.textContent =
+                    'A new address cannot be saved from Property Edit yet. Select an existing address to save changes.';
+            }
+        });
+
+        updateAddressMode();
+    })();
+</script>
+@endif
 <script>
     (() => {
         const additionalImagesInput = document.getElementById('additional-property-images');

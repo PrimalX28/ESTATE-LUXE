@@ -63,30 +63,204 @@
         <x-input-error :messages="$errors->get('owner_id')" :id="$property && $errors->has('owner_id') ? 'owner_id-error' : null" />
     </div>
 
-    {{-- Address --}}
-    <div class="space-y-1.5 sm:col-span-2">
-        <label for="address_id" class="field-label">
-            Address <span class="text-rose-600">*</span>
-        </label>
+    {{-- Current address details --}}
+    @if ($property)
+        @php
+            $currentAddressLocation = collect([
+                $currentAddress?->ward?->township?->district?->stateRegion?->country?->name,
+                $currentAddress?->ward?->township?->district?->stateRegion?->name,
+                $currentAddress?->ward?->township?->district?->name,
+                $currentAddress?->ward?->township?->name,
+                $currentAddress?->ward?->name,
+            ])->filter()->implode(', ');
+        @endphp
 
-        <select
-            id="address_id"
-            name="address_id"
-            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('address_id')])
-            @if ($property && $errors->has('address_id')) aria-invalid="true" aria-describedby="address_id-error" @endif
-            required
-        >
-            <option value="">Select address</option>
-            @foreach ($addressDropdown ?? [] as $id => $address)
-                <option value="{{ $id }}"
-                    @selected((string) old('address_id', $property?->address_id) === (string) $id)>
-                    {{ $address }}
-                </option>
-            @endforeach
-        </select>
+        <section class="surface-card p-5 sm:col-span-2" aria-labelledby="current-address-heading">
+            <h3 id="current-address-heading" class="font-heading text-base font-semibold text-semantic-text-primary">
+                Current Address
+            </h3>
+            @if ($currentAddress)
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    @foreach ([
+                        'Location' => $currentAddressLocation,
+                        'Block' => $currentAddress->block,
+                        'Building Name' => $currentAddress->building_name,
+                        'House Number' => $currentAddress->house_number,
+                        'Street Name' => $currentAddress->street_name,
+                        'Unit' => $currentAddress->unit,
+                        'Additional Address' => $currentAddress->address_line,
+                        'Postal Code' => $currentAddress->postal_code,
+                    ] as $label => $value)
+                        <div>
+                            <dt class="text-semantic-text-muted">{{ $label }}</dt>
+                            <dd class="mt-0.5 font-medium text-semantic-text-primary">
+                                {{ filled($value) ? $value : 'Not provided' }}
+                            </dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @else
+                <p class="mt-2 text-sm text-semantic-text-muted">Current address details are unavailable.</p>
+            @endif
+        </section>
+    @endif
 
-        <x-input-error :messages="$errors->get('address_id')" :id="$property && $errors->has('address_id') ? 'address_id-error' : null" />
-    </div>
+    @if ($property && ($canAddInlineAddress ?? false))
+        <fieldset class="surface-card min-w-0 p-5 sm:col-span-2">
+            <legend class="px-1 font-heading text-base font-semibold text-semantic-text-primary">
+                Property Address
+            </legend>
+            <div class="mt-2 flex flex-col gap-3 sm:flex-row sm:gap-6">
+                <label class="inline-flex items-center gap-2 text-sm font-medium text-semantic-text-primary">
+                    <input
+                        type="radio"
+                        name="address_mode"
+                        value="existing"
+                        @checked(old('address_mode', 'existing') === 'existing')
+                        required
+                    >
+                    Use Existing Address
+                </label>
+                <label class="inline-flex items-center gap-2 text-sm font-medium text-semantic-text-primary">
+                    <input
+                        type="radio"
+                        name="address_mode"
+                        value="new"
+                        @checked(old('address_mode') === 'new')
+                        required
+                    >
+                    Add New Address
+                </label>
+            </div>
+        </fieldset>
+    @endif
+
+    @if ($property && ($canAddInlineAddress ?? false))
+        <fieldset id="existing-address-fields" class="min-w-0 border-0 p-0 sm:col-span-2">
+            <legend class="sr-only">Use Existing Address</legend>
+    @endif
+        <div class="space-y-1.5 sm:col-span-2">
+            <label for="address_id" class="field-label">
+                Existing Address <span class="text-rose-600">*</span>
+            </label>
+
+            <select
+                id="address_id"
+                name="address_id"
+                @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('address_id')])
+                @if ($property && $errors->has('address_id')) aria-invalid="true" aria-describedby="address_id-error" @endif
+                required
+            >
+                <option value="">Select address</option>
+                @foreach ($addressDropdown ?? [] as $id => $address)
+                    <option value="{{ $id }}"
+                        @selected((string) old('address_id', $property?->address_id) === (string) $id)>
+                        {{ $address }}
+                    </option>
+                @endforeach
+            </select>
+
+            <x-input-error :messages="$errors->get('address_id')" :id="$property && $errors->has('address_id') ? 'address_id-error' : null" />
+        </div>
+    @if ($property && ($canAddInlineAddress ?? false))
+        </fieldset>
+
+        <fieldset id="new-address-fields" class="surface-card min-w-0 p-5 sm:col-span-2" disabled hidden>
+            <legend class="px-1 font-heading text-base font-semibold text-semantic-text-primary">
+                New Address Details
+            </legend>
+            <p class="mt-1 text-sm text-semantic-text-muted">
+                Choose a location from Country through Ward, then enter any available address details.
+            </p>
+
+            <div class="mt-5">
+                <h4 class="text-sm font-semibold text-semantic-text-primary">Geographic Location</h4>
+                <div class="mt-3 grid gap-5 sm:grid-cols-2">
+                    <div class="space-y-1.5">
+                        <label for="country_id" class="field-label">Country <span class="text-rose-600">*</span></label>
+                        <select
+                            id="country_id"
+                            name="country_id"
+                            class="input-control"
+                            aria-describedby="country_id-error"
+                            required
+                        >
+                            @if (($countries ?? collect())->isEmpty())
+                                <option value="" selected disabled>No countries are available.</option>
+                            @else
+                                <option value="">Select country</option>
+                                @foreach ($countries as $country)
+                                    <option value="{{ $country->id }}" @selected((string) old('country_id') === (string) $country->id)>
+                                        {{ $country->name }}
+                                    </option>
+                                @endforeach
+                            @endif
+                        </select>
+                        <x-input-error :messages="$errors->get('country_id')" />
+                    </div>
+
+                    @foreach ([
+                        'state_id' => ['State / Region', 'Select a country first.'],
+                        'district_id' => ['District', 'Select a state / region first.'],
+                        'township_id' => ['Township', 'Select a district first.'],
+                        'ward_id' => ['Ward', 'Select a township first.'],
+                    ] as $field => [$label, $initialStatus])
+                        <div class="space-y-1.5">
+                            <label for="{{ $field }}" class="field-label">
+                                {{ $label }} <span class="text-rose-600">*</span>
+                            </label>
+                            <select
+                                id="{{ $field }}"
+                                name="{{ $field }}"
+                                class="input-control"
+                                aria-describedby="{{ $field }}-status"
+                                required
+                                disabled
+                            >
+                                <option value="">Select {{ strtolower($label) }}</option>
+                            </select>
+                            <p id="{{ $field }}-status" class="text-xs text-semantic-text-muted" aria-live="polite">
+                                {{ $initialStatus }}
+                            </p>
+                            <x-input-error :messages="$errors->get($field)" />
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="mt-6 border-t border-semantic-border pt-5">
+                <h4 class="text-sm font-semibold text-semantic-text-primary">Address Details</h4>
+                <p class="mt-1 text-xs text-semantic-text-muted">Add the property's street and building details where available.</p>
+                <div class="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ([
+                        'block' => ['Block', 100],
+                        'building_name' => ['Building Name', 150],
+                        'house_number' => ['House Number', 50],
+                        'street_name' => ['Street Name', 150],
+                        'unit' => ['Unit', 50],
+                        'address_line' => ['Additional Address', 255],
+                        'postal_code' => ['Postal Code', 20],
+                    ] as $field => [$label, $maxLength])
+                        <div class="space-y-1.5">
+                            <label for="{{ $field }}" class="field-label">{{ $label }}</label>
+                            <input
+                                type="text"
+                                id="{{ $field }}"
+                                name="{{ $field }}"
+                                maxlength="{{ $maxLength }}"
+                                value="{{ old($field) }}"
+                                class="input-control"
+                            >
+                            <x-input-error :messages="$errors->get($field)" />
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </fieldset>
+        <p id="new-address-phase-notice" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2" role="status" aria-live="polite">
+            Saving a new address from Property Edit is not available in this phase. Select an existing address to save changes.
+        </p>
+    @endif
 
     {{-- Title --}}
     <x-crud.field
