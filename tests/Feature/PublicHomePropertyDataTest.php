@@ -68,6 +68,12 @@ class PublicHomePropertyDataTest extends TestCase
         $eligible = $this->createProperty('Eligible', [
             ['purpose' => 'sale', 'listing_status' => 'AVAILABLE'],
         ]);
+        $eligible->update([
+            'land_area' => '0.75',
+            'land_area_unit' => 'acre',
+            'floor_area' => '1800.25',
+            'floor_area_unit' => 'sqft',
+        ]);
         $this->createProperty('Pending', [
             ['purpose' => 'sale', 'listing_status' => 'available'],
         ], ['approval_status' => 'pending', 'reviewed_at' => null]);
@@ -88,8 +94,10 @@ class PublicHomePropertyDataTest extends TestCase
             'category',
             'township',
             'district',
-            'area',
-            'area_unit',
+            'land_area',
+            'land_area_unit',
+            'floor_area',
+            'floor_area_unit',
             'bedrooms',
             'bathrooms',
             'is_featured',
@@ -100,6 +108,10 @@ class PublicHomePropertyDataTest extends TestCase
             'images',
             'image',
         ], array_keys($data['catalog'][0]));
+        $this->assertSame('0.75', $data['catalog'][0]['land_area']);
+        $this->assertSame('acre', $data['catalog'][0]['land_area_unit']);
+        $this->assertSame('1800.25', $data['catalog'][0]['floor_area']);
+        $this->assertSame('sqft', $data['catalog'][0]['floor_area_unit']);
         $this->assertSame($eligible->id, $data['catalog'][0]['property_id']);
         $this->assertFalse($data['catalog'][0]['is_featured']);
         $this->assertNotContains('Private full address', $data['catalog'][0]);
@@ -196,8 +208,6 @@ class PublicHomePropertyDataTest extends TestCase
             'title' => $title,
             'slug' => 'property-'.$suffix,
             'description' => 'Property description',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

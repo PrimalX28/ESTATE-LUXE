@@ -508,51 +508,88 @@
                     />
                   </div>
 
-                  <!-- Floor Area -->
-                  <div>
-                    <label for="area" class="block text-sm font-medium text-luxe-text mb-1.5">
-                      Floor Area
-                    </label>
-                    <div class="relative">
-                      <input
-                        type="number"
-                        id="area"
-                        name="area"
-                        min="0.01"
-                        max="99999999.99"
-                        step="0.01"
-                        value="{{ old('area') }}"
-                        placeholder="e.g., 3850"
-                        class="luxe-input pr-16"
-                      />
-                      <input type="hidden" name="area_unit" value="{{ old('area_unit', 'sq ft') }}" />
-                      <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-luxe-muted">
-                        sq ft
-                      </span>
-                    </div>
-                    <p id="error-area" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                      Please enter a valid floor area.
-                    </p>
-                  </div>
-
                   <!-- Land Area -->
                   <div>
                     <label for="land_area" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Land Area
                     </label>
-                    <div class="relative">
-                      <input
-                        type="number"
-                        id="land_area"
-                        min="0"
-                        step="0.01"
-                        placeholder="e.g., 5400"
-                        class="luxe-input pr-16"
-                      />
-                      <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-luxe-muted">
-                        sq ft
-                      </span>
-                    </div>
+                    <input
+                      type="number"
+                      id="land_area"
+                      name="land_area"
+                      min="0.01"
+                      max="99999999.99"
+                      step="0.01"
+                      value="{{ old('land_area') }}"
+                      placeholder="e.g., 5400"
+                      class="luxe-input @if ($errors->has('land_area')) is-invalid @endif"
+                      @if ($errors->has('land_area')) aria-invalid="true" aria-describedby="error-land_area" @endif
+                    />
+                    <p id="error-land_area" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('land_area')])>
+                      {{ $errors->first('land_area') }}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label for="land_area_unit" class="block text-sm font-medium text-luxe-text mb-1.5">
+                      Land Area Unit
+                    </label>
+                    <select
+                      id="land_area_unit"
+                      name="land_area_unit"
+                      class="luxe-input @if ($errors->has('land_area_unit')) is-invalid @endif"
+                      @if ($errors->has('land_area_unit')) aria-invalid="true" aria-describedby="error-land_area_unit" @endif
+                    >
+                      <option value="">Select unit</option>
+                      <option value="sqft" @selected(old('land_area_unit') === 'sqft')>sq ft</option>
+                      <option value="sqm" @selected(old('land_area_unit') === 'sqm')>sq m</option>
+                      <option value="acre" @selected(old('land_area_unit') === 'acre')>acre</option>
+                      <option value="hectare" @selected(old('land_area_unit') === 'hectare')>hectare</option>
+                    </select>
+                    <p id="error-land_area_unit" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('land_area_unit')])>
+                      {{ $errors->first('land_area_unit') }}
+                    </p>
+                  </div>
+
+                  <!-- Floor Area -->
+                  <div>
+                    <label for="floor_area" class="block text-sm font-medium text-luxe-text mb-1.5">
+                      Floor Area
+                    </label>
+                    <input
+                      type="number"
+                      id="floor_area"
+                      name="floor_area"
+                      min="0.01"
+                      max="99999999.99"
+                      step="0.01"
+                      value="{{ old('floor_area') }}"
+                      placeholder="e.g., 3850"
+                      class="luxe-input @if ($errors->has('floor_area')) is-invalid @endif"
+                      @if ($errors->has('floor_area')) aria-invalid="true" aria-describedby="error-floor_area" @endif
+                    />
+                    <p id="error-floor_area" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('floor_area')])>
+                      {{ $errors->first('floor_area') }}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label for="floor_area_unit" class="block text-sm font-medium text-luxe-text mb-1.5">
+                      Floor Area Unit
+                    </label>
+                    <select
+                      id="floor_area_unit"
+                      name="floor_area_unit"
+                      class="luxe-input @if ($errors->has('floor_area_unit')) is-invalid @endif"
+                      @if ($errors->has('floor_area_unit')) aria-invalid="true" aria-describedby="error-floor_area_unit" @endif
+                    >
+                      <option value="">Select unit</option>
+                      <option value="sqft" @selected(old('floor_area_unit') === 'sqft')>sq ft</option>
+                      <option value="sqm" @selected(old('floor_area_unit') === 'sqm')>sq m</option>
+                    </select>
+                    <p id="error-floor_area_unit" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('floor_area_unit')])>
+                      {{ $errors->first('floor_area_unit') }}
+                    </p>
                   </div>
 
                   <!-- Year Built -->

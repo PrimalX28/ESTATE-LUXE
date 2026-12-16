@@ -10,6 +10,14 @@
 @section('content')
     @php
         $roleSlug = request()->route('roleSlug');
+        $formatAreaUnit = static fn ($unit): string => match ($unit) {
+            'sqft' => 'sq ft',
+            'sqm' => 'sq m',
+            'acre' => 'acre',
+            'hectare' => 'hectare',
+            default => '',
+        };
+        $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
     @endphp
 
     <div class="customer-workspace">
@@ -84,8 +92,11 @@
                                 @if ($favorite['bathrooms'] !== null)
                                     <li>{{ rtrim(rtrim(number_format((float) $favorite['bathrooms'], 1), '0'), '.') }} bathrooms</li>
                                 @endif
-                                @if ($favorite['area'] !== null)
-                                    <li>{{ rtrim(rtrim(number_format((float) $favorite['area'], 2), '0'), '.') }} {{ $favorite['area_unit'] }}</li>
+                                @if ($favorite['land_area'] !== null)
+                                    <li>Land Area: {{ $formatAreaNumber($favorite['land_area']) }} {{ $formatAreaUnit($favorite['land_area_unit']) }}</li>
+                                @endif
+                                @if ($favorite['floor_area'] !== null)
+                                    <li>Floor Area: {{ $formatAreaNumber($favorite['floor_area']) }} {{ $formatAreaUnit($favorite['floor_area_unit']) }}</li>
                                 @endif
                             </ul>
 

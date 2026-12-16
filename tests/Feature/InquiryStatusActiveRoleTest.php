@@ -234,8 +234,6 @@ class InquiryStatusActiveRoleTest extends TestCase
             'title' => $title,
             'slug' => Str::slug($title).'-'.$suffix,
             'description' => 'Active-role inquiry test fixture.',
-            'area' => 1200,
-            'area_unit' => 'sqft',
             'bedrooms' => 2,
             'bathrooms' => 1,
             'garage_spaces' => 0,

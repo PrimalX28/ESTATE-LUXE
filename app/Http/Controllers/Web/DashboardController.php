@@ -488,8 +488,10 @@ class DashboardController extends Controller
                         ] : null,
                         'bedrooms' => $property->bedrooms,
                         'bathrooms' => $property->bathrooms,
-                        'area' => $property->area,
-                        'area_unit' => $property->area_unit,
+                        'land_area' => $property->land_area,
+                        'land_area_unit' => $property->land_area_unit,
+                        'floor_area' => $property->floor_area,
+                        'floor_area_unit' => $property->floor_area_unit,
                         'purpose_label' => $listing?->purpose
                             ? (str_contains($purpose, 'rent') ? 'For rent' : 'For sale')
                             : null,

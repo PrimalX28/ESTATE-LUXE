@@ -77,6 +77,12 @@ class HomePageTest extends TestCase
         $property = $this->createProperty('Riverside Residence', [
             ['purpose' => 'sale', 'price' => 850000, 'currency' => 'USD'],
         ]);
+        $property->update([
+            'land_area' => '0.75',
+            'land_area_unit' => 'acre',
+            'floor_area' => '1800.25',
+            'floor_area_unit' => 'sqft',
+        ]);
         $firstImage = $this->createImage($property, 'facade');
         $secondImage = $this->createImage($property, 'courtyard');
 
@@ -88,6 +94,10 @@ class HomePageTest extends TestCase
             ->assertSee($this->townshipName)
             ->assertSee($this->districtName)
             ->assertSee('USD 850,000')
+            ->assertSee('Land Area')
+            ->assertSee('0.75 acre')
+            ->assertSee('Floor Area')
+            ->assertSee('1,800.25 sq ft')
             ->assertSee(route('public.properties.images.show', [
                 'property' => $property->id,
                 'media' => $firstImage->id,
@@ -205,8 +215,6 @@ class HomePageTest extends TestCase
             'title' => $title,
             'slug' => 'residence-'.$suffix,
             'description' => 'Property description',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

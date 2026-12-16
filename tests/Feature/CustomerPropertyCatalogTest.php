@@ -22,6 +22,7 @@ use App\Models\Ward;
 use App\Repositories\InquiryRepository;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -173,13 +174,18 @@ class CustomerPropertyCatalogTest extends TestCase
         $customer = $this->createUserWithRole(CustomerRole::NAME);
         $property = $this->createProperty([
             'title' => 'Database Catalog Residence',
-            'area' => 2450.5,
-            'area_unit' => 'sqm',
+            'land_area' => '0.75',
+            'land_area_unit' => 'acre',
+            'floor_area' => '1800.25',
+            'floor_area_unit' => 'sqft',
             'bedrooms' => 4,
             'bathrooms' => 2.5,
         ], [
             ['purpose' => 'sale', 'price' => 987654, 'currency' => 'EUR'],
         ]);
+        DB::table('properties')
+            ->where('id', $property->id)
+            ->update(['area' => '2450.50', 'area_unit' => 'sqm']);
         $property->address()->update(['address_line' => '18 Riverside Avenue']);
 
         $this->actingAs($customer)
@@ -189,8 +195,10 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee($property->category()->value('name'))
             ->assertSee('18 Riverside Avenue')
             ->assertSee('EUR 987,654')
-            ->assertSee('2,450.5')
-            ->assertSee('sqm')
+            ->assertSee('Land Area: 0.75 acre')
+            ->assertSee('Floor Area: 1,800.25 sq ft')
+            ->assertDontSee('2,450.5')
+            ->assertDontSee('sq m')
             ->assertSee(route('role.properties.show', [
                 'roleSlug' => 'customer',
                 'property' => $property->id,
@@ -608,7 +616,12 @@ class CustomerPropertyCatalogTest extends TestCase
         $property = $this->createProperty([
             'title' => 'Eligible Detail Residence',
             'description' => 'A calm residence with a private garden.',
+            'land_area' => '0.25',
+            'land_area_unit' => 'hectare',
         ]);
+        DB::table('properties')
+            ->where('id', $property->id)
+            ->update(['area' => '2750.00', 'area_unit' => 'sqm']);
         $property->owner()->update(['name' => 'Confidential Owner Name']);
         $property->creator()->update([
             'name' => 'Confidential Creator Name',
@@ -631,6 +644,11 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('Eligible Detail Residence')
             ->assertSee('A calm residence with a private garden.')
             ->assertSee('Private Garden')
+            ->assertSee('Land Area')
+            ->assertSee('0.25')
+            ->assertSee('hectare')
+            ->assertDontSee('Floor Area')
+            ->assertDontSee('2,750')
             ->assertSee('Available')
             ->assertDontSee('Confidential Owner Name')
             ->assertDontSee('Confidential Creator Name')
@@ -1117,8 +1135,6 @@ class CustomerPropertyCatalogTest extends TestCase
             'title' => 'Residence '.$suffix,
             'slug' => 'residence-'.$suffix,
             'description' => 'A residence in the ESTATE LUXE collection.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

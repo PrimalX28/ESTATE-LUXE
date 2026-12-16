@@ -552,10 +552,10 @@ class PropertyController extends Controller
                 'baths' => $property->bathrooms !== null
                     ? (float) $property->bathrooms
                     : null,
-                'sqft' => $property->area !== null
-                    ? (float) $property->area
-                    : null,
-                'area_unit' => $property->area_unit,
+                'land_area' => $property->land_area,
+                'land_area_unit' => $property->land_area_unit,
+                'floor_area' => $property->floor_area,
+                'floor_area_unit' => $property->floor_area_unit,
                 'owner' => $property->owner?->name ?? '',
                 'assigned_agent' => $activeAssignment?->agent?->name,
                 'approval_status' => $approvalStatus,

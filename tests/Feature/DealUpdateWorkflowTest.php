@@ -209,8 +209,6 @@ class DealUpdateWorkflowTest extends TestCase
             'title' => 'Deal Update Residence '.$suffix,
             'slug' => 'deal-update-residence-'.$suffix,
             'description' => 'A property for Deal update tests.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

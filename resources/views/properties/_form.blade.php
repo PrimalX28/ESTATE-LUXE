@@ -287,26 +287,61 @@
             <div class="mt-5 grid gap-5 sm:grid-cols-2">
     @endif
 
-    {{-- Area --}}
+    {{-- Land Area --}}
     <x-crud.field
-        name="area"
-        label="Area"
+        name="land_area"
+        label="Land Area"
         type="number"
-        :value="$property?->area"
-        min="0"
+        :value="$property?->land_area"
+        min="0.01"
+        max="99999999.99"
         step="0.01"
         :accessible-errors="$property !== null"
     />
 
-    {{-- Area Unit --}}
+    <div class="space-y-1.5">
+        <label for="land_area_unit" class="field-label">Land Area Unit</label>
+        <select
+            id="land_area_unit"
+            name="land_area_unit"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('land_area_unit')])
+            @if ($property && $errors->has('land_area_unit')) aria-invalid="true" aria-describedby="land_area_unit-error" @endif
+        >
+            <option value="">Select unit</option>
+            <option value="sqft" @selected(old('land_area_unit', $property?->land_area_unit) === 'sqft')>sq ft</option>
+            <option value="sqm" @selected(old('land_area_unit', $property?->land_area_unit) === 'sqm')>sq m</option>
+            <option value="acre" @selected(old('land_area_unit', $property?->land_area_unit) === 'acre')>acre</option>
+            <option value="hectare" @selected(old('land_area_unit', $property?->land_area_unit) === 'hectare')>hectare</option>
+        </select>
+        <x-input-error :messages="$errors->get('land_area_unit')" :id="$property && $errors->has('land_area_unit') ? 'land_area_unit-error' : null" />
+    </div>
+
+    {{-- Floor Area --}}
     <x-crud.field
-        name="area_unit"
-        label="Area Unit"
-        :value="$property?->area_unit"
-        placeholder="sqft"
-        maxlength="20"
+        name="floor_area"
+        label="Floor Area"
+        type="number"
+        :value="$property?->floor_area"
+        min="0.01"
+        max="99999999.99"
+        step="0.01"
         :accessible-errors="$property !== null"
     />
+
+    <div class="space-y-1.5">
+        <label for="floor_area_unit" class="field-label">Floor Area Unit</label>
+        <select
+            id="floor_area_unit"
+            name="floor_area_unit"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $property && $errors->has('floor_area_unit')])
+            @if ($property && $errors->has('floor_area_unit')) aria-invalid="true" aria-describedby="floor_area_unit-error" @endif
+        >
+            <option value="">Select unit</option>
+            <option value="sqft" @selected(old('floor_area_unit', $property?->floor_area_unit) === 'sqft')>sq ft</option>
+            <option value="sqm" @selected(old('floor_area_unit', $property?->floor_area_unit) === 'sqm')>sq m</option>
+        </select>
+        <x-input-error :messages="$errors->get('floor_area_unit')" :id="$property && $errors->has('floor_area_unit') ? 'floor_area_unit-error' : null" />
+    </div>
 
     {{-- Bedrooms --}}
     <x-crud.field

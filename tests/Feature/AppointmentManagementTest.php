@@ -3052,8 +3052,6 @@ class AppointmentManagementTest extends TestCase
             'title' => 'Appointment Residence '.$suffix,
             'slug' => 'appointment-residence-'.$suffix,
             'description' => 'An appointment test residence.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

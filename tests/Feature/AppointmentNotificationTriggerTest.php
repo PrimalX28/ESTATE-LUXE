@@ -483,8 +483,6 @@ class AppointmentNotificationTriggerTest extends TestCase
             'title' => 'Appointment Notification Residence '.$suffix,
             'slug' => 'appointment-notification-'.$suffix,
             'description' => 'An appointment notification test residence.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

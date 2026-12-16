@@ -381,8 +381,6 @@ class InquiryAgreementConfirmationTest extends TestCase
             'title' => 'Agreement Residence '.$suffix,
             'slug' => 'agreement-residence-'.$suffix,
             'description' => 'An inquiry agreement test property.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

@@ -513,6 +513,17 @@
 @endpush
 
 @section('content')
+    @php
+        $formatAreaUnit = static fn ($unit): string => match ($unit) {
+            'sqft' => 'sq ft',
+            'sqm' => 'sq m',
+            'acre' => 'acre',
+            'hectare' => 'hectare',
+            default => '',
+        };
+        $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
+    @endphp
+
     <div class="customer-dashboard">
         <section class="elx-hero" aria-labelledby="customer-welcome">
             <div class="elx-hero-copy">
@@ -605,8 +616,11 @@
                                     @if ($property['bathrooms'] !== null)
                                         <span>{{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }} ba</span>
                                     @endif
-                                    @if ($property['area'] !== null)
-                                        <span>{{ rtrim(rtrim(number_format((float) $property['area'], 2), '0'), '.') }} {{ $property['area_unit'] }}</span>
+                                    @if ($property['land_area'] !== null)
+                                        <span>Land Area: {{ $formatAreaNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
+                                    @endif
+                                    @if ($property['floor_area'] !== null)
+                                        <span>Floor Area: {{ $formatAreaNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
                                     @endif
                                 </div>
 

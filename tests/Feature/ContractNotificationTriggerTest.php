@@ -345,8 +345,6 @@ class ContractNotificationTriggerTest extends TestCase
             'title' => 'Contract Property '.$suffix,
             'slug' => 'contract-property-'.$suffix,
             'description' => 'Contract notification test property.',
-            'area' => 100,
-            'area_unit' => 'sqft',
             'bedrooms' => 2,
             'bathrooms' => 1,
             'garage_spaces' => 0,

@@ -454,8 +454,6 @@ class InquiryNotificationTriggerTest extends TestCase
             'title' => 'Notification Residence '.$suffix,
             'slug' => 'notification-residence-'.$suffix,
             'description' => 'A property used for inquiry notification tests.',
-            'area' => 1200,
-            'area_unit' => 'sqft',
             'bedrooms' => 2,
             'bathrooms' => 1,
             'garage_spaces' => 0,

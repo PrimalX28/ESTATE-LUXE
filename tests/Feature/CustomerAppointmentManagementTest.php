@@ -1883,8 +1883,6 @@ class CustomerAppointmentManagementTest extends TestCase
             'title' => $title.' '.$suffix,
             'slug' => 'customer-appointment-'.$suffix,
             'description' => 'A customer appointment test residence.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

@@ -475,6 +475,14 @@
 @section('content')
     @php
         $primaryImage = $property['image'] ?? null;
+        $formatAreaUnit = static fn ($unit): string => match ($unit) {
+            'sqft' => 'sq ft',
+            'sqm' => 'sq m',
+            'acre' => 'acre',
+            'hectare' => 'hectare',
+            default => '',
+        };
+        $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
         $galleryImages = collect($property['images'] ?? [])
             ->reject(function (array $image) use ($primaryImage): bool {
                 if (! $primaryImage) {
@@ -591,12 +599,21 @@
                         </li>
                     @endif
 
-                    @if ($property['area'] !== null)
+                    @if ($property['land_area'] !== null)
                         <li class="cpd-fact">
-                            <span class="cpd-fact-label">Area</span>
+                            <span class="cpd-fact-label">Land Area</span>
                             <span class="cpd-fact-value">
-                                {{ rtrim(rtrim(number_format((float) $property['area'], 2), '0'), '.') }}
-                                {{ $property['area_unit'] }}
+                                {{ $formatAreaNumber($property['land_area']) }}
+                                {{ $formatAreaUnit($property['land_area_unit']) }}
+                            </span>
+                        </li>
+                    @endif
+                    @if ($property['floor_area'] !== null)
+                        <li class="cpd-fact">
+                            <span class="cpd-fact-label">Floor Area</span>
+                            <span class="cpd-fact-value">
+                                {{ $formatAreaNumber($property['floor_area']) }}
+                                {{ $formatAreaUnit($property['floor_area_unit']) }}
                             </span>
                         </li>
                     @endif

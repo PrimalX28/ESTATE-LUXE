@@ -12,6 +12,10 @@ use Illuminate\Validation\Rule;
 
 class PropertyServiceRequest extends FormRequest
 {
+    private const LAND_AREA_UNITS = ['sqft', 'sqm', 'acre', 'hectare'];
+
+    private const FLOOR_AREA_UNITS = ['sqft', 'sqm'];
+
     private const INLINE_ADDRESS_FIELDS = [
         'country_id',
         'state_id',
@@ -58,18 +62,36 @@ class PropertyServiceRequest extends FormRequest
                 'string',
             ],
 
-            'area' => [
+            'land_area' => [
                 'nullable',
                 'numeric',
                 'gt:0',
                 'max:99999999.99',
                 'decimal:0,2',
+                'required_with:land_area_unit',
             ],
 
-            'area_unit' => [
+            'land_area_unit' => [
                 'nullable',
                 'string',
-                'max:20',
+                'required_with:land_area',
+                Rule::in(self::LAND_AREA_UNITS),
+            ],
+
+            'floor_area' => [
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:99999999.99',
+                'decimal:0,2',
+                'required_with:floor_area_unit',
+            ],
+
+            'floor_area_unit' => [
+                'nullable',
+                'string',
+                'required_with:floor_area',
+                Rule::in(self::FLOOR_AREA_UNITS),
             ],
 
             'bedrooms' => [

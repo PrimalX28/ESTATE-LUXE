@@ -410,8 +410,6 @@ class DealNotificationTriggerTest extends TestCase
             'title' => 'Deal Notification Residence '.$suffix,
             'slug' => 'deal-notification-residence-'.$suffix,
             'description' => 'A property for Deal notification tests.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

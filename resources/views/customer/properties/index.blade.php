@@ -78,6 +78,13 @@
 
             return rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
         };
+        $formatAreaUnit = static fn ($unit): string => match ($unit) {
+            'sqft' => 'sq ft',
+            'sqm' => 'sq m',
+            'acre' => 'acre',
+            'hectare' => 'hectare',
+            default => '',
+        };
     @endphp
 
     <section class="border-b border-[#E4E4E7] bg-[#FAFAFA]">
@@ -297,10 +304,16 @@
                                         <span class="font-semibold text-[#09090B]">{{ $property['garage_spaces'] ?? '—' }}</span>
                                         <span>Parking</span>
                                     </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="font-semibold text-[#09090B]">{{ $formatNumber($property['area']) }}</span>
-                                        <span>{{ $property['area_unit'] }}</span>
-                                    </div>
+                                    @if ($property['land_area'] !== null)
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-semibold text-[#09090B]">Land Area: {{ $formatNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
+                                        </div>
+                                    @endif
+                                    @if ($property['floor_area'] !== null)
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-semibold text-[#09090B]">Floor Area: {{ $formatNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>

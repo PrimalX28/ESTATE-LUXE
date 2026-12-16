@@ -332,8 +332,6 @@ class PublicAgencyBrandingTest extends TestCase
             'title' => 'Residence '.$suffix,
             'slug' => 'residence-'.$suffix,
             'description' => $description,
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

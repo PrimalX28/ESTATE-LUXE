@@ -1303,8 +1303,6 @@ class PropertyNotificationTriggerTest extends TestCase
             'owner_id' => $owner->id,
             'title' => 'Property Notification '.$suffix,
             'description' => 'Property notification test.',
-            'area' => 100,
-            'area_unit' => 'sqm',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

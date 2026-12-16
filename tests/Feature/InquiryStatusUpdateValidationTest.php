@@ -208,8 +208,6 @@ class InquiryStatusUpdateValidationTest extends TestCase
             'title' => 'Inquiry Residence ' . $suffix,
             'slug' => 'inquiry-residence-' . $suffix,
             'description' => 'An inquiry test residence.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2.5,
             'garage_spaces' => 1,

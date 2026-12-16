@@ -240,6 +240,13 @@
 
       return rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
     };
+    $formatAreaUnit = static fn ($unit): string => match ($unit) {
+      'sqft' => 'sq ft',
+      'sqm' => 'sq m',
+      'acre' => 'acre',
+      'hectare' => 'hectare',
+      default => '',
+    };
     $propertyLocation = static fn (array $property): string => collect([
       $property['township'] ?? null,
       $property['district'] ?? null,
@@ -628,10 +635,13 @@
                     @endforeach
                   </div>
 
-                  @if ($property['area'] !== null || $property['bedrooms'] !== null || $property['bathrooms'] !== null)
+                  @if ($property['land_area'] !== null || $property['floor_area'] !== null || $property['bedrooms'] !== null || $property['bathrooms'] !== null)
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline/70 pt-3 text-xs text-muted tabular-nums-strict">
-                      @if ($property['area'] !== null)
-                        <span><strong class="font-semibold text-primary">{{ $formatPropertyNumber($property['area']) }}</strong> {{ $property['area_unit'] ?? '' }}</span>
+                      @if ($property['land_area'] !== null)
+                        <span><strong class="font-semibold text-primary">Land Area</strong> {{ $formatPropertyNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
+                      @endif
+                      @if ($property['floor_area'] !== null)
+                        <span><strong class="font-semibold text-primary">Floor Area</strong> {{ $formatPropertyNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
                       @endif
                       @if ($property['bedrooms'] !== null)
                         <span><strong class="font-semibold text-primary">{{ $property['bedrooms'] }}</strong> {{ (int) $property['bedrooms'] === 1 ? 'bedroom' : 'bedrooms' }}</span>
@@ -1260,6 +1270,21 @@
           : 'Not specified';
       }
 
+      function formatPropertyArea(value, unit) {
+        if (value === null || value === undefined || value === '') {
+          return null;
+        }
+
+        const unitLabels = {
+          sqft: 'sq ft',
+          sqm: 'sq m',
+          acre: 'acre',
+          hectare: 'hectare',
+        };
+
+        return `${formatPropertyValue(value)} ${unitLabels[unit] || ''}`.trim();
+      }
+
       function makeDetailCard(label, value) {
         const card = document.createElement('div');
         card.className = 'min-w-0';
@@ -1305,18 +1330,21 @@
 
         const details = document.createElement('div');
         details.className = 'grid grid-cols-2 gap-4 border border-hairline bg-canvas p-4 sm:grid-cols-3';
-        details.append(
+        const detailCards = [
           makeDetailCard('Type', property.category || 'Residence'),
           makeDetailCard('Location', location),
-          makeDetailCard(
-            'Area',
-            property.area === null
-              ? 'Not specified'
-              : `${formatPropertyValue(property.area)} ${property.area_unit || ''}`.trim()
-          ),
+        ];
+        if (property.land_area !== null && property.land_area !== undefined) {
+          detailCards.push(makeDetailCard('Land Area', formatPropertyArea(property.land_area, property.land_area_unit)));
+        }
+        if (property.floor_area !== null && property.floor_area !== undefined) {
+          detailCards.push(makeDetailCard('Floor Area', formatPropertyArea(property.floor_area, property.floor_area_unit)));
+        }
+        detailCards.push(
           makeDetailCard('Bedrooms', formatPropertyValue(property.bedrooms)),
           makeDetailCard('Bathrooms', formatPropertyValue(property.bathrooms))
         );
+        details.append(...detailCards);
         content.append(details);
 
         const listingSection = document.createElement('section');

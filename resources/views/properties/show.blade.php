@@ -8,6 +8,16 @@
     @php
         $property = $data;
         $status = data_get($property, 'approval_status', 'pending');
+        $landArea = data_get($property, 'land_area');
+        $floorArea = data_get($property, 'floor_area');
+        $formatAreaUnit = static fn ($unit): string => match ($unit) {
+            'sqft' => 'sq ft',
+            'sqm' => 'sq m',
+            'acre' => 'acre',
+            'hectare' => 'hectare',
+            default => '',
+        };
+        $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
     @endphp
 
     <section class="mx-auto max-w-4xl space-y-5">
@@ -85,15 +95,27 @@
                     </dd>
                 </div>
 
-                <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
-                        Area
-                    </dt>
-                    <dd class="mt-1 text-sm text-slate-800">
-                        {{ data_get($property, 'area') ?? '—' }}
-                        {{ data_get($property, 'area_unit') }}
-                    </dd>
-                </div>
+                @if ($landArea !== null)
+                    <div>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
+                            Land Area
+                        </dt>
+                        <dd class="mt-1 text-sm text-slate-800">
+                            {{ $formatAreaNumber($landArea) }} {{ $formatAreaUnit(data_get($property, 'land_area_unit')) }}
+                        </dd>
+                    </div>
+                @endif
+
+                @if ($floorArea !== null)
+                    <div>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
+                            Floor Area
+                        </dt>
+                        <dd class="mt-1 text-sm text-slate-800">
+                            {{ $formatAreaNumber($floorArea) }} {{ $formatAreaUnit(data_get($property, 'floor_area_unit')) }}
+                        </dd>
+                    </div>
+                @endif
 
                 <div>
                     <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">

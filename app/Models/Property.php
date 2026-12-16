@@ -21,8 +21,10 @@ class Property extends BaseModel
         'title',
         'slug',
         'description',
-        'area',
-        'area_unit',
+        'land_area',
+        'land_area_unit',
+        'floor_area',
+        'floor_area_unit',
         'bedrooms',
         'bathrooms',
         'garage_spaces',
@@ -36,7 +38,8 @@ class Property extends BaseModel
     protected function casts(): array
     {
         return [
-            'area' => 'decimal:2',
+            'land_area' => 'decimal:2',
+            'floor_area' => 'decimal:2',
             'bathrooms' => 'decimal:1',
             'bedrooms' => 'integer',
             'garage_spaces' => 'integer',

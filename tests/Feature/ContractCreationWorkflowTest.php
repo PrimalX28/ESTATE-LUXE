@@ -888,8 +888,6 @@ class ContractCreationWorkflowTest extends TestCase
             'title' => 'Contract Residence '.$suffix,
             'slug' => 'contract-residence-'.$suffix,
             'description' => 'A property for Contract creation tests.',
-            'area' => 1800,
-            'area_unit' => 'sqft',
             'bedrooms' => 3,
             'bathrooms' => 2,
             'garage_spaces' => 1,

@@ -1086,7 +1086,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 gap-4">
             <div>
               <label for="propBeds" class="block font-semibold text-luxe-primary mb-1">Bedrooms</label>
               <input id="propBeds" type="number" min="0" max="30" value="4" class="input-control py-2 tabular-nums" />
@@ -1095,9 +1095,34 @@
               <label for="propBaths" class="block font-semibold text-luxe-primary mb-1">Bathrooms</label>
               <input id="propBaths" type="number" min="1" max="30" step="0.5" value="4.5" class="input-control py-2 tabular-nums" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="propSqft" class="block font-semibold text-luxe-primary mb-1">Area (Sq Ft)</label>
-              <input id="propSqft" type="number" min="250" step="10" value="4850" class="input-control py-2 tabular-nums" />
+              <label for="propLandArea" class="block font-semibold text-luxe-primary mb-1">Land Area</label>
+              <input id="propLandArea" type="number" min="0.01" max="99999999.99" step="0.01" value="" class="input-control py-2 tabular-nums" />
+            </div>
+            <div>
+              <label for="propLandAreaUnit" class="block font-semibold text-luxe-primary mb-1">Land Area Unit</label>
+              <select id="propLandAreaUnit" class="input-control py-2">
+                <option value="">Select unit</option>
+                <option value="sqft">sq ft</option>
+                <option value="sqm">sq m</option>
+                <option value="acre">acre</option>
+                <option value="hectare">hectare</option>
+              </select>
+            </div>
+            <div>
+              <label for="propFloorArea" class="block font-semibold text-luxe-primary mb-1">Floor Area</label>
+              <input id="propFloorArea" type="number" min="0.01" max="99999999.99" step="0.01" value="" class="input-control py-2 tabular-nums" />
+            </div>
+            <div>
+              <label for="propFloorAreaUnit" class="block font-semibold text-luxe-primary mb-1">Floor Area Unit</label>
+              <select id="propFloorAreaUnit" class="input-control py-2">
+                <option value="">Select unit</option>
+                <option value="sqft">sq ft</option>
+                <option value="sqm">sq m</option>
+              </select>
             </div>
           </div>
 
@@ -1414,6 +1439,33 @@
         return Array.isArray(property.listings) ? property.listings : [];
       }
 
+      const AREA_UNIT_LABELS = {
+        sqft: "sq ft",
+        sqm: "sq m",
+        acre: "acre",
+        hectare: "hectare",
+      };
+
+      function formatPropertyArea(value, unit) {
+        if (value === null || value === undefined || value === "") {
+          return null;
+        }
+
+        const unitLabel = AREA_UNIT_LABELS[unit] || "";
+        return [Number(value).toLocaleString(), unitLabel].filter(Boolean).join(" ");
+      }
+
+      function formatPropertyAreaSummary(property) {
+        return [
+          property.land_area === null || property.land_area === undefined
+            ? null
+            : `Land Area ${formatPropertyArea(property.land_area, property.land_area_unit)}`,
+          property.floor_area === null || property.floor_area === undefined
+            ? null
+            : `Floor Area ${formatPropertyArea(property.floor_area, property.floor_area_unit)}`,
+        ].filter(Boolean).join(" · ");
+      }
+
       // Status Badges (Exact Color Specification: Approved=Green, Pending=Amber, Rejected=Red, Available=Blue, Reserved=Purple, Sold/Rented=Neutral Dark)
       function renderApprovalBadge(status) {
         if (status === "Approved") {
@@ -1513,6 +1565,7 @@
             const canEdit = Policy.canEdit(state.currentRole, p);
             const listings = getPropertyListings(p);
             const purposes = listings.map((listing) => formatListingPurpose(listing.purpose)).filter(Boolean);
+            const areaSummary = formatPropertyAreaSummary(p);
 
             return `
             <tr class="hover:bg-semantic-page transition-colors group">
@@ -1549,7 +1602,7 @@
               <td class="py-3 px-3 whitespace-nowrap">
                 <div class="font-medium text-luxe-primary">${p.category}</div>
                 <div class="text-[11px] text-semantic-text-muted mt-0.5">
-                  ${purposes.length ? `For ${purposes.join(" / ")}` : "No listing"} · <span class="tabular-nums">${p.sqft === null ? "Area unavailable" : `${p.sqft.toLocaleString()} ${p.area_unit || "sq ft"}`}</span>
+                  ${purposes.length ? `For ${purposes.join(" / ")}` : "No listing"}${areaSummary ? ` · <span class="tabular-nums">${areaSummary}</span>` : ""}
                 </div>
               </td>
 
@@ -1759,10 +1812,16 @@
               <dt class="text-semantic-text-muted">Bathrooms</dt>
               <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${p.baths}</dd>
             </div>
-            <div class="property-drawer-specification">
-              <dt class="text-semantic-text-muted">Interior Area</dt>
-              <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${p.sqft === null ? "Unavailable" : `${p.sqft.toLocaleString()} ${p.area_unit || "sq ft"}`}</dd>
-            </div>
+            ${p.land_area === null || p.land_area === undefined ? "" : `
+              <div class="property-drawer-specification">
+                <dt class="text-semantic-text-muted">Land Area</dt>
+                <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${formatPropertyArea(p.land_area, p.land_area_unit)}</dd>
+              </div>`}
+            ${p.floor_area === null || p.floor_area === undefined ? "" : `
+              <div class="property-drawer-specification">
+                <dt class="text-semantic-text-muted">Floor Area</dt>
+                <dd class="mt-1 font-semibold text-luxe-primary tabular-nums">${formatPropertyArea(p.floor_area, p.floor_area_unit)}</dd>
+              </div>`}
             <div class="property-drawer-specification">
               <dt class="text-semantic-text-muted">Owner Entity</dt>
               <dd class="mt-1 break-words font-semibold text-luxe-primary" title="${p.owner}">${p.owner}</dd>
@@ -1912,7 +1971,10 @@
         document.getElementById("propCategory").value = "Penthouse";
         document.getElementById("propBeds").value = "4";
         document.getElementById("propBaths").value = "4.5";
-        document.getElementById("propSqft").value = "4500";
+        document.getElementById("propLandArea").value = "";
+        document.getElementById("propLandAreaUnit").value = "";
+        document.getElementById("propFloorArea").value = "";
+        document.getElementById("propFloorAreaUnit").value = "";
         document.getElementById("propOwner").value = "";
 
         const agentSelect = document.getElementById("propAgent");
@@ -2096,7 +2158,14 @@
           category: document.getElementById("propCategory").value,
           beds: Number(document.getElementById("propBeds").value),
           baths: Number(document.getElementById("propBaths").value),
-          sqft: Number(document.getElementById("propSqft").value),
+          land_area: document.getElementById("propLandArea").value === ""
+            ? null
+            : Number(document.getElementById("propLandArea").value),
+          land_area_unit: document.getElementById("propLandAreaUnit").value || null,
+          floor_area: document.getElementById("propFloorArea").value === ""
+            ? null
+            : Number(document.getElementById("propFloorArea").value),
+          floor_area_unit: document.getElementById("propFloorAreaUnit").value || null,
           owner: document.getElementById("propOwner").value.trim(),
           assigned_agent: document.getElementById("propAgent").value,
         };
