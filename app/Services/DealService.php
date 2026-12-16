@@ -79,18 +79,16 @@ class DealService
     {
         $role = $this->resolveActiveRole();
 
-        if (! in_array($role, ['Admin', 'Agent'], true)) {
+        if ($role !== 'Agent') {
             abort(403);
         }
 
         $actor = Auth::user();
-        if (! $actor instanceof User || ! $actor->hasRole($role, 'web')) {
+        if (! $actor instanceof User || ! $actor->hasRole('Agent', 'web')) {
             abort(403);
         }
 
-        if ($role === 'Agent') {
-            $this->ensureAuthenticatedAgentCanReadDeals();
-        }
+        $this->ensureAuthenticatedAgentCanReadDeals();
 
         return $this->dealRepository->create(
             $data,
@@ -111,13 +109,9 @@ class DealService
         );
     }
 
-    public function getEligibleInquiriesForDealCreation(?int $agentId = null): Collection
+    public function getEligibleInquiriesForDealCreation(int $agentId): Collection
     {
         $role = $this->resolveActiveRole();
-
-        if ($role === 'Admin' && $agentId === null) {
-            return $this->dealRepository->getEligibleInquiriesForDealCreation();
-        }
 
         if ($role !== 'Agent') {
             abort(403);
@@ -126,11 +120,11 @@ class DealService
         $this->ensureAuthenticatedAgentCanReadDeals();
         $authenticatedAgentId = $this->authenticatedUserId();
 
-        if ($agentId !== null && $agentId !== $authenticatedAgentId) {
+        if ($agentId !== $authenticatedAgentId) {
             abort(403);
         }
 
-        return $this->dealRepository->getEligibleInquiriesForDealCreation($authenticatedAgentId);
+        return $this->dealRepository->getEligibleInquiriesForDealCreation($agentId);
     }
 
     public function update(int $id, array $data): Deal

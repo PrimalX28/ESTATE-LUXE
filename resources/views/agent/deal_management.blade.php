@@ -137,7 +137,7 @@
                                         {{ \Illuminate\Support\Str::headline($deal->status) }}
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">{{ $deal->created_at?->format('M j, Y') ?? 'Not recorded' }}</td>
+                                <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y') ?? 'Not recorded' }}</td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                     <a href="{{ route('role.deals.show', ['roleSlug' => $roleSlug, 'deal' => $deal->id]) }}" class="inline-flex rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100" aria-label="View Deal #{{ $deal->id }}">View</a>
                                 </td>

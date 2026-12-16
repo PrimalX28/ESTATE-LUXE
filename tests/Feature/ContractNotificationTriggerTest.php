@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Address;
 use App\Models\AppNotification;
 use App\Models\Contract;
+use App\Models\ContractSignature;
 use App\Models\Country;
 use App\Models\Deal;
 use App\Models\District;
@@ -12,6 +13,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -21,6 +23,7 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use App\Services\ContractService;
+use App\Services\PropertyService;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -159,6 +162,8 @@ class ContractNotificationTriggerTest extends TestCase
             'type' => 'contract.agent_signed',
             'user_id' => $setup['agent']->id,
         ]);
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
     }
 
     public function test_second_signature_sends_only_completion_and_repeated_signing_is_duplicate_free(): void
@@ -180,12 +185,32 @@ class ContractNotificationTriggerTest extends TestCase
         $this->actAsRole($setup['customer'], 'Customer');
         $this->post($customerUrl, ['acknowledgment' => '1']);
         $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
 
         $this->actAsRole($setup['agent'], 'Agent');
         $this->post($agentUrl, ['acknowledgment' => '1']);
 
-        $this->assertDatabaseCount('notifications', 2);
+        $this->assertDatabaseCount('notifications', 3);
         $this->assertDatabaseCount('contract_signatures', 2);
+        $this->assertSame('completed', $setup['deal']->fresh()->status);
+        $this->assertSame(
+            ContractSignature::query()
+                ->where('contract_id', $contract->id)
+                ->where('signer_id', $setup['agent']->id)
+                ->value('signed_at'),
+            $setup['deal']->fresh()->getRawOriginal('completed_at')
+        );
+        $completedAt = $setup['deal']->fresh()->getRawOriginal('completed_at');
+        $this->assertNotificationRecipients('deal.completed', [
+            $setup['customer']->id,
+        ]);
+        $this->assertNotificationData('deal.completed', [
+            'deal_id' => $setup['deal']->id,
+            'inquiry_id' => $setup['inquiry']->id,
+            'previous_status' => 'pending',
+            'status' => 'completed',
+        ]);
         $this->assertNotificationRecipients('contract.signed', [
             $setup['customer']->id,
         ]);
@@ -197,11 +222,51 @@ class ContractNotificationTriggerTest extends TestCase
         $this->post($agentUrl, ['acknowledgment' => '1'])
             ->assertSessionHasErrors('acknowledgment');
         $this->assertSame('signed', $contract->fresh()->status);
-        $this->assertDatabaseCount('notifications', 2);
+        $this->assertSame('completed', $setup['deal']->fresh()->status);
+        $this->assertSame($completedAt, $setup['deal']->fresh()->getRawOriginal('completed_at'));
+        $this->assertDatabaseCount('notifications', 3);
         $this->assertDatabaseCount('contract_signatures', 2);
     }
 
-    public function test_reassignment_preserves_history_and_does_not_notify_former_agent(): void
+    public function test_agent_first_initial_signature_leaves_deal_pending_until_customer_signs(): void
+    {
+        Storage::fake('private');
+        $setup = $this->createSetup();
+        $contract = $this->createDraftContract($setup['deal']);
+        $this->storePdf($contract);
+
+        $this->actAsRole($setup['agent'], 'Agent');
+        $this->post(route('role.contract-signing.sign', [
+            'roleSlug' => 'agent',
+            'contract' => $contract->id,
+        ]), ['acknowledgment' => '1'])->assertRedirect();
+
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
+
+        $this->actAsRole($setup['customer'], 'Customer');
+        $this->post(route('role.contract-signing.sign', [
+            'roleSlug' => 'customer',
+            'contract' => $contract->id,
+        ]), ['acknowledgment' => '1'])->assertRedirect();
+
+        $this->assertSame('signed', $contract->fresh()->status);
+        $this->assertSame('completed', $setup['deal']->fresh()->status);
+        $this->assertSame(
+            ContractSignature::query()
+                ->where('contract_id', $contract->id)
+                ->where('signer_id', $setup['customer']->id)
+                ->value('signed_at'),
+            $setup['deal']->fresh()->getRawOriginal('completed_at')
+        );
+        $this->assertDatabaseCount('notifications', 3);
+        $this->assertDatabaseCount('contract_signatures', 2);
+        $this->assertNotificationRecipients('deal.completed', [
+            $setup['agent']->id,
+        ]);
+    }
+
+    public function test_closed_inquiry_stale_assignment_does_not_block_current_property_agent_signing(): void
     {
         Storage::fake('private');
         $setup = $this->createSetup();
@@ -215,14 +280,26 @@ class ContractNotificationTriggerTest extends TestCase
             'contract' => $contract->id,
         ]), ['acknowledgment' => '1']);
 
-        $setup['currentAssignment']->update(['unassigned_at' => now()]);
+        $setup['inquiry']->update(['status' => 'closed']);
         $newAgent = $this->makeUser('New Contract Agent', ['Agent']);
-        InquiryAssignment::create([
-            'inquiry_id' => $setup['inquiry']->id,
-            'agent_id' => $newAgent->id,
-            'assigned_by' => $setup['admin']->id,
-            'assigned_at' => now(),
-        ]);
+        $this->actAsRole($setup['admin'], 'Admin');
+        app(PropertyService::class)->assignAgent(
+            (int) $setup['inquiry']->propertyListing->property_id,
+            (int) $newAgent->getKey()
+        );
+        $this->assertSame(
+            (int) $previousAgent->getKey(),
+            (int) InquiryAssignment::query()
+                ->where('inquiry_id', $setup['inquiry']->getKey())
+                ->whereNull('unassigned_at')
+                ->value('agent_id')
+        );
+
+        $this->actAsRole($previousAgent, 'Agent');
+        $this->get(route('role.contract-signing.show', [
+            'roleSlug' => 'agent',
+            'contract' => $contract->id,
+        ]))->assertNotFound();
 
         $this->actAsRole($setup['customer'], 'Customer');
         $this->post(route('role.contract-signing.sign', [
@@ -230,21 +307,125 @@ class ContractNotificationTriggerTest extends TestCase
             'contract' => $contract->id,
         ]), ['acknowledgment' => '1']);
 
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
+
         $this->actAsRole($newAgent, 'Agent');
+        $this->get(route('role.contract-signing.show', [
+            'roleSlug' => 'agent',
+            'contract' => $contract->id,
+        ]))->assertOk()->assertSee($newAgent->name);
         $this->post(route('role.contract-signing.sign', [
             'roleSlug' => 'agent',
             'contract' => $contract->id,
         ]), ['acknowledgment' => '1']);
 
         $this->assertSame('signed', $contract->fresh()->status);
+        $this->assertSame('completed', $setup['deal']->fresh()->status);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'deal.completed',
+            'user_id' => $previousAgent->id,
+        ]);
         $this->assertDatabaseHas('contract_signatures', [
             'contract_id' => $contract->id,
             'signer_id' => $previousAgent->id,
             'signer_role' => 'Agent',
         ]);
+        $this->assertDatabaseHas('contract_signatures', [
+            'contract_id' => $contract->id,
+            'signer_id' => $newAgent->id,
+            'signer_role' => 'Agent',
+        ]);
         $this->assertDatabaseMissing('notifications', [
             'type' => 'contract.signed',
             'user_id' => $previousAgent->id,
+        ]);
+        $this->assertNotificationRecipients('deal.completed', [
+            $setup['customer']->id,
+        ]);
+    }
+
+    public function test_signing_an_amendment_does_not_complete_its_parent_deal(): void
+    {
+        Storage::fake('private');
+        $setup = $this->createSetup();
+        $initial = $this->createDraftContract($setup['deal']);
+        $initial->update([
+            'status' => 'signed',
+            'signed_at' => now(),
+        ]);
+
+        $this->actAsRole($setup['admin'], 'Admin');
+        $amendment = app(ContractService::class)->createAmendmentForAdmin($initial->id);
+        $this->assertSame((int) $initial->getKey(), (int) $amendment->amends_contract_id);
+        $this->storePdf($amendment);
+
+        $this->actAsRole($setup['customer'], 'Customer');
+        $this->post(route('role.contract-signing.sign', [
+            'roleSlug' => 'customer',
+            'contract' => $amendment->id,
+        ]), ['acknowledgment' => '1'])->assertRedirect();
+
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+
+        $this->actAsRole($setup['agent'], 'Agent');
+        $this->post(route('role.contract-signing.sign', [
+            'roleSlug' => 'agent',
+            'contract' => $amendment->id,
+        ]), ['acknowledgment' => '1'])->assertRedirect();
+
+        $this->assertSame('signed', $amendment->fresh()->status);
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'deal.completed',
+            'user_id' => $setup['customer']->id,
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'deal.completed',
+            'user_id' => $setup['agent']->id,
+        ]);
+    }
+
+    public function test_failed_second_signature_notification_rolls_back_signature_contract_and_deal(): void
+    {
+        Storage::fake('private');
+        $setup = $this->createSetup();
+        $contract = $this->createDraftContract($setup['deal']);
+        $this->storePdf($contract);
+        $customerUrl = route('role.contract-signing.sign', [
+            'roleSlug' => 'customer',
+            'contract' => $contract->id,
+        ]);
+        $agentUrl = route('role.contract-signing.sign', [
+            'roleSlug' => 'agent',
+            'contract' => $contract->id,
+        ]);
+
+        $this->actAsRole($setup['customer'], 'Customer');
+        $this->post($customerUrl, ['acknowledgment' => '1'])->assertRedirect();
+        $this->assertDatabaseCount('contract_signatures', 1);
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertDatabaseCount('notifications', 1);
+
+        $this->actAsRole($setup['agent'], 'Agent');
+        $this->failNotificationWrites('Force Deal completion notification rollback.');
+
+        try {
+            app(ContractService::class)->signContractForCurrentUser($contract->id);
+            $this->fail('A failed Deal completion notification should roll back the second signature.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Force Deal completion notification rollback.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('contract_signatures', 1);
+        $this->assertSame('draft', $contract->fresh()->status);
+        $this->assertNull($contract->fresh()->signed_at);
+        $this->assertSame('pending', $setup['deal']->fresh()->status);
+        $this->assertNull($setup['deal']->fresh()->getRawOriginal('completed_at'));
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertDatabaseMissing('notifications', [
+            'type' => 'deal.completed',
         ]);
     }
 
@@ -373,6 +554,12 @@ class ContractNotificationTriggerTest extends TestCase
             'currency' => 'MMK',
             'status' => 'pending',
         ]);
+        $propertyAssignment = PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
         $assignment = InquiryAssignment::create([
             'inquiry_id' => $inquiry->id,
             'agent_id' => $agent->id,
@@ -380,7 +567,15 @@ class ContractNotificationTriggerTest extends TestCase
             'assigned_at' => now(),
         ]);
 
-        return compact('admin', 'agent', 'customer', 'deal', 'inquiry', 'assignment')
+        return compact(
+            'admin',
+            'agent',
+            'customer',
+            'deal',
+            'inquiry',
+            'propertyAssignment',
+            'assignment'
+        )
             + ['currentAssignment' => $assignment];
     }
 
@@ -392,6 +587,9 @@ class ContractNotificationTriggerTest extends TestCase
             'contract_type' => 'sale',
             'status' => 'draft',
             'version_number' => $version,
+            'amends_contract_id' => $version === 1
+                ? null
+                : $deal->contracts()->where('version_number', $version - 1)->value('id'),
         ]);
     }
 

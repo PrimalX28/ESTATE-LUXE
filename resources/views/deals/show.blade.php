@@ -103,7 +103,7 @@
                     </div>
                     <div>
                         <dt class="text-xs text-slate-500">Created</dt>
-                        <dd class="mt-1 text-[#0F172A]">{{ $deal->created_at?->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
+                        <dd class="mt-1 text-[#0F172A]">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-slate-500">Completed</dt>
@@ -146,14 +146,14 @@
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Customer confirmation</dt>
                         <dd class="mt-1 font-semibold text-[#0F172A]">{{ $inquiry->customer_agreed_at ? 'Confirmed' : 'Not recorded' }}</dd>
                         @if ($inquiry->customer_agreed_at)
-                            <dd class="mt-1 text-sm text-slate-600">{{ $inquiry->customer_agreed_at->format('M j, Y g:i A') }}</dd>
+                            <dd class="mt-1 text-sm text-slate-600">{{ $inquiry->customer_agreed_at->copy()->setTimezone('Asia/Yangon')->format('M j, Y g:i A') }}</dd>
                         @endif
                     </div>
                     <div class="rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-4">
                         <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Agent confirmation</dt>
                         <dd class="mt-1 font-semibold text-[#0F172A]">{{ $inquiry->agent_agreed_at ? 'Confirmed' : 'Not recorded' }}</dd>
                         @if ($inquiry->agent_agreed_at)
-                            <dd class="mt-1 text-sm text-slate-600">{{ $inquiry->agent_agreed_at->format('M j, Y g:i A') }}</dd>
+                            <dd class="mt-1 text-sm text-slate-600">{{ $inquiry->agent_agreed_at->copy()->setTimezone('Asia/Yangon')->format('M j, Y g:i A') }}</dd>
                         @endif
                     </div>
                 </dl>

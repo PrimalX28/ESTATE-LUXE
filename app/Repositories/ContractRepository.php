@@ -7,7 +7,9 @@ use App\Models\Contract;
 use App\Models\ContractSignature;
 use App\Models\Deal;
 use App\Models\Inquiry;
-use App\Models\InquiryAssignment;
+use App\Models\Property;
+use App\Models\PropertyAssignment;
+use App\Models\PropertyListing;
 use App\Models\User;
 use App\Services\AppNotificationService;
 use App\Support\AdminContractAccess;
@@ -58,7 +60,9 @@ class ContractRepository extends BaseRepository implements ContractInterface
     public function getContractsForAgentSigning(int $agentId, int $perPage = 10): LengthAwarePaginator
     {
         return $this->model->newQuery()
-            ->whereHas('deal.inquiry.currentAssignment', fn ($query) => $query->where('agent_id', $agentId))
+            ->whereHas('deal.inquiry.propertyListing.property.assignments', fn ($query) => $query
+                ->where('agent_id', $agentId)
+                ->whereNull('unassigned_at'))
             ->with($this->contractSigningRelations())
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -76,7 +80,9 @@ class ContractRepository extends BaseRepository implements ContractInterface
     public function getContractForAgentSigning(int $contractId, int $agentId): Contract
     {
         return $this->model->newQuery()
-            ->whereHas('deal.inquiry.currentAssignment', fn ($query) => $query->where('agent_id', $agentId))
+            ->whereHas('deal.inquiry.propertyListing.property.assignments', fn ($query) => $query
+                ->where('agent_id', $agentId)
+                ->whereNull('unassigned_at'))
             ->with($this->contractSigningRelations())
             ->findOrFail($contractId);
     }
@@ -115,14 +121,37 @@ class ContractRepository extends BaseRepository implements ContractInterface
             $deal = Deal::query()
                 ->lockForUpdate()
                 ->findOrFail($contract->deal_id);
-            $inquiry = Inquiry::query()
+
+            $inquiryReference = Inquiry::query()
+                ->whereKey($deal->inquiry_id)
+                ->firstOrFail(['id', 'property_listing_id']);
+            $listingReference = PropertyListing::query()
+                ->findOrFail((int) $inquiryReference->property_listing_id);
+            $property = Property::query()
                 ->lockForUpdate()
-                ->findOrFail($deal->inquiry_id);
-            $currentAssignment = InquiryAssignment::query()
-                ->where('inquiry_id', $inquiry->getKey())
+                ->findOrFail((int) $listingReference->property_id);
+            $propertyAssignment = PropertyAssignment::query()
+                ->where('property_id', $property->getKey())
                 ->whereNull('unassigned_at')
                 ->lockForUpdate()
                 ->first();
+            $listing = PropertyListing::query()
+                ->lockForUpdate()
+                ->findOrFail((int) $listingReference->getKey());
+
+            $inquiry = Inquiry::query()
+                ->lockForUpdate()
+                ->findOrFail($deal->inquiry_id);
+
+            if (
+                (int) $inquiry->property_listing_id !== (int) $listing->getKey()
+                || (int) $listing->property_id !== (int) $property->getKey()
+            ) {
+                throw ValidationException::withMessages([
+                    'acknowledgment' => 'The Inquiry Property assignment changed. Please refresh and try again.',
+                ]);
+            }
+
             $actor = $this->authenticatedSigner($signerId, $signerRole);
 
             if ($signerRole === CustomerRole::NAME
@@ -131,8 +160,8 @@ class ContractRepository extends BaseRepository implements ContractInterface
             }
 
             if ($signerRole === 'Agent'
-                && (! $currentAssignment
-                    || (int) $currentAssignment->agent_id !== (int) $actor->getKey())) {
+                && (! $propertyAssignment
+                    || (int) $propertyAssignment->agent_id !== (int) $actor->getKey())) {
                 abort(403);
             }
 
@@ -175,11 +204,19 @@ class ContractRepository extends BaseRepository implements ContractInterface
                 ->where('signer_role', CustomerRole::NAME)
                 ->where('signer_id', $inquiry->customer_id)
                 ->exists();
-            $agentSigned = $currentAssignment !== null
+            $propertyAgentIsActive = $propertyAssignment !== null
+                && User::query()
+                    ->whereKey($propertyAssignment->agent_id)
+                    ->where('is_active', true)
+                    ->whereHas('roles', static fn ($query) => $query
+                        ->where('roles.guard_name', 'web')
+                        ->where('roles.name', 'Agent'))
+                    ->exists();
+            $agentSigned = $propertyAgentIsActive
                 && ContractSignature::query()
                     ->where('contract_id', $contract->getKey())
                     ->where('signer_role', 'Agent')
-                    ->where('signer_id', $currentAssignment->agent_id)
+                    ->where('signer_id', $propertyAssignment->agent_id)
                     ->exists();
 
             if ($customerSigned && $agentSigned) {
@@ -188,10 +225,37 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     'signed_at' => $signedAt,
                 ])->save();
 
+                $isInitialContract = (int) $contract->version_number === 1
+                    && $contract->amends_contract_id === null;
+
+                if ($isInitialContract) {
+                    $previousDealStatus = (string) $deal->status;
+                    $dealTransitioned = $previousDealStatus !== 'completed';
+
+                    if ($dealTransitioned || ! filled($deal->completed_at)) {
+                        $deal->forceFill([
+                            'status' => 'completed',
+                            'completed_at' => filled($deal->completed_at)
+                                ? $deal->completed_at
+                                : $signedAt,
+                        ])->save();
+                    }
+
+                    if ($dealTransitioned) {
+                        $this->notifyDealCompletion(
+                            $deal,
+                            $inquiry,
+                            $propertyAssignment?->agent,
+                            $actor,
+                            $previousDealStatus
+                        );
+                    }
+                }
+
                 $this->notifyContractParties(
                     $contract,
                     $inquiry,
-                    $currentAssignment,
+                    $propertyAssignment?->agent,
                     $actor,
                     'contract.signed',
                     'Contract signed',
@@ -208,7 +272,7 @@ class ContractRepository extends BaseRepository implements ContractInterface
                 );
             } elseif ($signerRole === CustomerRole::NAME) {
                 $this->notifyActiveRecipient(
-                    $currentAssignment?->agent,
+                    $propertyAssignment?->agent,
                     'Agent',
                     $actor,
                     'contract.customer_signed',
@@ -248,6 +312,40 @@ class ContractRepository extends BaseRepository implements ContractInterface
 
             return $contract->fresh($this->contractSigningRelations()) ?? $contract;
         }, 3);
+    }
+
+    private function notifyDealCompletion(
+        Deal $deal,
+        Inquiry $inquiry,
+        ?User $currentAgent,
+        User $actor,
+        string $previousStatus
+    ): void {
+        $data = [
+            'deal_id' => (int) $deal->getKey(),
+            'inquiry_id' => (int) $inquiry->getKey(),
+            'previous_status' => $previousStatus,
+            'status' => 'completed',
+        ];
+
+        $this->notifyActiveRecipient(
+            $inquiry->customer()->first(),
+            CustomerRole::NAME,
+            $actor,
+            'deal.completed',
+            'Deal completed',
+            'A Deal has been completed.',
+            $data
+        );
+        $this->notifyActiveRecipient(
+            $currentAgent,
+            'Agent',
+            $actor,
+            'deal.completed',
+            'Deal completed',
+            'A Deal has been completed.',
+            $data
+        );
     }
 
     private function authenticatedSigner(int $signerId, string $signerRole): User
@@ -328,16 +426,11 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     $inquiry = Inquiry::query()
                         ->lockForUpdate()
                         ->findOrFail((int) $deal->inquiry_id);
-                    $currentAssignment = InquiryAssignment::query()
-                        ->where('inquiry_id', $inquiry->getKey())
-                        ->whereNull('unassigned_at')
-                        ->lockForUpdate()
-                        ->first();
 
                     $this->notifyContractParties(
                         $amendment,
                         $inquiry,
-                        $currentAssignment,
+                        $this->currentPropertyAgentForInquiry($inquiry),
                         Auth::user(),
                         'contract.amendment_created',
                         'Contract amendment created',
@@ -433,17 +526,11 @@ class ContractRepository extends BaseRepository implements ContractInterface
                         ->with('customer')
                         ->lockForUpdate()
                         ->findOrFail((int) $deal->inquiry_id);
-                    $currentAssignment = InquiryAssignment::query()
-                        ->where('inquiry_id', $inquiry->getKey())
-                        ->whereNull('unassigned_at')
-                        ->with('agent')
-                        ->lockForUpdate()
-                        ->first();
 
                     $this->notifyContractParties(
                         $contract,
                         $inquiry,
-                        $currentAssignment,
+                        $this->currentPropertyAgentForInquiry($inquiry),
                         Auth::user(),
                         'contract.created',
                         'Contract created',
@@ -486,7 +573,7 @@ class ContractRepository extends BaseRepository implements ContractInterface
     private function notifyContractParties(
         Contract $contract,
         Inquiry $inquiry,
-        ?InquiryAssignment $currentAssignment,
+        ?User $currentAgent,
         ?User $actor,
         string $type,
         string $title,
@@ -498,7 +585,7 @@ class ContractRepository extends BaseRepository implements ContractInterface
             CustomerRole::NAME
         );
         $agent = $this->activeRecipient(
-            $currentAssignment?->agent()->first(),
+            $currentAgent,
             'Agent'
         );
 
@@ -515,6 +602,24 @@ class ContractRepository extends BaseRepository implements ContractInterface
                     'data' => $data,
                 ]);
             });
+    }
+
+    private function currentPropertyAgentForInquiry(Inquiry $inquiry): ?User
+    {
+        $propertyId = PropertyListing::query()
+            ->whereKey($inquiry->property_listing_id)
+            ->value('property_id');
+
+        if ($propertyId === null) {
+            return null;
+        }
+
+        $assignment = PropertyAssignment::query()
+            ->where('property_id', $propertyId)
+            ->whereNull('unassigned_at')
+            ->first();
+
+        return $assignment?->agent;
     }
 
     private function notifyActiveRecipient(
@@ -590,10 +695,11 @@ class ContractRepository extends BaseRepository implements ContractInterface
             'deal:id,inquiry_id,agent_id,agreed_amount,currency,status',
             'deal.inquiry:id,customer_id,property_listing_id',
             'deal.inquiry.customer:id,name,email',
-            'deal.inquiry.currentAssignment:id,inquiry_id,agent_id,assigned_at',
-            'deal.inquiry.currentAssignment.agent:id,name,email,phone',
             'deal.inquiry.propertyListing:id,property_id,purpose,price,currency',
             'deal.inquiry.propertyListing.property:id,title',
+            'deal.inquiry.propertyListing.property.assignments' => fn ($query) => $query
+                ->whereNull('unassigned_at')
+                ->with('agent:id,name,email,phone'),
             'signatures.signer:id,name,email',
         ];
     }

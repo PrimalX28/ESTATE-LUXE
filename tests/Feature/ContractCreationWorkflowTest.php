@@ -12,6 +12,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -20,6 +21,7 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Services\PropertyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -537,15 +539,11 @@ class ContractCreationWorkflowTest extends TestCase
         ])->assertSessionHasErrors('document');
         $this->assertSame($documentPath, $contract->fresh()->document_path);
 
-        $administrator = auth()->user();
-        $inquiry->currentAssignment->update(['unassigned_at' => now()]);
         $currentAgent = $this->createUserWithRole('Agent');
-        InquiryAssignment::create([
-            'inquiry_id' => $inquiry->id,
-            'agent_id' => $currentAgent->id,
-            'assigned_by' => $administrator->id,
-            'assigned_at' => now(),
-        ]);
+        app(PropertyService::class)->assignAgent(
+            (int) $inquiry->propertyListing->property_id,
+            (int) $currentAgent->getKey()
+        );
 
         $this->actingAsRole($previousAgent, 'Agent');
         $this->post($agentSignUrl, ['acknowledgment' => '1'])->assertForbidden();
@@ -565,6 +563,8 @@ class ContractCreationWorkflowTest extends TestCase
         $contract->refresh();
         $this->assertSame('signed', $contract->status);
         $this->assertNotNull($contract->signed_at);
+        $this->assertSame('completed', $deal->fresh()->status);
+        $this->assertNotNull($deal->fresh()->getRawOriginal('completed_at'));
         $this->assertDatabaseHas('contract_signatures', [
             'contract_id' => $contract->id,
             'signer_id' => $previousAgent->id,
@@ -916,6 +916,12 @@ class ContractCreationWorkflowTest extends TestCase
             'agreed_amount' => '250000.00',
             'currency' => 'MMK',
             'status' => $status,
+        ]);
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
         ]);
         InquiryAssignment::create([
             'inquiry_id' => $inquiry->id,

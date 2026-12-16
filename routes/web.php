@@ -379,17 +379,13 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->where('roleSlug', 'customer(?:--[0-9]+)?')
             ->name('customer-deals.index');
 
-        Route::get('/deals/create', [DealController::class, 'create'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->name('deals.create');
-
         Route::get('/deals/{deal}', [DealController::class, 'show'])
             ->whereNumber('deal')
             ->where('roleSlug', '(?:admin|agent|customer)(?:--[0-9]+)?')
             ->name('deals.show');
 
         Route::post('/deals', [DealController::class, 'store'])
-            ->where('roleSlug', '(?:admin|agent)(?:--[0-9]+)?')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
             ->name('deals.store');
 
         Route::match(['put', 'patch'], '/deals/{deal}', [DealController::class, 'update'])

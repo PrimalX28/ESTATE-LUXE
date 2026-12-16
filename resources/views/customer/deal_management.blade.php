@@ -170,7 +170,7 @@
                                             {{ \Illuminate\Support\Str::headline($deal->status) }}
                                         </span>
                                     </td>
-                                    <td class="cw-nowrap">{{ $deal->created_at?->format('M j, Y') ?? 'Not recorded' }}</td>
+                                    <td class="cw-nowrap">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y') ?? 'Not recorded' }}</td>
                                     <td class="cw-nowrap">
                                         <a
                                             href="{{ route('role.deals.show', ['roleSlug' => $roleSlug, 'deal' => $deal->id]) }}"

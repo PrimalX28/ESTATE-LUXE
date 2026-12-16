@@ -807,8 +807,6 @@ CREATE TABLE `properties` (
   `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` text COLLATE utf8mb4_unicode_ci,
-  `area` decimal(10,2) DEFAULT NULL,
-  `area_unit` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `bedrooms` int unsigned DEFAULT NULL,
   `bathrooms` decimal(3,1) DEFAULT NULL,
   `garage_spaces` int unsigned NOT NULL DEFAULT '0',

@@ -15,7 +15,6 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -23,7 +22,7 @@ class PropertyAreaFieldsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_new_area_fields_persist_without_classifying_or_overwriting_legacy_area(): void
+    public function test_new_area_fields_persist_without_classifying_land_area(): void
     {
         [$admin, $adminRole] = $this->createUserWithRole('Admin');
         [$agent, $agentRole] = $this->createUserWithRole('Agent');
@@ -37,19 +36,6 @@ class PropertyAreaFieldsTest extends TestCase
         $property = Property::query()
             ->where('title', $payload['title'])
             ->firstOrFail();
-        DB::table('properties')
-            ->where('id', $property->id)
-            ->update(['area' => '2750.00', 'area_unit' => 'sqm']);
-
-        $this->assertDatabaseHas('properties', [
-            'id' => $property->id,
-            'area' => '2750.00',
-            'area_unit' => 'sqm',
-            'land_area' => null,
-            'land_area_unit' => null,
-            'floor_area' => null,
-            'floor_area_unit' => null,
-        ]);
 
         PropertyAssignment::create([
             'property_id' => $property->id,
@@ -76,8 +62,6 @@ class PropertyAreaFieldsTest extends TestCase
 
         $this->assertDatabaseHas('properties', [
             'id' => $property->id,
-            'area' => '2750.00',
-            'area_unit' => 'sqm',
             'land_area' => '0.75',
             'land_area_unit' => 'acre',
             'floor_area' => '1800.25',
@@ -146,9 +130,6 @@ class PropertyAreaFieldsTest extends TestCase
         $property = Property::query()
             ->where('title', $payload['title'])
             ->firstOrFail();
-        DB::table('properties')
-            ->where('id', $property->id)
-            ->update(['area' => '2750.00', 'area_unit' => 'sqm']);
         $oldInputs = [
             'land_area' => '4.25',
             'land_area_unit' => 'acre',
@@ -205,7 +186,8 @@ class PropertyAreaFieldsTest extends TestCase
             ->assertSee('3 hectare')
             ->assertSee('Floor Area')
             ->assertSee('100.5 sq m')
-            ->assertDontSee('2,750');
+            ->assertDontSee('name="area"', false)
+            ->assertDontSee('name="area_unit"', false);
     }
 
     private function createUserWithRole(string $roleName): array

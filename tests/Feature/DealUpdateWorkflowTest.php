@@ -29,16 +29,21 @@ class DealUpdateWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_transitioning_to_completed_sets_completed_at(): void
+    public function test_transitioning_to_completed_is_rejected_outside_initial_contract_signing(): void
     {
         $deal = $this->createDeal();
 
-        $updated = $this->repository()->update($deal->id, [
-            'status' => 'completed',
-        ]);
+        try {
+            $this->repository()->update($deal->id, [
+                'status' => 'completed',
+            ]);
+            $this->fail('A Deal cannot be manually completed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
 
-        $this->assertSame('completed', $updated->status);
-        $this->assertNotNull($updated->getRawOriginal('completed_at'));
+        $this->assertSame('pending', $deal->fresh()->status);
+        $this->assertNull($deal->fresh()->getRawOriginal('completed_at'));
     }
 
     public function test_repeated_completed_update_preserves_completed_at(): void

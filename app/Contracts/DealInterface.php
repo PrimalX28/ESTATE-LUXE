@@ -13,7 +13,7 @@ interface DealInterface extends BaseInterface
 
     public function findByInquiryId(int $inquiryId): ?Deal;
 
-    public function getEligibleInquiriesForDealCreation(?int $agentId = null): Collection;
+    public function getEligibleInquiriesForDealCreation(int $agentId): Collection;
 
     public function create(array $data, ?Closure $afterCreate = null): Deal;
 

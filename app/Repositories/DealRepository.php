@@ -4,9 +4,13 @@ namespace App\Repositories;
 
 use App\Contracts\DealInterface;
 use Closure;
+use App\Models\Appointment;
 use App\Models\Deal;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
+use App\Models\Property;
+use App\Models\PropertyAssignment;
+use App\Models\PropertyListing;
 use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Database\Eloquent\Collection;
@@ -52,7 +56,7 @@ class DealRepository extends BaseRepository implements DealInterface
             ->first();
     }
 
-    public function getEligibleInquiriesForDealCreation(?int $agentId = null): Collection
+    public function getEligibleInquiriesForDealCreation(int $agentId): Collection
     {
         return Inquiry::query()
             ->whereNotNull('customer_agreed_at')
@@ -62,9 +66,13 @@ class DealRepository extends BaseRepository implements DealInterface
             ->where('agreed_amount', '<=', '9999999999999.99')
             ->whereIn('agreed_currency', self::ALLOWED_CURRENCIES)
             ->whereDoesntHave('deal')
-            ->whereHas('currentAssignment', function (Builder $assignmentQuery) use ($agentId): void {
-                $assignmentQuery
-                    ->whereColumn('inquiry_assignments.id', 'inquiries.agent_agreed_assignment_id')
+            ->whereHas('appointments', static function (Builder $appointmentQuery): void {
+                $appointmentQuery->where('status', Appointment::STATUS_COMPLETED);
+            })
+            ->whereHas('propertyListing.property.assignments', function (Builder $propertyAssignmentQuery) use ($agentId): void {
+                $propertyAssignmentQuery
+                    ->whereNull('unassigned_at')
+                    ->where('agent_id', $agentId)
                     ->whereHas('agent', function (Builder $agentQuery): void {
                         $agentQuery
                             ->where('is_active', true)
@@ -74,10 +82,20 @@ class DealRepository extends BaseRepository implements DealInterface
                                     ->where('guard_name', 'web');
                             });
                     });
-
-                if ($agentId !== null) {
-                    $assignmentQuery->where('agent_id', $agentId);
-                }
+            })
+            ->whereHas('currentAssignment', function (Builder $assignmentQuery) use ($agentId): void {
+                $assignmentQuery
+                    ->whereColumn('inquiry_assignments.id', 'inquiries.agent_agreed_assignment_id')
+                    ->where('agent_id', $agentId)
+                    ->whereHas('agent', function (Builder $agentQuery): void {
+                        $agentQuery
+                            ->where('is_active', true)
+                            ->whereHas('roles', static function ($roles): void {
+                                $roles
+                                    ->where('name', 'Agent')
+                                    ->where('guard_name', 'web');
+                            });
+                    });
             })
             ->with([
                 'customer:id,name',
@@ -99,10 +117,7 @@ class DealRepository extends BaseRepository implements DealInterface
 
         $actorRole = AdminDashboardAccess::activeRole($actor)?->name;
 
-        if (
-            ! in_array($actorRole, ['Admin', 'Agent'], true)
-            || ! $actor->hasRole($actorRole, 'web')
-        ) {
+        if ($actorRole !== 'Agent' || ! $actor->hasRole('Agent', 'web')) {
             abort(403);
         }
 
@@ -117,7 +132,8 @@ class DealRepository extends BaseRepository implements DealInterface
                         ->where('name', $actorRole)
                         ->where('guard_name', 'web');
                 })
-                ->exists();
+                ->lockForUpdate()
+                ->first(['users.id']) !== null;
 
             if (! $actorIsActiveWithRole) {
                 abort(403);
@@ -131,6 +147,38 @@ class DealRepository extends BaseRepository implements DealInterface
                 ]);
             }
 
+            $inquiryReference = Inquiry::query()
+                ->join('property_listings', 'property_listings.id', '=', 'inquiries.property_listing_id')
+                ->where('inquiries.id', $inquiryId)
+                ->first([
+                    'inquiries.property_listing_id',
+                    'property_listings.property_id',
+                ]);
+
+            if ($inquiryReference === null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The selected inquiry is no longer available.',
+                ]);
+            }
+
+            $property = Property::query()
+                ->lockForUpdate()
+                ->find((int) $inquiryReference->property_id);
+
+            if ($property === null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The Inquiry Property is no longer available.',
+                ]);
+            }
+
+            $propertyAssignment = $this->currentActivePropertyAgentAssignment($property);
+
+            if ((int) $propertyAssignment->agent_id !== $actorId) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'You can create a Deal only for an Inquiry Property currently assigned to you.',
+                ]);
+            }
+
             $inquiry = Inquiry::query()
                 ->lockForUpdate()
                 ->find($inquiryId);
@@ -138,6 +186,19 @@ class DealRepository extends BaseRepository implements DealInterface
             if ($inquiry === null) {
                 throw ValidationException::withMessages([
                     'inquiry_id' => 'The selected inquiry is no longer available.',
+                ]);
+            }
+
+            $propertyListing = PropertyListing::query()
+                ->lockForUpdate()
+                ->find((int) $inquiry->property_listing_id);
+
+            if (
+                $propertyListing === null
+                || (int) $propertyListing->property_id !== (int) $property->getKey()
+            ) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The Inquiry no longer belongs to the currently assigned Property.',
                 ]);
             }
 
@@ -154,9 +215,28 @@ class DealRepository extends BaseRepository implements DealInterface
 
             $assignment = $this->currentActiveAgentAssignment($inquiry);
 
-            if ($actorRole === 'Agent' && (int) $assignment->agent_id !== $actorId) {
+            if ((int) $assignment->agent_id !== $actorId) {
                 throw ValidationException::withMessages([
                     'inquiry_id' => 'You can create a Deal only for an inquiry currently assigned to you.',
+                ]);
+            }
+
+            if ((int) $assignment->agent_id !== (int) $propertyAssignment->agent_id) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The Inquiry Agent must match the Property\'s current active Agent.',
+                ]);
+            }
+
+            $completedAppointment = Appointment::query()
+                ->where('inquiry_id', $inquiryId)
+                ->where('status', Appointment::STATUS_COMPLETED)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first(['id']);
+
+            if ($completedAppointment === null) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'The Inquiry must have at least one completed Appointment before a Deal can be created.',
                 ]);
             }
 
@@ -204,6 +284,38 @@ class DealRepository extends BaseRepository implements DealInterface
         });
     }
 
+    private function currentActivePropertyAgentAssignment(Property $property): PropertyAssignment
+    {
+        $assignment = PropertyAssignment::query()
+            ->where('property_id', $property->getKey())
+            ->whereNull('unassigned_at')
+            ->lockForUpdate()
+            ->first();
+
+        if ($assignment === null) {
+            throw ValidationException::withMessages([
+                'inquiry_id' => 'The Inquiry Property has no current active Agent assignment.',
+            ]);
+        }
+
+        $assignedAgentIsActive = $assignment->agent()
+            ->where('is_active', true)
+            ->whereHas('roles', static function ($roles): void {
+                $roles
+                    ->where('name', 'Agent')
+                    ->where('guard_name', 'web');
+            })
+            ->exists();
+
+        if (! $assignedAgentIsActive) {
+            throw ValidationException::withMessages([
+                'inquiry_id' => 'The Inquiry Property\'s current Agent must be active and have the Agent role.',
+            ]);
+        }
+
+        return $assignment;
+    }
+
     public function update(int $id, array $data, ?Closure $afterUpdate = null): Deal
     {
         return DB::transaction(function () use ($id, $data, $afterUpdate): Deal {
@@ -246,8 +358,12 @@ class DealRepository extends BaseRepository implements DealInterface
 
             $nextStatus = $updates['status'] ?? $deal->status;
             if ($nextStatus === 'completed' && $deal->status !== 'completed') {
-                $updates['completed_at'] = now();
-            } elseif ($deal->status === 'completed' && $nextStatus !== 'completed') {
+                throw ValidationException::withMessages([
+                    'status' => 'A Deal can be completed only after both parties sign its Initial Contract.',
+                ]);
+            }
+
+            if ($deal->status === 'completed' && $nextStatus !== 'completed') {
                 $updates['completed_at'] = null;
             }
 

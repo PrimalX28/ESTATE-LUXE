@@ -7,7 +7,8 @@
     @php
         $inquiry = $contract->deal?->inquiry;
         $customer = $inquiry?->customer;
-        $currentAgent = $inquiry?->currentAssignment?->agent;
+        $propertyAssignment = $inquiry?->propertyListing?->property?->assignments?->first();
+        $currentAgent = $propertyAssignment?->agent;
         $activeRole = \App\Support\AdminDashboardAccess::activeRole(auth()->user());
         $isCustomer = $activeRole?->name === \App\Support\CustomerRole::NAME;
         $currentSignerId = $isCustomer ? $customer?->id : $currentAgent?->id;

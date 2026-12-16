@@ -561,7 +561,7 @@
                                     <p class="truncate text-[13px] font-semibold text-[#0F172A]">{{ $deal->inquiry?->customer?->name ?? 'Unknown customer' }}</p>
                                     <p class="mt-0.5 truncate text-xs text-[#64748B]">{{ $deal->inquiry?->propertyListing?->property?->title ?? 'Property deal' }}</p>
                                     <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                                        <time @if ($deal->created_at) datetime="{{ $deal->created_at->toAtomString() }}" @endif class="text-[11px] text-[#64748B]">{{ $deal->created_at?->format('M j, Y') ?? '—' }}</time>
+                                        <time @if ($deal->created_at) datetime="{{ $deal->created_at->copy()->setTimezone('Asia/Yangon')->toAtomString() }}" @endif class="text-[11px] text-[#64748B]">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y') ?? '—' }}</time>
                                         <p class="text-xs font-semibold tabular-nums text-[#334155]">{{ number_format((float) $deal->agreed_amount, 2) }} {{ $deal->currency }}</p>
                                         @php
                                             $dealStatus = strtolower((string) $deal->status);

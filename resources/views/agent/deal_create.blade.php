@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Create Deal')
-@section('description', 'Create a Deal from an Inquiry assigned to you with current agreement confirmations.')
+@section('description', 'Create a Deal from an Inquiry assigned to you with a completed Appointment and current agreement confirmations.')
 
 @push('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,7 +50,7 @@
                     </svg>
                 </div>
                 <h3 class="text-base font-semibold text-[#0F172A]">No eligible Inquiries assigned to you</h3>
-                <p class="mx-auto mt-1 max-w-lg text-sm leading-6 text-slate-500">An Inquiry appears here only while you are its active Agent, both parties have confirmed the current terms, and no Deal exists.</p>
+                <p class="mx-auto mt-1 max-w-lg text-sm leading-6 text-slate-500">All of these must be true for an Inquiry to appear here: its Property is currently assigned to you, it has a linked completed Appointment, you and the Customer have confirmed the same agreed amount and currency, and no Deal already exists.</p>
                 <div class="mt-5 flex flex-wrap justify-center gap-3">
                     <a href="{{ route('role.agent-deals.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50">
                         My Deals

@@ -11,9 +11,6 @@
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">Deal Management</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Review property transactions confirmed by both the Customer and assigned Agent.</p>
             </div>
-            <a href="{{ route('role.deals.create', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
-                Create Deal
-            </a>
         </section>
 
         @if (session('success'))
@@ -141,7 +138,7 @@
                                         {{ \Illuminate\Support\Str::headline($deal->status) }}
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">{{ $deal->created_at?->format('M j, Y') ?? 'Not recorded' }}</td>
+                                <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y') ?? 'Not recorded' }}</td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                     <a href="{{ route('role.deals.show', ['roleSlug' => $roleSlug, 'deal' => $deal->id]) }}" class="inline-flex rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100" aria-label="View Deal #{{ $deal->id }}">View</a>
                                 </td>

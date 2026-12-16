@@ -128,6 +128,8 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.route('properties.create').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.inquiries.index', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.agent-appointments.index', 'agent').'"', false)
+            ->assertSee('href="'.$this->roleUrl('role.agent-deals.index', 'agent').'"', false)
+            ->assertSee('>My Deals</span>', false)
             ->assertSee('href="'.$this->roleUrl('role.contract-signing.index', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.notifications.index', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.profile', 'agent').'"', false)
@@ -147,6 +149,23 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$centerUrl.'"', false)
             ->assertSeeInOrder([
                 'href="'.$centerUrl.'"',
+                'border border-[#B49155]/30 bg-[#1E293B] text-white',
+                'aria-current="page"',
+            ], false);
+    }
+
+    public function test_agent_sidebar_marks_my_deals_as_the_active_link(): void
+    {
+        [$agent, $role] = $this->createUser('Agent');
+        $dealsUrl = $this->roleUrl('role.agent-deals.index', 'agent');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get($dealsUrl)
+            ->assertOk()
+            ->assertSee('href="'.$dealsUrl.'"', false)
+            ->assertSeeInOrder([
+                'href="'.$dealsUrl.'"',
                 'border border-[#B49155]/30 bg-[#1E293B] text-white',
                 'aria-current="page"',
             ], false);

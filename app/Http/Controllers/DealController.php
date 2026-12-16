@@ -41,16 +41,6 @@ class DealController extends Controller
         ]);
     }
 
-    public function create(Request $request, string $roleSlug): View
-    {
-        $this->ensureActiveRole($request, 'Admin');
-
-        return view('admin.deal_create', [
-            'eligibleInquiries' => $this->dealService()->getEligibleInquiriesForDealCreation(),
-            'roleSlug' => $roleSlug,
-        ]);
-    }
-
     public function createAgent(Request $request, string $roleSlug): View
     {
         $agent = $this->ensureActiveAgent($request);
@@ -131,15 +121,7 @@ class DealController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $role = $this->resolveActiveRole($request);
-
-        if ($role === 'Admin') {
-            $this->ensureActiveRole($request, 'Admin');
-        } elseif ($role === 'Agent') {
-            $this->ensureActiveAgent($request);
-        } else {
-            abort(403);
-        }
+        $this->ensureActiveAgent($request);
 
         $dealRequest = app(StoreDealRequest::class);
         $this->dealService()->create($dealRequest->validated());
