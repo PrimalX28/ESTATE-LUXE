@@ -230,24 +230,28 @@
 
             <div class="mt-6 border-t border-semantic-border pt-5">
                 <h4 class="text-sm font-semibold text-semantic-text-primary">Address Details</h4>
-                <p class="mt-1 text-xs text-semantic-text-muted">Add the property's street and building details where available.</p>
+                <p class="mt-1 text-xs text-semantic-text-muted">Enter the available street and building details. Fields are optional.</p>
                 <div class="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ([
-                        'block' => ['Block', 100],
-                        'building_name' => ['Building Name', 150],
-                        'house_number' => ['House Number', 50],
-                        'street_name' => ['Street Name', 150],
-                        'unit' => ['Unit', 50],
-                        'address_line' => ['Additional Address', 255],
-                        'postal_code' => ['Postal Code', 20],
-                    ] as $field => [$label, $maxLength])
+                        'block' => ['Block', 100, 'Enter block, if known'],
+                        'building_name' => ['Building Name', 150, 'Enter building name, if known'],
+                        'house_number' => ['House Number', 50, 'Enter house number, if known'],
+                        'street_name' => ['Street Name', 150, 'Enter street name, if known'],
+                        'unit' => ['Unit', 50, 'Enter unit, if applicable'],
+                        'address_line' => ['Additional Address', 255, 'Enter other address details, if needed'],
+                        'postal_code' => ['Postal Code', 20, 'Enter postal code, if known'],
+                    ] as $field => [$label, $maxLength, $placeholder])
                         <div class="space-y-1.5">
-                            <label for="{{ $field }}" class="field-label">{{ $label }}</label>
+                            <label for="{{ $field }}" class="field-label">
+                                {{ $label }}
+                                <span class="ml-1 text-xs font-medium text-semantic-text-muted">Optional</span>
+                            </label>
                             <input
                                 type="text"
                                 id="{{ $field }}"
                                 name="{{ $field }}"
                                 maxlength="{{ $maxLength }}"
+                                placeholder="{{ $placeholder }}"
                                 value="{{ old($field) }}"
                                 class="input-control"
                             >
@@ -258,7 +262,7 @@
             </div>
         </fieldset>
         <p id="new-address-phase-notice" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2" role="status" aria-live="polite">
-            Saving a new address from Property Edit is not available in this phase. Select an existing address to save changes.
+            Enter the full location and address details for the new property address.
         </p>
     @endif
 

@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Web\ContractSigningController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
+use App\Http\Controllers\Web\PublicAgentController;
 use App\Services\PropertyService;
 use App\Models\Appointment;
 
@@ -50,6 +51,13 @@ Route::get('/', function (
 
     return $publicHome($request, $propertyService);
 })->name('home');
+Route::get('/agents', PublicAgentController::class)
+    ->middleware('throttle:30,1')
+    ->name('agents.index');
+Route::get('/agents/{agent}', [PublicAgentController::class, 'show'])
+    ->whereNumber('agent')
+    ->middleware('throttle:30,1')
+    ->name('agents.show');
 Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
     ->name('consultation-requests.store')
     ->middleware('throttle:10,1');

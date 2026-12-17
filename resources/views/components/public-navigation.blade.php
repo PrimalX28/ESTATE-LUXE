@@ -172,6 +172,9 @@
             <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Properties
             </a>
+            <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+              Find Agent
+            </a>
             <a href="{{ route('home') }}#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               About
             </a>
@@ -259,6 +262,9 @@
             <a href="#discover" data-nav-filter="ALL" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Discover Properties
             </a>
+            <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+              Find Agent
+            </a>
             <a href="#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               About Us
             </a>
@@ -292,6 +298,9 @@
           </a>
           <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Properties
+          </a>
+          <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+            Find Agent
           </a>
           <a href="{{ route('home') }}#about" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             About
@@ -352,6 +361,9 @@
               </a>
               <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="mobile-nav-link py-3">
                 Properties
+              </a>
+              <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="mobile-nav-link py-3">
+                Find Agent
               </a>
               <a href="{{ route('home') }}#about" class="mobile-nav-link py-3">
                 About
@@ -436,6 +448,9 @@
             <a href="#discover" data-nav-filter="ALL" class="mobile-nav-link py-2 border-b border-hairline/70">
               Discover Properties
             </a>
+            <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="mobile-nav-link py-2 border-b border-hairline/70">
+              Find Agent
+            </a>
             <a href="#about" class="mobile-nav-link py-2 border-b border-hairline/70">
               About Us
             </a>
@@ -466,6 +481,9 @@
           </a>
           <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="mobile-nav-link py-2 border-b border-hairline/70">
             Properties
+          </a>
+          <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="mobile-nav-link py-2 border-b border-hairline/70">
+            Find Agent
           </a>
           <a href="{{ route('home') }}#about" class="mobile-nav-link py-2 border-b border-hairline/70">
             About

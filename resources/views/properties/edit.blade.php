@@ -386,14 +386,6 @@
         });
 
         modeInputs.forEach((input) => input.addEventListener('change', updateAddressMode));
-        form.addEventListener('submit', (event) => {
-            if (document.querySelector('input[name="address_mode"]:checked')?.value === 'new') {
-                event.preventDefault();
-                notice.textContent =
-                    'A new address cannot be saved from Property Edit yet. Select an existing address to save changes.';
-            }
-        });
-
         updateAddressMode();
     })();
 </script>

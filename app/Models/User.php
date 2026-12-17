@@ -125,6 +125,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->morphMany(Media::class, 'mediable');
     }
 
+    public function propertyAssignments(): HasMany
+    {
+        return $this->hasMany(PropertyAssignment::class, 'agent_id');
+    }
+
     public function clientProfile(): HasOne
     {
         return $this->hasOne(ClientProfile::class);

@@ -99,7 +99,7 @@
 @endphp
 
 <article {{ $attributes->merge(['class' => 'estate-property-card group']) }}>
-    <div class="estate-property-card__image relative overflow-hidden">
+    <div class="estate-property-card__image relative overflow-hidden" data-image-frame>
         @if ($featured)
             <span class="estate-property-card__featured" aria-label="Featured property">
                 Featured
@@ -112,10 +112,18 @@
                 alt="{{ $imageAlt }}"
                 loading="lazy"
                 decoding="async"
+                data-property-image
                 class="estate-property-card__photo"
+                onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
             >
+            <div data-image-fallback hidden class="estate-property-card__fallback" role="status" aria-label="{{ $title ? $title.' image unavailable' : 'Property image unavailable' }}">
+                <svg class="h-10 w-10" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                    <path d="M8 54h48M13 54V24l19-14 19 14v30M24 54V39h16v15M20 29h.01M32 29h.01M44 29h.01"/>
+                </svg>
+                <span>Property image unavailable</span>
+            </div>
         @else
-            <div class="estate-property-card__fallback" role="img" aria-label="{{ $title ? $title.' image unavailable' : 'Property image unavailable' }}">
+            <div data-image-fallback class="estate-property-card__fallback" role="img" aria-label="{{ $title ? $title.' image unavailable' : 'Property image unavailable' }}">
                 <svg class="h-10 w-10" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M8 54h48M13 54V24l19-14 19 14v30M24 54V39h16v15M20 29h.01M32 29h.01M44 29h.01"/>
                 </svg>
@@ -189,7 +197,7 @@
                         }
                     @endphp
 
-                    <div class="estate-property-card__price-row">
+                    <div class="estate-property-card__price-row" data-listing-purpose="{{ $listingPurpose }}">
                         @if ($listingPurposeLabel)
                             <span class="estate-property-card__price-purpose">{{ $listingPurposeLabel }}</span>
                         @endif

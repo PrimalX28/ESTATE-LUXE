@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Models\User;
+use App\Models\Media;
+use App\Models\PropertyAssignment;
+use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+
+class PublicAgentController
+{
+    public function __invoke(Request $request): View
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $search = trim((string) ($validated['search'] ?? ''));
+        $user = $request->user();
+        $isGuest = ! $user instanceof User;
+        $isCustomer = $user instanceof User
+            && (bool) $user->is_active
+            && AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME);
+
+        $guestEmailSearchAttempt = $isGuest
+            && $search !== ''
+            && str_contains($search, '@');
+
+        $agents = User::query()
+            ->select(['users.id', 'users.name'])
+            ->when($isCustomer, static function ($query): void {
+                $query->addSelect(['users.email', 'users.phone']);
+            })
+            ->where('is_active', true)
+            ->whereHas('roles', static function ($roles): void {
+                $roles
+                    ->where('roles.guard_name', 'web')
+                    ->where('roles.name', 'Agent');
+            })
+            ->whereDoesntHave('roles', static function ($roles): void {
+                $roles
+                    ->where('roles.guard_name', 'web')
+                    ->whereIn('roles.name', ['Admin', CustomerRole::NAME]);
+            })
+            ->when(
+                $search !== '' && ! $guestEmailSearchAttempt,
+                static function ($query) use ($search, $isCustomer): void {
+                    $escapedSearch = str_replace(
+                        ['\\', '%', '_'],
+                        ['\\\\', '\\%', '\\_'],
+                        $search
+                    );
+
+                    $query->where(static function ($query) use ($escapedSearch, $isCustomer): void {
+                        $query->where('users.name', 'like', '%'.$escapedSearch.'%');
+
+                        if ($isCustomer) {
+                            $query->orWhere('users.email', 'like', '%'.$escapedSearch.'%');
+                        }
+                    });
+                }
+            )
+            ->when($guestEmailSearchAttempt, static function ($query): void {
+                $query->whereRaw('1 = 0');
+            })
+            ->withCount([
+                'propertyAssignments' => static function ($query): void {
+                    $query
+                        ->whereNull('unassigned_at')
+                        ->whereHas('property', static function ($property): void {
+                            $property
+                                ->where('approval_status', 'approved')
+                                ->whereHas('listings', static function ($listing): void {
+                                    $listing->whereRaw('LOWER(listing_status) = ?', ['available']);
+                                });
+                        });
+                },
+            ])
+            ->orderBy('name')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('agents.index', [
+            'agents' => $agents,
+            'search' => $search,
+            'isGuest' => $isGuest,
+            'isCustomer' => $isCustomer,
+            'guestEmailSearchAttempt' => $guestEmailSearchAttempt,
+        ]);
+    }
+
+    public function show(Request $request, int $agent): View
+    {
+        $user = $request->user();
+        $isCustomer = $user instanceof User
+            && (bool) $user->is_active
+            && AdminDashboardAccess::hasActiveRole($user, CustomerRole::NAME);
+
+        $agentUser = User::query()
+            ->select(['users.id', 'users.name'])
+            ->when($isCustomer, static function ($query): void {
+                $query->addSelect(['users.email', 'users.phone']);
+            })
+            ->whereKey($agent)
+            ->where('is_active', true)
+            ->whereHas('roles', static function ($roles): void {
+                $roles
+                    ->where('roles.guard_name', 'web')
+                    ->where('roles.name', 'Agent');
+            })
+            ->whereDoesntHave('roles', static function ($roles): void {
+                $roles
+                    ->where('roles.guard_name', 'web')
+                    ->whereIn('roles.name', ['Admin', CustomerRole::NAME]);
+            })
+            ->firstOrFail();
+
+        $properties = PropertyAssignment::query()
+            ->where('agent_id', $agentUser->id)
+            ->whereNull('unassigned_at')
+            ->whereHas('property', static function ($property): void {
+                $property
+                    ->where('approval_status', 'approved')
+                    ->whereHas('listings', static function ($listing): void {
+                        $listing->whereRaw('LOWER(listing_status) = ?', ['available']);
+                    });
+            })
+            ->with([
+                'property.category:id,name',
+                'property.address',
+                'property.listings' => static function ($listing): void {
+                    $listing
+                        ->whereRaw('LOWER(listing_status) = ?', ['available'])
+                        ->orderByRaw('LOWER(purpose) ASC')
+                        ->orderBy('id');
+                },
+                'property.media' => static function ($media): void {
+                    $media
+                        ->where('disk', 'private')
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->orderByDesc('is_primary')
+                        ->orderBy('sort_order')
+                        ->orderBy('id');
+                },
+            ])
+            ->orderByDesc('assigned_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        $properties->getCollection()->transform(static function (PropertyAssignment $assignment): array {
+            $property = $assignment->property;
+
+            $primaryImage = $property->media
+                ->first(static fn (Media $media): bool => (bool) $media->is_primary)
+                ?? $property->media->first();
+
+            $image = $primaryImage
+                ? [
+                    'id' => (int) $primaryImage->id,
+                    'url' => route('public.properties.images.show', [
+                        'property' => $property->id,
+                        'media' => $primaryImage->id,
+                    ]),
+                    'alt' => filled($primaryImage->alt_text)
+                        ? $primaryImage->alt_text
+                        : $property->title,
+                ]
+                : null;
+
+            return [
+                'id' => (int) $property->id,
+                'title' => $property->title,
+                'category' => $property->category?->name,
+                'location' => $property->address?->address_line
+                    ?: 'Location available on request',
+                'image' => $image,
+                'bedrooms' => $property->bedrooms,
+                'bathrooms' => $property->bathrooms,
+                'garage_spaces' => $property->garage_spaces,
+                'land_area' => $property->land_area,
+                'land_area_unit' => $property->land_area_unit,
+                'floor_area' => $property->floor_area,
+                'floor_area_unit' => $property->floor_area_unit,
+                'listings' => $property->listings
+                    ->map(static fn ($listing): array => [
+                        'purpose' => strtolower((string) $listing->purpose),
+                        'price' => $listing->price,
+                        'currency' => $listing->currency,
+                    ])
+                    ->values()
+                    ->all(),
+            ];
+        });
+
+        return view('agents.show', [
+            'agent' => $agentUser,
+            'properties' => $properties,
+            'isGuest' => ! $user instanceof User,
+            'isCustomer' => $isCustomer,
+        ]);
+    }
+}

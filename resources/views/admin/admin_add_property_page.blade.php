@@ -401,28 +401,30 @@
                 <div class="border-t border-luxe-border pt-6">
                   <div class="mb-4">
                     <h3 class="text-sm font-semibold text-luxe-text">Address Details</h3>
-                    <p class="mt-1 text-xs text-luxe-muted">Add the property's street and building details where available.</p>
+                    <p class="mt-1 text-xs text-luxe-muted">Enter the available street and building details. Fields are optional.</p>
                   </div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                     @foreach ([
-                      'block' => ['Block', 100],
-                      'building_name' => ['Building Name', 150],
-                      'house_number' => ['House Number', 50],
-                      'street_name' => ['Street Name', 150],
-                      'unit' => ['Unit', 50],
-                      'address_line' => ['Additional Address', 255],
-                      'postal_code' => ['Postal Code', 20],
-                    ] as $field => [$label, $maxLength])
+                      'block' => ['Block', 100, 'Enter block, if known'],
+                      'building_name' => ['Building Name', 150, 'Enter building name, if known'],
+                      'house_number' => ['House Number', 50, 'Enter house number, if known'],
+                      'street_name' => ['Street Name', 150, 'Enter street name, if known'],
+                      'unit' => ['Unit', 50, 'Enter unit, if applicable'],
+                      'address_line' => ['Additional Address', 255, 'Enter other address details, if needed'],
+                      'postal_code' => ['Postal Code', 20, 'Enter postal code, if known'],
+                    ] as $field => [$label, $maxLength, $placeholder])
                       <div>
                         <label for="{{ $field }}" class="block text-sm font-medium text-luxe-text mb-1.5">
                           {{ $label }}
+                          <span class="ml-1 text-xs font-medium text-luxe-muted">Optional</span>
                         </label>
                         <input
                           type="text"
                           id="{{ $field }}"
                           name="{{ $field }}"
                           maxlength="{{ $maxLength }}"
+                          placeholder="{{ $placeholder }}"
                           value="{{ old($field) }}"
                           class="luxe-input @if ($errors->has($field)) is-invalid @endif"
                           aria-describedby="error-{{ $field }}"

@@ -7,6 +7,8 @@ use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
+use App\Models\PropertyAssignment;
+use App\Models\User;
 use App\Services\InquiryService;
 use App\Services\PropertyService;
 use App\Support\ReCaptcha;
@@ -178,12 +180,49 @@ class CustomerPropertyController
             ->all();
         $primaryImageId = $property->media->firstWhere('is_primary', true)?->getKey();
         $coverImage = collect($images)->firstWhere('id', $primaryImageId) ?? ($images[0] ?? null);
+        $listingAgent = null;
+
+        if ($withDetail) {
+            $assignment = PropertyAssignment::query()
+                ->where('property_id', $property->getKey())
+                ->whereNull('unassigned_at')
+                ->with('agent')
+                ->first();
+            $agent = $assignment?->agent;
+
+            if (
+                $agent instanceof User
+                && (bool) $agent->is_active
+                && $agent->hasRole('Agent', 'web')
+            ) {
+                $listingAgent = [
+                    'id' => (int) $agent->getKey(),
+                    'name' => $agent->name,
+                    'email' => $agent->email,
+                    'phone' => $agent->phone,
+                    'image' => null,
+                    'active_properties' => PropertyAssignment::query()
+                        ->where('agent_id', $agent->getKey())
+                        ->whereNull('unassigned_at')
+                        ->whereHas('property', static function ($propertyQuery): void {
+                            $propertyQuery
+                                ->where('approval_status', 'approved')
+                                ->whereHas('listings', static function ($listingQuery): void {
+                                    $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+                                });
+                        })
+                        ->count(),
+                ];
+            }
+        }
 
         $data = [
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
-            'location' => $property->address?->address_line ?: 'Location on request',
+            'location' => $withDetail
+                ? $this->formatAddressLocation($property)
+                : ($property->address?->address_line ?: 'Location on request'),
             'bedrooms' => $property->bedrooms,
             'bathrooms' => $property->bathrooms,
             'garage_spaces' => $property->garage_spaces,
@@ -203,6 +242,7 @@ class CustomerPropertyController
             ]),
             'image' => $coverImage,
             'images' => $images,
+            'listing_agent' => $listingAgent,
         ];
 
         if ($withDetail) {
@@ -230,5 +270,32 @@ class CustomerPropertyController
         }
 
         return $data;
+    }
+
+    private function formatAddressLocation(Property $property): string
+    {
+        $address = $property->address;
+        $streetAddress = collect([
+            $address?->house_number,
+            $address?->street_name,
+        ])->filter(fn ($part) => filled($part))->implode(' ');
+
+        $parts = collect([
+            $streetAddress,
+            $address?->building_name,
+            filled($address?->unit) ? 'Unit '.$address->unit : null,
+            filled($address?->block) ? 'Block '.$address->block : null,
+            $address?->address_line,
+            $address?->ward?->name,
+            $address?->ward?->township?->name,
+            $address?->ward?->township?->district?->name,
+            $address?->ward?->township?->district?->stateRegion?->name,
+            $address?->ward?->township?->district?->stateRegion?->country?->name,
+            $address?->postal_code,
+        ])->filter(fn ($part) => filled($part))->unique()->values();
+
+        return $parts->isNotEmpty()
+            ? $parts->implode(', ')
+            : 'Location on request';
     }
 }

@@ -570,100 +570,25 @@
         <!-- Equal-Height 2-Column Editorial Catalog Grid -->
         <div id="propertiesCatalogGrid" class="arch-portfolio-grid">
           @foreach ($catalogCards as $catalogIndex => $property)
-            @php
-              $catalogImage = $property['image'] ?? $property['images'][0] ?? null;
-            @endphp
-            <article
+            <x-property-card
               class="arch-card"
               data-catalog-card
               data-purposes="{{ implode(',', $property['purposes']) }}"
               data-typology="{{ $property['category'] ?? '' }}"
-            >
-              <div class="arch-photo-frame relative" data-image-frame>
-                @if ($property['is_featured'])
-                  <span class="absolute left-4 top-4 z-20 bg-accent px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">Featured</span>
-                @endif
-                <div data-image-loading hidden class="absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300" role="status">
-                  Loading image
-                </div>
-                @if ($catalogImage)
-                  <img
-                    src="{{ $catalogImage['url'] }}"
-                    alt="{{ $catalogImage['alt'] }}"
-                    loading="lazy"
-                    decoding="async"
-                    data-property-image
-                  />
-                  <div data-image-fallback hidden class="arch-fallback-art flex flex-col items-center justify-center gap-3 px-4 text-center text-xs uppercase tracking-widest" role="status">
-                    <svg aria-hidden="true" class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
-                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M8 10h.01M16 10h.01" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <span>Property image unavailable</span>
-                  </div>
-                @else
-                  <div data-image-fallback class="arch-fallback-art flex flex-col items-center justify-center gap-3 px-4 text-center text-xs uppercase tracking-widest" role="status">
-                    <svg aria-hidden="true" class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
-                      <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M8 10h.01M16 10h.01" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <span>No property image available</span>
-                  </div>
-                @endif
-              </div>
-              <div class="arch-card-body space-y-4">
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-                    <span class="min-w-0 max-w-[58%] truncate" title="{{ $propertyLocation($property) }}">{{ $propertyLocation($property) }}</span>
-                    <span class="min-w-0 max-w-[42%] truncate text-right" title="{{ $property['category'] ?: 'Residence' }}">{{ $property['category'] ?: 'Residence' }}</span>
-                  </div>
-                  <h3 class="font-display text-xl font-semibold tracking-[-0.02em] text-primary sm:text-2xl">
-                    {{ $property['title'] }}
-                  </h3>
-                </div>
-
-                <div class="space-y-3">
-                  <div class="flex flex-wrap items-baseline gap-x-6 gap-y-3">
-                    @foreach ($property['listings'] as $listing)
-                      <div
-                        data-listing-purpose="{{ strtolower($listing['purpose']) }}"
-                        class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
-                      >
-                        <span class="rounded-sm border border-hairline px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted">{{ $purposeLabel($listing['purpose']) }}</span>
-                        <span class="font-display text-lg font-semibold tabular-nums-strict text-primary">
-                          {{ $listing['currency'] }} {{ $formatPropertyNumber($listing['price']) }}
-                        </span>
-                      </div>
-                    @endforeach
-                  </div>
-
-                  @if ($property['land_area'] !== null || $property['floor_area'] !== null || $property['bedrooms'] !== null || $property['bathrooms'] !== null)
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline/70 pt-3 text-xs text-muted tabular-nums-strict">
-                      @if ($property['land_area'] !== null)
-                        <span><strong class="font-semibold text-primary">Land Area</strong> {{ $formatPropertyNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
-                      @endif
-                      @if ($property['floor_area'] !== null)
-                        <span><strong class="font-semibold text-primary">Floor Area</strong> {{ $formatPropertyNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
-                      @endif
-                      @if ($property['bedrooms'] !== null)
-                        <span><strong class="font-semibold text-primary">{{ $property['bedrooms'] }}</strong> {{ (int) $property['bedrooms'] === 1 ? 'bedroom' : 'bedrooms' }}</span>
-                      @endif
-                      @if ($property['bathrooms'] !== null)
-                        <span><strong class="font-semibold text-primary">{{ $formatPropertyNumber($property['bathrooms']) }}</strong> {{ (float) $property['bathrooms'] === 1.0 ? 'bathroom' : 'bathrooms' }}</span>
-                      @endif
-                    </div>
-                  @endif
-                </div>
-
-                <div class="arch-card-footer">
-                  <a
-                    href="{{ route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['property_id']]) }}"
-                    class="ml-auto inline-flex min-h-11 items-center gap-1.5 border-b border-primary pb-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent hover:text-accent"
-                  >
-                    <span>View Details</span>
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                </div>
-              </div>
-            </article>
+              :title="$property['title']"
+              :location="$propertyLocation($property)"
+              :category="$property['category'] ?? null"
+              :image="$property['image'] ?? ($property['images'][0] ?? null)"
+              :featured="(bool) ($property['is_featured'] ?? false)"
+              :bedrooms="$property['bedrooms'] ?? null"
+              :bathrooms="$property['bathrooms'] ?? null"
+              :land-area="$property['land_area'] ?? null"
+              :land-area-unit="$property['land_area_unit'] ?? null"
+              :floor-area="$property['floor_area'] ?? null"
+              :floor-area-unit="$property['floor_area_unit'] ?? null"
+              :listings="$property['listings']"
+              :view-url="route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['property_id']])"
+            />
           @endforeach
 
           <div id="catalogEmptyState" @if ($catalogCards->isNotEmpty()) hidden @endif class="col-span-1 md:col-span-2 bg-surface border border-hairline p-8 sm:p-10 text-center space-y-4" role="status" aria-live="polite">
@@ -1098,19 +1023,17 @@
 
       function configurePropertyImage(image) {
         const frame = image.closest('[data-image-frame]');
-        const loading = frame?.querySelector('[data-image-loading]');
         const fallback = frame?.querySelector('[data-image-fallback]');
 
         const showFallback = () => {
           image.hidden = true;
           image.classList.remove('invisible');
-          if (loading) loading.hidden = true;
           if (fallback) fallback.hidden = false;
         };
         const showImage = () => {
           image.hidden = false;
           image.classList.remove('invisible');
-          if (loading) loading.hidden = true;
+          if (fallback) fallback.hidden = true;
         };
 
         if (image.complete) {
@@ -1123,7 +1046,6 @@
         }
 
         image.classList.add('invisible');
-        if (loading) loading.hidden = false;
         image.addEventListener('load', showImage, { once: true });
         image.addEventListener('error', showFallback, { once: true });
       }
@@ -1232,15 +1154,6 @@
           return frame;
         }
 
-        const loading = makeTextElement(
-          'div',
-          'absolute inset-0 z-10 flex items-center justify-center bg-secondary text-xs uppercase tracking-widest text-slate-300',
-          'Loading image'
-        );
-        loading.hidden = true;
-        loading.setAttribute('data-image-loading', '');
-        loading.setAttribute('role', 'status');
-
         const img = document.createElement('img');
         img.src = image.url;
         img.alt = image.alt || fallbackText;
@@ -1257,7 +1170,7 @@
         fallback.setAttribute('data-image-fallback', '');
         fallback.setAttribute('role', 'status');
 
-        frame.append(loading, img, fallback);
+        frame.append(img, fallback);
         configurePropertyImage(img);
 
         return frame;

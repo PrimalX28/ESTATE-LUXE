@@ -582,55 +582,23 @@
             @if ($featuredProperties->isNotEmpty())
                 <div class="elx-property-grid">
                     @foreach ($featuredProperties as $property)
-                        <article class="elx-property">
-                            <div class="elx-property-visual" @if (empty($property['image'])) aria-hidden="true" @endif>
-                                @if (! empty($property['image']))
-                                    <img
-                                        src="{{ $property['image']['url'] }}"
-                                        alt="{{ $property['image']['alt'] }}"
-                                        loading="lazy"
-                                        class="absolute inset-0 h-full w-full object-cover"
-                                        onerror="this.onerror = null; this.hidden = true; this.nextElementSibling.hidden = false; this.parentElement.setAttribute('aria-hidden', 'true');"
-                                    >
-                                    <span class="absolute inset-0 flex h-full w-full items-center justify-center" data-property-image-fallback hidden aria-hidden="true">
-                                        <x-icon name="house" class="h-7 w-7" />
-                                    </span>
-                                @else
-                                    <x-icon name="house" class="h-7 w-7" />
-                                @endif
-                            </div>
-                            <div class="elx-property-body">
-                                <div class="elx-property-top">
-                                    <p class="elx-property-category">{{ $property['category'] }}</p>
-                                    @if ($property['purpose_label'])
-                                        <span class="elx-badge">{{ $property['purpose_label'] }}</span>
-                                    @endif
-                                </div>
-                                <h3 class="elx-property-title">{{ $property['title'] }}</h3>
-                                <p class="elx-property-location">{{ $property['location'] }}</p>
-
-                                <div class="elx-property-meta">
-                                    @if ($property['bedrooms'] !== null)
-                                        <span>{{ $property['bedrooms'] }} bd</span>
-                                    @endif
-                                    @if ($property['bathrooms'] !== null)
-                                        <span>{{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }} ba</span>
-                                    @endif
-                                    @if ($property['land_area'] !== null)
-                                        <span>Land Area: {{ $formatAreaNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
-                                    @endif
-                                    @if ($property['floor_area'] !== null)
-                                        <span>Floor Area: {{ $formatAreaNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
-                                    @endif
-                                </div>
-
-                                @if ($property['price'] !== null)
-                                    <p class="elx-property-price">
-                                        {{ $property['currency'] }} {{ number_format((float) $property['price']) }}
-                                    </p>
-                                @endif
-                            </div>
-                        </article>
+                        <x-property-card
+                            :title="$property['title']"
+                            :location="$property['location']"
+                            :category="$property['category']"
+                            :image="$property['image']"
+                            :bedrooms="$property['bedrooms']"
+                            :bathrooms="$property['bathrooms']"
+                            :land-area="$property['land_area']"
+                            :land-area-unit="$property['land_area_unit']"
+                            :floor-area="$property['floor_area']"
+                            :floor-area-unit="$property['floor_area_unit']"
+                            :purpose="$property['purpose_label'] ? (str_contains(strtolower($property['purpose_label']), 'rent') ? 'rent' : 'sale') : null"
+                            :purpose-label="$property['purpose_label']"
+                            :price="$property['price']"
+                            :currency="$property['currency']"
+                            :view-url="route('role.properties.show', ['roleSlug' => request()->route('roleSlug'), 'property' => $property['id']])"
+                        />
                     @endforeach
                 </div>
             @else

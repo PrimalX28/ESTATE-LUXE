@@ -669,6 +669,29 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertDontSee('confidential.creator@example.test');
     }
 
+    public function test_customer_detail_displays_structured_address_when_address_line_is_empty(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Ngal House']);
+        $property->address()->update([
+            'address_line' => null,
+            'house_number' => '12',
+            'street_name' => 'Bahan Road',
+            'building_name' => 'Ngal House',
+            'unit' => '5A',
+            'block' => '2',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee('12 Bahan Road, Ngal House, Unit 5A, Block 2')
+            ->assertDontSee('Location on request');
+    }
+
     public function test_customer_can_submit_an_inquiry_for_the_property_in_the_route(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);

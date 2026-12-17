@@ -329,7 +329,14 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
     public function findAvailableProperty(int $id): ?Property
     {
         return $this->availableCatalogQuery()
-            ->with('features:id,name')
+            ->with([
+                'address.ward:id,township_id,name',
+                'address.ward.township:id,district_id,name',
+                'address.ward.township.district:id,state_region_id,name',
+                'address.ward.township.district.stateRegion:id,country_id,name',
+                'address.ward.township.district.stateRegion.country:id,name',
+                'features:id,name',
+            ])
             ->whereKey($id)
             ->first();
     }
@@ -374,7 +381,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
         return $query->with([
             'category:id,name',
-            'address:id,address_line',
+            'address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
             'listings' => function ($listingQuery) use ($filters): void {
                 $this->applyAvailableListingFilters($listingQuery, $filters);
                 $listingQuery->orderBy('price');

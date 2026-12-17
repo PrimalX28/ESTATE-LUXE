@@ -88,7 +88,7 @@
     @endphp
 
     <section class="border-b border-[#E4E4E7] bg-[#FAFAFA]">
-        <div class="mx-auto max-w-[1360px] px-4 py-12 sm:px-8 sm:py-16">
+        <div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-8 sm:py-16">
             <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                 <div class="max-w-2xl">
                     <div class="mb-4 inline-flex items-center gap-2.5">
@@ -120,7 +120,7 @@
         </div>
     </section>
 
-    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1360px] px-4 sm:px-8">
+    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1280px] px-4 sm:px-8">
         <form id="catalogFilters" method="GET" action="{{ route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="space-y-5 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card sm:p-7">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-6">
@@ -212,7 +212,7 @@
         </form>
     </section>
 
-    <main id="listingsAnchor" class="mx-auto w-full max-w-[1360px] flex-1 px-4 pb-20 pt-10 sm:px-8">
+    <main id="listingsAnchor" class="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-20 pt-10 sm:px-8">
         <div class="mb-8 flex flex-col justify-between gap-4 border-b border-[#E4E4E7] pb-6 sm:flex-row sm:items-center">
             <p class="text-sm text-[#52525B] tabular-nums">
                 @if ($properties->total() > 0)
@@ -280,7 +280,7 @@
     </main>
 
     <footer id="siteFooter" class="border-t border-[#27272A] bg-[#09090B] text-white">
-        <div class="mx-auto max-w-[1360px] px-4 py-12 sm:px-8">
+        <div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-8">
             <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div>
                     <p class="font-display text-sm font-bold uppercase tracking-[0.18em]">{{ $agencyName }}</p>
