@@ -250,83 +250,24 @@
         @else
             <div class="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($properties as $property)
-                    <article class="property-card flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white transition-all duration-300 hover:border-[#111111] hover:shadow-card">
-                        <div>
-                            <div class="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-stone-100 to-slate-200">
-                                @if (! empty($property['image']))
-                                    <img
-                                        src="{{ $property['image']['url'] }}"
-                                        alt="{{ $property['image']['alt'] }}"
-                                        class="property-photo h-full w-full object-cover"
-                                        loading="lazy"
-                                    >
-                                @else
-                                    <svg class="property-photo h-20 w-20 text-slate-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
-                                        <path d="M8 54h48M13 54V24l19-14 19 14v30M24 54V39h16v15M20 29h.01M32 29h.01M44 29h.01"/>
-                                    </svg>
-                                @endif
-                                <div class="absolute left-3.5 top-3.5 flex items-center gap-2">
-                                    <span class="rounded-md bg-[#111111] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white">{{ $property['purpose_label'] ?? 'Available' }}</span>
-                                    <span class="rounded-md bg-white/95 px-2.5 py-1 text-[10.5px] font-medium text-[#27272A]">{{ $property['category'] }}</span>
-                                </div>
-                            </div>
-
-                            <div class="p-6">
-                                <div class="flex items-baseline justify-between gap-2">
-                                    <span class="font-display text-[22px] font-bold tracking-tight text-[#09090B] tabular-nums">
-                                        @if ($property['price'] !== null)
-                                            {{ $property['currency'] }} {{ $formatNumber($property['price']) }}
-                                        @else
-                                            Price on request
-                                        @endif
-                                    </span>
-                                </div>
-                                <h2 class="mt-1.5 line-clamp-2 font-display text-[17px] font-semibold text-[#09090B]">
-                                    <a href="{{ $property['url'] }}" class="hover:underline hover:underline-offset-4">{{ $property['title'] }}</a>
-                                </h2>
-                                <div class="mt-2 flex items-center gap-1.5 text-[13px] text-[#52525B]">
-                                    <svg class="h-3.5 w-3.5 shrink-0 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-                                    </svg>
-                                    <span class="truncate">{{ $property['location'] }}</span>
-                                </div>
-
-                                <div class="mt-5 grid grid-cols-2 gap-3 border-t border-[#E4E4E7] pt-4 text-[12.5px] text-[#27272A] tabular-nums sm:grid-cols-4">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="font-semibold text-[#09090B]">{{ $property['bedrooms'] ?? '—' }}</span>
-                                        <span>{{ (float) ($property['bedrooms'] ?? 0) === 1.0 ? 'Bed' : 'Beds' }}</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="font-semibold text-[#09090B]">{{ $property['bathrooms'] ?? '—' }}</span>
-                                        <span>{{ (float) ($property['bathrooms'] ?? 0) === 1.0 ? 'Bath' : 'Baths' }}</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="font-semibold text-[#09090B]">{{ $property['garage_spaces'] ?? '—' }}</span>
-                                        <span>Parking</span>
-                                    </div>
-                                    @if ($property['land_area'] !== null)
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-semibold text-[#09090B]">Land Area: {{ $formatNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</span>
-                                        </div>
-                                    @endif
-                                    @if ($property['floor_area'] !== null)
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-semibold text-[#09090B]">Floor Area: {{ $formatNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
-                                        </div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="px-6 pb-6">
-                            <a href="{{ $property['url'] }}" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#111111] bg-white text-[13px] font-medium text-[#09090B] transition-colors hover:bg-[#111111] hover:text-white">
-                                View Details
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-                                </svg>
-                            </a>
-                        </div>
-                    </article>
+                    <x-property-card
+                        :title="$property['title']"
+                        :location="$property['location']"
+                        :category="$property['category']"
+                        :image="$property['image']"
+                        :bedrooms="$property['bedrooms']"
+                        :bathrooms="$property['bathrooms']"
+                        :garage-spaces="$property['garage_spaces']"
+                        :land-area="$property['land_area']"
+                        :land-area-unit="$property['land_area_unit']"
+                        :floor-area="$property['floor_area']"
+                        :floor-area-unit="$property['floor_area_unit']"
+                        :price="$property['price']"
+                        :currency="$property['currency']"
+                        :purpose="$property['purpose']"
+                        :purpose-label="$property['purpose_label']"
+                        :view-url="$property['url']"
+                    />
                 @endforeach
             </div>
 

@@ -14,6 +14,9 @@
     $customerNotificationsUrl = $isCustomerNavigation && $navbarActiveRole
         ? route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)])
         : null;
+    $initialUnreadNotificationCount = $isCustomerNavigation
+        ? app(\App\Services\AppNotificationService::class)->unreadCountForUser($navbarUser)
+        : 0;
     $usesPublicNavigationTypography = ! $navbarUser || $isCustomerNavigation;
   @endphp
   @if (request()->routeIs('home') || $usesPublicNavigationTypography)
@@ -126,6 +129,8 @@
       data-notifications-url="{{ route('notifications.index') }}"
       data-notification-read-url-template="{{ route('notifications.read', ['notification' => '__notification__']) }}"
       data-notifications-read-all-url="{{ route('notifications.read-all') }}"
+      data-unread-count-url="{{ route('notifications.unread-count') }}"
+      data-initial-unread-count="{{ (int) $initialUnreadNotificationCount }}"
     @endif
     class="fixed {{ request()->routeIs('home') ? 'pt-4' : 'pt-3' }} top-0 left-0 right-0 z-40 px-3 sm:px-5 text-primary transition-all duration-300"
   >
@@ -499,9 +504,92 @@
           notificationActionInProgress: null,
           notificationError: '',
           notificationRetry: null,
+          unreadCountPollingTimer: null,
+          unreadCountPollingInProgress: false,
+          unreadCountVisibilityHandler: null,
 
           init() {
-            this.loadNotifications();
+            this.unreadNotificationCount = Number(this.$root.dataset.initialUnreadCount || 0);
+            this.startUnreadCountPolling();
+          },
+
+          syncUnreadNotificationCount(count, notificationId = null, all = false) {
+            const nextCount = Math.max(0, Number(count) || 0);
+            this.unreadNotificationCount = nextCount;
+            this.syncDashboardSummary(notificationId, all);
+          },
+
+          startUnreadCountPolling() {
+            this.stopUnreadCountPolling();
+            this.unreadCountVisibilityHandler = () => {
+              if (document.visibilityState === 'visible') {
+                this.startUnreadCountPollingInterval();
+                this.refreshUnreadNotificationCount();
+              } else {
+                this.stopUnreadCountPollingInterval();
+              }
+            };
+
+            document.addEventListener('visibilitychange', this.unreadCountVisibilityHandler);
+            if (document.visibilityState === 'visible') {
+              this.startUnreadCountPollingInterval();
+            }
+          },
+
+          startUnreadCountPollingInterval() {
+            if (this.unreadCountPollingTimer !== null) return;
+
+            this.unreadCountPollingTimer = window.setInterval(() => {
+              if (document.visibilityState === 'visible') {
+                this.refreshUnreadNotificationCount();
+              }
+            }, 30000);
+          },
+
+          stopUnreadCountPollingInterval() {
+            if (this.unreadCountPollingTimer !== null) {
+              window.clearInterval(this.unreadCountPollingTimer);
+              this.unreadCountPollingTimer = null;
+            }
+          },
+
+          stopUnreadCountPolling() {
+            this.stopUnreadCountPollingInterval();
+            if (this.unreadCountVisibilityHandler !== null) {
+              document.removeEventListener('visibilitychange', this.unreadCountVisibilityHandler);
+              this.unreadCountVisibilityHandler = null;
+            }
+          },
+
+          async refreshUnreadNotificationCount() {
+            if (
+              this.unreadCountPollingInProgress
+              || document.visibilityState !== 'visible'
+            ) return;
+
+            this.unreadCountPollingInProgress = true;
+            try {
+              const response = await fetch(this.$root.dataset.unreadCountUrl, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+              });
+              if (!response.ok) throw new Error(`Unread count request failed (${response.status}).`);
+
+              const result = await response.json();
+              if (!Number.isInteger(result.unread_count)) {
+                throw new Error('Unread count response was invalid.');
+              }
+
+              this.syncUnreadNotificationCount(result.unread_count);
+            } catch (error) {
+              // Preserve the current valid badge count after a failed refresh.
+            } finally {
+              this.unreadCountPollingInProgress = false;
+            }
+          },
+
+          destroy() {
+            this.stopUnreadCountPolling();
           },
 
           toggleNotifications() {
@@ -531,8 +619,7 @@
               }
 
               this.notificationItems = result.data;
-              this.unreadNotificationCount = Number(result.unread_count);
-              this.syncDashboardSummary();
+              this.syncUnreadNotificationCount(result.unread_count);
             } catch (error) {
               this.notificationError = 'Could not load notifications. Please try again.';
               this.notificationRetry = () => this.loadNotifications();
@@ -563,8 +650,7 @@
               this.notificationItems = this.notificationItems.map((item) =>
                 item.id === result.notification.id ? result.notification : item
               );
-              this.unreadNotificationCount = Number(result.unread_count);
-              this.syncDashboardSummary(result.notification.id, false);
+              this.syncUnreadNotificationCount(result.unread_count, result.notification.id, false);
             } catch (error) {
               this.notificationError = 'Could not update this notification. Please try again.';
               this.notificationRetry = () => this.markNotificationRead(notification);
@@ -594,8 +680,7 @@
                 ...item,
                 read_at: item.read_at || markedAt,
               }));
-              this.unreadNotificationCount = Number(result.unread_count);
-              this.syncDashboardSummary(null, true);
+              this.syncUnreadNotificationCount(result.unread_count, null, true);
             } catch (error) {
               this.notificationError = 'Could not update notifications. Please try again.';
               this.notificationRetry = () => this.markAllNotificationsRead();

@@ -34,6 +34,15 @@ class AppNotificationController extends Controller
         return response()->json($response);
     }
 
+    public function unreadCount(Request $request): JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+
+        return response()->json([
+            'unread_count' => $this->appNotificationService->unreadCountForUser($user),
+        ]);
+    }
+
     public function markAsRead(Request $request, int $notification): JsonResponse
     {
         $user = $this->authenticatedUser($request);

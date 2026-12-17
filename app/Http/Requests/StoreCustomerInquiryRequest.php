@@ -43,6 +43,7 @@ class StoreCustomerInquiryRequest extends FormRequest
             ],
             'subject' => ['nullable', 'string', 'max:255'],
             'message' => ['required', 'string', 'max:5000'],
+            'recaptcha_token' => ['required', 'string'],
             'agent_id' => ['prohibited'],
         ];
     }
@@ -53,6 +54,7 @@ class StoreCustomerInquiryRequest extends FormRequest
             'property_listing_id.required' => 'Select an available listing for this property.',
             'property_listing_id.integer' => 'Select a valid listing.',
             'property_listing_id.exists' => 'The selected listing is not available for this property.',
+            'recaptcha_token.required' => 'Security verification is required. Please try again.',
             'agent_id.prohibited' => 'Agent assignment is determined by the Property.',
         ];
     }

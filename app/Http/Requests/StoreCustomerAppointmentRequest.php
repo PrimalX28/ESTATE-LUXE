@@ -29,6 +29,7 @@ class StoreCustomerAppointmentRequest extends FormRequest
                 'string',
                 'max:2000',
             ],
+            'recaptcha_token' => ['required', 'string'],
             'agent_id' => ['prohibited'],
             'inquiry_id' => ['prohibited'],
             'appointment_type' => ['prohibited'],
@@ -43,6 +44,7 @@ class StoreCustomerAppointmentRequest extends FormRequest
     {
         return [
             'scheduled_at.after' => 'The requested appointment date and time must be in the future.',
+            'recaptcha_token.required' => 'Security verification is required. Please try again.',
             'agent_id.prohibited' => 'Appointment assignment is determined by the Property.',
         ];
     }

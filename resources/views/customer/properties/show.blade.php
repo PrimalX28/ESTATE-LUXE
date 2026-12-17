@@ -678,6 +678,7 @@
             <form
                 id="property-inquiry-form"
                 method="POST"
+                data-recaptcha-action="customer_inquiry"
                 action="{{ route('role.properties.inquiries.store', [
                     'roleSlug' => request()->route('roleSlug'),
                     'property' => $property['id'],
@@ -685,6 +686,7 @@
                 class="cpd-inquiry-form"
             >
                 @csrf
+                <input type="hidden" name="recaptcha_token" value="">
 
                 <div>
                     <label for="inquiry-property-listing" class="cpd-inquiry-label">Interested listing</label>
@@ -743,6 +745,10 @@
                         <p id="inquiry-message-error" class="cpd-inquiry-error">{{ $message }}</p>
                     @enderror
                 </div>
+
+                @error('recaptcha_token')
+                    <p class="cpd-inquiry-error" role="alert">{{ $message }}</p>
+                @enderror
 
                 <button type="submit" class="cpd-button">Send Inquiry</button>
             </form>

@@ -23,12 +23,36 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CustomerAppointmentManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+
+        config([
+            'services.recaptcha.site_key' => 'test-site-key',
+            'services.recaptcha.secret_key' => 'test-secret-key',
+        ]);
+
+        Http::fake(function ($request) {
+            $token = (string) ($request->data()['response'] ?? '');
+
+            return Http::response([
+                'success' => ! str_contains($token, 'invalid'),
+                'score' => 0.9,
+                'action' => 'customer_appointment',
+                'challenge_ts' => now()->subSeconds(10)->toIso8601String(),
+            ]);
+        });
+    }
 
     public function test_customer_listing_only_contains_appointments_for_their_own_inquiries(): void
     {
@@ -353,6 +377,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ]), [
                 'scheduled_at' => $scheduledAt,
                 'customer_message' => 'Please call before arriving.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
             ->assertSessionHas('status', 'Appointment request submitted successfully.');
@@ -392,6 +417,32 @@ class CustomerAppointmentManagementTest extends TestCase
             'user_id' => $inquiryAgent->id,
             'type' => 'appointment.requested',
         ]);
+    }
+
+    public function test_customer_appointment_is_not_created_when_captcha_is_missing_or_invalid(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($customer);
+        $url = route('role.inquiries.appointments.store', [
+            'roleSlug' => 'customer',
+            'inquiry' => $inquiry->id,
+        ]);
+        $payload = $this->customerAppointmentRequestPayload([
+            'recaptcha_token' => '',
+        ]);
+
+        $this->actingAs($customer)
+            ->post($url, $payload)
+            ->assertSessionHasErrors('recaptcha_token');
+
+        $this->actingAs($customer)
+            ->post($url, $this->customerAppointmentRequestPayload([
+                'recaptcha_token' => 'invalid-captcha-token',
+            ]))
+            ->assertSessionHasErrors('recaptcha_token');
+
+        $this->assertDatabaseCount('appointments', 0);
+        $this->assertDatabaseCount('appointment_assignments', 0);
     }
 
     public function test_customer_cannot_request_another_customers_inquiry(): void
@@ -1819,6 +1870,7 @@ class CustomerAppointmentManagementTest extends TestCase
         return array_replace([
             'scheduled_at' => now()->addDays(3)->setTime(10, 0)->format('Y-m-d\TH:i'),
             'customer_message' => 'Please contact me about the viewing.',
+            'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
         ], $overrides);
     }
 

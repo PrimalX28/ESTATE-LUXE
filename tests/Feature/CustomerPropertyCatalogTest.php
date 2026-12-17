@@ -22,6 +22,8 @@ use App\Models\Ward;
 use App\Repositories\InquiryRepository;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,28 @@ use Tests\TestCase;
 class CustomerPropertyCatalogTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+
+        config([
+            'services.recaptcha.site_key' => 'test-site-key',
+            'services.recaptcha.secret_key' => 'test-secret-key',
+        ]);
+
+        Http::fake(function ($request) {
+            $token = (string) ($request->data()['response'] ?? '');
+
+            return Http::response([
+                'success' => ! str_contains($token, 'invalid'),
+                'score' => 0.9,
+                'action' => 'customer_inquiry',
+                'challenge_ts' => now()->subSeconds(10)->toIso8601String(),
+            ]);
+        });
+    }
 
     public function test_catalog_and_detail_routes_are_limited_to_authenticated_customers(): void
     {
@@ -692,6 +716,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property_listing_id' => $selectedListing->id,
                 'subject' => 'Viewing information',
                 'message' => 'Please share more details about this residence.',
+                'recaptcha_token' => 'valid-captcha-token',
                 'customer_id' => $otherCustomer->id,
                 'property_id' => $otherProperty->id,
             ])
@@ -717,6 +742,34 @@ class CustomerPropertyCatalogTest extends TestCase
         ]);
     }
 
+    public function test_customer_inquiry_is_not_created_when_captcha_is_missing_or_invalid(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty();
+        $listing = $property->listings()->firstOrFail();
+        $url = route('role.properties.inquiries.store', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->post($url, [
+                'property_listing_id' => $listing->id,
+                'message' => 'Missing captcha.',
+            ])
+            ->assertSessionHasErrors('recaptcha_token');
+
+        $this->actingAs($customer)
+            ->post($url, [
+                'property_listing_id' => $listing->id,
+                'message' => 'Invalid captcha.',
+                'recaptcha_token' => 'invalid-captcha-token',
+            ])
+            ->assertSessionHasErrors('recaptcha_token');
+
+        $this->assertDatabaseCount('inquiries', 0);
+    }
+
     public function test_customer_must_select_an_available_listing_for_the_inquiry(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -728,6 +781,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property' => $property->id,
             ]), [
                 'message' => 'Please contact me about this property.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors('property_listing_id');
 
@@ -747,6 +801,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ]), [
                 'property_listing_id' => $otherProperty->listings()->value('id'),
                 'message' => 'Please contact me about this property.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors('property_listing_id');
 
@@ -830,6 +885,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ]), [
                 'property_listing_id' => $unavailableListingId,
                 'message' => 'Please contact me about this property.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors('property_listing_id');
 
@@ -850,6 +906,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property_listing_id' => $property->listings()->value('id'),
                 'agent_id' => $agent->id,
                 'message' => 'Please contact me about this property.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors('agent_id');
 
@@ -876,6 +933,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property_listing_id' => $listingId,
                 'subject' => '',
                 'message' => '',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertOk()
             ->assertSee('The message field is required.');
@@ -889,6 +947,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property_listing_id' => $listingId,
                 'subject' => str_repeat('s', 256),
                 'message' => str_repeat('m', 5001),
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors(['subject', 'message']);
 
@@ -903,7 +962,10 @@ class CustomerPropertyCatalogTest extends TestCase
             'property' => $property->id,
         ]);
 
-        $this->post($customerUrl, ['message' => 'Please contact me.'])
+        $this->post($customerUrl, [
+            'message' => 'Please contact me.',
+            'recaptcha_token' => 'valid-captcha-token',
+        ])
             ->assertRedirect(route('login'));
 
         $admin = $this->createUserWithRole('Admin');
@@ -911,7 +973,10 @@ class CustomerPropertyCatalogTest extends TestCase
             ->post(route('role.properties.inquiries.store', [
                 'roleSlug' => 'admin',
                 'property' => $property->id,
-            ]), ['message' => 'Please contact me.'])
+            ]), [
+                'message' => 'Please contact me.',
+                'recaptcha_token' => 'valid-captcha-token',
+            ])
             ->assertForbidden();
 
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -925,6 +990,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ]), [
                 'property_listing_id' => $unavailable->listings()->value('id'),
                 'message' => 'Please contact me.',
+                'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertSessionHasErrors('property_listing_id');
 

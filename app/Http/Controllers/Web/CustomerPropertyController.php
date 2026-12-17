@@ -9,10 +9,12 @@ use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Services\InquiryService;
 use App\Services\PropertyService;
+use App\Support\ReCaptcha;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 
 class CustomerPropertyController
@@ -123,6 +125,15 @@ class CustomerPropertyController
         string $roleSlug,
         string $property
     ): RedirectResponse {
+        if (! ReCaptcha::verifySubmission(
+            $request->input('recaptcha_token'),
+            'customer_inquiry'
+        )) {
+            throw ValidationException::withMessages([
+                'recaptcha_token' => 'Security verification failed. Please try again.',
+            ]);
+        }
+
         $record = $this->propertyService->findAvailableProperty((int) $property);
         abort_if($record === null, 404);
 

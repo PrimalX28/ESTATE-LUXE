@@ -22,6 +22,9 @@
 @php
     $isEstateLuxeAdmin = \App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null);
     $isAgentWorkspace = ($activeRole ?? null)?->name === 'Agent';
+    $initialUnreadNotificationCount = auth()->check()
+        ? app(\App\Services\AppNotificationService::class)->unreadCountForUser(auth()->user())
+        : 0;
 @endphp
 <body @class([
     'min-h-screen antialiased',
@@ -36,10 +39,91 @@
             userMenuOpen: false,
             notificationsOpen: false,
             notificationItems: [],
-            unreadNotificationCount: 0,
+            unreadNotificationCount: {{ (int) $initialUnreadNotificationCount }},
             notificationsLoading: false,
             notificationActionInProgress: null,
             notificationError: '',
+            unreadCountPollingTimer: null,
+            unreadCountPollingInProgress: false,
+            unreadCountVisibilityHandler: null,
+            syncUnreadNotificationCount(count, notificationId = null, all = false) {
+                const nextCount = Math.max(0, Number(count) || 0);
+                this.unreadNotificationCount = nextCount;
+                window.dispatchEvent(new CustomEvent('estate-luxe:notifications-updated', {
+                    detail: {
+                        unreadCount: nextCount,
+                        notificationId,
+                        all,
+                    },
+                }));
+            },
+            startUnreadCountPolling() {
+                this.stopUnreadCountPolling();
+                this.unreadCountVisibilityHandler = () => {
+                    if (document.visibilityState === 'visible') {
+                        this.startUnreadCountPollingInterval();
+                        this.refreshUnreadNotificationCount();
+                    } else {
+                        this.stopUnreadCountPollingInterval();
+                    }
+                };
+
+                document.addEventListener('visibilitychange', this.unreadCountVisibilityHandler);
+                if (document.visibilityState === 'visible') {
+                    this.startUnreadCountPollingInterval();
+                }
+            },
+            startUnreadCountPollingInterval() {
+                if (this.unreadCountPollingTimer !== null) return;
+
+                this.unreadCountPollingTimer = window.setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.refreshUnreadNotificationCount();
+                    }
+                }, 30000);
+            },
+            stopUnreadCountPollingInterval() {
+                if (this.unreadCountPollingTimer !== null) {
+                    window.clearInterval(this.unreadCountPollingTimer);
+                    this.unreadCountPollingTimer = null;
+                }
+            },
+            stopUnreadCountPolling() {
+                this.stopUnreadCountPollingInterval();
+                if (this.unreadCountVisibilityHandler !== null) {
+                    document.removeEventListener('visibilitychange', this.unreadCountVisibilityHandler);
+                    this.unreadCountVisibilityHandler = null;
+                }
+            },
+            async refreshUnreadNotificationCount() {
+                if (
+                    this.unreadCountPollingInProgress
+                    || document.visibilityState !== 'visible'
+                ) return;
+
+                this.unreadCountPollingInProgress = true;
+                try {
+                    const response = await fetch('/notifications/unread-count', {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error('Unread count request failed.');
+
+                    const result = await response.json();
+                    if (!Number.isInteger(result.unread_count)) {
+                        throw new Error('Invalid unread count response.');
+                    }
+
+                    this.syncUnreadNotificationCount(result.unread_count);
+                } catch (error) {
+                    // Preserve the current valid badge count after a failed refresh.
+                } finally {
+                    this.unreadCountPollingInProgress = false;
+                }
+            },
+            destroy() {
+                this.stopUnreadCountPolling();
+            },
             async loadNotifications() {
                 if (this.notificationsLoading) return;
 
@@ -59,7 +143,7 @@
                     }
 
                     this.notificationItems = result.data;
-                    this.unreadNotificationCount = result.unread_count;
+                    this.syncUnreadNotificationCount(result.unread_count);
                 } catch (error) {
                     this.notificationError = 'Could not load notifications. Please try again.';
                 } finally {
@@ -96,7 +180,7 @@
                             ? { ...item, read_at: result.notification.read_at }
                             : item
                     );
-                    this.unreadNotificationCount = result.unread_count;
+                    this.syncUnreadNotificationCount(result.unread_count, notification.id, false);
                 } catch (error) {
                     this.notificationError = 'Could not update this notification. Please try again.';
                 } finally {
@@ -133,7 +217,7 @@
                         ...item,
                         read_at: item.read_at || readAt,
                     }));
-                    this.unreadNotificationCount = result.unread_count;
+                    this.syncUnreadNotificationCount(result.unread_count, null, true);
                 } catch (error) {
                     this.notificationError = 'Could not update notifications. Please try again.';
                 } finally {
@@ -147,7 +231,7 @@
                 return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
             },
         }"
-        x-init="sidebarCollapsed = localStorage.getItem('sidebar-collapsed') === 'true'"
+        x-init="sidebarCollapsed = localStorage.getItem('sidebar-collapsed') === 'true'; {{ auth()->check() ? 'startUnreadCountPolling()' : '' }}"
         @keydown.escape.window="sidebarOpen = false; userMenuOpen = false; notificationsOpen = false"
         class="min-h-screen"
     >
@@ -202,5 +286,6 @@
         </div>
     </div>
     @yield('scripts')
+    @include('components.recaptcha-script')
 </body>
 </html>

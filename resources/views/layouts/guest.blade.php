@@ -50,36 +50,6 @@
             <p class="mt-8 text-center text-xs text-slate-400">Protected access - {{ $agencyName }}</p>
         </section>
     </main>
-    @if (config('services.recaptcha.site_key'))
-        <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
-        <script>
-            document.addEventListener('submit', async function (event) {
-                const form = event.target.closest('form[data-recaptcha-action]');
-                if (!form) return;
-
-                event.preventDefault();
-                const button = form.querySelector('[type="submit"]');
-                if (button) {
-                    button.disabled = true;
-                    button.setAttribute('aria-busy', 'true');
-                }
-
-                try {
-                    const token = await grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {
-                        action: form.dataset.recaptchaAction
-                    });
-                    const input = form.querySelector('[name="recaptcha_token"]');
-                    if (input) input.value = token;
-                    form.submit();
-                } catch (error) {
-                    if (button) {
-                        button.disabled = false;
-                        button.removeAttribute('aria-busy');
-                    }
-                    alert('Security verification could not start. Please try again.');
-                }
-            }, true);
-        </script>
-    @endif
+    @include('components.recaptcha-script')
 </body>
 </html>

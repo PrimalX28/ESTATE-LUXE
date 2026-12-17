@@ -12,9 +12,11 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Services\AppointmentService;
 use App\Support\CustomerRole;
+use App\Support\ReCaptcha;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 
 class CustomerAppointmentController extends Controller
@@ -92,6 +94,15 @@ class CustomerAppointmentController extends Controller
     ): RedirectResponse {
         $this->ensureCustomer($request);
         $this->authorize('viewAnyAsCustomer', Appointment::class);
+
+        if (! ReCaptcha::verifySubmission(
+            $request->input('recaptcha_token'),
+            'customer_appointment'
+        )) {
+            throw ValidationException::withMessages([
+                'recaptcha_token' => 'Security verification failed. Please try again.',
+            ]);
+        }
 
         $customer = $request->user();
         abort_unless($customer instanceof User, 403);

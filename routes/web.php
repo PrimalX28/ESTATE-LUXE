@@ -97,6 +97,7 @@ Route::middleware(['auth', 'active.account'])
     ->name('notifications.')
     ->group(function () {
         Route::get('/', [AppNotificationController::class, 'listing'])->name('index');
+        Route::get('/unread-count', [AppNotificationController::class, 'unreadCount'])->name('unread-count');
         Route::post('/read-all', [AppNotificationController::class, 'markAllAsRead'])->name('read-all');
         Route::post('/{notification}/read', [AppNotificationController::class, 'markAsRead'])
             ->whereNumber('notification')

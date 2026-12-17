@@ -211,10 +211,12 @@
 
                                                 <form
                                                     method="POST"
+                                                    data-recaptcha-action="customer_appointment"
                                                     action="{{ route('role.inquiries.appointments.store', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry['id']]) }}"
                                                     class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
                                                 >
                                                     @csrf
+                                                    <input type="hidden" name="recaptcha_token" value="">
                                                     <div>
                                                         <label for="appointment-scheduled-at-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
                                                             Preferred date and time
@@ -241,6 +243,9 @@
                                                             class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
                                                         >{{ old('customer_message') }}</textarea>
                                                     </div>
+                                                    @error('recaptcha_token')
+                                                        <p class="sm:col-span-3 text-sm text-red-600" role="alert">{{ $message }}</p>
+                                                    @enderror
                                                     <button type="submit" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155]/50">
                                                         Request appointment
                                                     </button>
