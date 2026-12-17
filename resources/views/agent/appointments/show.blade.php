@@ -15,8 +15,8 @@
 @section('content')
     @php
         $inquiry = $appointment->inquiry;
-        $customer = $inquiry?->customer;
-        $property = $inquiry?->propertyListing?->property;
+        $customer = $appointment->customerForDisplay();
+        $property = $appointment->propertyForDisplay();
         $address = $property?->address?->address_line;
         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
         $pendingProposal = $appointment->pendingProposal;
@@ -24,9 +24,9 @@
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
         );
-        $activeAssignment = $appointment->activeAssignment;
-        $isCurrentAssignedAgent = $activeAssignment !== null
-            && (int) $activeAssignment->agent_id === (int) auth()->id()
+        $currentAgentAssignment = $appointment->currentAgentAssignment();
+        $isCurrentAssignedAgent = $currentAgentAssignment !== null
+            && (int) $currentAgentAssignment->agent_id === (int) auth()->id()
             && (bool) auth()->user()?->is_active;
         $appointmentEligibleForRescheduleReview = in_array($appointment->status, [
             \App\Models\Appointment::STATUS_CONFIRMED,
@@ -38,10 +38,17 @@
         $reviewableStatuses = [
             \App\Models\Appointment::STATUS_REQUESTED,
             \App\Models\Appointment::STATUS_ASSIGNED,
+            \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
         ];
+        $canMarkNoShow = in_array($appointment->status, [
+            \App\Models\Appointment::STATUS_CONFIRMED,
+            \App\Models\Appointment::STATUS_IN_PROGRESS,
+        ], true) && $appointment->scheduled_at?->isPast();
+        $canStartViewing = $appointment->scheduled_at !== null
+            && ! $appointment->scheduled_at->isFuture();
         $nextStatusLabel = match ($nextStatus) {
             \App\Models\Appointment::STATUS_CONFIRMED => 'Confirm Appointment',
-            \App\Models\Appointment::STATUS_IN_PROGRESS => 'Start Viewing',
+            \App\Models\Appointment::STATUS_IN_PROGRESS => $canStartViewing ? 'Start Viewing' : null,
             \App\Models\Appointment::STATUS_COMPLETED => 'Mark as Completed',
             default => null,
         };
@@ -89,21 +96,37 @@
                     </p>
                 </div>
                 @if ($nextStatus !== null && $nextStatusLabel !== null)
-                    <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status" value="{{ $nextStatus }}">
-                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 sm:w-auto">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                            {{ $nextStatusLabel }}
-                        </button>
-                    </form>
+                    <div class="flex flex-wrap gap-2">
+                        <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="{{ $nextStatus }}">
+                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 sm:w-auto">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                {{ $nextStatusLabel }}
+                            </button>
+                        </form>
+                        @if ($canMarkNoShow)
+                            <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="{{ \App\Models\Appointment::STATUS_NO_SHOW }}">
+                                <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg border border-amber-200 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300">
+                                    Mark No Show
+                                </button>
+                            </form>
+                        @endif
+                    </div>
                 @else
                     @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION && $pendingProposal)
                         <p class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700">
                             Waiting for the Customer to respond to the proposed time.
+                        </p>
+                    @elseif ($nextStatus === \App\Models\Appointment::STATUS_IN_PROGRESS && ! $canStartViewing)
+                        <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
+                            Start viewing is available at the confirmed appointment time.
                         </p>
                     @else
                         <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
@@ -113,6 +136,30 @@
                 @endif
             </div>
         </section>
+
+        @if ($appointment->isCancellable())
+            <form method="POST" action="{{ route('role.agent-appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
+                @csrf
+                @method('PATCH')
+                <label for="agent-cancellation-reason" class="block text-sm font-semibold text-[#0F172A]">Cancel this appointment</label>
+                <p class="mt-1 text-xs text-slate-500">A cancellation reason will be recorded.</p>
+                <input
+                    id="agent-cancellation-reason"
+                    name="reason"
+                    type="text"
+                    maxlength="2000"
+                    required
+                    value="{{ old('reason') }}"
+                    class="mt-3 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-300"
+                >
+                @error('reason')
+                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                @enderror
+                <button type="submit" class="mt-3 inline-flex items-center justify-center rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    Cancel Appointment
+                </button>
+            </form>
+        @endif
 
         @if (in_array($appointment->status, $reviewableStatuses, true) && ! $pendingProposal)
             <section class="grid gap-6 lg:grid-cols-2">

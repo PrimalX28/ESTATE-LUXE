@@ -23,18 +23,18 @@ class CancelAppointmentRequest extends FormRequest
             $activeRole = AdminDashboardAccess::activeRole($user);
         }
 
-        if ($activeRole?->name !== 'Admin') {
-            return false;
-        }
-
         $appointment = $this->resolveAppointment();
 
         if ($appointment === null) {
             // Let the controller/service return the standard not-found response.
-            return true;
+            return in_array($activeRole?->name, ['Admin', 'Agent'], true);
         }
 
-        return $user->can('cancel', $appointment);
+        return match ($activeRole?->name) {
+            'Admin' => $user->can('cancel', $appointment),
+            'Agent' => $user->can('cancelAsAgent', $appointment),
+            default => false,
+        };
     }
 
     public function rules(): array

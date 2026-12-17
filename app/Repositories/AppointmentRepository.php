@@ -41,6 +41,14 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                     ->where('appointment_type', 'like', $searchTerm)
                     ->orWhere('location', 'like', $searchTerm)
                     ->orWhere('notes', 'like', $searchTerm)
+                    ->orWhereHas('customer', function (Builder $customers) use ($searchTerm): void {
+                        $customers
+                            ->where('name', 'like', $searchTerm)
+                            ->orWhere('email', 'like', $searchTerm);
+                    })
+                    ->orWhereHas('property', function (Builder $properties) use ($searchTerm): void {
+                        $properties->where('title', 'like', $searchTerm);
+                    })
                     ->orWhereHas('inquiry', function (Builder $inquiries) use ($searchTerm): void {
                         $inquiries->where('subject', 'like', $searchTerm);
                     })
@@ -52,10 +60,23 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                     ->orWhereHas('inquiry.propertyListing.property', function (Builder $properties) use ($searchTerm): void {
                         $properties->where('title', 'like', $searchTerm);
                     })
-                    ->orWhereHas('activeAssignment.agent', function (Builder $agents) use ($searchTerm): void {
-                        $agents
-                            ->where('name', 'like', $searchTerm)
-                            ->orWhere('email', 'like', $searchTerm);
+                    ->orWhere(static function (Builder $legacyAppointments) use ($searchTerm): void {
+                        $legacyAppointments
+                            ->whereNull('property_id')
+                            ->whereHas('activeAssignment.agent', static function (Builder $agents) use ($searchTerm): void {
+                                $agents
+                                    ->where('name', 'like', $searchTerm)
+                                    ->orWhere('email', 'like', $searchTerm);
+                            });
+                    })
+                    ->orWhere(static function (Builder $propertyAppointments) use ($searchTerm): void {
+                        $propertyAppointments
+                            ->whereNotNull('property_id')
+                            ->whereHas('property.activeAssignment.agent', static function (Builder $agents) use ($searchTerm): void {
+                                $agents
+                                    ->where('name', 'like', $searchTerm)
+                                    ->orWhere('email', 'like', $searchTerm);
+                            });
                     });
 
                 if (ctype_digit($search)) {
@@ -69,9 +90,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         }
 
         if (($filters['agent_id'] ?? '') !== '') {
-            $query->whereHas('activeAssignment', function (Builder $assignments) use ($filters): void {
-                $assignments->where('agent_id', $filters['agent_id']);
-            });
+            $this->scopeAssignedToAgent($query, (int) $filters['agent_id']);
         }
 
         if (($filters['type'] ?? '') !== '') {
@@ -105,6 +124,14 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 $appointments
                     ->where('appointment_type', 'like', $searchTerm)
                     ->orWhere('location', 'like', $searchTerm)
+                    ->orWhereHas('customer', function (Builder $customers) use ($searchTerm): void {
+                        $customers
+                            ->where('name', 'like', $searchTerm)
+                            ->orWhere('email', 'like', $searchTerm);
+                    })
+                    ->orWhereHas('property', function (Builder $properties) use ($searchTerm): void {
+                        $properties->where('title', 'like', $searchTerm);
+                    })
                     ->orWhereHas('inquiry', function (Builder $inquiries) use ($searchTerm): void {
                         $inquiries->where('subject', 'like', $searchTerm);
                     })
@@ -152,7 +179,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     }
 
     /**
-     * Summarise an Agent's active appointments in a single aggregate query.
+     * Summarise an Agent's active property and appointment assignments in one query.
      *
      * Upcoming appointments are future-dated and still open (not completed or
      * cancelled). Using COUNT(DISTINCT ...) keeps the totals correct even if a
@@ -162,10 +189,9 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
      */
     public function getAgentAppointmentSummary(int $agentId): array
     {
-        $summary = Appointment::query()
-            ->join('appointment_assignments', 'appointment_assignments.appointment_id', '=', 'appointments.id')
-            ->where('appointment_assignments.agent_id', $agentId)
-            ->whereNull('appointment_assignments.unassigned_at')
+        $query = Appointment::query();
+        $this->scopeAssignedToAgent($query, $agentId);
+        $summary = $query
             ->selectRaw('COUNT(DISTINCT appointments.id) AS total')
             ->selectRaw(
                 "COUNT(DISTINCT CASE WHEN appointments.status IN ('requested', 'assigned', 'pending_confirmation', 'rescheduled') THEN appointments.id END) AS pending"
@@ -239,11 +265,25 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
             $query->where(function (Builder $appointments) use ($searchTerm): void {
                 $appointments
-                    ->whereHas('inquiry.propertyListing.property', function (Builder $properties) use ($searchTerm): void {
+                    ->whereHas('property', function (Builder $properties) use ($searchTerm): void {
                         $properties->where('title', 'like', $searchTerm);
                     })
-                    ->orWhereHas('activeAssignment.agent', function (Builder $agents) use ($searchTerm): void {
-                        $agents->where('name', 'like', $searchTerm);
+                    ->orWhereHas('inquiry.propertyListing.property', function (Builder $properties) use ($searchTerm): void {
+                        $properties->where('title', 'like', $searchTerm);
+                    })
+                    ->orWhere(static function (Builder $legacyAppointments) use ($searchTerm): void {
+                        $legacyAppointments
+                            ->whereNull('property_id')
+                            ->whereHas('activeAssignment.agent', static function (Builder $agents) use ($searchTerm): void {
+                                $agents->where('name', 'like', $searchTerm);
+                            });
+                    })
+                    ->orWhere(static function (Builder $propertyAppointments) use ($searchTerm): void {
+                        $propertyAppointments
+                            ->whereNotNull('property_id')
+                            ->whereHas('property.activeAssignment.agent', static function (Builder $agents) use ($searchTerm): void {
+                                $agents->where('name', 'like', $searchTerm);
+                            });
                     });
             });
         }
@@ -377,11 +417,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
     public function getStatuses(): Collection
     {
-        return Appointment::query()
-            ->select('status')
-            ->distinct()
-            ->orderBy('status')
-            ->pluck('status');
+        return collect(Appointment::STATUSES);
     }
 
     public function getAppointmentTypes(): Collection
@@ -395,15 +431,19 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
     public function getAgents(): Collection
     {
-        return AppointmentAssignment::query()
+        $agentIds = AppointmentAssignment::query()
             ->whereNull('unassigned_at')
-            ->with('agent:id,name,email')
-            ->get()
-            ->pluck('agent')
-            ->filter()
-            ->unique('id')
-            ->sortBy('name')
+            ->pluck('agent_id')
+            ->merge(PropertyAssignment::query()
+                ->whereNull('unassigned_at')
+                ->pluck('agent_id'))
+            ->unique()
             ->values();
+
+        return User::query()
+            ->whereIn('id', $agentIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
     }
 
     public function getEligibleInquiriesForAppointment(): Collection
@@ -442,6 +482,11 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             return null;
         }
 
+        return $this->findCurrentPropertyAssignmentForProperty($propertyId);
+    }
+
+    public function findCurrentPropertyAssignmentForProperty(int $propertyId): ?PropertyAssignment
+    {
         $property = Property::withTrashed()
             ->whereKey($propertyId)
             ->lockForUpdate()
@@ -452,6 +497,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         }
 
         return PropertyAssignment::query()
+            ->with('assigner:id,name')
             ->where('property_id', $propertyId)
             ->whereNull('unassigned_at')
             ->lockForUpdate()
@@ -527,11 +573,9 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $requestedEnd)
-            ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
-                $assignments->where('agent_id', $agentId);
-            })
-            ->lockForUpdate()
-            ->get(['id', 'scheduled_at', 'duration_minutes']);
+            ->lockForUpdate();
+        $this->scopeAssignedToAgent($appointments, $agentId);
+        $appointments = $appointments->get(['id', 'scheduled_at', 'duration_minutes']);
 
         return $appointments->contains(function (Appointment $appointment) use (
             $requestedStart,
@@ -591,11 +635,9 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $latestIncomingEnd)
-            ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
-                $assignments->where('agent_id', $agentId);
-            })
-            ->lockForUpdate()
-            ->get(['id', 'scheduled_at', 'duration_minutes']);
+            ->lockForUpdate();
+        $this->scopeAssignedToAgent($existingAppointments, $agentId);
+        $existingAppointments = $existingAppointments->get(['id', 'scheduled_at', 'duration_minutes']);
 
         foreach ($incomingSchedules as $index => $schedule) {
             foreach ($existingAppointments as $existingAppointment) {
@@ -660,8 +702,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     {
         return Appointment::query()
             ->with([
+                'customer:id,name,email,phone',
+                'property:id,title,address_id',
+                'property.address:id,address_line',
+                'property.activeAssignment.agent:id,name,email',
+                'property.activeAssignment.assigner:id,name',
                 'inquiry.customer:id,name,email,phone',
-                'inquiry.propertyListing.property:id,title',
+                'inquiry.propertyListing.property:id,title,address_id',
+                'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
+                'inquiry.propertyListing.property.activeAssignment.assigner:id,name',
                 'activeAssignment.agent:id,name,email',
             ])
             ->lockForUpdate()
@@ -720,25 +769,55 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function adminRelations(): array
     {
         return [
+            'customer:id,name,email,phone',
+            'property:id,title,address_id',
+            'property.address:id,address_line',
             'inquiry.customer:id,name,email,phone',
             'inquiry.messages.sender:id,name',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
+            'property.activeAssignment.agent:id,name,email',
+            'property.activeAssignment.assigner:id,name',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
+            'inquiry.propertyListing.property.activeAssignment.assigner:id,name',
             'activeAssignment.agent:id,name,email',
             'activeAssignment.assigner:id,name',
             'statusHistories.changedBy:id,name',
         ];
     }
 
+    private function scopeAssignedToAgent(Builder $query, int $agentId): void
+    {
+        $query->where(static function (Builder $appointments) use ($agentId): void {
+            $appointments
+                ->where(static function (Builder $propertyAppointments) use ($agentId): void {
+                    $propertyAppointments
+                        ->whereNotNull('property_id')
+                        ->whereHas('property.activeAssignment', static function (Builder $assignments) use ($agentId): void {
+                            $assignments->where('agent_id', $agentId);
+                        });
+                })
+                ->orWhere(static function (Builder $otherAppointments) use ($agentId): void {
+                    $otherAppointments
+                        ->whereNull('property_id')
+                        ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
+                            $assignments->where('agent_id', $agentId);
+                        });
+                });
+        });
+    }
+
     /**
-     * Scope appointments to those with an active assignment to the given Agent.
+     * Scope appointments to the Agent currently assigned to the property or appointment.
      */
     private function agentAppointmentsQuery(int $agentId): Builder
     {
-        return $this->model->newQuery()
+        $query = $this->model->newQuery()
             ->select([
                 'id',
                 'inquiry_id',
+                'customer_id',
+                'property_id',
                 'appointment_type',
                 'scheduled_at',
                 'duration_minutes',
@@ -746,10 +825,10 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 'location',
                 'customer_message',
                 'created_at',
-            ])
-            ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
-                $assignments->where('agent_id', $agentId);
-            });
+            ]);
+        $this->scopeAssignedToAgent($query, $agentId);
+
+        return $query;
     }
 
     /**
@@ -758,9 +837,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function agentRelations(): array
     {
         return [
+            'customer:id,name,email,phone',
+            'property:id,title,address_id',
+            'property.address:id,address_line',
             'inquiry.customer:id,name,email,phone',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
+            'activeAssignment.agent:id,name,email',
+            'property.activeAssignment.agent:id,name,email',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
         ];
     }
 
@@ -809,17 +894,23 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'proposals.proposedBy:id,name',
             'pendingProposal',
             'activeAssignment.agent:id,name',
+            'property.activeAssignment.agent:id,name',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name',
         ];
     }
 
     /**
-     * Scope appointments to inquiries owned by the given Customer.
+     * Scope appointments to standalone customer records or legacy owned inquiries.
      */
     private function customerAppointmentsQuery(int $customerId): Builder
     {
         return $this->model->newQuery()
-            ->whereHas('inquiry', static function (Builder $inquiries) use ($customerId): void {
-                $inquiries->where('customer_id', $customerId);
+            ->where(static function (Builder $appointments) use ($customerId): void {
+                $appointments
+                    ->where('customer_id', $customerId)
+                    ->orWhereHas('inquiry', static function (Builder $inquiries) use ($customerId): void {
+                        $inquiries->where('customer_id', $customerId);
+                    });
             });
     }
 
@@ -832,10 +923,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function customerRelations(): array
     {
         return [
+            'customer:id,name,email,phone',
+            'property:id,title,address_id',
+            'property.address:id,address_line',
             'inquiry:id,subject,property_listing_id,customer_id',
             'inquiry.propertyListing:id,property_id',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
+            'property.activeAssignment.agent:id,name,email,phone,is_active',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,phone,is_active',
             'activeAssignment.agent:id,name,email,phone,is_active',
         ];
     }
@@ -863,9 +959,8 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                         'created_at',
                     ])
                     ->selectRaw(
-                        'CASE WHEN previous_status = ? AND new_status = ? THEN remarks WHEN remarks LIKE ? THEN ? ELSE NULL END AS customer_visible_reason',
+                        'CASE WHEN new_status = ? THEN remarks WHEN remarks LIKE ? THEN ? ELSE NULL END AS customer_visible_reason',
                         [
-                            Appointment::STATUS_PENDING,
                             Appointment::STATUS_REJECTED,
                             'Agent counter-proposal invalidated:%',
                             'The Agent assignment changed, so the previous counter-proposal is no longer valid. You can submit a new rescheduling request.',

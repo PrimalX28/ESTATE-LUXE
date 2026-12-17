@@ -49,8 +49,8 @@ class LocalRbacSeederTest extends TestCase
 
         $this->seed(LocalRbacSeeder::class);
 
-        $this->assertSame(5, User::query()->count());
-        $this->assertSame(7, Role::query()->count());
+        $this->assertSame(11, User::query()->count());
+        $this->assertSame(8, Role::query()->count());
         $this->assertSame(8, Permission::query()->count());
 
         $this->assertTrue(
@@ -236,6 +236,42 @@ class LocalRbacSeederTest extends TestCase
         }
     }
 
+    public function test_seeded_admin_logs_in_and_lands_on_the_admin_dashboard(): void
+    {
+        $this->seed(LocalRbacSeeder::class);
+
+        $admin = User::query()
+            ->where('email', 'admin@estateluxe.local')
+            ->firstOrFail();
+
+        $this->post(route('login'), [
+            'email' => 'admin@estateluxe.local',
+            'password' => LocalRbacSeeder::ADMIN_PASSWORD,
+        ])->assertRedirect('/admin/dashboard');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/admin/dashboard')->assertOk();
+    }
+
+    public function test_local_seeder_creates_five_agents_with_the_agent_role_and_password(): void
+    {
+        $this->seed(LocalRbacSeeder::class);
+
+        $agentRole = Role::query()
+            ->where('name', 'Agent')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+
+        foreach (range(1, 5) as $number) {
+            $agent = User::query()
+                ->where('email', "agent{$number}@estateluxe.local")
+                ->firstOrFail();
+
+            $this->assertTrue($agent->hasRole($agentRole));
+            $this->assertTrue(Hash::check(LocalRbacSeeder::AGENT_PASSWORD, $agent->password));
+        }
+    }
+
     public function test_seeded_accounts_have_exact_role_and_permission_assignments(): void
     {
         $this->seed(LocalRbacSeeder::class);
@@ -245,6 +281,15 @@ class LocalRbacSeederTest extends TestCase
                 'super-admin',
                 self::STARTER_PERMISSIONS,
             ],
+            'admin@estateluxe.local' => [
+                'Admin',
+                ['manage appointments', 'manage contracts', 'manage settings'],
+            ],
+            'agent1@estateluxe.local' => ['Agent', []],
+            'agent2@estateluxe.local' => ['Agent', []],
+            'agent3@estateluxe.local' => ['Agent', []],
+            'agent4@estateluxe.local' => ['Agent', []],
+            'agent5@estateluxe.local' => ['Agent', []],
             'users.rbac1331@gmail.com' => [
                 'user-administrator',
                 ['manage users'],

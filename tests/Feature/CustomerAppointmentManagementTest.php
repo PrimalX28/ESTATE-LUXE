@@ -419,6 +419,114 @@ class CustomerAppointmentManagementTest extends TestCase
         ]);
     }
 
+    public function test_standalone_viewing_request_is_assigned_to_the_property_agent_and_appears_in_their_dashboard(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Property Agent');
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
+        $scheduledAt = now()->addDays(3)->setTime(10, 0);
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                'property_id' => $property->id,
+                'preferred_date' => $scheduledAt->format('Y-m-d'),
+                'preferred_time' => $scheduledAt->format('H:i'),
+                'customer_message' => 'Please contact me before the viewing.',
+                'recaptcha_token' => 'valid-captcha-token',
+            ])
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+            ->assertSessionHas(
+                'status',
+                "Viewing request submitted. The property's assigned Agent will review it."
+            );
+
+        $appointment = Appointment::query()
+            ->where('property_id', $property->id)
+            ->sole();
+
+        $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->status);
+        $this->assertSame($customer->id, $appointment->customer_id);
+        $this->assertSame(
+            $scheduledAt->timestamp,
+            $appointment->scheduled_at->timestamp
+        );
+        $this->assertDatabaseCount('appointment_assignments', 0);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'previous_status' => Appointment::STATUS_REQUESTED,
+            'new_status' => Appointment::STATUS_ASSIGNED,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $agent->id,
+            'type' => 'appointment.assigned',
+        ]);
+
+        $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertSee('#'.$appointment->id)
+            ->assertSee($customer->name)
+            ->assertSee($property->title)
+            ->assertSee('Assigned');
+
+        $this->get(route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]))
+            ->assertOk()
+            ->assertSee('Confirm Appointment')
+            ->assertSee($customer->name)
+            ->assertSee($property->title);
+
+        $this->actingAs($admin)
+            ->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Property Agent')
+            ->assertSee($agent->name)
+            ->assertDontSee('name="agent_id"', false);
+    }
+
+    public function test_standalone_viewing_request_without_an_active_property_agent_stays_unassigned_for_admin(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $admin->forceFill(['is_active' => true])->save();
+        $customer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $scheduledAt = now()->addDays(3)->setTime(10, 0);
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                'property_id' => $property->id,
+                'preferred_date' => $scheduledAt->format('Y-m-d'),
+                'preferred_time' => $scheduledAt->format('H:i'),
+                'recaptcha_token' => 'valid-captcha-token',
+            ])
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+            ->assertSessionHas(
+                'status',
+                'Viewing request submitted. An Admin will assign an Agent to the property before it is reviewed.'
+            );
+
+        $appointment = Appointment::query()
+            ->where('property_id', $property->id)
+            ->sole();
+
+        $this->assertSame(Appointment::STATUS_REQUESTED, $appointment->status);
+        $this->assertNull($appointment->activeAssignment);
+        $this->assertDatabaseCount('appointment_assignments', 0);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $admin->id,
+            'type' => 'appointment.requested',
+        ]);
+    }
+
     public function test_customer_appointment_is_not_created_when_captcha_is_missing_or_invalid(): void
     {
         $customer = $this->createUserWithRole('Customer');

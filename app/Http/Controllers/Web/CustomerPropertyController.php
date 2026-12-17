@@ -180,39 +180,31 @@ class CustomerPropertyController
             ->all();
         $primaryImageId = $property->media->firstWhere('is_primary', true)?->getKey();
         $coverImage = collect($images)->firstWhere('id', $primaryImageId) ?? ($images[0] ?? null);
-        $listingAgent = null;
+        $assignedAgents = [];
 
         if ($withDetail) {
-            $assignment = PropertyAssignment::query()
+            $assignments = PropertyAssignment::query()
                 ->where('property_id', $property->getKey())
                 ->whereNull('unassigned_at')
-                ->with('agent')
-                ->first();
-            $agent = $assignment?->agent;
+                ->with('agent.roles')
+                ->orderBy('assigned_at')
+                ->get();
 
-            if (
-                $agent instanceof User
-                && (bool) $agent->is_active
-                && $agent->hasRole('Agent', 'web')
-            ) {
-                $listingAgent = [
-                    'id' => (int) $agent->getKey(),
-                    'name' => $agent->name,
-                    'email' => $agent->email,
-                    'phone' => $agent->phone,
-                    'image' => null,
-                    'active_properties' => PropertyAssignment::query()
-                        ->where('agent_id', $agent->getKey())
-                        ->whereNull('unassigned_at')
-                        ->whereHas('property', static function ($propertyQuery): void {
-                            $propertyQuery
-                                ->where('approval_status', 'approved')
-                                ->whereHas('listings', static function ($listingQuery): void {
-                                    $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
-                                });
-                        })
-                        ->count(),
-                ];
+            foreach ($assignments as $assignment) {
+                $agent = $assignment->agent;
+
+                if (
+                    $agent instanceof User
+                    && (bool) $agent->is_active
+                    && $agent->hasRole('Agent', 'web')
+                ) {
+                    $assignedAgents[] = [
+                        'id' => (int) $agent->getKey(),
+                        'name' => $agent->name,
+                        'email' => $agent->email,
+                        'phone' => $agent->phone,
+                    ];
+                }
             }
         }
 
@@ -242,7 +234,7 @@ class CustomerPropertyController
             ]),
             'image' => $coverImage,
             'images' => $images,
-            'listing_agent' => $listingAgent,
+            'assigned_agents' => $assignedAgents,
         ];
 
         if ($withDetail) {

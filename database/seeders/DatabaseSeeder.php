@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             $this->call(MasterDataCategorySeeder::class);
             $this->call(MasterDataItemSeeder::class);
             $this->call(MyanmarAdministrativeDivisionSeeder::class);
+            $this->call(PropertyCategorySeeder::class);
         }
     }
 }

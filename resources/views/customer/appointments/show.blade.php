@@ -62,9 +62,9 @@
 @section('content')
     @php
         $roleSlug = $roleSlug ?? request()->route('roleSlug');
-        $property = $appointment->inquiry?->propertyListing?->property;
-        $agent = $appointment->activeAssignment?->agent;
-        $activeAgentId = (int) ($appointment->activeAssignment?->agent_id ?? 0);
+        $property = $appointment->propertyForDisplay();
+        $agent = $appointment->assignedAgent();
+        $activeAgentId = (int) ($appointment->assignedAgentId() ?? 0);
         $pendingProposal = $appointment->pendingProposal;
         $hasPendingCustomerRescheduleRequest = $appointment->proposals->contains(
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
@@ -184,6 +184,13 @@
                     </div>
                 @endif
             </div>
+
+            @if ($appointment->customer_message)
+                <div class="border-t border-slate-100 px-5 py-4">
+                    <p class="cw-detail-label">Additional message</p>
+                    <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $appointment->customer_message }}</p>
+                </div>
+            @endif
         </div>
 
         @if ($canRequestReschedule)

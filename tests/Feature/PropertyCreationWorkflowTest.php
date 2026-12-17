@@ -157,6 +157,42 @@ class PropertyCreationWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_admin_property_form_lists_active_agents_from_user_accounts(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$firstAgent] = $this->createUserWithRoles('Agent');
+        [$secondAgent] = $this->createUserWithRoles('Agent');
+        [$inactiveAgent] = $this->createUserWithRoles('Agent');
+        $nonAgent = User::factory()->create(['name' => 'Not an Agent']);
+
+        $firstAgent->forceFill([
+            'name' => 'Database Agent One',
+            'email' => 'agent-one@example.test',
+            'is_active' => true,
+        ])->save();
+        $secondAgent->forceFill([
+            'name' => 'Database Agent Two',
+            'email' => 'agent-two@example.test',
+            'is_active' => true,
+        ])->save();
+        $inactiveAgent->forceFill([
+            'name' => 'Inactive Agent',
+            'is_active' => false,
+        ])->save();
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.add-property', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('Database Agent One')
+            ->assertSee('agent-one@example.test')
+            ->assertSee('Database Agent Two')
+            ->assertSee('agent-two@example.test')
+            ->assertDontSee('Inactive Agent')
+            ->assertDontSee($nonAgent->name)
+            ->assertDontSee('Nandar Khin');
+    }
+
     public function test_agent_role_is_not_enough_when_another_role_is_active(): void
     {
         [$user, , $customerRole] = $this->createUserWithRoles('Agent', 'Customer');

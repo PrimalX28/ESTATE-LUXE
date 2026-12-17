@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Services;
 
@@ -176,9 +176,9 @@ class AppointmentService
 
         return DB::transaction(function () use ($id, $data, $admin): Appointment {
             $appointment = $this->appointmentRepository->findAppointmentForUpdate($id);
-            $activeAssignment = $appointment->activeAssignment;
-            $agentId = $activeAssignment?->agent_id !== null
-                ? (int) $activeAssignment->agent_id
+            $currentAgentAssignment = $appointment->currentAgentAssignment();
+            $agentId = $currentAgentAssignment?->agent_id !== null
+                ? (int) $currentAgentAssignment->agent_id
                 : null;
 
             $scheduledAt = Carbon::parse($data['scheduled_at']);
@@ -249,7 +249,7 @@ class AppointmentService
             if ($detailsChanged) {
                 $this->notifyCustomerAndAgent(
                     $appointment,
-                    $activeAssignment?->agent,
+                    $currentAgentAssignment?->agent,
                     $admin,
                     'appointment.updated',
                     'Appointment updated',
@@ -375,7 +375,7 @@ class AppointmentService
                 ]);
             }
 
-            $agentId = $appointment->activeAssignment?->agent_id;
+            $agentId = $appointment->assignedAgentId();
             if ($agentId === null) {
                 throw ValidationException::withMessages([
                     'status' => 'This appointment has no active assigned Agent.',
@@ -519,12 +519,22 @@ class AppointmentService
         }
     }
 
-    public function cancelAppointment(int $id, string $reason, User $admin): Appointment
+    public function cancelAppointment(int $id, string $reason, User $actor): Appointment
     {
-        $this->authorizeAdminContext($admin);
+        $activeRole = AdminDashboardAccess::activeRole($actor);
+        if ($activeRole?->name === 'Admin') {
+            $this->authorizeAdminContext($actor);
+        } elseif ($activeRole?->name !== 'Agent') {
+            abort(403);
+        }
 
-        return DB::transaction(function () use ($id, $reason, $admin): Appointment {
-            $appointment = $this->appointmentRepository->findAppointmentForUpdate($id);
+        return DB::transaction(function () use ($id, $reason, $actor, $activeRole): Appointment {
+            $appointment = $activeRole?->name === 'Agent'
+                ? $this->appointmentRepository->findAgentAppointmentForUpdate(
+                    (int) $actor->getKey(),
+                    $id
+                )
+                : $this->appointmentRepository->findAppointmentForUpdate($id);
             $previousStatus = (string) $appointment->status;
 
             if ($previousStatus === Appointment::STATUS_CANCELLED) {
@@ -554,7 +564,7 @@ class AppointmentService
 
             $this->appointmentRepository->createAppointmentHistory([
                 'appointment_id' => $appointment->id,
-                'changed_by' => $admin->id,
+                'changed_by' => $actor->id,
                 'previous_status' => $previousStatus,
                 'new_status' => Appointment::STATUS_CANCELLED,
                 'previous_scheduled_at' => $scheduledAt,
@@ -562,11 +572,11 @@ class AppointmentService
                 'remarks' => $reason,
             ]);
 
-            $currentAgent = $appointment->activeAssignment?->agent;
+            $currentAgent = $appointment->assignedAgent();
             $this->notifyCustomerAndAgent(
                 $appointment,
                 $currentAgent,
-                $admin,
+                $actor,
                 'appointment.cancelled',
                 'Appointment cancelled',
                 'The appointment has been cancelled.',
@@ -578,7 +588,9 @@ class AppointmentService
                 ]
             );
 
-            return $this->getAppointmentDetails((int) $appointment->id);
+            return $activeRole?->name === 'Agent'
+                ? $this->getAgentAppointmentDetails($actor, (int) $appointment->id)
+                : $this->getAppointmentDetails((int) $appointment->id);
         });
     }
 
@@ -596,7 +608,7 @@ class AppointmentService
                     ->where('roles.guard_name', 'web');
             })
             ->get();
-        $agent = $appointment->activeAssignment?->agent;
+        $agent = $appointment->assignedAgent();
         $data = array_filter([
             'appointment_id' => (int) $appointment->getKey(),
             'inquiry_id' => (int) $appointment->inquiry_id,
@@ -651,7 +663,23 @@ class AppointmentService
                 ]);
             }
 
-            if ($newStatus !== $expectedStatus) {
+            $scheduledAt = $appointment->scheduled_at?->copy();
+            if ($newStatus === Appointment::STATUS_NO_SHOW) {
+                if (
+                    ! in_array($previousStatus, [
+                        Appointment::STATUS_CONFIRMED,
+                        Appointment::STATUS_IN_PROGRESS,
+                    ], true)
+                    || $scheduledAt === null
+                    || $scheduledAt->isFuture()
+                ) {
+                    throw ValidationException::withMessages([
+                        'status' => 'An appointment can be marked No Show only after its confirmed viewing time.',
+                    ]);
+                }
+
+                $expectedStatus = Appointment::STATUS_NO_SHOW;
+            } elseif ($newStatus !== $expectedStatus) {
                 throw ValidationException::withMessages([
                     'status' => 'The requested status change is not allowed.',
                 ]);
@@ -663,7 +691,6 @@ class AppointmentService
                 ]);
             }
 
-            $scheduledAt = $appointment->scheduled_at?->copy();
             if ($expectedStatus === Appointment::STATUS_CONFIRMED) {
                 if ($scheduledAt === null || ! $scheduledAt->isFuture()) {
                     throw ValidationException::withMessages([
@@ -687,6 +714,15 @@ class AppointmentService
                         'status' => 'The requested time is no longer available for the Agent.',
                     ]);
                 }
+            }
+
+            if (
+                $expectedStatus === Appointment::STATUS_IN_PROGRESS
+                && ($scheduledAt === null || $scheduledAt->isFuture())
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'A viewing can start only at or after its confirmed appointment time.',
+                ]);
             }
 
             $appointment = $this->appointmentRepository->updateAppointment($appointment, [
@@ -797,7 +833,18 @@ class AppointmentService
 
         return DB::transaction(function () use ($appointmentId, $agentId, $admin): Appointment {
             $appointment = $this->appointmentRepository->findAppointmentForUpdate($appointmentId);
-            if ($appointment->status === Appointment::STATUS_CANCELLED || $appointment->status === Appointment::STATUS_COMPLETED) {
+            if ($appointment->property_id !== null) {
+                throw ValidationException::withMessages([
+                    'agent_id' => 'Assign an Agent to the property instead of the appointment.',
+                ]);
+            }
+
+            if (in_array($appointment->status, [
+                Appointment::STATUS_CANCELLED,
+                Appointment::STATUS_COMPLETED,
+                Appointment::STATUS_REJECTED,
+                Appointment::STATUS_NO_SHOW,
+            ], true)) {
                 throw ValidationException::withMessages(['agent_id' => 'This appointment can no longer be assigned.']);
             }
 
@@ -1008,11 +1055,7 @@ class AppointmentService
                 ]);
             }
 
-            $activeAssignment = $appointment->activeAssignment;
-            if (
-                $activeAssignment === null
-                || (int) $activeAssignment->agent_id !== (int) $agent->getKey()
-            ) {
+            if ($appointment->assignedAgentId() !== (int) $agent->getKey()) {
                 abort(403);
             }
 
@@ -1337,8 +1380,9 @@ class AppointmentService
     }
 
     /**
-     * Create a standalone property-viewing request. Inquiries remain a separate
-     * contact channel and are not required to request a viewing.
+     * Create a standalone property-viewing request and assign the property's
+     * current active Agent when available. Inquiries remain a separate contact
+     * channel and are not required to request a viewing.
      *
      * @param array{property_id: int, preferred_date: string, preferred_time: string, customer_message?: string} $data
      */
@@ -1370,6 +1414,13 @@ class AppointmentService
         }
 
         return DB::transaction(function () use ($customer, $property, $scheduledAt, $data): Appointment {
+            $propertyAssignment = $this->appointmentRepository
+                ->findCurrentPropertyAssignmentForProperty((int) $property->getKey());
+            $agent = $propertyAssignment === null
+                ? null
+                : $this->appointmentRepository->findActiveAgentForAppointment(
+                    (int) $propertyAssignment->agent_id
+                );
             $customerMessage = trim((string) ($data['customer_message'] ?? ''));
 
             $appointment = $this->appointmentRepository->createAppointment([
@@ -1396,7 +1447,40 @@ class AppointmentService
                 'remarks' => 'Customer submitted a standalone property viewing request.',
             ]);
 
-            $this->notifyActiveAdminsOfUnassignedAppointmentRequest($appointment);
+            if ($agent !== null && $propertyAssignment !== null) {
+                $appointment = $this->appointmentRepository->updateAppointment($appointment, [
+                    'status' => Appointment::STATUS_ASSIGNED,
+                ]);
+
+                $this->appointmentRepository->createAppointmentHistory([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'changed_by' => (int) $propertyAssignment->assigned_by,
+                    'previous_status' => Appointment::STATUS_REQUESTED,
+                    'new_status' => Appointment::STATUS_ASSIGNED,
+                    'previous_scheduled_at' => $scheduledAt,
+                    'new_scheduled_at' => $scheduledAt,
+                    'remarks' => "Appointment automatically assigned to the property's current Agent, "
+                        .$agent->name.'.',
+                ]);
+
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $agent,
+                    $propertyAssignment->assigner ?? $customer,
+                    'appointment.assigned',
+                    'Property viewing request assigned',
+                    "The viewing request was assigned to the property's current Agent.",
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'customer_id' => (int) $customer->getKey(),
+                        'property_id' => (int) $property->getKey(),
+                        'agent_id' => (int) $agent->getKey(),
+                        'status' => Appointment::STATUS_ASSIGNED,
+                    ]
+                );
+            } else {
+                $this->notifyActiveAdminsOfUnassignedAppointmentRequest($appointment);
+            }
 
             return $appointment;
         });
@@ -1545,7 +1629,7 @@ class AppointmentService
             $previousScheduledAt = $appointment->scheduled_at?->copy();
             $previousStatus = (string) $appointment->status;
             $proposedAt = $proposal->proposed_datetime;
-            $assignedAgentId = $appointment->activeAssignment?->agent_id;
+            $assignedAgentId = $appointment->assignedAgentId();
             $assignedAgent = $assignedAgentId !== null
                 ? $this->appointmentRepository->findActiveAgentForAppointment(
                     (int) $assignedAgentId
@@ -1615,16 +1699,19 @@ class AppointmentService
                 $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
                     'status' => AppointmentProposal::STATUS_DECLINED,
                 ]);
+                $appointment = $this->appointmentRepository->updateAppointment($appointment, [
+                    'status' => Appointment::STATUS_ASSIGNED,
+                ]);
 
                 $this->appointmentRepository->createAppointmentHistory([
                     'appointment_id' => (int) $appointment->getKey(),
                     'changed_by' => (int) $customer->getKey(),
                     'previous_status' => $previousStatus,
-                    'new_status' => $previousStatus,
+                    'new_status' => Appointment::STATUS_ASSIGNED,
                     'previous_scheduled_at' => $previousScheduledAt,
                     'new_scheduled_at' => $previousScheduledAt,
                     'remarks' => 'Customer declined appointment proposal #'
-                        .$proposal->getKey().'.',
+                        .$proposal->getKey().'; the appointment returned to Assigned for Agent review.',
                 ]);
 
                 $this->notifyCustomerAndAgent(
@@ -1638,7 +1725,7 @@ class AppointmentService
                         'appointment_id' => (int) $appointment->getKey(),
                         'inquiry_id' => (int) $appointment->inquiry_id,
                         'proposal_id' => (int) $proposal->getKey(),
-                        'status' => $previousStatus,
+                        'status' => Appointment::STATUS_ASSIGNED,
                     ]
                 );
             }
@@ -1721,8 +1808,7 @@ class AppointmentService
                 ]);
             }
 
-            $activeAssignment = $appointment->activeAssignment;
-            $assignedAgentId = $activeAssignment?->agent_id;
+            $assignedAgentId = $appointment->assignedAgentId();
             if (
                 $assignedAgentId === null
                 || (int) $proposal->proposed_by !== (int) $assignedAgentId
@@ -1851,12 +1937,20 @@ class AppointmentService
 
     private function notifyActiveAdminsOfUnassignedAppointmentRequest(Appointment $appointment): void
     {
-        $data = [
+        $data = array_filter([
             'appointment_id' => (int) $appointment->getKey(),
-            'inquiry_id' => (int) $appointment->inquiry_id,
+            'inquiry_id' => $appointment->inquiry_id !== null
+                ? (int) $appointment->inquiry_id
+                : null,
+            'customer_id' => $appointment->customer_id !== null
+                ? (int) $appointment->customer_id
+                : null,
+            'property_id' => $appointment->property_id !== null
+                ? (int) $appointment->property_id
+                : null,
             'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
             'assignment_required' => true,
-        ];
+        ], static fn ($value): bool => $value !== null);
 
         User::query()
             ->where('is_active', true)
@@ -1867,8 +1961,8 @@ class AppointmentService
             ->each(function (User $admin) use ($data): void {
                 $this->appNotificationService->createForRecipient($admin, [
                     'type' => 'appointment.requested',
-                    'title' => 'Unassigned appointment requires assignment',
-                    'message' => 'An appointment has no eligible active Agent and needs assignment.',
+                    'title' => 'Property Agent needed for viewing request',
+                    'message' => 'A viewing request is waiting for an Agent to be assigned to its property.',
                     'data' => $data,
                 ]);
             });
@@ -1897,16 +1991,9 @@ class AppointmentService
         string $message,
         array $data
     ): void {
-        $customer = Inquiry::query()
-            ->whereKey($appointment->inquiry_id)
-            ->with('customer')
-            ->first()?->customer;
+        $customer = $appointment->customerForDisplay();
 
-        if ($agent !== null) {
-            $agent = $appointment->activeAssignment()
-                ->with('agent')
-                ->first()?->agent ?? $agent;
-        }
+        $agent = $appointment->assignedAgent() ?? $agent;
 
         $recipients = collect([$customer, $agent])
             ->filter(static fn ($recipient): bool => $recipient instanceof User)

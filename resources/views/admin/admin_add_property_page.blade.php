@@ -1428,12 +1428,7 @@
     const OWNER_OPTIONS = Object.entries(@json($ownerDropdown))
       .map(([id, name]) => ({ id, name, meta: '' }));
 
-    const SAMPLE_AGENTS = [
-      { id: '201', name: 'Nandar Khin', meta: 'Senior Luxury Advisor · Bahan & Yankin' },
-      { id: '202', name: 'Aung Kaung Myat', meta: 'Residential & Land Specialist · Mayangone' },
-      { id: '203', name: 'Htet Ei Mon', meta: 'Commercial & Condominiums · Downtown' },
-      { id: '204', name: 'Sai Wunna', meta: 'Private Client Advisor · Mandalay & Shan' },
-    ];
+    const AGENT_OPTIONS = @json($agentDropdown);
 
     function setupSearchableCombobox(type, items) {
       const searchInput = document.getElementById(`${type}_search`);
@@ -1515,7 +1510,7 @@
     }
 
     setupSearchableCombobox('owner', OWNER_OPTIONS);
-    setupSearchableCombobox('agent', SAMPLE_AGENTS);
+    setupSearchableCombobox('agent', AGENT_OPTIONS);
 
     function resetFormForNewEntry() {
       const form = document.getElementById('add-property-form');

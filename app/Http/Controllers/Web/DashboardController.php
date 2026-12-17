@@ -4,21 +4,16 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
-use App\Models\Contract;
-use App\Models\Deal;
 use App\Models\Inquiry;
 use App\Models\Media;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Property;
-use App\Services\DealService;
 use App\Services\InquiryService;
 use App\Services\PropertyService;
-use App\Services\ContractService;
 use App\Services\users as UserAdministrationService;
 use App\Services\AppointmentService;
-use App\Support\AdminContractAccess;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -33,9 +28,7 @@ class DashboardController extends Controller
         private readonly PropertyService $propertyService,
         private readonly UserAdministrationService $userAdministrationService,
         private readonly AppointmentService $appointmentService,
-        private readonly DealService $dealService,
-        private readonly InquiryService $inquiryService,
-        private readonly ContractService $contractService
+        private readonly InquiryService $inquiryService
     ) {
         parent::__construct($propertyService);
     }
@@ -147,34 +140,39 @@ class DashboardController extends Controller
             $appointmentStatistics = Appointment::query()
                 ->selectRaw('COUNT(*) AS total_appointments')
                 ->selectRaw(
-                    'COUNT(CASE WHEN scheduled_at > ? AND status NOT IN (?, ?) THEN 1 END) AS upcoming_appointments',
-                    [now(), Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED]
+                    'COUNT(CASE WHEN scheduled_at > ? AND status NOT IN (?, ?, ?, ?) THEN 1 END) AS upcoming_appointments',
+                    [
+                        now(),
+                        Appointment::STATUS_COMPLETED,
+                        Appointment::STATUS_CANCELLED,
+                        Appointment::STATUS_REJECTED,
+                        Appointment::STATUS_NO_SHOW,
+                    ]
                 )
                 ->first();
 
             $upcomingAppointments = Appointment::query()
                 ->with([
+                    'customer:id,name',
+                    'property:id,title',
                     'inquiry:id,customer_id,property_listing_id',
                     'inquiry.customer:id,name',
                     'inquiry.propertyListing:id,property_id',
                     'inquiry.propertyListing.property:id,title',
+                    'property.activeAssignment.agent:id,name',
                     'activeAssignment.agent:id,name',
                 ])
                 ->where('scheduled_at', '>', now())
-                ->whereNotIn('status', [Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED])
+                ->whereNotIn('status', [
+                    Appointment::STATUS_COMPLETED,
+                    Appointment::STATUS_CANCELLED,
+                    Appointment::STATUS_REJECTED,
+                    Appointment::STATUS_NO_SHOW,
+                ])
                 ->orderBy('scheduled_at')
                 ->limit(5)
-                ->get(['id', 'inquiry_id', 'scheduled_at', 'status']);
+                ->get(['id', 'inquiry_id', 'customer_id', 'property_id', 'scheduled_at', 'status']);
         }
-
-        $dealStatistics = $isAdminDashboardRole
-            ? Deal::query()->selectRaw('COUNT(*) AS total_deals')->first()
-            : null;
-
-        $canViewContracts = $isAdminDashboardRole && AdminContractAccess::allows($user);
-        $contractStatistics = $canViewContracts
-            ? Contract::query()->selectRaw('COUNT(*) AS total_contracts')->first()
-            : null;
 
         $isActiveAgent = $activeRole?->name === 'Agent';
         $recentProperties = collect();
@@ -182,8 +180,6 @@ class DashboardController extends Controller
         $appointmentStats = [];
         $agentInquiryStatistics = null;
         $recentAgentInquiries = collect();
-        $agentDealStatistics = null;
-        $recentAgentDeals = collect();
 
         // Agent appointment summary only counts appointments with an active
         // assignment belonging to the authenticated Agent. Admin dashboards
@@ -194,9 +190,6 @@ class DashboardController extends Controller
             $recentAgentInquiries = $this->inquiryService
                 ->getPaginatedInquiriesByRole($activeRole->name, [], 5)
                 ->getCollection();
-            $agentDealData = $this->dealService->getAgentDashboardData($user);
-            $agentDealStatistics = $agentDealData['statistics'];
-            $recentAgentDeals = $agentDealData['recent_deals'];
 
             $appointmentStats = [
                 [
@@ -359,8 +352,6 @@ class DashboardController extends Controller
             $viewData['appointmentStats'] = $appointmentStats;
             $viewData['agentInquiryStatistics'] = $agentInquiryStatistics;
             $viewData['recentAgentInquiries'] = $recentAgentInquiries;
-            $viewData['agentDealStatistics'] = $agentDealStatistics;
-            $viewData['recentAgentDeals'] = $recentAgentDeals;
             $viewData['agentAppointmentsUrl'] = route('role.agent-appointments.index', [
                 'roleSlug' => AdminDashboardAccess::slugFor($activeRole),
             ]);
@@ -388,9 +379,6 @@ class DashboardController extends Controller
                 'canViewAppointments' => $canViewAppointments,
                 'appointmentStatistics' => $appointmentStatistics,
                 'upcomingAppointments' => $upcomingAppointments,
-                'canViewContracts' => $canViewContracts,
-                'dealStatistics' => $dealStatistics,
-                'contractStatistics' => $contractStatistics,
             ];
         }
 
@@ -404,7 +392,6 @@ class DashboardController extends Controller
      */
     private function customerDashboard(User $user, ?Role $activeRole): View
     {
-        $userId = (int) $user->getKey();
         $roleSlug = $activeRole
             ? AdminDashboardAccess::slugFor($activeRole)
             : CustomerRole::NAME;
@@ -413,11 +400,6 @@ class DashboardController extends Controller
             ->getPaginatedInquiriesByRole(CustomerRole::NAME, [], 6);
         $appointments = $this->appointmentService
             ->getCustomerListing($user, [], 6)['appointments'];
-        $deals = $this->dealService
-            ->getPaginatedDealsForCustomer($userId, [], 6);
-        $contracts = $this->contractService
-            ->getContractsForCurrentSigner(6);
-
         $summary = [
             [
                 'label' => 'Total inquiries',
@@ -431,25 +413,9 @@ class DashboardController extends Controller
                 'label' => 'Total appointments',
                 'value' => $appointments->total(),
                 'icon' => 'calendar-check',
-                'hint' => 'Viewings and consultations booked',
+                'hint' => 'Property viewing requests',
                 'empty' => 'No appointments yet',
                 'url' => route('role.customer-appointments.index', ['roleSlug' => $roleSlug]),
-            ],
-            [
-                'label' => 'Total deals',
-                'value' => $deals->total(),
-                'icon' => 'handshake',
-                'hint' => 'Deals linked to your inquiries',
-                'empty' => 'No deals yet',
-                'url' => route('role.customer-deals.index', ['roleSlug' => $roleSlug]),
-            ],
-            [
-                'label' => 'Total contracts',
-                'value' => $contracts->total(),
-                'icon' => 'file-text',
-                'hint' => 'Contracts awaiting or recording your signature',
-                'empty' => 'No contracts yet',
-                'url' => route('role.contract-signing.index', ['roleSlug' => $roleSlug]),
             ],
         ];
 

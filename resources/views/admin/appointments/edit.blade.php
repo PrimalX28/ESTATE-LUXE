@@ -15,9 +15,9 @@
 @section('content')
     @php
         $inquiry = $appointment->inquiry;
-        $customer = $inquiry?->customer;
-        $property = $inquiry?->propertyListing?->property;
-        $assignment = $appointment->activeAssignment;
+        $customer = $appointment->customerForDisplay();
+        $property = $appointment->propertyForDisplay();
+        $assignment = $appointment->currentAgentAssignment();
         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
     @endphp
 

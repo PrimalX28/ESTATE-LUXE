@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\RejectAgentAppointmentRequest;
 use App\Http\Requests\RespondToCustomerRescheduleRequest;
 use App\Http\Requests\StoreAgentAppointmentProposalRequest;
@@ -91,6 +92,27 @@ class AppointmentController extends Controller
                 'appointment' => $appointment,
             ])
             ->with('status', 'Appointment status updated successfully.');
+    }
+
+    public function cancelAppointment(
+        CancelAppointmentRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+
+        $this->appointmentService->cancelAppointment(
+            $appointment,
+            (string) $request->validated()['reason'],
+            $agent
+        );
+
+        return redirect()
+            ->route('role.agent-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Appointment cancelled successfully.');
     }
 
     public function rejectRequest(

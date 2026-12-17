@@ -21,18 +21,7 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Management</h2>
-                <p class="mt-1 text-sm text-slate-500">Review property viewings, private tours, and customer appointments across all listings.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
-                <a
-                    href="{{ route('role.appointments.create', ['roleSlug' => $roleSlug]) }}"
-                    class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
-                >
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-                    </svg>
-                    Create Appointment
-                </a>
+                <p class="mt-1 text-sm text-slate-500">Review property viewing requests and assign an Agent to each customer.</p>
             </div>
         </div>
 
@@ -153,6 +142,8 @@
                         @forelse ($appointments as $appointment)
                             @php
                                 $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                                $customer = $appointment->customerForDisplay();
+                                $property = $appointment->propertyForDisplay();
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
@@ -162,24 +153,24 @@
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <div class="flex items-center gap-3">
                                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-slate-100 text-xs font-semibold text-[#0F172A]">
-                                            {{ $appointment->inquiry?->customer?->name ? strtoupper(substr($appointment->inquiry->customer->name, 0, 1)) : '?' }}
+                                            {{ $customer?->name ? strtoupper(substr($customer->name, 0, 1)) : '?' }}
                                         </span>
                                         <div>
-                                            <p class="font-medium text-[#0F172A]">{{ $appointment->inquiry?->customer?->name ?: 'Customer unavailable' }}</p>
-                                            @if ($appointment->inquiry?->customer?->email)
-                                                <p class="text-xs text-slate-500">{{ $appointment->inquiry->customer->email }}</p>
+                                            <p class="font-medium text-[#0F172A]">{{ $customer?->name ?: 'Customer unavailable' }}</p>
+                                            @if ($customer?->email)
+                                                <p class="text-xs text-slate-500">{{ $customer->email }}</p>
                                             @endif
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <p class="max-w-[230px] truncate font-medium text-[#0F172A]">{{ $appointment->inquiry?->propertyListing?->property?->title ?: 'Property unavailable' }}</p>
+                                    <p class="max-w-[230px] truncate font-medium text-[#0F172A]">{{ $property?->title ?: 'Property unavailable' }}</p>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5">
-                                    @if ($appointment->activeAssignment?->agent)
+                                    @if ($appointment->assignedAgent())
                                         <div class="flex items-center gap-2">
                                             <span class="h-2 w-2 rounded-full bg-[#B49155]"></span>
-                                            <span class="font-medium text-slate-700">{{ $appointment->activeAssignment->agent->name }}</span>
+                                            <span class="font-medium text-slate-700">{{ $appointment->assignedAgent()->name }}</span>
                                         </div>
                                     @else
                                         <span class="text-slate-400">Unassigned</span>
@@ -314,21 +305,21 @@
 
                         <section class="space-y-3 rounded-xl border border-[#E2E8F0] bg-white p-4">
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Property Information</h3>
-                            <p class="font-bold text-[#0F172A]">{{ $selectedAppointment->inquiry?->propertyListing?->property?->title ?: 'Property unavailable' }}</p>
+                            <p class="font-bold text-[#0F172A]">{{ $selectedAppointment->propertyForDisplay()?->title ?: 'Property unavailable' }}</p>
                             <p class="text-xs text-slate-600">{{ $selectedAppointment->inquiry?->subject ?: 'No inquiry subject recorded.' }}</p>
                         </section>
 
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <section class="space-y-2 rounded-xl border border-[#E2E8F0] bg-white p-4">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Customer Information</h3>
-                                <p class="text-sm font-semibold text-[#0F172A]">{{ $selectedAppointment->inquiry?->customer?->name ?: 'Customer unavailable' }}</p>
-                                <p class="break-all text-xs text-slate-600">{{ $selectedAppointment->inquiry?->customer?->email ?: 'Email unavailable' }}</p>
+                                <p class="text-sm font-semibold text-[#0F172A]">{{ $selectedAppointment->customerForDisplay()?->name ?: 'Customer unavailable' }}</p>
+                                <p class="break-all text-xs text-slate-600">{{ $selectedAppointment->customerForDisplay()?->email ?: 'Email unavailable' }}</p>
                             </section>
                             <section class="space-y-2 rounded-xl border border-[#E2E8F0] bg-white p-4">
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Assigned Agent</h3>
-                                <p class="text-sm font-semibold text-[#0F172A]">{{ $selectedAppointment->activeAssignment?->agent?->name ?: 'Unassigned' }}</p>
-                                @if ($selectedAppointment->activeAssignment?->agent?->email)
-                                    <p class="break-all text-xs text-slate-600">{{ $selectedAppointment->activeAssignment->agent->email }}</p>
+                                <p class="text-sm font-semibold text-[#0F172A]">{{ $selectedAppointment->assignedAgent()?->name ?: 'Unassigned' }}</p>
+                                @if ($selectedAppointment->assignedAgent()?->email)
+                                    <p class="break-all text-xs text-slate-600">{{ $selectedAppointment->assignedAgent()->email }}</p>
                                 @endif
                             </section>
                         </div>

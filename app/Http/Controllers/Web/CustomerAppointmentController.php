@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CancelCustomerAppointmentRequest;
 use App\Http\Requests\RespondToCustomerCounterProposalRequest;
 use App\Http\Requests\RespondToAppointmentProposalRequest;
-use App\Http\Requests\StoreCustomerAppointmentRequest;
+use App\Http\Requests\StoreCustomerViewingRequest;
 use App\Http\Requests\StoreCustomerRescheduleRequest;
 use App\Models\Appointment;
 use App\Models\User;
@@ -37,12 +37,16 @@ class CustomerAppointmentController extends Controller
                 'nullable',
                 'string',
                 Rule::in([
-                    Appointment::STATUS_PENDING,
+                    Appointment::STATUS_REQUESTED,
+                    Appointment::STATUS_ASSIGNED,
+                    Appointment::STATUS_PENDING_CONFIRMATION,
                     Appointment::STATUS_CONFIRMED,
+                    Appointment::STATUS_IN_PROGRESS,
                     Appointment::STATUS_COMPLETED,
+                    Appointment::STATUS_REJECTED,
                     Appointment::STATUS_CANCELLED,
                     Appointment::STATUS_RESCHEDULED,
-                    Appointment::STATUS_REJECTED,
+                    Appointment::STATUS_NO_SHOW,
                 ]),
             ],
             'type' => ['nullable', 'string', 'max:30'],
@@ -87,14 +91,10 @@ class CustomerAppointmentController extends Controller
         ]);
     }
 
-    public function storeRequest(
-        StoreCustomerAppointmentRequest $request,
-        string $roleSlug,
-        int $inquiry
+    public function storeViewingRequest(
+        StoreCustomerViewingRequest $request,
+        string $roleSlug
     ): RedirectResponse {
-        $this->ensureCustomer($request);
-        $this->authorize('viewAnyAsCustomer', Appointment::class);
-
         if (! ReCaptcha::verifySubmission(
             $request->input('recaptcha_token'),
             'customer_appointment'
@@ -107,15 +107,19 @@ class CustomerAppointmentController extends Controller
         $customer = $request->user();
         abort_unless($customer instanceof User, 403);
 
-        $this->appointmentService->createCustomerAppointmentRequest(
+        $appointment = $this->appointmentService->createStandaloneViewingRequest(
             $customer,
-            $inquiry,
             $request->validated()
         );
 
         return redirect()
             ->route('role.customer-appointments.index', ['roleSlug' => $roleSlug])
-            ->with('status', 'Appointment request submitted. An Admin will assign an Agent to review it.');
+            ->with(
+                'status',
+                $appointment->status === Appointment::STATUS_ASSIGNED
+                    ? "Viewing request submitted. The property's assigned Agent will review it."
+                    : 'Viewing request submitted. An Admin will assign an Agent to the property before it is reviewed.'
+            );
     }
 
     public function cancel(

@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Hash;
 class LocalRbacSeeder extends Seeder
 {
     public const PASSWORD = 'LocalOnly!2026';
-    // admin@estateluxe.local
-    // public const PASSWORD = 'AdminLocal!2026';
+    public const ADMIN_PASSWORD = 'AdminLocal!2026';
+    public const AGENT_PASSWORD = 'AgentLocal!2026';
 
     /**
      * Bootstrap permissions only. New module permissions are created from
@@ -64,6 +64,7 @@ class LocalRbacSeeder extends Seeder
         $roleDefinitions = [
             CustomerRole::NAME => [],
             'Admin' => [self::SETTINGS_PERMISSION],
+            'Agent' => [],
             'super-admin' => self::STARTER_PERMISSIONS,
             'user-administrator' => ['manage users'],
             'role-administrator' => ['manage roles'],
@@ -100,19 +101,25 @@ class LocalRbacSeeder extends Seeder
 
         // Keep the project's existing sample accounts and assignment rules.
         $accounts = [
-            ['admin.rbac1331@gmail.com', 'Local Administrator', 'super-admin'],
-            ['users.rbac1331@gmail.com', 'User Administrator', 'user-administrator'],
-            ['roles.rbac1331@gmail.com', 'Role Administrator', 'role-administrator'],
-            ['permissions.rbac1331@gmail.com', 'Permission Administrator', 'permission-administrator'],
-            ['member.rbac1331@gmail.com', 'Sample Member', 'Customer'],
+            ['admin.rbac1331@gmail.com', 'Local Administrator', 'super-admin', self::PASSWORD],
+            ['users.rbac1331@gmail.com', 'User Administrator', 'user-administrator', self::PASSWORD],
+            ['roles.rbac1331@gmail.com', 'Role Administrator', 'role-administrator', self::PASSWORD],
+            ['permissions.rbac1331@gmail.com', 'Permission Administrator', 'permission-administrator', self::PASSWORD],
+            ['member.rbac1331@gmail.com', 'Sample Member', 'Customer', self::PASSWORD],
+            ['admin@estateluxe.local', 'Local Admin', 'Admin', self::ADMIN_PASSWORD],
+            ['agent1@estateluxe.local', 'Local Agent 1', 'Agent', self::AGENT_PASSWORD],
+            ['agent2@estateluxe.local', 'Local Agent 2', 'Agent', self::AGENT_PASSWORD],
+            ['agent3@estateluxe.local', 'Local Agent 3', 'Agent', self::AGENT_PASSWORD],
+            ['agent4@estateluxe.local', 'Local Agent 4', 'Agent', self::AGENT_PASSWORD],
+            ['agent5@estateluxe.local', 'Local Agent 5', 'Agent', self::AGENT_PASSWORD],
         ];
 
-        foreach ($accounts as [$email, $name, $roleName]) {
+        foreach ($accounts as [$email, $name, $roleName, $password]) {
             $user = User::query()->firstOrCreate(
                 ['email' => $email],
                 [
                     'name' => $name,
-                    'password' => Hash::make(self::PASSWORD),
+                    'password' => Hash::make($password),
                     'email_verified_at' => now(),
                     'account_source' => 'local',
                 ]

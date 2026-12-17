@@ -101,7 +101,7 @@
                 </section>
             @endif
 
-            @if ($inquiryStatistics !== null || $appointmentStatistics !== null || $dealStatistics !== null || $contractStatistics !== null)
+            @if ($inquiryStatistics !== null || $appointmentStatistics !== null)
                 <section aria-labelledby="workflow-statistics-heading" class="space-y-3 border-t border-luxe-border pt-5">
                     <h3 id="workflow-statistics-heading" class="font-heading text-base font-semibold text-luxe-primary">Workflow</h3>
                     <dl data-kpi-group="admin-workflow" class="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
@@ -119,19 +119,6 @@
                             </div>
                         @endif
 
-                        @if ($dealStatistics !== null)
-                            <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
-                                <dt class="text-sm leading-5 text-luxe-muted">Deals</dt>
-                                <dd class="font-heading text-xl font-semibold tabular-nums text-luxe-primary">{{ number_format($dealStatistics->total_deals ?? 0) }}</dd>
-                            </div>
-                        @endif
-
-                        @if ($contractStatistics !== null)
-                            <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
-                                <dt class="text-sm leading-5 text-luxe-muted">Contracts</dt>
-                                <dd class="font-heading text-xl font-semibold tabular-nums text-luxe-primary">{{ number_format($contractStatistics->total_contracts ?? 0) }}</dd>
-                            </div>
-                        @endif
                     </dl>
                 </section>
             @endif
@@ -326,11 +313,11 @@
                                             <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="flex min-w-0 flex-col gap-3 p-4 transition-colors hover:bg-luxe-bg/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-luxe-accent sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                                 <div class="min-w-0 space-y-1">
                                                     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                                                        <span class="text-xs font-semibold text-luxe-primary">{{ $appointment->inquiry?->customer?->name ?? 'Unknown customer' }}</span>
+                                                        <span class="text-xs font-semibold text-luxe-primary">{{ $appointment->customerForDisplay()?->name ?? 'Unknown customer' }}</span>
                                                         <span class="text-luxe-muted text-xs">&bull;</span>
-                                                        <span class="text-xs text-luxe-muted">{{ $appointment->activeAssignment?->agent?->name ?? 'Unassigned' }}</span>
+                                                        <span class="text-xs text-luxe-muted">{{ $appointment->assignedAgent()?->name ?? 'Unassigned' }}</span>
                                                     </div>
-                                                    <p class="break-words text-sm font-medium text-luxe-text">{{ $appointment->inquiry?->propertyListing?->property?->title ?? 'Property appointment' }}</p>
+                                                    <p class="break-words text-sm font-medium text-luxe-text">{{ $appointment->propertyForDisplay()?->title ?? 'Property appointment' }}</p>
                                                     <div class="flex items-center gap-1.5 text-[11px] text-luxe-muted">
                                                         <svg class="h-3.5 w-3.5 shrink-0 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />

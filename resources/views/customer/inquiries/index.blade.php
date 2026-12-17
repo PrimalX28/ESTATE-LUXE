@@ -112,60 +112,6 @@
                                     <td class="cw-nowrap">{{ $inquiry['submitted_at'] ?: '—' }}</td>
                                     <td><x-customer.status-badge :status="$inquiry['status']" /></td>
                                 </tr>
-                                <tr>
-                                    <td colspan="5" class="px-4 pb-4">
-                                        @if ($inquiry['can_request_appointment'])
-                                            <section class="mt-4 rounded-xl border border-[#E2E8F0] bg-white p-4" aria-label="Request an appointment for inquiry {{ $inquiry['id'] }}">
-                                                <h3 class="text-sm font-semibold text-[#0F172A]">Request an appointment</h3>
-                                                <p class="mt-1 text-xs text-[#64748B]">
-                                                    Choose your preferred date and time. An Admin will assign an Agent, who will then accept the request or propose another time for your confirmation.
-                                                </p>
-
-                                                <form
-                                                    method="POST"
-                                                    data-recaptcha-action="customer_appointment"
-                                                    action="{{ route('role.inquiries.appointments.store', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry['id']]) }}"
-                                                    class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-                                                >
-                                                    @csrf
-                                                    <input type="hidden" name="recaptcha_token" value="">
-                                                    <div>
-                                                        <label for="appointment-scheduled-at-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
-                                                            Preferred date and time
-                                                        </label>
-                                                        <input
-                                                            id="appointment-scheduled-at-{{ $inquiry['id'] }}"
-                                                            name="scheduled_at"
-                                                            type="datetime-local"
-                                                            step="60"
-                                                            required
-                                                            value="{{ old('scheduled_at') }}"
-                                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
-                                                        >
-                                                    </div>
-                                                    <div>
-                                                        <label for="appointment-customer-message-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
-                                                            Message to the Agent <span class="font-normal text-[#64748B]">(optional)</span>
-                                                        </label>
-                                                        <textarea
-                                                            id="appointment-customer-message-{{ $inquiry['id'] }}"
-                                                            name="customer_message"
-                                                            rows="2"
-                                                            maxlength="2000"
-                                                            class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
-                                                        >{{ old('customer_message') }}</textarea>
-                                                    </div>
-                                                    @error('recaptcha_token')
-                                                        <p class="sm:col-span-3 text-sm text-red-600" role="alert">{{ $message }}</p>
-                                                    @enderror
-                                                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155]/50">
-                                                        Request appointment
-                                                    </button>
-                                                </form>
-                                            </section>
-                                        @endif
-                                    </td>
-                                </tr>
                             @endforeach
                         </tbody>
                     </table>

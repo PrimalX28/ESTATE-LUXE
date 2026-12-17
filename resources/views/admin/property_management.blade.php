@@ -738,7 +738,7 @@
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricClosed" class="font-heading text-2xl font-bold text-luxe-primary tabular-nums">{{ $statistics['closed_listings'] }}</span>
-              <span class="text-[11px] text-semantic-text-muted">Closed deals</span>
+              <span class="text-[11px] text-semantic-text-muted">Closed listings</span>
             </div>
           </button>
         </section>

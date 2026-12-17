@@ -19,6 +19,19 @@ class Appointment extends BaseModel
     public const STATUS_RESCHEDULED = 'rescheduled';
     public const STATUS_NO_SHOW = 'no_show';
 
+    public const STATUSES = [
+        self::STATUS_REQUESTED,
+        self::STATUS_ASSIGNED,
+        self::STATUS_PENDING_CONFIRMATION,
+        self::STATUS_CONFIRMED,
+        self::STATUS_IN_PROGRESS,
+        self::STATUS_COMPLETED,
+        self::STATUS_REJECTED,
+        self::STATUS_CANCELLED,
+        self::STATUS_RESCHEDULED,
+        self::STATUS_NO_SHOW,
+    ];
+
     // Backward-compatible aliases for older code paths.
     public const STATUS_PENDING = self::STATUS_REQUESTED;
     public const STATUS_LEGACY_PENDING = 'pending';
@@ -104,6 +117,27 @@ class Appointment extends BaseModel
     public function propertyForDisplay(): ?Property
     {
         return $this->property ?? $this->inquiry?->propertyListing?->property;
+    }
+
+    public function currentAgentAssignment(): AppointmentAssignment|PropertyAssignment|null
+    {
+        if ($this->property_id !== null) {
+            return $this->property?->activeAssignment;
+        }
+
+        return $this->activeAssignment;
+    }
+
+    public function assignedAgent(): ?User
+    {
+        return $this->currentAgentAssignment()?->agent;
+    }
+
+    public function assignedAgentId(): ?int
+    {
+        $agentId = $this->currentAgentAssignment()?->agent_id;
+
+        return $agentId !== null ? (int) $agentId : null;
     }
 
     public function activeAssignment(): HasOne

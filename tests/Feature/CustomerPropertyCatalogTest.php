@@ -630,6 +630,7 @@ class CustomerPropertyCatalogTest extends TestCase
     public function test_customer_can_view_an_eligible_property_detail_without_private_data(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $agent = $this->createUserWithRole('Agent');
 
         $property = $this->createProperty([
             'title' => 'Eligible Detail Residence',
@@ -641,6 +642,17 @@ class CustomerPropertyCatalogTest extends TestCase
         $property->creator()->update([
             'name' => 'Confidential Creator Name',
             'email' => 'confidential.creator@example.test',
+        ]);
+        $agent->forceFill([
+            'name' => 'Assigned Residence Agent',
+            'email' => 'assigned.agent@example.test',
+            'phone' => '+95 9 123 456 789',
+        ])->save();
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => User::factory()->create()->id,
+            'assigned_at' => now(),
         ]);
 
         $feature = Feature::create([
@@ -656,14 +668,25 @@ class CustomerPropertyCatalogTest extends TestCase
                 'property' => $property->id,
             ]))
             ->assertOk()
+            ->assertSee('Assigned Agents')
             ->assertSee('Eligible Detail Residence')
             ->assertSee('A calm residence with a private garden.')
             ->assertSee('Private Garden')
             ->assertSee('Land Area')
             ->assertSee('0.25')
             ->assertSee('hectare')
+            ->assertSee('Assigned Residence Agent')
+            ->assertSee('+95 9 123 456 789')
+            ->assertSee('assigned.agent@example.test')
+            ->assertSee('<div class="cpd-assigned-agent-list"', false)
+            ->assertSee('data-modal-open="property-inquiry-modal"', false)
+            ->assertSee('data-modal-open="property-viewing-modal"', false)
+            ->assertSee('id="property-inquiry-modal"', false)
+            ->assertSee('id="property-viewing-modal"', false)
+            ->assertDontSee('At a glance')
             ->assertDontSee('Floor Area')
             ->assertSee('Available')
+            ->assertDontSee('<section class="cpd-listing-agent-card"', false)
             ->assertDontSee('Confidential Owner Name')
             ->assertDontSee('Confidential Creator Name')
             ->assertDontSee('confidential.creator@example.test');

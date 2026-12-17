@@ -41,10 +41,7 @@ class AppointmentPolicy
             return false;
         }
 
-        return $appointment->activeAssignment()
-            ->where('agent_id', $user->getKey())
-            ->whereNull('unassigned_at')
-            ->exists();
+        return $appointment->assignedAgentId() === (int) $user->getKey();
     }
 
     public function updateStatusAsAgent(User $user, Appointment $appointment): bool
@@ -53,10 +50,12 @@ class AppointmentPolicy
             return false;
         }
 
-        return $appointment->activeAssignment()
-            ->where('agent_id', $user->getKey())
-            ->whereNull('unassigned_at')
-            ->exists();
+        return $appointment->assignedAgentId() === (int) $user->getKey();
+    }
+
+    public function cancelAsAgent(User $user, Appointment $appointment): bool
+    {
+        return $this->updateStatusAsAgent($user, $appointment);
     }
 
     public function viewAnyAsCustomer(User $user): bool

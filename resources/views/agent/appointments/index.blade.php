@@ -118,6 +118,8 @@
                         @forelse ($appointments as $appointment)
                             @php
                                 $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                                $customer = $appointment->customerForDisplay();
+                                $property = $appointment->propertyForDisplay();
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
@@ -126,20 +128,20 @@
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <div class="flex items-center gap-3">
                                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-slate-100 text-xs font-semibold text-[#0F172A]">
-                                            {{ $appointment->inquiry?->customer?->name ? strtoupper(substr($appointment->inquiry->customer->name, 0, 1)) : '?' }}
+                                            {{ $customer?->name ? strtoupper(substr($customer->name, 0, 1)) : '?' }}
                                         </span>
                                         <div>
-                                            <p class="font-medium text-[#0F172A]">{{ $appointment->inquiry?->customer?->name ?: 'Customer unavailable' }}</p>
-                                            @if ($appointment->inquiry?->customer?->email)
-                                                <p class="text-xs text-slate-500">{{ $appointment->inquiry->customer->email }}</p>
+                                            <p class="font-medium text-[#0F172A]">{{ $customer?->name ?: 'Customer unavailable' }}</p>
+                                            @if ($customer?->email)
+                                                <p class="text-xs text-slate-500">{{ $customer->email }}</p>
                                             @endif
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <p class="max-w-[220px] truncate font-medium text-[#0F172A]">{{ $appointment->inquiry?->propertyListing?->property?->title ?: 'Property unavailable' }}</p>
-                                    @if ($appointment->inquiry?->propertyListing?->property?->address?->address_line)
-                                        <p class="max-w-[220px] truncate text-xs text-slate-500">{{ $appointment->inquiry->propertyListing->property->address->address_line }}</p>
+                                    <p class="max-w-[220px] truncate font-medium text-[#0F172A]">{{ $property?->title ?: 'Property unavailable' }}</p>
+                                    @if ($property?->address?->address_line)
+                                        <p class="max-w-[220px] truncate text-xs text-slate-500">{{ $property->address->address_line }}</p>
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 capitalize text-slate-700">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</td>
@@ -198,13 +200,15 @@
                 @foreach ($appointments as $appointment)
                     @php
                         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                        $customer = $appointment->customerForDisplay();
+                        $property = $appointment->propertyForDisplay();
                     @endphp
                     <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm" data-testid="agent-appointment-card">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="font-mono text-xs font-semibold text-slate-500">Appointment ID #{{ $appointment->id }}</p>
                                 <h3 class="mt-1 text-sm font-bold text-[#0F172A]">
-                                    {{ $appointment->inquiry?->customer?->name ?: 'Customer unavailable' }}
+                                    {{ $customer?->name ?: 'Customer unavailable' }}
                                 </h3>
                             </div>
                             <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
@@ -216,7 +220,7 @@
                         <div class="mt-3 border-t border-[#E2E8F0] pt-3">
                             <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Property</p>
                             <p class="mt-1 text-sm font-semibold text-[#0F172A]">
-                                {{ $appointment->inquiry?->propertyListing?->property?->title ?: 'Property unavailable' }}
+                                {{ $property?->title ?: 'Property unavailable' }}
                             </p>
                         </div>
 

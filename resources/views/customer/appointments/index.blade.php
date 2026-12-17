@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'My Appointments')
-@section('description', 'Scheduled viewings and meetings for your inquiries.')
+@section('description', 'Follow the status of your property viewing requests.')
 
 @push('head')
     @include('customer.partials.workspace-styles')
@@ -86,8 +86,7 @@
                 </p>
                 <h1 id="appointments-heading" class="cw-title">My Appointments</h1>
                 <p class="cw-subtitle">
-                    Review your scheduled viewings and meetings. Your advisor will confirm the
-                    final details for each appointment.
+                    Track each viewing request as it moves from assignment to confirmation and completion.
                 </p>
             </div>
 
@@ -180,8 +179,8 @@
                 @else
                     <h2>No appointments yet</h2>
                     <p>
-                        Viewing requests and meetings linked to your inquiries will appear here once
-                        they have been scheduled.
+                        Property viewing requests and meetings linked to your inquiries will appear
+                        here once you have requested an appointment.
                     </p>
                     <a href="{{ route('role.properties.index', ['roleSlug' => $roleSlug]) }}" class="cw-button">
                         Explore properties
@@ -223,8 +222,8 @@
                         <tbody>
                             @foreach ($appointments as $appointment)
                                 @php
-                                    $property = $appointment->inquiry?->propertyListing?->property;
-                                    $agent = $appointment->activeAssignment?->agent;
+                                    $property = $appointment->propertyForDisplay();
+                                    $agent = $appointment->assignedAgent();
                                 @endphp
                                 <tr>
                                     <td>

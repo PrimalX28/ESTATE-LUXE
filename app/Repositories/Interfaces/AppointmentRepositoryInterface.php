@@ -90,6 +90,8 @@ interface AppointmentRepositoryInterface
 
     public function findCurrentPropertyAssignmentForInquiry(Inquiry $inquiry): ?PropertyAssignment;
 
+    public function findCurrentPropertyAssignmentForProperty(int $propertyId): ?PropertyAssignment;
+
     public function findCustomerInquiryForAppointmentRequest(
         int $customerId,
         int $inquiryId

@@ -560,84 +560,73 @@
             align-self: start;
         }
 
-        .customer-property .cpd-summary-list {
+        .customer-property .cpd-assigned-agent-list {
             display: grid;
-            gap: 0.7rem;
+            gap: 0.75rem;
+            max-height: min(60vh, 36rem);
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            padding-right: 0.25rem;
+        }
+
+        .customer-property .cpd-assigned-agent-list:focus-visible {
+            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline-offset: 3px;
+        }
+
+        .customer-property .cpd-agent-contact-card {
             margin: 0;
+            padding: 1rem;
+            border: 1px solid var(--el-line);
+            border-radius: 0.85rem;
+            background: #F8FAFC;
         }
 
-        .customer-property .cpd-summary-row {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: 0.25rem 0 0.75rem;
-            border-bottom: 1px solid var(--el-line);
-            font-size: 0.9rem;
-        }
-
-        .customer-property .cpd-summary-row:last-child {
-            border-bottom: 0;
-            padding-bottom: 0;
-        }
-
-        .customer-property .cpd-summary-row dt {
-            color: var(--el-muted);
-        }
-
-        .customer-property .cpd-summary-row dd {
+        .customer-property .cpd-agent-contact-card h4 {
             margin: 0;
-            font-weight: 600;
             color: var(--el-navy);
-            text-align: right;
+            font-size: 0.92rem;
+            font-weight: 700;
         }
 
-        .customer-property .cpd-summary-row-stacked {
-            display: block;
+        .customer-property .cpd-agent-contact-details {
+            display: grid;
+            gap: 0.6rem;
+            margin: 0.8rem 0 0;
         }
 
-        .customer-property .cpd-summary-row-stacked dd {
-            margin-top: 0.35rem;
-            text-align: left;
-            line-height: 1.6;
-        }
-
-        .customer-property .cpd-status-badge {
-            display: inline-flex;
-            align-items: center;
-            border-radius: 999px;
-            background: #DCFCE7;
-            padding: 0.28rem 0.55rem;
-            color: #166534;
-            font-size: 0.68rem;
-            font-weight: 800;
-            letter-spacing: 0.04em;
+        .customer-property .cpd-agent-contact-details dt {
+            color: var(--el-muted);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
         }
 
-        .customer-property .cpd-summary-row-price dd {
-            font-size: 0.98rem;
+        .customer-property .cpd-agent-contact-details dd {
+            margin: 0.12rem 0 0;
+            color: var(--el-navy);
+            font-size: 0.82rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
         }
 
-        .customer-property .cpd-trust-badge {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.45rem;
-            margin-top: 1.15rem;
-            padding-top: 1rem;
-            border-top: 1px solid #E5E7EB;
-            color: #6B7280;
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-align: center;
+        .customer-property .cpd-agent-contact-details a {
+            color: inherit;
+            text-decoration: none;
         }
 
-        .customer-property .cpd-actions {
-            display: grid;
-            gap: 0.75rem;
-            margin-top: auto;
-            padding-top: 1.5rem;
+        .customer-property .cpd-agent-contact-details a:hover {
+            text-decoration: underline;
+        }
+
+        .customer-property .cpd-agent-empty {
+            margin: 0;
+            padding: 1rem;
+            border: 1px dashed var(--el-line);
+            border-radius: 0.85rem;
+            color: var(--el-muted);
+            font-size: 0.85rem;
         }
 
         .customer-property .cpd-button {
@@ -663,26 +652,6 @@
             background: #1F2937;
             border-color: #1F2937;
             transform: translateY(-1px);
-        }
-
-        .customer-property .cpd-secondary-action {
-            display: inline-flex;
-            min-height: 44px;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid #E5E7EB;
-            border-radius: 0.75rem;
-            background: #FFFFFF;
-            color: #111827;
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-decoration: none;
-            transition: border-color 160ms ease, background-color 160ms ease;
-        }
-
-        .customer-property .cpd-secondary-action:hover {
-            border-color: #111827;
-            background: #F9FAFB;
         }
 
         .customer-property .cpd-inquiry-form {
@@ -907,6 +876,14 @@
             grid-column: 1 / -1;
         }
 
+        .customer-property .cpd-viewing-form > div:nth-of-type(3) {
+            grid-column: auto;
+        }
+
+        .customer-property .cpd-viewing-form > div:nth-of-type(4) {
+            grid-column: 1 / -1;
+        }
+
         .customer-property .cpd-inquiry-label {
             display: block;
             margin-bottom: 0.45rem;
@@ -946,6 +923,70 @@
             background: #F0FDF4;
             color: #166534;
             font-size: 0.85rem;
+        }
+
+        .customer-property .cpd-modal {
+            width: min(42rem, calc(100vw - 2rem));
+            max-width: calc(100vw - 2rem);
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            margin: auto;
+            padding: clamp(1.25rem, 3vw, 2rem);
+            border: 1px solid var(--el-line);
+            border-radius: 1.1rem;
+            background: #FFFFFF;
+            color: var(--el-text);
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+        }
+
+        .customer-property .cpd-modal::backdrop {
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(3px);
+        }
+
+        .customer-property .cpd-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .customer-property .cpd-modal-title {
+            margin: 0;
+            color: var(--el-navy);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .customer-property .cpd-modal-description {
+            margin: 0.4rem 0 0;
+            color: var(--el-muted);
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .customer-property .cpd-modal-close {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--el-line);
+            border-radius: 999px;
+            background: #FFFFFF;
+            color: var(--el-navy);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .customer-property .cpd-modal-close:focus-visible {
+            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline-offset: 2px;
+        }
+
+        .customer-property .cpd-modal .cpd-inquiry-form {
+            margin-top: 1.25rem;
         }
 
         @media (max-width: 900px) {
@@ -1099,6 +1140,10 @@
                 }))
                 ->values();
         }
+        $showInquiryModal = $errors->hasAny(['property_listing_id', 'subject', 'message'])
+            || old('subject') === 'Property inquiry';
+        $showViewingModal = $errors->hasAny(['property_id', 'preferred_date', 'preferred_time', 'customer_message'])
+            || (string) old('property_id') === (string) $property['id'];
     @endphp
 
     <div class="customer-property">
@@ -1208,6 +1253,16 @@
                         <p class="cpd-price">Price on request</p>
                     @endforelse
                 </div>
+
+                @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
+                    <button
+                        type="button"
+                        class="cpd-button"
+                        data-modal-open="property-viewing-modal"
+                    >
+                        Schedule a viewing
+                    </button>
+                @endif
             </div>
         </section>
 
@@ -1277,49 +1332,49 @@
 
             </section>
 
-            <aside class="cpd-panel cpd-aside" aria-labelledby="glance-heading">
-                <h3 id="glance-heading" class="cpd-heading">At a glance</h3>
+            <aside class="cpd-panel cpd-aside" aria-labelledby="assigned-agents-heading">
+                <h3 id="assigned-agents-heading" class="cpd-heading">Assigned Agents</h3>
 
-                <dl class="cpd-summary-list">
-                    <div class="cpd-summary-row">
-                        <dt>Collection</dt>
-                        <dd>{{ $property['category'] }}</dd>
-                    </div>
-                    <div class="cpd-summary-row">
-                        <dt>Availability</dt>
-                        <dd><span class="cpd-status-badge">Available</span></dd>
-                    </div>
-                    <div class="cpd-summary-row">
-                        <dt>Location</dt>
-                        <dd>{{ $property['location'] }}</dd>
-                    </div>
-                    @foreach ($property['listings'] as $listing)
-                        @if ($listing['listing_status'] === 'available')
-                            <div class="cpd-summary-row cpd-summary-row-price">
-                                <dt>{{ $listing['purpose_label'] }}</dt>
-                                <dd>
-                                    <strong>{{ $listing['currency'] }} {{ number_format((float) $listing['price']) }}</strong>
-                                </dd>
-                            </div>
-                        @endif
-                    @endforeach
-                </dl>
-
-                <div class="cpd-actions">
-                    <a href="#inquiry-heading" class="cpd-secondary-action" data-inquiry-subject="Property inquiry">
-                        Contact Agent
-                    </a>
-                    <a href="{{ route('role.properties.index') }}" class="cpd-secondary-action">
-                        Browse more residences
-                    </a>
-                </div>
-
-                <div class="cpd-trust-badge" role="note">
-                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" />
-                        <path d="M9 12l2 2 4-4" />
-                    </svg>
-                    Verified Listing · Estate Luxe Certified
+                <div class="cpd-assigned-agent-list" role="region" aria-label="Assigned Agents" tabindex="0">
+                    @forelse ($property['assigned_agents'] as $agentIndex => $assignedAgent)
+                        <section class="cpd-agent-contact-card" aria-labelledby="assigned-agent-{{ $agentIndex }}-heading">
+                            <h4 id="assigned-agent-{{ $agentIndex }}-heading">{{ $assignedAgent['name'] }}</h4>
+                            <dl class="cpd-agent-contact-details">
+                                <div>
+                                    <dt>Phone</dt>
+                                    <dd>
+                                        @if (filled($assignedAgent['phone']))
+                                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $assignedAgent['phone']) }}">
+                                                {{ $assignedAgent['phone'] }}
+                                            </a>
+                                        @else
+                                            Not provided
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Email</dt>
+                                    <dd>
+                                        @if (filled($assignedAgent['email']))
+                                            <a href="mailto:{{ $assignedAgent['email'] }}">{{ $assignedAgent['email'] }}</a>
+                                        @else
+                                            Not provided
+                                        @endif
+                                    </dd>
+                                </div>
+                            </dl>
+                            <button
+                                type="button"
+                                class="cpd-button"
+                                data-modal-open="property-inquiry-modal"
+                                aria-label="Contact {{ $assignedAgent['name'] }}"
+                            >
+                                Contact Agent
+                            </button>
+                        </section>
+                    @empty
+                        <p class="cpd-agent-empty">No agents are currently assigned to this property.</p>
+                    @endforelse
                 </div>
             </aside>
         </div>
@@ -1328,71 +1383,14 @@
             <p class="cpd-inquiry-success" role="status">{{ session('success') }}</p>
         @endif
 
-        <section class="cpd-panel" aria-labelledby="inquiry-heading">
-            <h3 id="inquiry-heading" class="cpd-heading">Ask About This Residence</h3>
-            <p class="cpd-copy">Send a message to our team or schedule a viewing.</p>
-
-            @if (! empty($property['listing_agent']))
-                @php
-                    $listingAgent = $property['listing_agent'];
-                    $agentInitials = collect(preg_split('/\s+/', trim((string) $listingAgent['name'])))
-                        ->filter()
-                        ->take(2)
-                        ->map(fn (string $word): string => strtoupper(substr($word, 0, 1)))
-                        ->implode('');
-                    $agentPhoneDigits = preg_replace('/[^0-9]/', '', (string) $listingAgent['phone']);
-                @endphp
-                <section class="cpd-listing-agent-card" aria-label="Listing Agent">
-                    <div class="cpd-listing-agent-header">
-                        <div>
-                            <h3>Listing Agent</h3>
-                            <p>Direct representative for this residence</p>
-                        </div>
-                    </div>
-
-                    <div class="cpd-listing-agent-body">
-                        <div class="cpd-agent-photo">
-                            @if ($listingAgent['image'])
-                                <img src="{{ $listingAgent['image'] }}" alt="{{ $listingAgent['name'] }}">
-                            @else
-                                <div class="cpd-agent-fallback" aria-label="{{ $listingAgent['name'] }}">{{ $agentInitials ?: 'EL' }}</div>
-                            @endif
-                        </div>
-
-                        <div class="cpd-agent-details">
-                            <h4>{{ $listingAgent['name'] }}</h4>
-                            <p class="cpd-agent-role">Estate Luxe Agent</p>
-                            <p class="cpd-agent-stats">
-                                {{ $listingAgent['active_properties'] }} active {{ \Illuminate\Support\Str::plural('property', $listingAgent['active_properties']) }}
-                            </p>
-
-                            <div class="cpd-agent-actions">
-                                @if ($listingAgent['phone'])
-                                    <a
-                                        href="https://wa.me/{{ $agentPhoneDigits }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="cpd-agent-primary"
-                                    >
-                                        Contact Agent
-                                    </a>
-                                @elseif ($listingAgent['email'])
-                                    <a href="mailto:{{ $listingAgent['email'] }}" class="cpd-agent-primary">Contact Agent</a>
-                                @else
-                                    <a href="#inquiry-heading" class="cpd-agent-primary" data-inquiry-subject="Property inquiry">
-                                        Contact Agent
-                                    </a>
-                                @endif
-                                <a href="#inquiry-heading" class="cpd-agent-secondary" data-inquiry-subject="Private viewing request">
-                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>
-                                    Schedule Private Tour
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            @endif
-
+        <dialog id="property-inquiry-modal" class="cpd-modal" aria-labelledby="inquiry-heading">
+            <div class="cpd-modal-header">
+                <div>
+                    <h3 id="inquiry-heading" class="cpd-modal-title">Contact the Agent</h3>
+                    <p class="cpd-modal-description">Send a message about this property. Viewing requests are submitted separately.</p>
+                </div>
+                <button type="button" class="cpd-modal-close" data-modal-close aria-label="Close contact form">&times;</button>
+            </div>
             <form
                 id="property-inquiry-form"
                 method="POST"
@@ -1432,22 +1430,7 @@
                     @enderror
                 </div>
 
-                <div>
-                    <label for="inquiry-subject" class="cpd-inquiry-label">Inquiry Type</label>
-                    <select
-                        id="inquiry-subject"
-                        name="subject"
-                        class="cpd-inquiry-control"
-                        @error('subject') aria-invalid="true" aria-describedby="inquiry-subject-error" @enderror
-                    >
-                        <option value="Private viewing request" @selected(old('subject') === 'Private viewing request')>Request Private Viewing</option>
-                        <option value="Property inquiry" @selected(old('subject') === 'Property inquiry')>General Question</option>
-                        <option value="Offer inquiry" @selected(old('subject') === 'Offer inquiry')>Make an Offer</option>
-                    </select>
-                    @error('subject')
-                        <p id="inquiry-subject-error" class="cpd-inquiry-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                <input type="hidden" name="subject" value="Property inquiry">
 
                 <div>
                     <label for="inquiry-message" class="cpd-inquiry-label">Message</label>
@@ -1470,27 +1453,135 @@
                 @enderror
 
                 <div class="cpd-inquiry-submit-row">
-                    <button type="submit" class="cpd-button">Send Inquiry →</button>
+                    <button type="submit" class="cpd-button">Send Message →</button>
                     <p>By submitting you agree to our terms of service.</p>
                 </div>
             </form>
-        </section>
+        </dialog>
+
+        @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
+            <dialog id="property-viewing-modal" class="cpd-modal" aria-labelledby="viewing-heading">
+                <div class="cpd-modal-header">
+                    <div>
+                        <h3 id="viewing-heading" class="cpd-modal-title">Request a Property Viewing</h3>
+                        <p class="cpd-modal-description">Choose your preferred date and time. The property's assigned Agent will review your request; if no Agent is assigned, an Admin will assign one to the property.</p>
+                    </div>
+                    <button type="button" class="cpd-modal-close" data-modal-close aria-label="Close appointment form">&times;</button>
+                </div>
+                <form
+                    method="POST"
+                    data-recaptcha-action="customer_appointment"
+                    action="{{ route('role.customer-appointments.store', ['roleSlug' => request()->route('roleSlug')]) }}"
+                    class="cpd-inquiry-form cpd-viewing-form"
+                >
+                    @csrf
+                    <input type="hidden" name="recaptcha_token" value="">
+                    <input type="hidden" name="property_id" value="{{ $property['id'] }}">
+
+                    <div class="sm:col-span-2">
+                        <span class="cpd-inquiry-label">Property</span>
+                        <p class="cpd-copy">{{ $property['title'] }}</p>
+                        @error('property_id')
+                            <p class="cpd-inquiry-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="viewing-preferred-date" class="cpd-inquiry-label">Preferred date</label>
+                        <input
+                            id="viewing-preferred-date"
+                            type="date"
+                            name="preferred_date"
+                            min="{{ now()->toDateString() }}"
+                            value="{{ old('preferred_date') }}"
+                            required
+                            class="cpd-inquiry-control"
+                            @error('preferred_date') aria-invalid="true" aria-describedby="viewing-preferred-date-error" @enderror
+                        >
+                        @error('preferred_date')
+                            <p id="viewing-preferred-date-error" class="cpd-inquiry-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="viewing-preferred-time" class="cpd-inquiry-label">Preferred time</label>
+                        <input
+                            id="viewing-preferred-time"
+                            type="time"
+                            name="preferred_time"
+                            value="{{ old('preferred_time') }}"
+                            required
+                            class="cpd-inquiry-control"
+                            @error('preferred_time') aria-invalid="true" aria-describedby="viewing-preferred-time-error" @enderror
+                        >
+                        @error('preferred_time')
+                            <p id="viewing-preferred-time-error" class="cpd-inquiry-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="viewing-customer-message" class="cpd-inquiry-label">Additional message (optional)</label>
+                        <textarea
+                            id="viewing-customer-message"
+                            name="customer_message"
+                            rows="4"
+                            maxlength="2000"
+                            class="cpd-inquiry-control"
+                            @error('customer_message') aria-invalid="true" aria-describedby="viewing-customer-message-error" @enderror
+                        >{{ old('customer_message') }}</textarea>
+                        @error('customer_message')
+                            <p id="viewing-customer-message-error" class="cpd-inquiry-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    @error('recaptcha_token')
+                        <p class="cpd-inquiry-error" role="alert">{{ $message }}</p>
+                    @enderror
+
+                    <div class="cpd-inquiry-submit-row">
+                        <button type="submit" class="cpd-button">Submit Viewing Request →</button>
+                        <p>Your Agent can confirm the requested time, suggest another time, or reject the request with a reason.</p>
+                    </div>
+                </form>
+            </dialog>
+        @endif
     </div>
 @endsection
 
 @section('scripts')
     <script>
-        document.querySelectorAll('[data-inquiry-subject]').forEach((link) => {
-            link.addEventListener('click', () => {
-                const subject = document.getElementById('inquiry-subject');
-
-                if (subject && !subject.value) {
-                    subject.value = link.dataset.inquirySubject || '';
-                }
-            });
-        });
-
         (() => {
+            const openModal = (id) => {
+                const modal = document.getElementById(id);
+                if (modal instanceof HTMLDialogElement && !modal.open) {
+                    modal.showModal();
+                }
+            };
+
+            document.querySelectorAll('[data-modal-open]').forEach((button) => {
+                button.addEventListener('click', () => openModal(button.dataset.modalOpen));
+            });
+
+            document.querySelectorAll('.cpd-modal').forEach((modal) => {
+                modal.querySelectorAll('[data-modal-close]').forEach((button) => {
+                    button.addEventListener('click', () => modal.close());
+                });
+
+                modal.addEventListener('click', (event) => {
+                    if (event.target === modal) {
+                        modal.close();
+                    }
+                });
+            });
+
+            @if ($showInquiryModal)
+                openModal('property-inquiry-modal');
+            @endif
+
+            @if ($showViewingModal && (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME))
+                openModal('property-viewing-modal');
+            @endif
+
             const visual = document.querySelector('.cpd-visual');
             const mainImage = document.getElementById('cpd-main-image');
             const fallback = document.getElementById('cpd-visual-fallback');

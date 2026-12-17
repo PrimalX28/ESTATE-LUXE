@@ -891,6 +891,8 @@ class PropertyService extends Common
         User $agent,
         User $admin
     ): void {
+        $this->synchronizeStandaloneViewingRequests($property, $agent, $admin);
+
         $inquiries = $this->getOpenInquiriesForProperty($property);
 
         foreach ($inquiries as $inquiry) {
@@ -1103,19 +1105,75 @@ class PropertyService extends Common
         }
     }
 
+    private function synchronizeStandaloneViewingRequests(
+        Property $property,
+        User $agent,
+        User $admin
+    ): void {
+        $appointments = Appointment::query()
+            ->where('property_id', $property->getKey())
+            ->where('status', Appointment::STATUS_REQUESTED)
+            ->with('customer')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($appointments as $appointment) {
+            $scheduledAt = $appointment->scheduled_at?->copy();
+            $this->appointmentRepository->updateAppointment($appointment, [
+                'status' => Appointment::STATUS_ASSIGNED,
+            ]);
+            $this->appointmentRepository->createAppointmentHistory([
+                'appointment_id' => (int) $appointment->getKey(),
+                'changed_by' => (int) $admin->getKey(),
+                'previous_status' => Appointment::STATUS_REQUESTED,
+                'new_status' => Appointment::STATUS_ASSIGNED,
+                'previous_scheduled_at' => $scheduledAt,
+                'new_scheduled_at' => $scheduledAt,
+                'remarks' => 'Property Agent assigned; viewing request moved to Assigned.',
+            ]);
+
+            $data = [
+                'appointment_id' => (int) $appointment->getKey(),
+                'property_id' => (int) $property->getKey(),
+                'agent_id' => (int) $agent->getKey(),
+                'status' => Appointment::STATUS_ASSIGNED,
+            ];
+            $this->notifyActiveRecipient(
+                $agent,
+                'Agent',
+                $admin,
+                'appointment.assigned',
+                'Property viewing request assigned',
+                'A viewing request for your assigned property is ready for review.',
+                $data
+            );
+            $this->notifyActiveRecipient(
+                $appointment->customer,
+                CustomerRole::NAME,
+                $admin,
+                'appointment.assigned',
+                'Agent assigned to appointment',
+                'The property Agent will review your viewing request.',
+                $data
+            );
+        }
+    }
+
     private function assertNoAppointmentScheduleConflicts(
         Property $property,
         User $agent
     ): void {
         $inquiryIds = $this->getOpenInquiriesForProperty($property)->modelKeys();
 
-        if ($inquiryIds === []) {
-            return;
-        }
-
         $appointments = Appointment::query()
-            ->whereIn('inquiry_id', $inquiryIds)
             ->whereIn('status', Appointment::ACTIVE_STATUSES)
+            ->where(static function ($query) use ($property, $inquiryIds): void {
+                $query->where('property_id', $property->getKey());
+                if ($inquiryIds !== []) {
+                    $query->orWhereIn('inquiry_id', $inquiryIds);
+                }
+            })
             ->orderBy('id')
             ->lockForUpdate()
             ->get();

@@ -93,6 +93,15 @@ class PropertyController extends Controller
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
 
+            'agentDropdown' => $this->service->getAvailableAgents()
+                ->map(static fn (User $agent): array => [
+                    'id' => (string) $agent->getKey(),
+                    'name' => $agent->name,
+                    'meta' => $agent->email,
+                ])
+                ->values()
+                ->all(),
+
             'countries' => Country::query()
                 ->orderBy('name')
                 ->get(['id', 'name']),

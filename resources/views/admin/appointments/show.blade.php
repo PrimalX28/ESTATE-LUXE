@@ -1,7 +1,7 @@
 ﻿@extends('layouts.app')
 
 @section('title', 'Appointment Details')
-@section('description', 'Review the appointment, related inquiry, assignment, and history.')
+@section('description', 'Review the viewing request, customer, property, assignment, and history.')
 
 @push('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,10 @@
 @section('content')
     @php
         $inquiry = $appointment->inquiry;
-        $assignment = $appointment->activeAssignment;
+        $assignment = $appointment->currentAgentAssignment();
+        $customer = $appointment->customerForDisplay();
+        $property = $appointment->propertyForDisplay();
+        $isPropertyRequest = $appointment->property_id !== null;
         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
     @endphp
 
@@ -26,12 +29,6 @@
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="{{ route('role.appointments.edit', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg bg-[#0F172A] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    Edit Appointment
-                </a>
                 @if ($appointment->isCancellable())
                     <a href="#cancel-appointment" class="inline-flex w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -117,26 +114,33 @@
             <h3 class="text-sm font-bold text-[#0F172A]">Customer and Property</h3>
             <div class="mt-4 grid gap-6 lg:grid-cols-2">
                 <div class="space-y-4">
-                    @if ($inquiry?->customer)
+                    @if ($customer)
                         <div>
                             <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Customer</h4>
-                            <p class="mt-1 text-sm font-semibold">{{ $inquiry->customer->name }}</p>
-                            @if ($inquiry->customer->email)
-                                <p class="mt-1 break-all text-sm text-slate-600">{{ $inquiry->customer->email }}</p>
+                            <p class="mt-1 text-sm font-semibold">{{ $customer->name }}</p>
+                            @if ($customer->email)
+                                <p class="mt-1 break-all text-sm text-slate-600">{{ $customer->email }}</p>
                             @endif
-                            @if ($inquiry->customer->phone)
-                                <p class="mt-1 text-sm text-slate-600">{{ $inquiry->customer->phone }}</p>
+                            @if ($customer->phone)
+                                <p class="mt-1 text-sm text-slate-600">{{ $customer->phone }}</p>
                             @endif
                         </div>
                     @endif
 
-                    @if ($inquiry?->propertyListing?->property)
+                    @if ($property)
                         <div>
                             <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Property</h4>
-                            <p class="mt-1 text-sm font-semibold">{{ $inquiry->propertyListing->property->title }}</p>
+                            <p class="mt-1 text-sm font-semibold">{{ $property->title }}</p>
                         </div>
                     @endif
                 </div>
+
+                @if ($appointment->customer_message)
+                    <div class="rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-3">
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Customer message</h4>
+                        <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $appointment->customer_message }}</p>
+                    </div>
+                @endif
 
                 @if ($inquiry)
                     <div class="space-y-3">
@@ -166,7 +170,7 @@
         </section>
 
         <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-            <h3 class="text-sm font-bold text-[#0F172A]">Agent Assignment</h3>
+            <h3 class="text-sm font-bold text-[#0F172A]">{{ $isPropertyRequest ? 'Property Agent' : 'Agent Assignment' }}</h3>
             @if ($assignment)
                 <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
@@ -192,10 +196,12 @@
                     @endif
                 </div>
             @else
-                <p class="mt-3 text-sm text-slate-500">No active Agent assignment.</p>
+                <p class="mt-3 text-sm text-slate-500">
+                    {{ $isPropertyRequest ? 'No Agent is currently assigned to this property. Assign an Agent from the property record.' : 'No active Agent assignment.' }}
+                </p>
             @endif
 
-            @if (in_array($appointment->status, [
+            @if (! $isPropertyRequest && in_array($appointment->status, [
                     \App\Models\Appointment::STATUS_REQUESTED,
                     \App\Models\Appointment::STATUS_ASSIGNED,
                     \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
