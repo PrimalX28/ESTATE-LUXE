@@ -449,6 +449,23 @@
                           onclick="openUserDetailDrawer(this.dataset.userId)"
                           class="btn-secondary min-h-8 rounded-lg px-2.5 py-1.5 text-xs"
                         >View Details</button>
+                        @if ($canAssignAgentRole
+                          && $user->roles->contains('name', \App\Support\CustomerRole::NAME)
+                          && ! $user->roles->contains('name', 'Agent'))
+                          @can('update', $user)
+                            <form
+                              method="POST"
+                              action="{{ route('role.users.assign-agent', ['roleSlug' => request()->route('roleSlug'), 'user' => $user]) }}"
+                              onsubmit="return confirm('Change this customer role to Agent?')"
+                            >
+                              @csrf
+                              <button
+                                type="submit"
+                                class="inline-flex min-h-8 items-center rounded-lg border border-[#D2B77E] bg-[#FBF8F1] px-2.5 py-1.5 text-xs font-medium text-[#765A2C] transition-colors hover:bg-[#F3EBD9]"
+                              >Assign as Agent</button>
+                            </form>
+                          @endcan
+                        @endif
                         @can($user->is_active ? 'deactivate' : 'activate', $user)
                           <button
                             type="button"

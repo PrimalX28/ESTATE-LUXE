@@ -628,11 +628,7 @@
         @endif
 
         <!-- 5. Page Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <span id="policyModePill" class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-semantic-border">
-            Admin Operations
-          </span>
-
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
           <div class="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
@@ -646,6 +642,19 @@
               </svg>
               <span>Refresh</span>
             </button>
+
+            @if (\App\Support\AdminDashboardAccess::hasActiveRole(auth()->user(), 'Admin'))
+              <button
+                type="button"
+                onclick="openPropertyCategoryModal()"
+                class="btn-secondary min-h-10 px-3.5 text-xs"
+              >
+                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                </svg>
+                <span>Add Property Category</span>
+              </button>
+            @endif
 
             <a
               href="{{ route('role.add-property') }}"
@@ -1014,6 +1023,69 @@
         </div>
       </div>
     </div>
+
+    @if (\App\Support\AdminDashboardAccess::hasActiveRole(auth()->user(), 'Admin'))
+      <div
+        id="propertyCategoryModal"
+        class="fixed inset-0 z-[70] {{ $errors->has('name') || $errors->has('description') ? 'flex' : 'hidden' }} items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="propertyCategoryModalTitle"
+      >
+        <button type="button" onclick="closePropertyCategoryModal()" class="fixed inset-0 bg-slate-950/60" aria-label="Close dialog"></button>
+        <div class="relative surface-card z-10 w-full max-w-lg overflow-hidden bg-white">
+          <div class="flex items-center justify-between border-b border-semantic-border bg-white px-6 py-4">
+            <div>
+              <h2 id="propertyCategoryModalTitle" class="font-heading text-base font-bold text-luxe-primary">Add Property Category</h2>
+              <p class="mt-0.5 text-xs text-semantic-text-muted">Create a category for property records.</p>
+            </div>
+            <button type="button" onclick="closePropertyCategoryModal()" class="rounded-lg p-1.5 text-slate-400 hover:text-luxe-primary" aria-label="Close dialog">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <form method="POST" action="{{ route('property-categories.store') }}" class="space-y-4 bg-white p-6">
+            @csrf
+            <div>
+              <label for="propertyCategoryName" class="mb-1 block text-xs font-semibold text-luxe-primary">Category name</label>
+              <input
+                id="propertyCategoryName"
+                name="name"
+                type="text"
+                maxlength="100"
+                value="{{ old('name') }}"
+                required
+                class="input-control w-full py-2 text-sm"
+                @if ($errors->has('name')) aria-invalid="true" aria-describedby="propertyCategoryNameError" @endif
+              />
+              @error('name')
+                <p id="propertyCategoryNameError" class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
+              @enderror
+            </div>
+            <div>
+              <label for="propertyCategoryDescription" class="mb-1 block text-xs font-semibold text-luxe-primary">Description <span class="font-normal text-semantic-text-muted">(optional)</span></label>
+              <textarea
+                id="propertyCategoryDescription"
+                name="description"
+                rows="3"
+                maxlength="5000"
+                class="input-control w-full py-2 text-sm"
+                @if ($errors->has('description')) aria-invalid="true" aria-describedby="propertyCategoryDescriptionError" @endif
+              >{{ old('description') }}</textarea>
+              @error('description')
+                <p id="propertyCategoryDescriptionError" class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
+              @enderror
+            </div>
+            <div class="flex justify-end gap-2 border-t border-semantic-border pt-4">
+              <button type="button" onclick="closePropertyCategoryModal()" class="btn-secondary min-h-9 px-3.5 text-xs">Cancel</button>
+              <button type="submit" class="btn-primary min-h-9 px-3.5 text-xs">Create Category</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    @endif
 
     <!-- Modal: Create Property Record -->
     <div id="propertyFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
@@ -1959,6 +2031,22 @@
       }
 
       // Create Property Modal
+      function openPropertyCategoryModal() {
+        const modal = document.getElementById("propertyCategoryModal");
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        const nameInput = document.getElementById("propertyCategoryName");
+        if (nameInput) nameInput.focus();
+      }
+
+      function closePropertyCategoryModal() {
+        const modal = document.getElementById("propertyCategoryModal");
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
       function openCreatePropertyModal() {
         document.getElementById("formModalTitle").textContent = "Add Property";
         document.getElementById("formModalSubtitle").textContent =
@@ -2308,6 +2396,7 @@
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           closeConfirmDialog();
+          closePropertyCategoryModal();
           closePropertyFormModal();
           closeListingFormModal();
           closePropertyDrawer();

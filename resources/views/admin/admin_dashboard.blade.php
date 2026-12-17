@@ -27,14 +27,6 @@
                         <span>Add Property</span>
                     </a>
                 @endif
-                @if ($canManageUsers)
-                    <a href="{{ route('role.users.create', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-luxe-border bg-luxe-card px-4 py-2 text-sm font-medium text-luxe-primary shadow-sm transition-colors hover:bg-luxe-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2 sm:min-h-10">
-                        <svg class="h-4 w-4 text-luxe-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                        </svg>
-                        <span>Add User</span>
-                    </a>
-                @endif
                 @if ($canViewAdminProperties)
                     <a href="{{ route('role.property-management', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-luxe-border bg-luxe-card px-4 py-2 text-sm font-medium text-luxe-primary transition-colors hover:bg-luxe-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2 sm:min-h-10">
                         View Properties

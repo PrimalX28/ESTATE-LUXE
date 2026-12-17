@@ -166,6 +166,9 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::post('/{user}/deactivate', [UserController::class, 'deactivate'])
                     ->name('deactivate');
 
+                Route::post('/{user}/assign-agent', [UserController::class, 'assignAgent'])
+                    ->name('assign-agent');
+
                 Route::get('/{user}', [UserController::class, 'show'])->name('show');
                 Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
                 Route::put('/{user}', [UserController::class, 'update'])->name('update');       
@@ -390,6 +393,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 // Permission is assigned to roles through the existing RBAC system.
 // Keep these routes outside the {roleSlug} group because the generic
 // parent controller reads the first route parameter as the resource ID.
+Route::post('/property-categories', [PropertyController::class, 'storeCategory'])
+    ->middleware(['auth', 'active.account', 'share.active.role'])
+    ->name('property-categories.store');
+
 Route::middleware(['auth', 'active.account', 'share.active.role', 'can:manage master data'])->group(function () {
     Route::prefix('master-data-categories')
         ->name('master-data-categories.')

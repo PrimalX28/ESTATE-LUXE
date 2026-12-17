@@ -347,6 +347,65 @@ class users extends common
         });
     }
 
+    public function promoteCustomerToAgent(User $user, User $actor): User
+    {
+        return DB::transaction(function () use ($user, $actor): User {
+            AdminDashboardAccess::lockAdminMembershipCoordination();
+            $user = User::query()
+                ->lockForUpdate()
+                ->findOrFail($user->getKey());
+
+            $customerRole = Role::query()
+                ->where('guard_name', 'web')
+                ->where('name', CustomerRole::NAME)
+                ->first();
+            $agentRole = Role::query()
+                ->where('guard_name', 'web')
+                ->where('name', 'Agent')
+                ->with('permissions')
+                ->first();
+
+            if ($customerRole === null || ! $user->hasRole($customerRole)) {
+                throw ValidationException::withMessages([
+                    'user' => 'Only customers can be assigned as Agents.',
+                ]);
+            }
+
+            if ($agentRole === null) {
+                throw ValidationException::withMessages([
+                    'role' => 'The Agent role is unavailable.',
+                ]);
+            }
+
+            if ($user->hasRole($agentRole)) {
+                throw ValidationException::withMessages([
+                    'user' => 'This user is already assigned as an Agent.',
+                ]);
+            }
+
+            $unmanageablePermissions = array_diff(
+                $agentRole->permissions->modelKeys(),
+                AdminDashboardAccess::permissionIdsUserCanGrant($actor)
+            );
+
+            if ($unmanageablePermissions !== []) {
+                throw ValidationException::withMessages([
+                    'role' => 'You cannot assign the Agent role with your current permissions.',
+                ]);
+            }
+
+            $roles = $user->roles()
+                ->where('roles.guard_name', 'web')
+                ->get()
+                ->reject(fn (Role $role): bool => $role->is($customerRole))
+                ->push($agentRole);
+
+            $user->syncRoles($roles);
+
+            return $user->refresh()->load('roles');
+        });
+    }
+
     public function changeStatusForAdministration(
         User $user,
         User $actor,

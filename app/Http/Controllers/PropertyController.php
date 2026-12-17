@@ -16,6 +16,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PropertyController extends Controller
 {
@@ -157,6 +159,44 @@ class PropertyController extends Controller
             'addressDropdown' => \App\Models\Address::orderBy('address_line')
                 ->pluck('address_line', 'id'),
         ]);
+    }
+
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', 'unique:property_categories,name'],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $slug = Str::slug($validated['name']);
+
+        if ($slug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Enter a category name containing letters or numbers.',
+            ]);
+        }
+
+        if (PropertyCategory::query()->where('slug', $slug)->exists()) {
+            throw ValidationException::withMessages([
+                'name' => 'A property category with a similar name already exists.',
+            ]);
+        }
+
+        PropertyCategory::query()->create([
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'description' => $validated['description'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Property category created.');
     }
 
 

@@ -96,6 +96,7 @@ class UserController extends Controller
         return view('admin.user_management', [
             'users' => $this->userService->paginateForAdministration($filters, true),
             'summary' => $this->userService->administrationSummaryCounts(),
+            'canAssignAgentRole' => $this->canAssignAgentRole($request->user()),
             'roles' => Role::query()
                 ->where('guard_name', 'web')
                 ->orderBy('name')
@@ -201,6 +202,33 @@ class UserController extends Controller
         );
 
         return back()->with('success', 'User account deactivated.');
+    }
+
+    public function assignAgent(
+        Request $request,
+        string $roleSlug,
+        User $user
+    ): RedirectResponse {
+        $this->authorize('update', $user);
+
+        $this->userService->promoteCustomerToAgent($user, $request->user());
+
+        return back()->with('success', 'Customer assigned as an Agent.');
+    }
+
+    private function canAssignAgentRole(User $actor): bool
+    {
+        $agentRole = Role::query()
+            ->where('guard_name', 'web')
+            ->where('name', 'Agent')
+            ->with('permissions:id')
+            ->first();
+
+        return $agentRole !== null
+            && array_diff(
+                $agentRole->permissions->modelKeys(),
+                AdminDashboardAccess::permissionIdsUserCanGrant($actor)
+            ) === [];
     }
 
     private function assignableRoles(): Collection

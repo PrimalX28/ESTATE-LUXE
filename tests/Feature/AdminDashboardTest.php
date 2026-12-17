@@ -441,6 +441,54 @@ class AdminDashboardTest extends TestCase
         $this->get($userManagementRoute)->assertOk();
     }
 
+    public function test_customer_can_be_assigned_as_agent_from_user_management(): void
+    {
+        $admin = $this->createAdminUser('Admin');
+        $customerRole = Role::create(['name' => CustomerRole::NAME, 'guard_name' => 'web']);
+        $otherRole = Role::create(['name' => 'Other role', 'guard_name' => 'web']);
+        Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $customer = User::factory()->create();
+        $customer->syncRoles([$customerRole, $otherRole]);
+
+        $route = $this->roleRoute('role.users.assign-agent', 'admin', ['user' => $customer]);
+
+        $this->actingAs($admin)
+            ->get($this->roleRoute('role.user-management', 'admin'))
+            ->assertOk()
+            ->assertSee('Assign as Agent');
+
+        $this->post($route)
+            ->assertRedirect();
+
+        $this->assertTrue($customer->fresh()->hasRole('Agent', 'web'));
+        $this->assertFalse($customer->fresh()->hasRole(CustomerRole::NAME, 'web'));
+        $this->assertTrue($customer->fresh()->hasRole('Other role', 'web'));
+    }
+
+    public function test_user_manager_cannot_assign_agent_role_with_unheld_permissions(): void
+    {
+        $manager = $this->createUserManager();
+        $customerRole = Role::create(['name' => CustomerRole::NAME, 'guard_name' => 'web']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agentRole->givePermissionTo(Permission::create([
+            'name' => 'manage roles',
+            'guard_name' => 'web',
+        ]));
+        $customer = User::factory()->create();
+        $customer->assignRole($customerRole);
+
+        $this->actingAs($manager)
+            ->get($this->roleRoute('role.user-management', 'user-manager'))
+            ->assertOk()
+            ->assertDontSee('Assign as Agent');
+
+        $this->post($this->roleRoute('role.users.assign-agent', 'user-manager', ['user' => $customer]))
+            ->assertSessionHasErrors('role');
+
+        $this->assertTrue($customer->fresh()->hasRole(CustomerRole::NAME, 'web'));
+        $this->assertFalse($customer->fresh()->hasRole('Agent', 'web'));
+    }
+
     public function test_live_tables_search_and_combine_the_supported_filters(): void
     {
         $manager = $this->createUserManager();
@@ -700,6 +748,48 @@ class AdminDashboardTest extends TestCase
             ->assertSee('href="'.route('role.inquiries.index', ['roleSlug' => 'admin']).'"', false)
             ->assertSee('href="'.route('role.appointments.index', ['roleSlug' => 'admin']).'"', false)
             ->assertDontSee('href="#"', false);
+    }
+
+    public function test_admin_can_create_property_category_from_property_management(): void
+    {
+        $admin = $this->createAdminUser('Admin');
+        Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+
+        $this->actingAs($admin)
+            ->get($this->roleRoute('role.property-management', 'admin'))
+            ->assertOk()
+            ->assertDontSee('Admin Operations')
+            ->assertSee('Add Property Category');
+
+        $this->post(route('property-categories.store'), [
+            'name' => 'Country Estate',
+            'description' => 'Large residential estates.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertDatabaseHas('property_categories', [
+            'name' => 'Country Estate',
+            'slug' => 'country-estate',
+            'description' => 'Large residential estates.',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_agent_cannot_create_property_category(): void
+    {
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent = User::factory()->create();
+        $agent->assignRole($agentRole);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('property-categories.store'), [
+                'name' => 'Restricted Category',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('property_categories', [
+            'name' => 'Restricted Category',
+        ]);
     }
 
     public function test_admin_dashboard_hides_modules_the_active_admin_cannot_access(): void
