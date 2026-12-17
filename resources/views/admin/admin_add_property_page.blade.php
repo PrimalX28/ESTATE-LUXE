@@ -892,13 +892,14 @@
                     <label for="agent_search" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Assigned Agent
                     </label>
-                    <input type="hidden" id="agent_id" />
+                    <input type="hidden" id="agent_id" name="agent_id" value="{{ old('agent_id') }}" />
                     <div class="relative">
                       <input
                         type="text"
                         id="agent_search"
                         autocomplete="off"
                         placeholder="Search agent by name or specialist area..."
+                        value="{{ collect($agentDropdown)->firstWhere('id', old('agent_id'))['name'] ?? '' }}"
                         class="luxe-input pr-9"
                       />
                       <button
@@ -929,6 +930,23 @@
             <!-- SECTION 7: LISTING INFORMATION                                -->
             <!-- Pricing, Currency & Listing Availability (Separate from Approval) -->
             <!-- ============================================================= -->
+            @php
+              $currencyPrefixes = [
+                  'MMK' => 'Ks',
+                  'USD' => '$',
+                  'SGD' => 'S$',
+                  'THB' => '฿',
+              ];
+              $agencyCurrency = $defaultCurrency ?? 'MMK';
+              if (! is_string($agencyCurrency) || ! isset($currencyPrefixes[$agencyCurrency])) {
+                  $agencyCurrency = 'MMK';
+              }
+              $selectedCurrency = old('currency', $agencyCurrency);
+              if (! is_string($selectedCurrency) || ! isset($currencyPrefixes[$selectedCurrency])) {
+                  $selectedCurrency = $agencyCurrency;
+              }
+              $selectedCurrencyPrefix = $currencyPrefixes[$selectedCurrency];
+            @endphp
             <section class="bg-white rounded-xl border border-luxe-border shadow-xs">
               <div class="px-5 sm:px-6 py-4 border-b border-luxe-border">
                 <div class="flex items-center gap-2">
@@ -948,10 +966,10 @@
                       Currency <span class="text-red-600">*</span>
                     </label>
                     <select id="currency" name="currency" class="luxe-input">
-                      <option value="USD" {{ old('currency', $defaultCurrency ?? 'MMK') === 'USD' ? 'selected' : '' }}>USD ($)</option>
-                      <option value="MMK" {{ old('currency', $defaultCurrency ?? 'MMK') === 'MMK' ? 'selected' : '' }}>MMK (Ks)</option>
-                      <option value="SGD" {{ old('currency', $defaultCurrency ?? 'MMK') === 'SGD' ? 'selected' : '' }}>SGD (S$)</option>
-                      <option value="THB" {{ old('currency', $defaultCurrency ?? 'MMK') === 'THB' ? 'selected' : '' }}>THB (&#3647;)</option>
+                      <option value="USD" data-prefix="{{ $currencyPrefixes['USD'] }}" {{ $selectedCurrency === 'USD' ? 'selected' : '' }}>USD ($)</option>
+                      <option value="MMK" data-prefix="{{ $currencyPrefixes['MMK'] }}" {{ $selectedCurrency === 'MMK' ? 'selected' : '' }}>MMK (Ks)</option>
+                      <option value="SGD" data-prefix="{{ $currencyPrefixes['SGD'] }}" {{ $selectedCurrency === 'SGD' ? 'selected' : '' }}>SGD (S$)</option>
+                      <option value="THB" data-prefix="{{ $currencyPrefixes['THB'] }}" {{ $selectedCurrency === 'THB' ? 'selected' : '' }}>THB (&#3647;)</option>
                     </select>
                   </div>
 
@@ -963,9 +981,10 @@
                     <div class="relative">
                       <span
                         id="currency-prefix"
+                        data-prefix="{{ $selectedCurrencyPrefix }}"
                         class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-semibold text-luxe-muted"
                       >
-                        $
+                        {{ $selectedCurrencyPrefix }}
                       </span>
                       <input
                         type="number"
@@ -987,10 +1006,10 @@
                     </p>
                   </div>
 
-                  <!-- Listing Status (Availability only — separate from Approval Status) -->
+                  <!-- Availability (separate from Approval Status) -->
                   <div>
                     <label for="listing_status" class="block text-sm font-medium text-luxe-text mb-1.5">
-                      Listing Status <span class="text-red-600">*</span>
+                      Availability <span class="text-red-600">*</span>
                     </label>
                     <select id="listing_status" name="listing_status" class="luxe-input">
                       <option value="available" {{ old('listing_status', 'available') === 'available' ? 'selected' : '' }}>Available</option>
@@ -1062,6 +1081,19 @@
   <!-- LIGHTWEIGHT VANILLA JS (Blade-compatible, zero framework dependencies)  -->
   <!-- ======================================================================= -->
   <script>
+    const currencySelect = document.getElementById('currency');
+    const currencyPrefix = document.getElementById('currency-prefix');
+
+    function updateCurrencyPrefix() {
+      const selectedOption = currencySelect.options[currencySelect.selectedIndex];
+      const prefix = selectedOption ? selectedOption.dataset.prefix : currencySelect.value;
+      currencyPrefix.textContent = prefix;
+      currencyPrefix.dataset.prefix = prefix;
+    }
+
+    currencySelect.addEventListener('change', updateCurrencyPrefix);
+    updateCurrencyPrefix();
+
     // Cascading geographic location selectors
     (() => {
       const nextField = {

@@ -151,10 +151,10 @@
                                     <thead>
                                         <tr class="border-b border-luxe-border bg-luxe-bg text-left text-[11px] font-semibold uppercase tracking-wider text-luxe-muted">
                                             <th scope="col" class="whitespace-nowrap px-5 py-3.5">Property Name</th>
-                                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Property Type</th>
+                                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Property Category</th>
                                             <th scope="col" class="whitespace-nowrap px-5 py-3.5">Submitted By</th>
                                             <th scope="col" class="whitespace-nowrap px-5 py-3.5">Submission Date</th>
-                                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Approval Status</th>
+                                            <th scope="col" class="whitespace-nowrap px-5 py-3.5">Review Status</th>
                                             <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right">Action</th>
                                         </tr>
                                     </thead>

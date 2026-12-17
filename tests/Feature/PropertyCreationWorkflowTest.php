@@ -116,6 +116,7 @@ class PropertyCreationWorkflowTest extends TestCase
     public function test_new_property_forms_default_to_agency_currency_and_allow_an_alternative(): void
     {
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $this->createUserWithRoles('Agent');
         $address = $this->createAddress(Str::lower(Str::random(8)));
         $setting = new AgencySetting([
             'agency_name' => 'ESTATE LUXE',
@@ -139,7 +140,13 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get(route('role.add-property', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee('name="is_featured"', false)
-            ->assertSee('<option value="USD" selected>USD ($)</option>', false)
+            ->assertSee('<option value="USD" data-prefix="$" selected>USD ($)</option>', false)
+            ->assertSee('id="currency-prefix"', false)
+            ->assertSee('data-prefix="$"', false)
+            ->assertSee("currencySelect.addEventListener('change', updateCurrencyPrefix);", false)
+            ->assertSee('currencyPrefix.textContent = prefix;', false)
+            ->assertSee('value="MMK" data-prefix="Ks"', false)
+            ->assertSee('value="THB" data-prefix="฿"', false)
             ->assertSee('value="SGD"', false);
 
         $payload = $this->validPayload();
@@ -184,6 +191,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('role.add-property', ['roleSlug' => 'admin']))
             ->assertOk()
+            ->assertSee('id="agent_id" name="agent_id"', false)
             ->assertSee('Database Agent One')
             ->assertSee('agent-one@example.test')
             ->assertSee('Database Agent Two')
@@ -191,6 +199,45 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertDontSee('Inactive Agent')
             ->assertDontSee($nonAgent->name)
             ->assertDontSee('Nandar Khin');
+    }
+
+    public function test_admin_can_assign_an_agent_when_creating_a_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$agent] = $this->createUserWithRoles('Agent');
+        $payload = array_merge($this->validPayload(), ['agent_id' => $agent->id]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+
+        $this->assertDatabaseHas('property_assignments', [
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'unassigned_at' => null,
+        ]);
+    }
+
+    public function test_agent_cannot_assign_an_agent_when_creating_a_property(): void
+    {
+        [$creator, $agentRole] = $this->createUserWithRoles('Agent');
+        [$selectedAgent] = $this->createUserWithRoles('Agent');
+        $payload = array_merge($this->validPayload(), ['agent_id' => $selectedAgent->id]);
+
+        $this->actingAs($creator)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.create'))
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('properties.create'))
+            ->assertSessionHasErrors('agent_id');
+
+        $this->assertDatabaseMissing('properties', [
+            'title' => $payload['title'],
+        ]);
     }
 
     public function test_agent_role_is_not_enough_when_another_role_is_active(): void
@@ -1009,6 +1056,72 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee($updatedTitle);
     }
 
+    public function test_admin_management_filters_by_stored_sale_and_rent_purposes(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $this->createUserWithRoles('Agent');
+        $rentalProperty = $this->createProperty($admin);
+        $saleProperty = $this->createProperty($admin);
+
+        $rentalProperty->listings()->create([
+            'purpose' => 'rent',
+            'price' => '1200.00',
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $saleProperty->listings()->create([
+            'purpose' => 'sale',
+            'price' => '120000.00',
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', [
+                'roleSlug' => 'admin',
+                'purpose' => 'rent',
+            ]))
+            ->assertOk()
+            ->assertSee('value="rent" selected', false)
+            ->assertViewHas('properties', fn ($properties): bool =>
+                $properties->getCollection()->contains('id', $rentalProperty->id)
+                && ! $properties->getCollection()->contains('id', $saleProperty->id));
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', [
+                'roleSlug' => 'admin',
+                'purpose' => 'sale',
+            ]))
+            ->assertOk()
+            ->assertSee('value="sale" selected', false)
+            ->assertViewHas('properties', fn ($properties): bool =>
+                $properties->getCollection()->contains('id', $saleProperty->id)
+                && ! $properties->getCollection()->contains('id', $rentalProperty->id));
+    }
+
+    public function test_admin_property_management_links_to_the_real_add_property_form(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $this->createUserWithRoles('Agent');
+        $addPropertyUrl = route('role.add-property', ['roleSlug' => 'admin']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.property-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('href="'.$addPropertyUrl.'"', false)
+            ->assertDontSee('propertyFormModal', false)
+            ->assertDontSee('AUTH_PROFILES', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($addPropertyUrl)
+            ->assertOk()
+            ->assertSee('name="title"', false);
+    }
+
     public function test_admin_can_create_a_featured_property(): void
     {
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');
@@ -1038,6 +1151,10 @@ class PropertyCreationWorkflowTest extends TestCase
         $this->assertDatabaseHas('properties', [
             'title' => $payload['title'],
             'is_featured' => false,
+        ]);
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $this->assertDatabaseMissing('property_assignments', [
+            'property_id' => $property->id,
         ]);
     }
 
@@ -1131,11 +1248,14 @@ class PropertyCreationWorkflowTest extends TestCase
         [$creator] = $this->createUserWithRoles('Admin');
         $property = $this->createProperty($creator);
         $this->assignProperty($property, $agent, $creator);
+        $agentManagementUrl = route('role.property-management', ['roleSlug' => 'agent']);
 
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
             ->get(route('properties.edit', ['id' => $property->id]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('href="'.$agentManagementUrl.'"', false)
+            ->assertSee('href="'.$agentManagementUrl.'" class="btn-secondary">Cancel</a>', false);
 
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])

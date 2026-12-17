@@ -176,6 +176,12 @@ class AppointmentService
 
         return DB::transaction(function () use ($id, $data, $admin): Appointment {
             $appointment = $this->appointmentRepository->findAppointmentForUpdate($id);
+            if (! in_array($appointment->status, Appointment::SCHEDULE_EDITABLE_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'The appointment schedule cannot be edited in its current status.',
+                ]);
+            }
+
             $currentAgentAssignment = $appointment->currentAgentAssignment();
             $agentId = $currentAgentAssignment?->agent_id !== null
                 ? (int) $currentAgentAssignment->agent_id

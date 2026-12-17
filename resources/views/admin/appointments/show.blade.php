@@ -23,14 +23,11 @@
         $property = $appointment->propertyForDisplay();
         $isPropertyRequest = $appointment->property_id !== null;
         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
-        $canEditSchedule = in_array($appointment->status, [
-            \App\Models\Appointment::STATUS_LEGACY_PENDING,
-            \App\Models\Appointment::STATUS_REQUESTED,
-            \App\Models\Appointment::STATUS_ASSIGNED,
-            \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
-            \App\Models\Appointment::STATUS_CONFIRMED,
-            \App\Models\Appointment::STATUS_RESCHEDULED,
-        ], true);
+        $canEditSchedule = in_array(
+            $appointment->status,
+            \App\Models\Appointment::SCHEDULE_EDITABLE_STATUSES,
+            true
+        );
     @endphp
 
     <div class="appointment-details space-y-6 text-[#0F172A]">

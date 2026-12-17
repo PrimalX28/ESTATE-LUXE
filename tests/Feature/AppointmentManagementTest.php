@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class AppointmentManagementTest extends TestCase
@@ -982,6 +983,228 @@ class AppointmentManagementTest extends TestCase
         $this->assertSame($oldScheduledAt->timestamp, $appointment->fresh()->scheduled_at->timestamp);
         $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
         $this->assertDatabaseCount('appointment_history', 0);
+    }
+
+    public function test_admin_can_update_schedule_details_for_each_editable_status(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+
+        foreach (Appointment::SCHEDULE_EDITABLE_STATUSES as $index => $status) {
+            $inquiry = $this->createInquiry($customer);
+            $scheduledAt = now()->addDays(2)->setTime(10, 0)->addMinutes($index);
+            $appointment = Appointment::create([
+                'inquiry_id' => $inquiry->id,
+                'appointment_type' => 'property_viewing',
+                'scheduled_at' => $scheduledAt,
+                'duration_minutes' => 60,
+                'status' => $status,
+                'location' => 'Original location',
+                'created_by' => $admin->id,
+            ]);
+            $newScheduledAt = $scheduledAt->copy()->addDay();
+
+            $this->actingAs($admin)
+                ->put(
+                    route('role.appointments.update', [
+                        'roleSlug' => 'admin',
+                        'appointment' => $appointment->id,
+                    ]),
+                    $this->appointmentUpdatePayload($appointment, [
+                        'location' => 'Updated location',
+                        'scheduled_at' => $newScheduledAt->format('Y-m-d\TH:i'),
+                        'reason' => 'Allowed status schedule edit.',
+                    ])
+                )
+                ->assertRedirect(route('role.appointments.show', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]))
+                ->assertSessionHasNoErrors();
+
+            $appointment->refresh();
+            $this->assertSame('Updated location', $appointment->location);
+            $this->assertSame($newScheduledAt->timestamp, $appointment->scheduled_at->timestamp);
+            $this->assertSame($status, $appointment->status);
+            $this->assertDatabaseHas('appointment_history', [
+                'appointment_id' => $appointment->id,
+                'previous_status' => $status,
+                'new_status' => $status,
+            ]);
+        }
+    }
+
+    public function test_admin_cannot_open_or_update_schedule_for_non_editable_statuses(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $disallowedStatuses = array_values(array_diff(
+            Appointment::STATUSES,
+            Appointment::SCHEDULE_EDITABLE_STATUSES
+        ));
+
+        foreach ($disallowedStatuses as $index => $status) {
+            $inquiry = $this->createInquiry($customer);
+            $appointment = Appointment::create([
+                'inquiry_id' => $inquiry->id,
+                'appointment_type' => 'property_viewing',
+                'scheduled_at' => now()->addDays(2)->setTime(10, 0)->addMinutes($index),
+                'duration_minutes' => 60,
+                'status' => $status,
+                'location' => 'Original location',
+                'created_by' => $admin->id,
+            ]);
+
+            $this->actingAs($admin)
+                ->get(route('role.appointments.edit', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]))
+                ->assertForbidden();
+
+            $this->actingAs($admin)
+                ->put(
+                    route('role.appointments.update', [
+                        'roleSlug' => 'admin',
+                        'appointment' => $appointment->id,
+                    ]),
+                    $this->appointmentUpdatePayload($appointment, [
+                        'location' => 'Attempted update',
+                    ])
+                )
+                ->assertForbidden();
+
+            $this->assertSame('Original location', $appointment->fresh()->location);
+            $this->assertSame($status, $appointment->fresh()->status);
+            $this->assertDatabaseMissing('appointment_history', [
+                'appointment_id' => $appointment->id,
+            ]);
+        }
+    }
+
+    public function test_patch_updates_editable_appointment_and_rejects_non_editable_status(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $scheduledAt = now()->addDays(3)->setTime(10, 0);
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $scheduledAt,
+                'status' => Appointment::STATUS_CONFIRMED,
+                'location' => 'Original location',
+            ]
+        );
+        $newScheduledAt = $scheduledAt->copy()->addDay();
+
+        $this->actingAs($admin)
+            ->patch(
+                route('role.appointments.update', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]),
+                $this->appointmentUpdatePayload($appointment, [
+                    'location' => 'Updated location',
+                    'scheduled_at' => $newScheduledAt->format('Y-m-d\TH:i'),
+                    'reason' => 'PATCH schedule update.',
+                ])
+            )
+            ->assertRedirect(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $appointment->refresh();
+        $this->assertSame('Updated location', $appointment->location);
+        $this->assertSame($newScheduledAt->timestamp, $appointment->scheduled_at->timestamp);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->status);
+
+        $history = AppointmentHistory::query()
+            ->where('appointment_id', $appointment->id)
+            ->sole();
+        $this->assertSame($scheduledAt->timestamp, $history->previous_scheduled_at->timestamp);
+        $this->assertSame($newScheduledAt->timestamp, $history->new_scheduled_at->timestamp);
+
+        $disallowedScheduledAt = now()->addDays(5)->setTime(10, 0);
+        $disallowedAppointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $disallowedScheduledAt,
+                'status' => Appointment::STATUS_CANCELLATION_PENDING,
+                'location' => 'Cancellation-pending location',
+            ]
+        );
+
+        $this->actingAs($admin)
+            ->patch(
+                route('role.appointments.update', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $disallowedAppointment->id,
+                ]),
+                $this->appointmentUpdatePayload($disallowedAppointment, [
+                    'location' => 'Attempted location',
+                    'scheduled_at' => $disallowedScheduledAt->copy()->addDay()->format('Y-m-d\TH:i'),
+                    'reason' => 'Attempted PATCH schedule update.',
+                ])
+            )
+            ->assertForbidden();
+
+        $disallowedAppointment->refresh();
+        $this->assertSame('Cancellation-pending location', $disallowedAppointment->location);
+        $this->assertSame($disallowedScheduledAt->timestamp, $disallowedAppointment->scheduled_at->timestamp);
+        $this->assertSame(Appointment::STATUS_CANCELLATION_PENDING, $disallowedAppointment->status);
+        $this->assertDatabaseMissing('appointment_history', [
+            'appointment_id' => $disallowedAppointment->id,
+        ]);
+    }
+
+    public function test_service_rejects_schedule_update_for_non_editable_status(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $scheduledAt = now()->subDay()->setTime(10, 0);
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $scheduledAt,
+                'status' => Appointment::STATUS_COMPLETED,
+                'location' => 'Original location',
+            ]
+        );
+
+        $this->asRole($admin, $admin->roles()->where('name', 'Admin')->firstOrFail());
+
+        try {
+            app(AppointmentService::class)->updateAppointment(
+                $appointment->id,
+                $this->appointmentUpdatePayload($appointment, [
+                    'location' => 'Attempted location',
+                    'scheduled_at' => now()->addDay()->setTime(10, 0)->format('Y-m-d\TH:i'),
+                    'reason' => 'Direct service guard test.',
+                ]),
+                $admin
+            );
+            $this->fail('Expected the service to reject a schedule update for a completed appointment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $appointment->refresh();
+        $this->assertSame('Original location', $appointment->location);
+        $this->assertSame($scheduledAt->timestamp, $appointment->scheduled_at->timestamp);
+        $this->assertSame(Appointment::STATUS_COMPLETED, $appointment->status);
+        $this->assertDatabaseMissing('appointment_history', [
+            'appointment_id' => $appointment->id,
+        ]);
     }
 
     public function test_appointment_update_rejects_an_overlapping_appointment_for_the_agent(): void
@@ -1946,6 +2169,54 @@ class AppointmentManagementTest extends TestCase
             'id' => $history->id,
             'remarks' => $privateRemark,
         ]);
+    }
+
+    public function test_agent_history_hides_internal_remarks_on_rejected_appointments(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            ['status' => Appointment::STATUS_ASSIGNED]
+        );
+        $rejectionReason = 'Customer-visible Agent rejection reason.';
+
+        $this->asRole(
+            $agent,
+            $agent->roles()->where('name', 'Agent')->firstOrFail()
+        );
+        app(AppointmentService::class)->rejectAgentAppointmentRequest(
+            $agent,
+            (int) $appointment->getKey(),
+            $rejectionReason
+        );
+
+        AppointmentHistory::create([
+            'appointment_id' => $appointment->id,
+            'changed_by' => $admin->id,
+            'previous_status' => Appointment::STATUS_REJECTED,
+            'new_status' => Appointment::STATUS_REJECTED,
+            'remarks' => 'PRIVATE-ADMIN-REJECTION-REMARK',
+        ]);
+
+        $this->asRole(
+            $agent,
+            $agent->roles()->where('name', 'Agent')->firstOrFail()
+        );
+        $agentResponse = $this->get(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee($rejectionReason)
+            ->assertDontSee('PRIVATE-ADMIN-REJECTION-REMARK');
+
+        foreach ($agentResponse->viewData('appointment')->statusHistories as $history) {
+            $this->assertArrayNotHasKey('remarks', $history->getAttributes());
+        }
     }
 
     public function test_agent_appointment_search_and_filters_work(): void

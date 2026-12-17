@@ -448,7 +448,7 @@
 
         <div class="space-y-1.5">
             <label for="listing_status" class="field-label">
-                Listing Status <span class="text-rose-600" aria-hidden="true">*</span>
+                Availability <span class="text-rose-600" aria-hidden="true">*</span>
             </label>
             @if ($isAgentCreation)
                 <input type="hidden" name="listing_status" value="available">

@@ -22,6 +22,7 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use App\Services\AppointmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -2408,17 +2409,21 @@ class CustomerAppointmentManagementTest extends TestCase
     {
         $admin = $this->createUserWithRole('Admin');
         $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Rejecting Agent');
         $appointment = $this->createAppointment($this->createInquiry($customer), [
-            'status' => Appointment::STATUS_REJECTED,
+            'status' => Appointment::STATUS_ASSIGNED,
             'notes' => 'PRIVATE-INTERNAL-NOTE',
         ]);
-        AppointmentHistory::create([
-            'appointment_id' => $appointment->id,
-            'changed_by' => $admin->id,
-            'previous_status' => Appointment::STATUS_PENDING,
-            'new_status' => Appointment::STATUS_REJECTED,
-            'remarks' => 'Customer-visible rejection reason.',
-        ]);
+        $this->assignAgent($appointment, $agent, $admin);
+
+        $rejectionReason = 'Customer-visible rejection reason.';
+        $this->asRole($agent, 'Agent');
+        app(AppointmentService::class)->rejectAgentAppointmentRequest(
+            $agent,
+            (int) $appointment->getKey(),
+            $rejectionReason
+        );
+
         AppointmentHistory::create([
             'appointment_id' => $appointment->id,
             'changed_by' => $admin->id,
@@ -2427,15 +2432,29 @@ class CustomerAppointmentManagementTest extends TestCase
             'remarks' => 'PRIVATE-INTERNAL-HISTORY-REMARK',
         ]);
 
-        $this->actingAs($customer)
-            ->get(route('role.customer-appointments.show', [
+        $this->asRole($customer, 'Customer');
+        $this->get(route('role.customer-appointments.show', [
                 'roleSlug' => 'customer',
                 'appointment' => $appointment->id,
             ]))
             ->assertOk()
-            ->assertSee('Customer-visible rejection reason.')
+            ->assertSee($rejectionReason)
             ->assertDontSee('PRIVATE-INTERNAL-NOTE')
             ->assertDontSee('PRIVATE-INTERNAL-HISTORY-REMARK');
+
+        $admin->givePermissionTo(Permission::query()->firstOrCreate([
+            'name' => 'manage appointments',
+            'guard_name' => 'web',
+        ]));
+        $this->asRole($admin, 'Admin');
+        $this->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee($rejectionReason)
+            ->assertSee('PRIVATE-INTERNAL-NOTE')
+            ->assertSee('PRIVATE-INTERNAL-HISTORY-REMARK');
     }
 
     private function createAppointment(Inquiry $inquiry, array $attributes = []): Appointment

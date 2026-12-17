@@ -462,6 +462,13 @@ class PropertyService extends Common
         }
 
         $isAdmin = $this->isAdmin($user);
+        $agentId = Arr::pull($data, 'agent_id');
+        if ($agentId !== null && ! $isAdmin) {
+            throw ValidationException::withMessages([
+                'agent_id' => 'Only an Admin can assign an Agent while creating a Property.',
+            ]);
+        }
+
         $data['is_featured'] = $isAdmin && (bool) ($data['is_featured'] ?? false);
         if (! $isAdmin) {
             $listingData['listing_status'] = 'available';
@@ -486,6 +493,7 @@ class PropertyService extends Common
                 $data,
                 $user,
                 $isAdmin,
+                $agentId,
                 $images,
                 $primaryImageIndex,
                 $listingData,
@@ -515,6 +523,10 @@ class PropertyService extends Common
                 }
 
                 $property->listings()->create($listingData);
+
+                if ($agentId !== null) {
+                    $this->assignAgent((int) $property->getKey(), (int) $agentId);
+                }
 
                 if ($isAdmin) {
                     PropertyApprovalHistory::create([

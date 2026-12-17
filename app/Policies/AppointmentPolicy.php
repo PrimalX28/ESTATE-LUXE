@@ -30,6 +30,12 @@ class AppointmentPolicy
         return $this->canManageAsAdmin($user);
     }
 
+    public function updateSchedule(User $user, Appointment $appointment): bool
+    {
+        return $this->canManageAsAdmin($user)
+            && in_array($appointment->status, Appointment::SCHEDULE_EDITABLE_STATUSES, true);
+    }
+
     public function cancel(User $user, Appointment $appointment): bool
     {
         return $this->canManageAsAdmin($user);

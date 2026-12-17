@@ -108,7 +108,7 @@ class AppointmentController extends Controller
         abort_if($appointmentId === null, 404);
 
         $formData = $this->appointmentService->getEditFormData((int) $appointmentId);
-        $this->authorize('update', $formData['appointment']);
+        $this->authorize('updateSchedule', $formData['appointment']);
 
         return view('admin.appointments.edit', $formData + [
             'roleSlug' => (string) $roleSlug,

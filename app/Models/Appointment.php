@@ -54,6 +54,15 @@ class Appointment extends BaseModel
         self::STATUS_RESCHEDULED,
     ];
 
+    public const SCHEDULE_EDITABLE_STATUSES = [
+        self::STATUS_LEGACY_PENDING,
+        self::STATUS_REQUESTED,
+        self::STATUS_ASSIGNED,
+        self::STATUS_PENDING_CONFIRMATION,
+        self::STATUS_CONFIRMED,
+        self::STATUS_RESCHEDULED,
+    ];
+
     /**
      * Status transitions an assigned Agent is allowed to perform.
      */

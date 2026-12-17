@@ -887,9 +887,12 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                         'created_at',
                     ])
                     ->selectRaw(
-                        'CASE WHEN new_status = ? OR remarks LIKE ? THEN remarks ELSE NULL END AS customer_visible_reason',
+                        'CASE WHEN (new_status = ? AND previous_status IN (?, ?, ?)) OR remarks LIKE ? THEN remarks ELSE NULL END AS customer_visible_reason',
                         [
                             Appointment::STATUS_REJECTED,
+                            Appointment::STATUS_LEGACY_PENDING,
+                            Appointment::STATUS_REQUESTED,
+                            Appointment::STATUS_ASSIGNED,
                             'Agent counter-proposal invalidated:%',
                         ]
                     )
@@ -976,9 +979,12 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                         'created_at',
                     ])
                     ->selectRaw(
-                        'CASE WHEN new_status = ? THEN remarks WHEN remarks LIKE ? THEN ? ELSE NULL END AS customer_visible_reason',
+                        'CASE WHEN new_status = ? AND previous_status IN (?, ?, ?) THEN remarks WHEN remarks LIKE ? THEN ? ELSE NULL END AS customer_visible_reason',
                         [
                             Appointment::STATUS_REJECTED,
+                            Appointment::STATUS_LEGACY_PENDING,
+                            Appointment::STATUS_REQUESTED,
+                            Appointment::STATUS_ASSIGNED,
                             'Agent counter-proposal invalidated:%',
                             'The Agent assignment changed, so the previous counter-proposal is no longer valid. You can submit a new rescheduling request.',
                         ]

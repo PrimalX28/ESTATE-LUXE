@@ -185,9 +185,18 @@ class PropertyServiceRequest extends FormRequest
                     Rule::in(['available', 'reserved', 'sold', 'rented']),
                 ],
             ];
+
+            $rules['agent_id'] = $this->isFeaturedAdmin()
+                ? [
+                    'nullable',
+                    'integer',
+                    Rule::exists('users', 'id')->where('is_active', true),
+                ]
+                : ['prohibited'];
         } elseif ($this->isMethod('put') || $this->isMethod('patch')) {
             $rules += [
                 'image' => ['prohibited'],
+                'agent_id' => ['prohibited'],
 
                 'images' => [
                     'nullable',

@@ -403,8 +403,8 @@
                     <span class="sr-only">Listing purpose</span>
                     <select name="purpose" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
                       <option value="ALL" @selected($filters['purpose'] === 'ALL')>All purposes</option>
-                      <option value="Sale" @selected($filters['purpose'] === 'Sale')>Sale</option>
-                      <option value="Rental" @selected($filters['purpose'] === 'Rental')>Rental</option>
+                      <option value="sale" @selected($filters['purpose'] === 'sale')>Sale</option>
+                      <option value="rent" @selected($filters['purpose'] === 'rent')>Rental</option>
                     </select>
                   </label>
                   <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -426,7 +426,7 @@
                     <thead>
                       <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#64748B]">
                         <th scope="col" class="px-5 py-3">Property</th>
-                        <th scope="col" class="px-4 py-3">Category / Purpose</th>
+                        <th scope="col" class="px-4 py-3">Category / Listing Purpose</th>
                         <th scope="col" class="px-4 py-3">Price</th>
                         <th scope="col" class="px-4 py-3">Approval</th>
                         <th scope="col" class="px-4 py-3">Listing</th>
@@ -528,7 +528,7 @@
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->category?->name ?? 'Uncategorised' }}</dd>
                         </div>
                         <div class="min-w-0">
-                          <dt class="text-[#64748B]">Purpose / Status</dt>
+                          <dt class="text-[#64748B]">Listing Purpose / Availability</dt>
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $listing ? ucfirst($listing->purpose).' · '.ucfirst($listing->listing_status) : 'Not listed' }}</dd>
                         </div>
                         <div class="min-w-0">
@@ -777,32 +777,32 @@
                 />
               </div>
 
-              <!-- 2. Approval Status -->
+              <!-- 2. Review Status -->
               <div class="md:col-span-2">
                 <select
                   id="approvalFilter"
                   name="approval_status"
                   onchange="this.form.submit()"
-                  aria-label="Approval Status"
+                  aria-label="Review Status"
                   class="input-control px-2.5 py-2 text-xs font-medium"
                 >
-                  <option value="ALL" @selected($filters['approval_status'] === 'ALL')>Approval: All</option>
+                  <option value="ALL" @selected($filters['approval_status'] === 'ALL')>Review: All</option>
                   <option value="Approved" @selected($filters['approval_status'] === 'Approved')>Approved</option>
                   <option value="Pending Approval" @selected($filters['approval_status'] === 'Pending Approval')>Pending Approval</option>
                   <option value="Rejected" @selected($filters['approval_status'] === 'Rejected')>Rejected</option>
                 </select>
               </div>
 
-              <!-- 3. Listing Status -->
+              <!-- 3. Availability -->
               <div class="md:col-span-2">
                 <select
                   id="listingStatusFilter"
                   name="listing_status"
                   onchange="this.form.submit()"
-                  aria-label="Listing Status"
+                  aria-label="Availability"
                   class="input-control px-2.5 py-2 text-xs font-medium"
                 >
-                  <option value="ALL" @selected($filters['listing_status'] === 'ALL')>Listing: All</option>
+                  <option value="ALL" @selected($filters['listing_status'] === 'ALL')>Availability: All</option>
                   <option value="Available" @selected($filters['listing_status'] === 'Available')>Available</option>
                   <option value="Reserved" @selected($filters['listing_status'] === 'Reserved')>Reserved</option>
                   <option value="Sold" @selected($filters['listing_status'] === 'Sold')>Sold</option>
@@ -838,9 +838,9 @@
                   aria-label="Listing Purpose"
                   class="input-control px-2.5 py-2 text-xs font-medium"
                 >
-                  <option value="ALL" @selected($filters['purpose'] === 'ALL')>Purpose: All</option>
-                  <option value="Sale" @selected($filters['purpose'] === 'Sale')>Sale</option>
-                  <option value="Rental" @selected($filters['purpose'] === 'Rental')>Rental</option>
+                  <option value="ALL" @selected($filters['purpose'] === 'ALL')>Listing purpose: All</option>
+                  <option value="sale" @selected($filters['purpose'] === 'sale')>Sale</option>
+                  <option value="rent" @selected($filters['purpose'] === 'rent')>Rental</option>
                 </select>
               </div>
             </div>
@@ -893,10 +893,10 @@
               <thead>
                 <tr class="border-b border-semantic-border bg-semantic-page text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">
                   <th scope="col" class="py-3 pl-4 pr-3 w-[28%]">Property &amp; Code</th>
-                  <th scope="col" class="py-3 px-3 w-[13%]">Category / Purpose</th>
+                  <th scope="col" class="py-3 px-3 w-[13%]">Category / Listing Purpose</th>
                   <th scope="col" class="py-3 px-3 w-[12%]">Valuation / Rate</th>
-                  <th scope="col" class="py-3 px-3 w-[12%]">Approval Status</th>
-                  <th scope="col" class="py-3 px-3 w-[11%]">Listing Status</th>
+                  <th scope="col" class="py-3 px-3 w-[12%]">Review Status</th>
+                  <th scope="col" class="py-3 px-3 w-[11%]">Availability</th>
                   <th scope="col" class="py-3 px-3 w-[13%]">Assigned Agent</th>
                   <th scope="col" class="py-3 pl-3 pr-4 text-right w-[11%]">Actions</th>
                 </tr>
@@ -1087,164 +1087,6 @@
       </div>
     @endif
 
-    <!-- Modal: Create Property Record -->
-    <div id="propertyFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
-      <div onclick="closePropertyFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative surface-card max-w-2xl w-full overflow-hidden z-10 max-h-[92vh] flex flex-col">
-        <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-semantic-border bg-semantic-page flex items-center justify-between shrink-0">
-          <div>
-            <h3 id="formModalTitle" class="font-heading text-base font-bold text-luxe-primary">Create Property Record</h3>
-            <p id="formModalSubtitle" class="text-xs text-semantic-text-muted mt-0.5">
-              Register a new property into the ESTATE LUXE portfolio.
-            </p>
-          </div>
-          <button type="button" onclick="closePropertyFormModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-luxe-primary">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Form Body -->
-        <form id="propertyForm" onsubmit="submitPropertyForm(event)" class="p-6 overflow-y-auto space-y-4 text-xs">
-          <!-- Policy Notice Banner (Adapts dynamically to Super Admin/Admin vs Agent) -->
-          <div id="formPolicyNotice" class="p-3 rounded-lg bg-slate-50 border border-semantic-border text-slate-700 leading-relaxed"></div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="sm:col-span-2">
-              <label for="propTitle" class="block font-semibold text-luxe-primary mb-1">Property Title *</label>
-              <input
-                id="propTitle"
-                type="text"
-                required
-                placeholder="e.g., The Belvedere Sky Penthouse"
-                class="input-control py-2"
-              />
-            </div>
-
-            <div>
-              <label for="propCode" class="block font-semibold text-luxe-primary mb-1">Property Code</label>
-              <input
-                id="propCode"
-                type="text"
-                readonly
-                class="input-control py-2 bg-semantic-page font-mono text-slate-600 tabular-nums"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="propAddress" class="block font-semibold text-luxe-primary mb-1">Full Property Address *</label>
-            <input
-              id="propAddress"
-              type="text"
-              required
-              placeholder="e.g., 432 Park Avenue, Penthouse 82B, New York, NY 10022"
-              class="input-control py-2"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 gap-4">
-            <div>
-              <label for="propCategory" class="block font-semibold text-luxe-primary mb-1">Property Category *</label>
-              <select id="propCategory" class="input-control py-2">
-                <option value="Penthouse">Penthouse</option>
-                <option value="Villa">Villa</option>
-                <option value="Townhouse">Townhouse</option>
-                <option value="Estate">Estate</option>
-                <option value="Commercial">Commercial</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label for="propBeds" class="block font-semibold text-luxe-primary mb-1">Bedrooms</label>
-              <input id="propBeds" type="number" min="0" max="30" value="4" class="input-control py-2 tabular-nums" />
-            </div>
-            <div>
-              <label for="propBaths" class="block font-semibold text-luxe-primary mb-1">Bathrooms</label>
-              <input id="propBaths" type="number" min="1" max="30" step="0.5" value="4.5" class="input-control py-2 tabular-nums" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="propLandArea" class="block font-semibold text-luxe-primary mb-1">Land Area</label>
-              <input id="propLandArea" type="number" min="0.01" max="99999999.99" step="0.01" value="" class="input-control py-2 tabular-nums" />
-            </div>
-            <div>
-              <label for="propLandAreaUnit" class="block font-semibold text-luxe-primary mb-1">Land Area Unit</label>
-              <select id="propLandAreaUnit" class="input-control py-2">
-                <option value="">Select unit</option>
-                <option value="sqft">sq ft</option>
-                <option value="sqm">sq m</option>
-                <option value="acre">acre</option>
-                <option value="hectare">hectare</option>
-              </select>
-            </div>
-            <div>
-              <label for="propFloorArea" class="block font-semibold text-luxe-primary mb-1">Floor Area</label>
-              <input id="propFloorArea" type="number" min="0.01" max="99999999.99" step="0.01" value="" class="input-control py-2 tabular-nums" />
-            </div>
-            <div>
-              <label for="propFloorAreaUnit" class="block font-semibold text-luxe-primary mb-1">Floor Area Unit</label>
-              <select id="propFloorAreaUnit" class="input-control py-2">
-                <option value="">Select unit</option>
-                <option value="sqft">sq ft</option>
-                <option value="sqm">sq m</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="propOwner" class="block font-semibold text-luxe-primary mb-1">Property Owner *</label>
-              <input
-                id="propOwner"
-                type="text"
-                required
-                placeholder="e.g., Kensington Holdings LLC"
-                class="input-control py-2"
-              />
-            </div>
-
-            <div>
-              <label for="propAgent" class="block font-semibold text-luxe-primary mb-1">Assigned Agent</label>
-              <select id="propAgent" class="input-control py-2">
-                <option value="Julian Vance">Julian Vance</option>
-                <option value="Camille Laurent">Camille Laurent</option>
-                <option value="Sophia Al-Mansoor">Sophia Al-Mansoor</option>
-                <option value="Isabella Rossi">Isabella Rossi</option>
-                <option value="Sebastian Castellanos">Sebastian Castellanos</option>
-                <option value="">Unassigned</option>
-              </select>
-            </div>
-
-          </div>
-
-          <!-- Footer Actions -->
-          <div class="pt-4 border-t border-semantic-border flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onclick="closePropertyFormModal()"
-              class="px-4 py-2 rounded-lg border border-semantic-border bg-semantic-surface font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              id="formSubmitBtn"
-              class="px-4 py-2 rounded-lg bg-luxe-primary hover:bg-luxe-secondary text-white font-semibold transition-colors"
-            >
-              Save Property
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
     <!-- Modal: Create / Edit Property Listing -->
     <div id="listingFormModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="listingFormTitle">
       <div onclick="closeListingFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
@@ -1269,7 +1111,7 @@
           <input id="listingIdField" type="hidden" name="_listingId" value="" />
 
           <div>
-            <label for="listingPurposeField" class="block font-semibold text-luxe-primary mb-1">Purpose *</label>
+            <label for="listingPurposeField" class="block font-semibold text-luxe-primary mb-1">Listing Purpose *</label>
             <select id="listingPurposeField" name="purpose" required class="input-control py-2">
               <option value="sale">Sale</option>
               <option value="rent">Rent</option>
@@ -1290,7 +1132,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="listingStatusField" class="block font-semibold text-luxe-primary mb-1">Listing Status *</label>
+              <label for="listingStatusField" class="block font-semibold text-luxe-primary mb-1">Availability *</label>
               <select id="listingStatusField" name="listing_status" required class="input-control py-2">
                 <option value="available">Available</option>
                 <option value="reserved">Reserved</option>
@@ -1379,33 +1221,6 @@
        * - Agent: Can create properties (enters 'Pending Approval'). Can edit only properties assigned to them (subject to business rules).
        *          Cannot approve or delete properties.
        */
-      const AUTH_PROFILES = {
-        "Super Admin": {
-          name: "Victoria Sterling",
-          email: "v.sterling@estateluxe.com",
-          initials: "VS",
-          role: "Super Admin",
-          badgeText: "Super Admin · Single Authority",
-          policyCaption: "Role: Super Admin (1/1)",
-        },
-        Admin: {
-          name: "Alexander Beaumont",
-          email: "a.beaumont@estateluxe.com",
-          initials: "AB",
-          role: "Admin",
-          badgeText: "Admin · Operations",
-          policyCaption: "Role: Admin (Operations)",
-        },
-        Agent: {
-          name: "Julian Vance",
-          email: "j.vance@estateluxe.com",
-          initials: "JV",
-          role: "Agent",
-          badgeText: "Agent · Advisory",
-          policyCaption: "Role: Agent (Julian Vance)",
-        },
-      };
-
       // Property records are server-provided; listing writes use the backend routes.
       let propertiesData = @json($propertyRecords);
       const propertyStatistics = @json($statistics);
@@ -1445,16 +1260,8 @@
         canAssignAgent(role) {
           return role === "Super Admin" || role === "Admin";
         },
-        canEdit(role, property) {
-          if (role === "Super Admin" || role === "Admin") return true;
-          // Agent can edit properties assigned to them, provided listing is not closed (Sold/Rented)
-          const authUser = AUTH_PROFILES[role];
-          return (
-            role === "Agent" &&
-            property.assigned_agent === authUser.name &&
-            property.listing_status !== "Sold" &&
-            property.listing_status !== "Rented"
-          );
+        canEdit(role) {
+          return role === "Super Admin" || role === "Admin";
         },
       };
 
@@ -1672,7 +1479,7 @@
                 </div>
               </td>
 
-              <!-- Category / Purpose -->
+              <!-- Category / Listing Purpose -->
               <td class="py-3 px-3 whitespace-nowrap">
                 <div class="font-medium text-luxe-primary">${p.category}</div>
                 <div class="text-[11px] text-semantic-text-muted mt-0.5">
@@ -1693,12 +1500,12 @@
                 <div class="text-[11px] text-semantic-text-muted mt-0.5">${p.beds} bd · ${p.baths} ba</div>
               </td>
 
-              <!-- Approval Status -->
+              <!-- Review Status -->
               <td class="py-3 px-3 whitespace-nowrap">
                 ${renderApprovalBadge(p.approval_status)}
               </td>
 
-              <!-- Listing Status -->
+              <!-- Availability -->
               <td class="py-3 px-3 whitespace-nowrap">
                 ${listings.length
                   ? listings.map((listing) =>
@@ -2049,48 +1856,6 @@
         modal.classList.remove("flex");
       }
 
-      function openCreatePropertyModal() {
-        document.getElementById("formModalTitle").textContent = "Add Property";
-        document.getElementById("formModalSubtitle").textContent =
-          "Create a new luxury property record in ESTATE LUXE.";
-
-        const nextNum = String(propertiesData.length + 1).padStart(3, "0");
-        document.getElementById("propCode").value = `EL-2026-${nextNum}`;
-        document.getElementById("propTitle").value = "";
-        document.getElementById("propAddress").value = "";
-        document.getElementById("propCategory").value = "Penthouse";
-        document.getElementById("propBeds").value = "4";
-        document.getElementById("propBaths").value = "4.5";
-        document.getElementById("propLandArea").value = "";
-        document.getElementById("propLandAreaUnit").value = "";
-        document.getElementById("propFloorArea").value = "";
-        document.getElementById("propFloorAreaUnit").value = "";
-        document.getElementById("propOwner").value = "";
-
-        const agentSelect = document.getElementById("propAgent");
-        const notice = document.getElementById("formPolicyNotice");
-
-        if (state.currentRole === "Agent") {
-          agentSelect.value = AUTH_PROFILES.Agent.name;
-          agentSelect.disabled = true;
-          notice.innerHTML = `<strong>Agent Submission Policy:</strong> Properties created by an Agent are automatically assigned to you and enter <strong>Pending Approval</strong> status until reviewed by a Super Admin or Admin.`;
-        } else {
-          agentSelect.value = "Julian Vance";
-          agentSelect.disabled = false;
-          notice.innerHTML = `<strong>Executive Authorization (${state.currentRole}):</strong> Properties created by ${state.currentRole} are automatically <strong>Approved</strong> upon creation.`;
-        }
-
-        const modal = document.getElementById("propertyFormModal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-      }
-
-      function closePropertyFormModal() {
-        const modal = document.getElementById("propertyFormModal");
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-
       function setListingPurposeOptions(property, currentPurpose) {
         const purposeSelect = document.getElementById("listingPurposeField");
         const existingPurposes = getPropertyListings(property)
@@ -2237,64 +2002,6 @@
         }
       }
 
-      function submitPropertyForm(e) {
-        e.preventDefault();
-        const actorProfile = AUTH_PROFILES[state.currentRole];
-        const actorLabel = `${actorProfile.name} (${state.currentRole})`;
-
-        const payload = {
-          title: document.getElementById("propTitle").value.trim(),
-          address: document.getElementById("propAddress").value.trim(),
-          category: document.getElementById("propCategory").value,
-          beds: Number(document.getElementById("propBeds").value),
-          baths: Number(document.getElementById("propBaths").value),
-          land_area: document.getElementById("propLandArea").value === ""
-            ? null
-            : Number(document.getElementById("propLandArea").value),
-          land_area_unit: document.getElementById("propLandAreaUnit").value || null,
-          floor_area: document.getElementById("propFloorArea").value === ""
-            ? null
-            : Number(document.getElementById("propFloorArea").value),
-          floor_area_unit: document.getElementById("propFloorAreaUnit").value || null,
-          owner: document.getElementById("propOwner").value.trim(),
-          assigned_agent: document.getElementById("propAgent").value,
-        };
-
-        const isAgent = state.currentRole === "Agent";
-        const newProperty = {
-          id: Date.now(),
-          code: document.getElementById("propCode").value,
-          ...payload,
-          assigned_agent: isAgent ? actorProfile.name : payload.assigned_agent,
-          approval_status: isAgent ? "Pending Approval" : "Approved",
-          submitted_by: actorLabel,
-          approved_by: isAgent ? null : actorLabel,
-          updated_at: "Just now",
-          thumbnail: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=200&q=80",
-          audit_trail: [
-            {
-              event: isAgent ? "Submitted for Approval" : "Created & Approved",
-              actor: actorLabel,
-              time: "Just now",
-              note: isAgent
-                ? "Queued for Super Admin / Admin approval."
-                : "Published directly under executive authority.",
-            },
-          ],
-        };
-        propertiesData.unshift(newProperty);
-        showToast(
-          isAgent
-            ? `${newProperty.code} submitted for approval.`
-            : `${newProperty.code} created and approved.`,
-          "success"
-        );
-
-        closePropertyFormModal();
-        updateMetrics();
-        renderTable();
-      }
-
       // Confirmation Dialog for Approve / Reject / Delete
       function openConfirmDialog(type, propertyId) {
         const p = propertiesData.find((item) => item.id === propertyId);
@@ -2399,7 +2106,6 @@
         if (e.key === "Escape") {
           closeConfirmDialog();
           closePropertyCategoryModal();
-          closePropertyFormModal();
           closeListingFormModal();
           closePropertyDrawer();
         }

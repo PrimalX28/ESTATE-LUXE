@@ -43,7 +43,7 @@
     <x-crud.page-heading
         title="Edit property"
         description="Update the property details."
-        :back-url="route('role.property-management', ['roleSlug' => 'admin'])"
+        :back-url="route('role.property-management', ['roleSlug' => $roleSlugs[$activeRole->id]])"
         back-label="Back to properties"
     />
 
@@ -73,7 +73,7 @@
             <div class="border-t border-semantic-border pt-5">
                 <x-crud.form-actions
                     style="margin-top: 0;"
-                    :cancel-url="route('properties.index')"
+                    :cancel-url="route('role.property-management', ['roleSlug' => $roleSlugs[$activeRole->id]])"
                     submit-label="Save changes"
                     loading-label="Saving changes"
                 />

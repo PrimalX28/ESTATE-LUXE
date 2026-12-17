@@ -42,7 +42,7 @@ class UpdateAppointmentRequest extends FormRequest
             return true;
         }
 
-        return $user->can('update', $appointment);
+        return $user->can('updateSchedule', $appointment);
     }
 
     public function rules(): array
