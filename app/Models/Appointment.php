@@ -12,6 +12,7 @@ class Appointment extends BaseModel
     public const STATUS_ASSIGNED = 'assigned';
     public const STATUS_PENDING_CONFIRMATION = 'pending_confirmation';
     public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_CANCELLATION_PENDING = 'cancellation_pending';
     public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_REJECTED = 'rejected';
@@ -24,6 +25,7 @@ class Appointment extends BaseModel
         self::STATUS_ASSIGNED,
         self::STATUS_PENDING_CONFIRMATION,
         self::STATUS_CONFIRMED,
+        self::STATUS_CANCELLATION_PENDING,
         self::STATUS_IN_PROGRESS,
         self::STATUS_COMPLETED,
         self::STATUS_REJECTED,
@@ -42,15 +44,12 @@ class Appointment extends BaseModel
         self::STATUS_ASSIGNED,
         self::STATUS_PENDING_CONFIRMATION,
         self::STATUS_CONFIRMED,
+        self::STATUS_CANCELLATION_PENDING,
         self::STATUS_RESCHEDULED,
         self::STATUS_IN_PROGRESS,
     ];
 
     public const CANCELLABLE_STATUSES = [
-        self::STATUS_LEGACY_PENDING,
-        self::STATUS_REQUESTED,
-        self::STATUS_ASSIGNED,
-        self::STATUS_PENDING_CONFIRMATION,
         self::STATUS_CONFIRMED,
         self::STATUS_RESCHEDULED,
     ];
@@ -73,8 +72,14 @@ class Appointment extends BaseModel
         'property_id',
         'appointment_type',
         'scheduled_at',
+        'started_at',
         'duration_minutes',
         'status',
+        'cancellation_previous_status',
+        'cancellation_reason',
+        'cancellation_requested_by',
+        'cancelled_by',
+        'cancelled_at',
         'location',
         'notes',
         'customer_message',
@@ -85,6 +90,8 @@ class Appointment extends BaseModel
     {
         return [
             'scheduled_at' => 'datetime',
+            'started_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 

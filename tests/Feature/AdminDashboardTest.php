@@ -759,7 +759,10 @@ class AdminDashboardTest extends TestCase
             ->get($this->roleRoute('role.property-management', 'admin'))
             ->assertOk()
             ->assertDontSee('Admin Operations')
-            ->assertSee('Add Property Category');
+            ->assertSee('Add Property Category')
+            ->assertSee('id="confirmDialogModal"', false)
+            ->assertSee('!bg-white', false)
+            ->assertSee('style="background-color: #fff !important; border-color: #e2e8f0 !important;"', false);
 
         $this->post(route('property-categories.store'), [
             'name' => 'Country Estate',

@@ -45,6 +45,7 @@ class UpdateAgentAppointmentStatusRequest extends FormRequest
                 'string',
                 Rule::in([
                     Appointment::STATUS_CONFIRMED,
+                    Appointment::STATUS_IN_PROGRESS,
                     Appointment::STATUS_COMPLETED,
                     Appointment::STATUS_NO_SHOW,
                 ]),

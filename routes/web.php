@@ -321,6 +321,14 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->where('roleSlug', 'agent(?:--[0-9]+)?')
             ->name('agent-appointments.reject');
 
+        Route::post('/agent-appointments/{appointment}/cancellation-response', [
+            AgentAppointmentController::class,
+            'respondToCancellationRequest',
+        ])
+            ->whereNumber('appointment')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.cancellation-response');
+
         Route::post('/agent-appointments/{appointment}/proposals', [
             AgentAppointmentController::class,
             'proposeAlternative',
@@ -343,10 +351,26 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->middleware('can:viewAny,'.Appointment::class)
             ->name('appointments.cancel');
 
+        Route::post('/appointments/{appointment}/cancellation-response', [
+            AppointmentController::class,
+            'respondToCancellationRequest',
+        ])
+            ->whereNumber('appointment')
+            ->middleware('can:viewAny,'.Appointment::class)
+            ->name('appointments.cancellation-response');
+
         Route::post('/appointments/{appointment}/assign', [AppointmentController::class, 'assignAgent'])
             ->whereNumber('appointment')
             ->middleware('can:viewAny,'.Appointment::class)
             ->name('appointments.assign');
+
+        Route::get('/appointments/{appointment}/edit', [AppointmentController::class, 'edit'])
+            ->whereNumber('appointment')
+            ->name('appointments.edit');
+
+        Route::match(['put', 'patch'], '/appointments/{appointment}', [AppointmentController::class, 'updateDetails'])
+            ->whereNumber('appointment')
+            ->name('appointments.update');
 
         Route::get('/appointments/{appointment}', [AppointmentController::class, 'show'])
             ->whereNumber('appointment')

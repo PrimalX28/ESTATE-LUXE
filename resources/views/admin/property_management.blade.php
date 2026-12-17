@@ -1319,9 +1319,9 @@
     <!-- Confirmation Dialog: Approve, Reject, or Delete Property -->
     <div id="confirmDialogModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
       <div onclick="closeConfirmDialog()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative surface-card max-w-md w-full overflow-hidden z-10 p-6">
+      <div class="relative z-10 max-w-md w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-6 shadow-xl" style="background-color: #fff !important; border-color: #e2e8f0 !important;">
         <h3 id="confirmTitle" class="font-heading text-base font-bold text-luxe-primary">Confirm Action</h3>
-        <p id="confirmDescription" class="text-xs text-semantic-text-muted mt-1.5 leading-relaxed"></p>
+        <p id="confirmDescription" class="mt-1.5 text-xs leading-relaxed text-slate-600" style="color: #475569 !important;"></p>
 
         <div id="confirmReasonWrap" class="mt-4">
           <label for="confirmReasonInput" class="block text-xs font-semibold text-luxe-primary mb-1">
@@ -1331,7 +1331,8 @@
             id="confirmReasonInput"
             type="text"
             placeholder="Record reason for audit trail..."
-            class="input-control py-2 text-xs"
+            class="input-control py-2 text-xs !bg-white !text-slate-900 !border-slate-300 placeholder:!text-slate-500"
+            style="background-color: #fff !important; border-color: #cbd5e1 !important; color: #0f172a !important;"
           />
         </div>
 
@@ -1339,7 +1340,8 @@
           <button
             type="button"
             onclick="closeConfirmDialog()"
-            class="px-3.5 py-2 rounded-lg border border-semantic-border bg-semantic-surface text-xs font-medium text-slate-700 hover:bg-slate-50"
+            class="px-3.5 py-2 rounded-lg border !border-slate-300 !bg-white text-xs font-medium !text-slate-700 hover:!bg-slate-50"
+            style="background-color: #fff !important; border-color: #cbd5e1 !important; color: #334155 !important;"
           >
             Cancel
           </button>

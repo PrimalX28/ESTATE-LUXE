@@ -13,7 +13,8 @@ class AppointmentStatus
     {
         return match ($status) {
             Appointment::STATUS_REQUESTED,
-            Appointment::STATUS_PENDING_CONFIRMATION => 'border-amber-200 bg-amber-50 text-amber-700',
+            Appointment::STATUS_PENDING_CONFIRMATION,
+            Appointment::STATUS_CANCELLATION_PENDING => 'border-amber-200 bg-amber-50 text-amber-700',
             Appointment::STATUS_ASSIGNED => 'border-indigo-200 bg-indigo-50 text-indigo-700',
             Appointment::STATUS_CONFIRMED => 'border-blue-200 bg-blue-50 text-blue-700',
             Appointment::STATUS_IN_PROGRESS => 'border-cyan-200 bg-cyan-50 text-cyan-700',

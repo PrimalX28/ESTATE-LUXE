@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Appointment;
 use App\Models\Role;
 use App\Support\AdminDashboardAccess;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -86,7 +87,36 @@ class UpdateAppointmentRequest extends FormRequest
                 'string',
                 'max:2000',
             ],
+            'reason' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
         ];
+    }
+
+    protected function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $appointment = $this->resolveAppointment();
+            $scheduledAt = $this->input('scheduled_at');
+
+            if (
+                $appointment === null
+                || $validator->errors()->has('scheduled_at')
+                || ! is_string($scheduledAt)
+                || $appointment->scheduled_at?->format('Y-m-d\TH:i') === $scheduledAt
+            ) {
+                return;
+            }
+
+            if (trim((string) $this->input('reason')) === '') {
+                $validator->errors()->add(
+                    'reason',
+                    'A reason is required when changing the appointment schedule.'
+                );
+            }
+        });
     }
 
     public function messages(): array
@@ -95,6 +125,7 @@ class UpdateAppointmentRequest extends FormRequest
             'agent_id.prohibited' => 'Appointment assignment is determined by the Property.',
             'scheduled_at.after' => 'The appointment must be scheduled for a future date and time.',
             'location.required' => 'The appointment location is required.',
+            'reason.max' => 'The schedule change reason may not be greater than 2,000 characters.',
         ];
     }
 

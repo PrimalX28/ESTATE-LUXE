@@ -193,10 +193,28 @@
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    <div>
+                        <label for="appointment-reason" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                            Reason for schedule change
+                            <span class="font-normal text-slate-500">(required when changing the date or time)</span>
+                        </label>
+                        <textarea
+                            id="appointment-reason"
+                            name="reason"
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="Explain why the appointment schedule is changing..."
+                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        >{{ old('reason') }}</textarea>
+                        @error('reason')
+                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <p class="text-xs text-slate-500">Saving changes records the previous and new values in appointment history.</p>
+                    <p class="text-xs text-slate-500">Schedule changes require a reason and are recorded in appointment history. The current status is preserved.</p>
                     <div class="flex justify-end gap-2">
                         <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</a>
                         <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Save Changes</button>

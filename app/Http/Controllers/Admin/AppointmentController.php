@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Requests\AssignAppointmentRequest;
 use App\Http\Requests\CancelAppointmentRequest;
+use App\Http\Requests\RespondToAppointmentCancellationRequest;
+use App\Http\Requests\UpdateAppointmentRequest;
 use App\Models\Appointment;
 use App\Models\Role;
 use App\Models\User;
@@ -93,6 +95,48 @@ class AppointmentController extends Controller
         ]);
     }
 
+    public function edit($roleSlug, $appointmentId = null): View
+    {
+        $request = request();
+        $activeRole = $request->attributes->get('activeRole');
+
+        if (! $activeRole instanceof Role) {
+            $activeRole = AdminDashboardAccess::activeRole($request->user());
+        }
+
+        abort_unless($activeRole?->name === 'Admin', 403);
+        abort_if($appointmentId === null, 404);
+
+        $formData = $this->appointmentService->getEditFormData((int) $appointmentId);
+        $this->authorize('update', $formData['appointment']);
+
+        return view('admin.appointments.edit', $formData + [
+            'roleSlug' => (string) $roleSlug,
+        ]);
+    }
+
+    public function updateDetails(
+        UpdateAppointmentRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $this->appointmentService->updateAppointment(
+            $appointment,
+            $request->validated(),
+            $user
+        );
+
+        return redirect()
+            ->route('role.appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Appointment updated successfully.');
+    }
+
     public function assignAgent(
         AssignAppointmentRequest $request,
         string $roleSlug,
@@ -135,5 +179,34 @@ class AppointmentController extends Controller
                 'appointment' => $appointment,
             ])
             ->with('status', 'Appointment cancelled successfully.');
+    }
+
+    public function respondToCancellationRequest(
+        RespondToAppointmentCancellationRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $validated = $request->validated();
+
+        $this->appointmentService->respondToCustomerCancellationRequest(
+            $user,
+            $appointment,
+            (string) $validated['decision'],
+            (string) $validated['reason']
+        );
+
+        return redirect()
+            ->route('role.appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with(
+                'status',
+                $validated['decision'] === 'approved'
+                    ? 'Cancellation request approved.'
+                    : 'Cancellation request rejected; the appointment is active again.'
+            );
     }
 }

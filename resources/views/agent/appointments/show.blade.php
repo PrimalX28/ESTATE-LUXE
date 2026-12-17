@@ -38,7 +38,6 @@
         $reviewableStatuses = [
             \App\Models\Appointment::STATUS_REQUESTED,
             \App\Models\Appointment::STATUS_ASSIGNED,
-            \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
         ];
         $canMarkNoShow = in_array($appointment->status, [
             \App\Models\Appointment::STATUS_CONFIRMED,
@@ -137,6 +136,55 @@
             </div>
         </section>
 
+        @if ($appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
+            <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                If this viewing must stop early, ask an Admin to intervene. Only an Admin can force-cancel a viewing in progress.
+            </p>
+        @endif
+
+        @if ($appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING)
+            <section class="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm sm:p-6">
+                <h3 class="text-sm font-bold text-amber-900">Customer Cancellation Request</h3>
+                <p class="mt-1 text-sm text-amber-800">
+                    The Customer asked to cancel this appointment. Approve to cancel it, or reject to restore its previous status.
+                </p>
+                @if ($appointment->cancellation_reason)
+                    <p class="mt-3 whitespace-pre-line text-sm text-amber-900">
+                        <span class="font-semibold">Customer reason:</span> {{ $appointment->cancellation_reason }}
+                    </p>
+                @endif
+                <form
+                    method="POST"
+                    action="{{ route('role.agent-appointments.cancellation-response', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                    class="mt-4"
+                >
+                    @csrf
+                    <label for="agent-cancellation-decision-reason" class="block text-xs font-semibold text-slate-700">
+                        Decision reason <span class="text-rose-600" aria-hidden="true">*</span>
+                    </label>
+                    <textarea
+                        id="agent-cancellation-decision-reason"
+                        name="reason"
+                        rows="3"
+                        maxlength="2000"
+                        required
+                        class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                    >{{ old('reason') }}</textarea>
+                    @error('reason')
+                        <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                    @enderror
+                    <div class="mt-3 flex flex-wrap gap-3">
+                        <button type="submit" name="decision" value="approved" class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                            Approve Cancellation
+                        </button>
+                        <button type="submit" name="decision" value="rejected" class="inline-flex items-center justify-center rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                            Reject Cancellation
+                        </button>
+                    </div>
+                </form>
+            </section>
+        @endif
+
         @if ($appointment->isCancellable())
             <form method="POST" action="{{ route('role.agent-appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
                 @csrf
@@ -180,7 +228,7 @@
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
                     @enderror
                     <button type="submit" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300 sm:w-auto">
-                        Reject Request
+                        Reject Appointment Request
                     </button>
                 </form>
 
@@ -268,7 +316,7 @@
 
         @if ($appointment->proposals->isNotEmpty())
             <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-[#0F172A]">Appointment schedule requests</h3>
+                <h3 class="text-sm font-bold text-[#0F172A]">Reschedule Requests</h3>
                 <div class="mt-4 space-y-3">
                     @foreach ($appointment->proposals as $proposal)
                         @php
@@ -287,8 +335,10 @@
                                 ? 'border-amber-200 bg-amber-50 text-amber-700'
                                 : match ($proposal->status) {
                                     \App\Models\AppointmentProposal::STATUS_PENDING => 'border-amber-200 bg-amber-50 text-amber-700',
-                                    \App\Models\AppointmentProposal::STATUS_ACCEPTED => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                                    \App\Models\AppointmentProposal::STATUS_DECLINED => 'border-rose-200 bg-rose-50 text-rose-700',
+                                    \App\Models\AppointmentProposal::STATUS_ACCEPTED,
+                                    \App\Models\AppointmentProposal::STATUS_APPROVED => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                                    \App\Models\AppointmentProposal::STATUS_DECLINED,
+                                    \App\Models\AppointmentProposal::STATUS_REJECTED => 'border-rose-200 bg-rose-50 text-rose-700',
                                     default => 'border-slate-200 bg-slate-50 text-slate-700',
                                 };
                         @endphp
@@ -335,12 +385,12 @@
                                                 'appointment' => $appointment->id,
                                                 'proposal' => $proposal->id,
                                             ]) }}"
-                                            onsubmit="return confirm('Accept the Customer requested appointment time?');"
+                                            onsubmit="return confirm('Approve the Customer requested appointment time?');"
                                         >
                                             @csrf
                                             <input type="hidden" name="decision" value="accepted">
                                             <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
-                                                Accept Requested Time
+                                                Approve Requested Time
                                             </button>
                                         </form>
                                     @endif
@@ -371,7 +421,7 @@
                                             <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
                                         @enderror
                                         <button type="submit" class="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
-                                            Decline Request
+                                            Reject Request
                                         </button>
                                     </form>
 

@@ -894,8 +894,21 @@ class AppointmentManagementTest extends TestCase
                 'scheduled_at' => $oldScheduledAt,
                 'duration_minutes' => 60,
                 'location' => 'Main entrance',
+                'status' => Appointment::STATUS_CONFIRMED,
             ]
         );
+
+        $this->actingAs($admin)
+            ->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Reschedule')
+            ->assertSee(route('role.appointments.edit', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]), false);
 
         $this->actingAs($admin)
             ->patch(
@@ -905,6 +918,7 @@ class AppointmentManagementTest extends TestCase
                 ]),
                 $this->appointmentUpdatePayload($appointment, [
                     'scheduled_at' => $newScheduledAt->format('Y-m-d\TH:i'),
+                    'reason' => 'The Agent has a scheduling conflict.',
                 ])
             )
             ->assertRedirect(route('role.appointments.show', [
@@ -915,10 +929,14 @@ class AppointmentManagementTest extends TestCase
 
         $appointment->refresh();
         $this->assertSame($newScheduledAt->timestamp, $appointment->scheduled_at->timestamp);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->status);
 
         $history = AppointmentHistory::query()->latest('id')->firstOrFail();
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $history->previous_status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $history->new_status);
         $this->assertSame($oldScheduledAt->timestamp, $history->previous_scheduled_at->timestamp);
         $this->assertSame($newScheduledAt->timestamp, $history->new_scheduled_at->timestamp);
+        $this->assertStringContainsString('The Agent has a scheduling conflict.', $history->remarks);
         $this->assertStringContainsString('rescheduled', strtolower($history->remarks));
         $this->assertStringContainsString(
             $oldScheduledAt->format('M j, Y g:i A'),
@@ -928,6 +946,42 @@ class AppointmentManagementTest extends TestCase
             $newScheduledAt->format('M j, Y g:i A'),
             $history->remarks
         );
+    }
+
+    public function test_schedule_change_requires_a_reason_and_preserves_confirmed_status(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $oldScheduledAt = now()->addDays(2)->setTime(9, 30);
+        $newScheduledAt = now()->addDays(4)->setTime(16, 45);
+        $appointment = $this->createAssignedAppointment(
+            $inquiry,
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $oldScheduledAt,
+                'status' => Appointment::STATUS_CONFIRMED,
+            ]
+        );
+
+        $this->actingAs($admin)
+            ->put(
+                route('role.appointments.update', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]),
+                $this->appointmentUpdatePayload($appointment, [
+                    'scheduled_at' => $newScheduledAt->format('Y-m-d\TH:i'),
+                    'reason' => '',
+                ])
+            )
+            ->assertSessionHasErrors('reason');
+
+        $this->assertSame($oldScheduledAt->timestamp, $appointment->fresh()->scheduled_at->timestamp);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+        $this->assertDatabaseCount('appointment_history', 0);
     }
 
     public function test_appointment_update_rejects_an_overlapping_appointment_for_the_agent(): void
@@ -1275,7 +1329,7 @@ class AppointmentManagementTest extends TestCase
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => 60,
                 'location' => 'Main entrance',
-                'status' => 'pending',
+                'status' => Appointment::STATUS_CONFIRMED,
             ]
         );
 
@@ -1302,10 +1356,14 @@ class AppointmentManagementTest extends TestCase
         $history = AppointmentHistory::query()->latest('id')->firstOrFail();
         $this->assertSame($appointment->id, $history->appointment_id);
         $this->assertSame($admin->id, $history->changed_by);
-        $this->assertSame('pending', $history->previous_status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $history->previous_status);
         $this->assertSame('cancelled', $history->new_status);
         $this->assertSame('Customer no longer needs the viewing.', $history->remarks);
         $this->assertNotNull($history->created_at);
+        $this->assertSame($admin->id, $appointment->cancellation_requested_by);
+        $this->assertSame($admin->id, $appointment->cancelled_by);
+        $this->assertSame('Customer no longer needs the viewing.', $appointment->cancellation_reason);
+        $this->assertNotNull($appointment->cancelled_at);
 
         // Assignment history is preserved, not deleted.
         $this->assertSame(1, AppointmentAssignment::query()
@@ -1317,6 +1375,281 @@ class AppointmentManagementTest extends TestCase
         );
     }
 
+    public function test_admin_can_resolve_unassigned_customer_cancellation_requests(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+
+        foreach (['approved', 'rejected'] as $decision) {
+            $inquiry = $this->createInquiry($customer);
+            $appointment = Appointment::query()->create([
+                'inquiry_id' => $inquiry->id,
+                'appointment_type' => 'property_viewing',
+                'scheduled_at' => now()->addDays(3),
+                'duration_minutes' => 60,
+                'status' => Appointment::STATUS_CONFIRMED,
+                'created_by' => $admin->id,
+            ]);
+            $customerRole = $customer->roles()->where('name', 'Customer')->firstOrFail();
+            $this->asRole($customer, $customerRole);
+            $this->actingAs($customer)
+                ->patch(route('role.customer-appointments.cancel', [
+                    'roleSlug' => 'customer',
+                    'appointment' => $appointment->id,
+                ]), ['reason' => 'Unable to attend.'])
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('status', 'Your cancellation request has been sent for review.');
+            $this->assertSame(
+                Appointment::STATUS_CANCELLATION_PENDING,
+                $appointment->fresh()->status
+            );
+
+            $adminRole = $admin->roles()->where('name', 'Admin')->firstOrFail();
+            $this->asRole($admin, $adminRole);
+            $listingResponse = $this->actingAs($admin)
+                ->get(route('role.appointments.index', [
+                    'roleSlug' => 'admin',
+                    'status' => Appointment::STATUS_CANCELLATION_PENDING,
+                ]))
+                ->assertOk();
+            $this->assertTrue(
+                $listingResponse->viewData('appointments')
+                    ->getCollection()
+                    ->contains(fn (Appointment $listed): bool => (int) $listed->id === (int) $appointment->id)
+            );
+
+            $adminShowRoute = route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]);
+            $this->actingAs($admin)
+                ->get($adminShowRoute)
+                ->assertOk()
+                ->assertSee('Customer Cancellation Request')
+                ->assertSee('No Agent is assigned; Admin review is required.')
+                ->assertSee('Approve Cancellation')
+                ->assertSee('Reject Cancellation')
+                ->assertDontSee('Cancel Appointment');
+
+            $this->actingAs($admin)
+                ->post(route('role.appointments.cancellation-response', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]), [
+                    'decision' => $decision,
+                    'reason' => 'Admin decision reason.',
+                ])
+                ->assertRedirect($adminShowRoute);
+
+            $appointment->refresh();
+            $expectedStatus = $decision === 'approved'
+                ? Appointment::STATUS_CANCELLED
+                : Appointment::STATUS_CONFIRMED;
+            $this->assertSame($expectedStatus, $appointment->status);
+
+            if ($decision === 'approved') {
+                $this->assertSame($admin->id, $appointment->cancelled_by);
+                $this->assertNotNull($appointment->cancelled_at);
+                $this->assertSame('Unable to attend.', $appointment->cancellation_reason);
+            } else {
+                $this->assertNull($appointment->cancellation_reason);
+                $this->assertNull($appointment->cancellation_requested_by);
+                $this->assertNull($appointment->cancelled_by);
+                $this->assertNull($appointment->cancelled_at);
+            }
+
+            $this->assertDatabaseHas('appointment_history', [
+                'appointment_id' => $appointment->id,
+                'changed_by' => $admin->id,
+                'previous_status' => Appointment::STATUS_CANCELLATION_PENDING,
+                'new_status' => $expectedStatus,
+            ]);
+            $this->assertDatabaseHas('notifications', [
+                'user_id' => $customer->id,
+                'type' => 'appointment.cancellation_'.$decision,
+            ]);
+        }
+    }
+
+    public function test_agent_can_cancel_a_confirmed_appointment_but_not_an_unconfirmed_request(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $requested = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'status' => Appointment::STATUS_REQUESTED,
+        ]);
+        $requestedShowRoute = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $requested->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->get($requestedShowRoute)
+            ->assertOk()
+            ->assertDontSee('Cancel Appointment');
+        $this->actingAs($agent)
+            ->from($requestedShowRoute)
+            ->patch(route('role.agent-appointments.cancel', [
+                'roleSlug' => 'agent',
+                'appointment' => $requested->id,
+            ]), ['reason' => 'This request is not confirmed.'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(Appointment::STATUS_REQUESTED, $requested->fresh()->status);
+
+        $confirmed = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'status' => Appointment::STATUS_CONFIRMED,
+        ]);
+        $confirmedShowRoute = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $confirmed->id,
+        ]);
+        $this->actingAs($agent)
+            ->get($confirmedShowRoute)
+            ->assertOk()
+            ->assertSee('Cancel Appointment');
+        $this->actingAs($agent)
+            ->patch(route('role.agent-appointments.cancel', [
+                'roleSlug' => 'agent',
+                'appointment' => $confirmed->id,
+            ]), ['reason' => 'The Customer needs to cancel.'])
+            ->assertRedirect($confirmedShowRoute);
+
+        $this->assertSame(Appointment::STATUS_CANCELLED, $confirmed->fresh()->status);
+        $this->assertSame($agent->id, $confirmed->fresh()->cancelled_by);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $customer->id,
+            'type' => 'appointment.cancelled',
+        ]);
+    }
+
+    public function test_agent_cannot_reject_a_confirmed_appointment_request(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            ['status' => Appointment::STATUS_CONFIRMED]
+        );
+        $showRoute = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->get($showRoute)
+            ->assertOk()
+            ->assertDontSee('Reject Appointment Request');
+        $this->actingAs($agent)
+            ->from($showRoute)
+            ->post(route('role.agent-appointments.reject', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), ['reason' => 'This appointment is already confirmed.'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+        $this->assertDatabaseCount('appointment_history', 0);
+    }
+
+    public function test_agent_start_time_is_recorded_and_admin_force_cancellation_preserves_it(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'status' => Appointment::STATUS_CONFIRMED,
+                'scheduled_at' => now()->subMinutes(30),
+            ]
+        );
+        $adminShowRoute = route('role.appointments.show', [
+            'roleSlug' => 'admin',
+            'appointment' => $appointment->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->patch(route('role.agent-appointments.status.update', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), ['status' => Appointment::STATUS_IN_PROGRESS])
+            ->assertRedirect(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]));
+
+        $startedAt = $appointment->fresh()->started_at;
+        $this->assertNotNull($startedAt);
+
+        $this->actingAs($agent)
+            ->from(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->patch(route('role.agent-appointments.cancel', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), ['reason' => 'An Agent cannot force-cancel a viewing.'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(Appointment::STATUS_IN_PROGRESS, $appointment->fresh()->status);
+        $this->assertSame($startedAt->timestamp, $appointment->fresh()->started_at->timestamp);
+
+        $adminRole = $admin->roles()->where('name', 'Admin')->firstOrFail();
+        $this->asRole($admin, $adminRole);
+        $this->actingAs($admin)
+            ->get($adminShowRoute)
+            ->assertOk()
+            ->assertSee('Force-cancel Viewing');
+        $agentRole = $agent->roles()->where('name', 'Agent')->firstOrFail();
+        $this->asRole($agent, $agentRole);
+        $this->actingAs($agent)
+            ->get(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('ask an Admin to intervene')
+            ->assertDontSee('Force-cancel Viewing');
+
+        $this->asRole($admin, $adminRole);
+        $this->actingAs($admin)
+            ->patch(route('role.appointments.cancel', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]), ['reason' => 'Emergency viewing stop.'])
+            ->assertRedirect($adminShowRoute);
+
+        $appointment->refresh();
+        $this->assertSame(Appointment::STATUS_CANCELLED, $appointment->status);
+        $this->assertSame($startedAt->timestamp, $appointment->started_at->timestamp);
+        $this->assertSame($admin->id, $appointment->cancelled_by);
+        $this->assertSame($admin->id, $appointment->cancellation_requested_by);
+        $this->assertSame('Emergency viewing stop.', $appointment->cancellation_reason);
+        $this->assertNotNull($appointment->cancelled_at);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'changed_by' => $admin->id,
+            'previous_status' => Appointment::STATUS_IN_PROGRESS,
+            'new_status' => Appointment::STATUS_CANCELLED,
+            'remarks' => 'Emergency viewing stop.',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $customer->id,
+            'type' => 'appointment.cancelled',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $agent->id,
+            'type' => 'appointment.cancelled',
+        ]);
+    }
+
     public function test_cancellation_requires_a_reason(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -1324,7 +1657,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => Appointment::STATUS_CONFIRMED,
         ]);
 
         $this->from(route('role.appointments.show', [
@@ -1341,7 +1674,7 @@ class AppointmentManagementTest extends TestCase
             )
             ->assertSessionHasErrors('reason');
 
-        $this->assertSame('pending', $appointment->fresh()->status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
         $this->assertDatabaseCount('appointment_history', 0);
     }
 
@@ -1411,7 +1744,7 @@ class AppointmentManagementTest extends TestCase
         $customer = $this->createUserWithRole('Customer');
         $inquiry = $this->createInquiry($customer);
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => Appointment::STATUS_CONFIRMED,
         ]);
 
         foreach ([[$agent, 'agent'], [$customer, 'customer']] as [$user, $roleSlug]) {
@@ -1427,7 +1760,7 @@ class AppointmentManagementTest extends TestCase
                 ->assertForbidden();
         }
 
-        $this->assertSame('pending', $appointment->fresh()->status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
         $this->assertDatabaseCount('appointment_history', 0);
     }
 
@@ -1550,7 +1883,7 @@ class AppointmentManagementTest extends TestCase
         $history = AppointmentHistory::create([
             'appointment_id' => $appointment->id,
             'changed_by' => $admin->id,
-            'previous_status' => 'pending',
+            'previous_status' => Appointment::STATUS_CONFIRMED,
             'new_status' => 'confirmed',
             'previous_scheduled_at' => '2026-12-11 09:00:00',
             'new_scheduled_at' => '2026-12-12 10:15:00',
@@ -1860,7 +2193,7 @@ class AppointmentManagementTest extends TestCase
         $this->assertDatabaseHas('appointment_history', [
             'appointment_id' => $appointment->id,
             'changed_by' => $agent->id,
-            'previous_status' => 'pending',
+            'previous_status' => Appointment::STATUS_CONFIRMED,
             'new_status' => 'confirmed',
         ]);
 
@@ -2110,7 +2443,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => Appointment::STATUS_CONFIRMED,
         ]);
 
         // Admins still cannot use the Agent-only status action.
@@ -2136,7 +2469,7 @@ class AppointmentManagementTest extends TestCase
         $this->assertDatabaseHas('appointment_history', [
             'appointment_id' => $appointment->id,
             'changed_by' => $admin->id,
-            'previous_status' => 'pending',
+            'previous_status' => Appointment::STATUS_CONFIRMED,
             'new_status' => 'cancelled',
         ]);
     }
@@ -2311,6 +2644,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
+            'status' => Appointment::STATUS_REQUESTED,
             'notes' => 'PRIVATE-INTERNAL-NOTE',
         ]);
         $reason = 'The Agent is unavailable at the requested time.';
@@ -2358,7 +2692,8 @@ class AppointmentManagementTest extends TestCase
         $appointment = $this->createAssignedAppointment(
             $this->createInquiry($customer),
             $agent,
-            $admin
+            $admin,
+            ['status' => Appointment::STATUS_REQUESTED]
         );
 
         $this->actingAs($agent)
@@ -2589,19 +2924,19 @@ class AppointmentManagementTest extends TestCase
         $this->actingAs($agent)
             ->get($showRoute)
             ->assertOk()
-            ->assertSee('Accept Requested Time')
-            ->assertSee('Decline Request')
+            ->assertSee('Approve Requested Time')
+            ->assertSee('Reject Request')
             ->assertSee('Send Counter-proposal');
 
         $this->actingAs($agent)
             ->post($route, ['decision' => 'accepted'])
             ->assertRedirect($showRoute)
-            ->assertSessionHas('status', 'Customer reschedule request accepted.');
+            ->assertSessionHas('status', 'Customer reschedule request approved.');
 
         $this->assertSame(Appointment::STATUS_RESCHEDULED, $appointment->fresh()->status);
         $this->assertSame($requestedAt->timestamp, $appointment->fresh()->scheduled_at->timestamp);
         $this->assertSame(1, Appointment::query()->whereKey($appointment->id)->count());
-        $this->assertSame(AppointmentProposal::STATUS_ACCEPTED, $proposal->fresh()->status);
+        $this->assertSame(AppointmentProposal::STATUS_APPROVED, $proposal->fresh()->status);
         $this->assertSame($agent->id, $assignment->fresh()->agent_id);
         $this->assertNull($assignment->fresh()->unassigned_at);
         $this->assertDatabaseHas('appointment_history', [
@@ -2620,6 +2955,20 @@ class AppointmentManagementTest extends TestCase
             'user_id' => $customer->id,
             'type' => 'appointment.reschedule_accepted',
         ]);
+
+        $this->flushSession();
+        $this->asRole(
+            $customer,
+            $customer->roles()->where('name', 'Customer')->firstOrFail()
+        );
+        $this->get(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Reschedule Requests')
+            ->assertSee('Approved')
+            ->assertSee($requestedAt->format('l, M j, Y \a\t g:i A'));
     }
 
     public function test_assigned_agent_can_decline_a_customer_reschedule_request_with_a_reason(): void
@@ -2631,7 +2980,7 @@ class AppointmentManagementTest extends TestCase
             $this->createInquiry($customer),
             $agent,
             $admin,
-            ['status' => Appointment::STATUS_RESCHEDULED]
+            ['status' => Appointment::STATUS_CONFIRMED]
         );
         $assignment = $appointment->activeAssignment;
         $originalSchedule = $appointment->scheduled_at->copy();
@@ -2665,10 +3014,11 @@ class AppointmentManagementTest extends TestCase
                 'reason' => 'The requested time is unavailable.',
             ])
             ->assertRedirect($showRoute)
-            ->assertSessionHas('status', 'Customer reschedule request declined.');
+            ->assertSessionHas('status', 'Customer reschedule request rejected.');
 
-        $this->assertSame(AppointmentProposal::STATUS_DECLINED, $proposal->fresh()->status);
-        $this->assertSame(Appointment::STATUS_RESCHEDULED, $appointment->fresh()->status);
+        $this->assertSame(AppointmentProposal::STATUS_REJECTED, $proposal->fresh()->status);
+        $this->assertSame('The requested time is unavailable.', $proposal->fresh()->response_reason);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
         $this->assertSame($originalSchedule->timestamp, $appointment->fresh()->scheduled_at->timestamp);
         $this->assertSame($agent->id, $assignment->fresh()->agent_id);
         $this->assertNull($assignment->fresh()->unassigned_at);
@@ -2683,8 +3033,24 @@ class AppointmentManagementTest extends TestCase
             'type' => 'appointment.reschedule_declined',
         ]);
 
-        $this->actingAs($agent)
-            ->from($showRoute)
+        $this->flushSession();
+        $this->asRole(
+            $customer,
+            $customer->roles()->where('name', 'Customer')->firstOrFail()
+        );
+        $this->get(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Reschedule Requests')
+            ->assertSee('Rejected')
+            ->assertSee('Agent response reason:')
+            ->assertSee('The requested time is unavailable.');
+
+        $this->flushSession();
+        $this->asRole($agent, $agent->roles()->where('name', 'Agent')->firstOrFail());
+        $this->from($showRoute)
             ->post($route, [
                 'decision' => 'declined',
                 'reason' => 'Trying to decline again.',
@@ -2739,7 +3105,8 @@ class AppointmentManagementTest extends TestCase
             ->where('appointment_id', $appointment->id)
             ->where('direction', AppointmentProposal::DIRECTION_AGENT)
             ->sole();
-        $this->assertSame(AppointmentProposal::STATUS_DECLINED, $customerProposal->fresh()->status);
+        $this->assertSame(AppointmentProposal::STATUS_REJECTED, $customerProposal->fresh()->status);
+        $this->assertSame('This time works better for the viewing.', $customerProposal->fresh()->response_reason);
         $this->assertSame(AppointmentProposal::STATUS_PENDING, $counterProposal->status);
         $this->assertSame(AppointmentProposal::DIRECTION_AGENT, $counterProposal->direction);
         $this->assertSame($agent->id, $counterProposal->proposed_by);
@@ -2766,7 +3133,7 @@ class AppointmentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Requested by the Customer')
             ->assertSee('Proposed by '.$agent->name)
-            ->assertDontSee('Accept Requested Time');
+            ->assertDontSee('Approve Requested Time');
     }
 
     public function test_customer_reschedule_review_rejects_other_agents_wrong_direction_and_stale_requests(): void
@@ -2966,12 +3333,17 @@ class AppointmentManagementTest extends TestCase
 
     private function appointmentUpdatePayload(Appointment $appointment, array $overrides = []): array
     {
+        $scheduledAt = $overrides['scheduled_at']
+            ?? $appointment->scheduled_at?->format('Y-m-d\TH:i');
+        $scheduleChanged = $appointment->scheduled_at?->format('Y-m-d\TH:i') !== $scheduledAt;
+
         return array_replace([
             'appointment_type' => $appointment->appointment_type,
             'scheduled_at' => $appointment->scheduled_at?->format('Y-m-d\TH:i'),
             'duration_minutes' => $appointment->duration_minutes ?? 60,
             'location' => $appointment->location ?? 'Main entrance',
             'notes' => $appointment->notes,
+            'reason' => $scheduleChanged ? 'Schedule update test reason.' : '',
         ], $overrides);
     }
 

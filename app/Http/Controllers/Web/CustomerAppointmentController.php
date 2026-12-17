@@ -41,6 +41,7 @@ class CustomerAppointmentController extends Controller
                     Appointment::STATUS_ASSIGNED,
                     Appointment::STATUS_PENDING_CONFIRMATION,
                     Appointment::STATUS_CONFIRMED,
+                    Appointment::STATUS_CANCELLATION_PENDING,
                     Appointment::STATUS_IN_PROGRESS,
                     Appointment::STATUS_COMPLETED,
                     Appointment::STATUS_REJECTED,
@@ -144,7 +145,7 @@ class CustomerAppointmentController extends Controller
                 'roleSlug' => $roleSlug,
                 'appointment' => $appointment,
             ])
-            ->with('status', 'Appointment cancelled successfully.');
+            ->with('status', 'Your cancellation request has been sent for review.');
     }
 
     public function storeRescheduleRequest(

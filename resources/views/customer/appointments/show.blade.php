@@ -77,6 +77,10 @@
                     && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
                     && (int) $proposal->proposed_by === $activeAgentId
             );
+        $canRequestCancellation = in_array($appointment->status, [
+            \App\Models\Appointment::STATUS_CONFIRMED,
+            \App\Models\Appointment::STATUS_RESCHEDULED,
+        ], true);
         $canRequestReschedule = in_array($appointment->status, [
             \App\Models\Appointment::STATUS_CONFIRMED,
             \App\Models\Appointment::STATUS_RESCHEDULED,
@@ -135,10 +139,13 @@
         <div class="cw-panel">
             <div class="cw-panel-head">
                 <div>
-                    <h2 class="cw-panel-title">Appointment information</h2>
+                    <h2 class="cw-panel-title">Current Appointment</h2>
                     <p class="cw-panel-note">Reference #{{ $appointment->id }}</p>
                 </div>
-                <x-customer.status-badge :status="$appointment->status" />
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-600">Appointment Status</span>
+                    <x-customer.status-badge :status="$appointment->status" />
+                </div>
             </div>
 
             <div class="cw-detail-grid">
@@ -150,12 +157,12 @@
                 </div>
 
                 <div class="cw-detail-block">
-                    <span class="cw-detail-label">Status</span>
+                    <span class="cw-detail-label">Appointment Status</span>
                     <span class="cw-detail-value">{{ \Illuminate\Support\Str::headline($appointment->status ?: 'Unknown') }}</span>
                 </div>
 
                 <div class="cw-detail-block">
-                    <span class="cw-detail-label">Scheduled date and time</span>
+                    <span class="cw-detail-label">Current appointment date and time</span>
                     <span class="cw-detail-value">
                         {{ $appointment->scheduled_at
                             ? $appointment->scheduled_at->format('l, M j, Y \a\t g:i A')
@@ -253,12 +260,28 @@
             </section>
         @endif
 
-        @if ($appointment->isCancellable())
+        @if ($appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING)
+            <section class="cw-panel border border-amber-200 bg-amber-50" aria-labelledby="appointment-cancellation-pending-heading">
+                <div class="p-5">
+                    <h2 id="appointment-cancellation-pending-heading" class="cw-panel-title">Cancellation request pending</h2>
+                    <p class="mt-2 text-sm text-amber-900">
+                        Your appointment remains active until
+                        {{ $agent && $agent->is_active && $agent->hasRole('Agent') ? 'your assigned Agent' : 'an Admin' }}
+                        reviews your request.
+                    </p>
+                    @if ($appointment->cancellation_reason)
+                        <p class="mt-2 whitespace-pre-line text-sm text-amber-900">
+                            <span class="font-semibold">Your reason:</span> {{ $appointment->cancellation_reason }}
+                        </p>
+                    @endif
+                </div>
+            </section>
+        @elseif ($canRequestCancellation)
             <section class="cw-panel" aria-labelledby="appointment-cancellation-heading">
                 <div class="cw-panel-head">
                     <div>
-                        <h2 id="appointment-cancellation-heading" class="cw-panel-title">Cancel appointment</h2>
-                        <p class="cw-panel-note">Tell us why you need to cancel this appointment.</p>
+                        <h2 id="appointment-cancellation-heading" class="cw-panel-title">Request appointment cancellation</h2>
+                        <p class="cw-panel-note">Your appointment will remain active until your Agent or an Admin reviews this request.</p>
                     </div>
                 </div>
 
@@ -269,7 +292,6 @@
                         'appointment' => $appointment->id,
                     ]) }}"
                     class="space-y-4 p-5"
-                    onsubmit="return confirm('Cancel this appointment? This action cannot be undone.');"
                 >
                     @csrf
                     @method('PATCH')
@@ -294,7 +316,7 @@
                         type="submit"
                         class="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"
                     >
-                        Cancel Appointment
+                        Request Cancellation
                     </button>
                 </form>
             </section>
@@ -304,7 +326,7 @@
             <section class="cw-panel" aria-labelledby="appointment-proposals-heading">
                 <div class="cw-panel-head">
                     <div>
-                        <h2 id="appointment-proposals-heading" class="cw-panel-title">Appointment schedule requests</h2>
+                        <h2 id="appointment-proposals-heading" class="cw-panel-title">Reschedule Requests</h2>
                         <p class="cw-panel-note">Review your reschedule requests and alternative times from your advisor.</p>
                     </div>
                 </div>
@@ -345,18 +367,34 @@
                                 && $activeAgentId > 0
                                 && (int) $proposal->proposed_by === $activeAgentId
                                 && (bool) $agent?->is_active;
+                            $customerRequestStatusLabel = match ($proposal->status) {
+                                \App\Models\AppointmentProposal::STATUS_PENDING => 'Awaiting Agent Approval',
+                                \App\Models\AppointmentProposal::STATUS_APPROVED,
+                                \App\Models\AppointmentProposal::STATUS_ACCEPTED => 'Approved',
+                                \App\Models\AppointmentProposal::STATUS_REJECTED,
+                                \App\Models\AppointmentProposal::STATUS_DECLINED => 'Rejected',
+                                default => \Illuminate\Support\Str::headline($proposal->status),
+                            };
+                            $customerRequestStatusClasses = match ($proposal->status) {
+                                \App\Models\AppointmentProposal::STATUS_PENDING => 'border-amber-200 bg-amber-50 text-amber-700',
+                                \App\Models\AppointmentProposal::STATUS_APPROVED,
+                                \App\Models\AppointmentProposal::STATUS_ACCEPTED => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                                \App\Models\AppointmentProposal::STATUS_REJECTED,
+                                \App\Models\AppointmentProposal::STATUS_DECLINED => 'border-rose-200 bg-rose-50 text-rose-700',
+                                default => 'border-slate-200 bg-slate-50 text-slate-700',
+                            };
                         @endphp
                         <article class="rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] p-4 sm:p-5">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                        {{ $isCustomerRescheduleRequest
-                                            ? 'Requested date and time'
-                                            : ($isAgentCounterProposal ? 'Counter-proposed date and time' : 'Proposed date and time') }}
-                                    </p>
-                                    <p class="mt-1 text-base font-semibold text-[#0F172A]">
-                                        {{ $proposal->proposed_datetime->format('l, M j, Y \a\t g:i A') }}
-                                    </p>
+                                    @unless ($isCustomerRescheduleRequest)
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                            {{ $isAgentCounterProposal ? 'Counter-proposed date and time' : 'Proposed date and time' }}
+                                        </p>
+                                        <p class="mt-1 text-base font-semibold text-[#0F172A]">
+                                            {{ $proposal->proposed_datetime->format('l, M j, Y \a\t g:i A') }}
+                                        </p>
+                                    @endunless
                                     <p class="mt-1 text-xs text-slate-500">
                                         {{ $isCustomerRescheduleRequest
                                             ? 'Requested by you'
@@ -372,10 +410,35 @@
                                     <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
                                         No longer valid
                                     </span>
+                                @elseif ($isCustomerRescheduleRequest)
+                                    <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold {{ $customerRequestStatusClasses }}">
+                                        {{ $customerRequestStatusLabel }}
+                                    </span>
                                 @else
                                     <x-customer.status-badge :status="$proposal->status" />
                                 @endif
                             </div>
+
+                            @if ($isCustomerRescheduleRequest)
+                                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                    <div class="rounded-lg border border-slate-200 bg-white p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                            Current Appointment Date and Time
+                                        </p>
+                                        <p class="mt-1 text-sm font-semibold text-[#0F172A]">
+                                            {{ $appointment->scheduled_at?->format('l, M j, Y \a\t g:i A') ?? 'Not scheduled yet' }}
+                                        </p>
+                                    </div>
+                                    <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">
+                                            Requested New Date and Time
+                                        </p>
+                                        <p class="mt-1 text-sm font-semibold text-[#0F172A]">
+                                            {{ $proposal->proposed_datetime->format('l, M j, Y \a\t g:i A') }}
+                                        </p>
+                                    </div>
+                                </div>
+                            @endif
 
                             @if ($isInvalidatedAgentCounterProposal || $isStaleAgentCounterProposal)
                                 <p class="mt-3 text-sm font-medium text-amber-800">
@@ -396,6 +459,19 @@
 
                             @if ($proposal->message)
                                 <p class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $proposal->message }}</p>
+                            @endif
+                            @if (
+                                $isCustomerRescheduleRequest
+                                && in_array($proposal->status, [
+                                    \App\Models\AppointmentProposal::STATUS_REJECTED,
+                                    \App\Models\AppointmentProposal::STATUS_DECLINED,
+                                ], true)
+                                && $proposal->response_reason
+                            )
+                                <p class="mt-3 whitespace-pre-line text-sm text-rose-800">
+                                    <span class="font-semibold">Agent response reason:</span>
+                                    {{ $proposal->response_reason }}
+                                </p>
                             @endif
 
                             @if (

@@ -194,7 +194,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         $summary = $query
             ->selectRaw('COUNT(DISTINCT appointments.id) AS total')
             ->selectRaw(
-                "COUNT(DISTINCT CASE WHEN appointments.status IN ('requested', 'assigned', 'pending_confirmation', 'rescheduled') THEN appointments.id END) AS pending"
+                "COUNT(DISTINCT CASE WHEN appointments.status IN ('requested', 'assigned', 'pending_confirmation', 'rescheduled', 'cancellation_pending') THEN appointments.id END) AS pending"
             )
             ->selectRaw(
                 'COUNT(DISTINCT CASE WHEN appointments.status = ? THEN appointments.id END) AS confirmed',
@@ -702,16 +702,16 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     {
         return Appointment::query()
             ->with([
-                'customer:id,name,email,phone',
+                'customer:id,name,email,phone,is_active',
                 'property:id,title,address_id',
                 'property.address:id,address_line',
-                'property.activeAssignment.agent:id,name,email',
+                'property.activeAssignment.agent:id,name,email,is_active',
                 'property.activeAssignment.assigner:id,name',
-                'inquiry.customer:id,name,email,phone',
+                'inquiry.customer:id,name,email,phone,is_active',
                 'inquiry.propertyListing.property:id,title,address_id',
-                'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
+                'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,is_active',
                 'inquiry.propertyListing.property.activeAssignment.assigner:id,name',
-                'activeAssignment.agent:id,name,email',
+                'activeAssignment.agent:id,name,email,is_active',
             ])
             ->lockForUpdate()
             ->findOrFail($id);
@@ -769,18 +769,18 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function adminRelations(): array
     {
         return [
-            'customer:id,name,email,phone',
+            'customer:id,name,email,phone,is_active',
             'property:id,title,address_id',
             'property.address:id,address_line',
-            'inquiry.customer:id,name,email,phone',
+            'inquiry.customer:id,name,email,phone,is_active',
             'inquiry.messages.sender:id,name',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
-            'property.activeAssignment.agent:id,name,email',
+            'property.activeAssignment.agent:id,name,email,is_active',
             'property.activeAssignment.assigner:id,name',
-            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,is_active',
             'inquiry.propertyListing.property.activeAssignment.assigner:id,name',
-            'activeAssignment.agent:id,name,email',
+            'activeAssignment.agent:id,name,email,is_active',
             'activeAssignment.assigner:id,name',
             'statusHistories.changedBy:id,name',
         ];
@@ -822,6 +822,12 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 'scheduled_at',
                 'duration_minutes',
                 'status',
+                'started_at',
+                'cancellation_previous_status',
+                'cancellation_reason',
+                'cancellation_requested_by',
+                'cancelled_by',
+                'cancelled_at',
                 'location',
                 'customer_message',
                 'created_at',
@@ -837,15 +843,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
     private function agentRelations(): array
     {
         return [
-            'customer:id,name,email,phone',
+            'customer:id,name,email,phone,is_active',
             'property:id,title,address_id',
             'property.address:id,address_line',
-            'inquiry.customer:id,name,email,phone',
+            'inquiry.customer:id,name,email,phone,is_active',
             'inquiry.propertyListing.property:id,title,address_id',
             'inquiry.propertyListing.property.address:id,address_line',
-            'activeAssignment.agent:id,name,email',
-            'property.activeAssignment.agent:id,name,email',
-            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email',
+            'activeAssignment.agent:id,name,email,is_active',
+            'property.activeAssignment.agent:id,name,email,is_active',
+            'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,is_active',
         ];
     }
 

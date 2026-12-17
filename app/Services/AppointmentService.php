@@ -222,6 +222,18 @@ class AppointmentService
                 'location' => $data['location'],
                 'notes' => $data['notes'] ?? null,
             ]);
+            $remarks = $this->buildUpdateRemarks(
+                $appointment,
+                $previousScheduledAt,
+                $previousType,
+                $previousDuration,
+                $previousLocation,
+                $previousNotes,
+            );
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if ($reason !== '') {
+                $remarks .= ' Admin reason: '.$reason;
+            }
 
             $this->appointmentRepository->createAppointmentHistory([
                 'appointment_id' => $appointment->id,
@@ -230,14 +242,7 @@ class AppointmentService
                 'new_status' => (string) $appointment->status,
                 'previous_scheduled_at' => $previousScheduledAt,
                 'new_scheduled_at' => $appointment->scheduled_at,
-                'remarks' => $this->buildUpdateRemarks(
-                    $appointment,
-                    $previousScheduledAt,
-                    $previousType,
-                    $previousDuration,
-                    $previousLocation,
-                    $previousNotes,
-                ),
+                'remarks' => $remarks,
             ]);
 
             $detailsChanged = $previousType !== (string) $appointment->appointment_type
@@ -259,6 +264,7 @@ class AppointmentService
                         'inquiry_id' => (int) $appointment->inquiry_id,
                         'previous_scheduled_at' => $previousScheduledAt?->toIso8601String(),
                         'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
+                        'reason' => $reason !== '' ? $reason : null,
                     ], static fn ($value): bool => $value !== null)
                 );
             }
@@ -284,15 +290,12 @@ class AppointmentService
             );
             abort_if($appointment === null, 404);
 
-            if ($appointment->status === Appointment::STATUS_CANCELLED) {
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'This appointment has already been cancelled.',
-                ]);
-            }
-
-            if (!$appointment->isCancellable()) {
-                throw ValidationException::withMessages([
-                    'status' => 'Only pending, confirmed, or rescheduled appointments can be cancelled.',
+                    'status' => 'Only confirmed or rescheduled appointments can have a cancellation request.',
                 ]);
             }
 
@@ -305,24 +308,34 @@ class AppointmentService
 
             $previousStatus = (string) $appointment->status;
             $scheduledAt = $appointment->scheduled_at?->copy();
+            $assignedAgentId = $appointment->assignedAgentId();
+            $agent = $assignedAgentId === null
+                ? null
+                : $this->appointmentRepository->findActiveAgentForAppointment($assignedAgentId);
 
             $appointment = $this->appointmentRepository->updateAppointment($appointment, [
-                'status' => Appointment::STATUS_CANCELLED,
+                'status' => Appointment::STATUS_CANCELLATION_PENDING,
+                'cancellation_previous_status' => $previousStatus,
+                'cancellation_reason' => $reason,
+                'cancellation_requested_by' => (int) $customer->getKey(),
+                'cancelled_by' => null,
+                'cancelled_at' => null,
             ]);
 
             $this->appointmentRepository->createAppointmentHistory([
                 'appointment_id' => (int) $appointment->getKey(),
                 'changed_by' => (int) $customer->getKey(),
                 'previous_status' => $previousStatus,
-                'new_status' => Appointment::STATUS_CANCELLED,
+                'new_status' => Appointment::STATUS_CANCELLATION_PENDING,
                 'previous_scheduled_at' => $scheduledAt,
                 'new_scheduled_at' => $scheduledAt,
-                'remarks' => $reason,
+                'remarks' => 'Customer requested cancellation. Reason: '.$reason,
             ]);
 
-            $this->notifyCustomerCancellationRecipients(
+            $this->notifyCancellationRequest(
                 $appointment,
                 $customer,
+                $agent,
                 $previousStatus,
                 $reason
             );
@@ -543,9 +556,16 @@ class AppointmentService
                 ]);
             }
 
-            if (! $appointment->isCancellable()) {
+            $allowedStatuses = Appointment::CANCELLABLE_STATUSES;
+            if ($activeRole?->name === 'Admin') {
+                $allowedStatuses[] = Appointment::STATUS_IN_PROGRESS;
+            }
+
+            if (! in_array($previousStatus, $allowedStatuses, true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only pending, confirmed, or rescheduled appointments can be cancelled.',
+                    'status' => $activeRole?->name === 'Admin'
+                        ? 'Only confirmed or rescheduled appointments can be cancelled. An Admin may also force-cancel a viewing in progress.'
+                        : 'Only confirmed or rescheduled appointments can be cancelled.',
                 ]);
             }
 
@@ -560,6 +580,11 @@ class AppointmentService
 
             $appointment = $this->appointmentRepository->updateAppointment($appointment, [
                 'status' => Appointment::STATUS_CANCELLED,
+                'cancellation_previous_status' => $previousStatus,
+                'cancellation_reason' => $reason,
+                'cancellation_requested_by' => (int) $actor->getKey(),
+                'cancelled_by' => (int) $actor->getKey(),
+                'cancelled_at' => now(),
             ]);
 
             $this->appointmentRepository->createAppointmentHistory([
@@ -585,6 +610,7 @@ class AppointmentService
                     'inquiry_id' => (int) $appointment->inquiry_id,
                     'previous_status' => $previousStatus,
                     'status' => Appointment::STATUS_CANCELLED,
+                    'reason' => $reason,
                 ]
             );
 
@@ -594,41 +620,166 @@ class AppointmentService
         });
     }
 
-    private function notifyCustomerCancellationRecipients(
+    public function respondToCustomerCancellationRequest(
+        User $actor,
+        int $appointmentId,
+        string $decision,
+        string $reason
+    ): Appointment {
+        $activeRole = AdminDashboardAccess::activeRole($actor);
+        if ($activeRole?->name === 'Admin') {
+            $this->authorizeAdminContext($actor);
+        } elseif ($activeRole?->name !== 'Agent') {
+            abort(403);
+        }
+
+        $decision = trim($decision);
+        $reason = trim($reason);
+        if (! in_array($decision, ['approved', 'rejected'], true)) {
+            throw ValidationException::withMessages([
+                'decision' => 'Choose whether to approve or reject the cancellation request.',
+            ]);
+        }
+        if ($reason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'A decision reason is required.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($actor, $appointmentId, $decision, $reason, $activeRole): Appointment {
+            $appointment = $activeRole?->name === 'Agent'
+                ? $this->appointmentRepository->findAgentAppointmentForUpdate(
+                    (int) $actor->getKey(),
+                    $appointmentId
+                )
+                : $this->appointmentRepository->findAppointmentForUpdate($appointmentId);
+
+            if ($activeRole?->name === 'Agent') {
+                abort_if(
+                    $this->appointmentRepository->findActiveAgentForAppointment((int) $actor->getKey()) === null,
+                    403
+                );
+            }
+
+            if ($appointment->status !== Appointment::STATUS_CANCELLATION_PENDING) {
+                throw ValidationException::withMessages([
+                    'status' => 'This appointment has no cancellation request awaiting review.',
+                ]);
+            }
+
+            if (
+                $activeRole?->name === 'Admin'
+                && $appointment->assignedAgentId() !== null
+                && $this->appointmentRepository->findActiveAgentForAppointment(
+                    $appointment->assignedAgentId()
+                ) !== null
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'The assigned Agent must resolve this cancellation request.',
+                ]);
+            }
+
+            $previousStatus = (string) $appointment->cancellation_previous_status;
+            if (! in_array($previousStatus, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'The original appointment status cannot be restored.',
+                ]);
+            }
+
+            $scheduledAt = $appointment->scheduled_at?->copy();
+            $requestReason = (string) $appointment->cancellation_reason;
+            $approved = $decision === 'approved';
+            $newStatus = $approved ? Appointment::STATUS_CANCELLED : $previousStatus;
+            $updates = ['status' => $newStatus];
+            if ($approved) {
+                $updates['cancelled_by'] = (int) $actor->getKey();
+                $updates['cancelled_at'] = now();
+            } else {
+                $updates['cancellation_previous_status'] = null;
+                $updates['cancellation_reason'] = null;
+                $updates['cancellation_requested_by'] = null;
+                $updates['cancelled_by'] = null;
+                $updates['cancelled_at'] = null;
+            }
+
+            $appointment = $this->appointmentRepository->updateAppointment($appointment, $updates);
+            $decisionLabel = $approved ? 'approved' : 'rejected';
+
+            $this->appointmentRepository->createAppointmentHistory([
+                'appointment_id' => (int) $appointment->getKey(),
+                'changed_by' => (int) $actor->getKey(),
+                'previous_status' => Appointment::STATUS_CANCELLATION_PENDING,
+                'new_status' => $newStatus,
+                'previous_scheduled_at' => $scheduledAt,
+                'new_scheduled_at' => $scheduledAt,
+                'remarks' => 'Customer cancellation request '.$decisionLabel
+                    .'. Customer reason: '.$requestReason
+                    .' Decision reason: '.$reason,
+            ]);
+
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                $appointment->assignedAgent(),
+                $actor,
+                'appointment.cancellation_'.$decision,
+                'Appointment cancellation '.$decisionLabel,
+                $approved
+                    ? 'The Customer cancellation request was approved.'
+                    : 'The Customer cancellation request was rejected. The appointment is active again.',
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $appointment->inquiry_id,
+                    'previous_status' => Appointment::STATUS_CANCELLATION_PENDING,
+                    'status' => $newStatus,
+                    'customer_reason' => $requestReason,
+                    'decision_reason' => $reason,
+                ]
+            );
+
+            return $activeRole?->name === 'Agent'
+                ? $this->getAgentAppointmentDetails($actor, (int) $appointment->getKey())
+                : $this->getAppointmentDetails((int) $appointment->getKey());
+        });
+    }
+
+    private function notifyCancellationRequest(
         Appointment $appointment,
         User $customer,
+        ?User $agent,
         string $previousStatus,
         string $reason
     ): void {
-        $admins = User::query()
-            ->where('is_active', true)
-            ->whereHas('roles', static function ($roles): void {
-                $roles
-                    ->where('roles.name', 'Admin')
-                    ->where('roles.guard_name', 'web');
-            })
-            ->get();
-        $agent = $appointment->assignedAgent();
         $data = array_filter([
             'appointment_id' => (int) $appointment->getKey(),
             'inquiry_id' => (int) $appointment->inquiry_id,
             'previous_status' => $previousStatus,
-            'status' => Appointment::STATUS_CANCELLED,
+            'status' => Appointment::STATUS_CANCELLATION_PENDING,
             'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
             'reason' => $reason,
         ], static fn ($value): bool => $value !== null);
 
-        collect([$agent])
-            ->merge($admins)
+        $recipients = $agent === null
+            ? User::query()
+                ->where('is_active', true)
+                ->whereHas('roles', static fn ($roles) => $roles
+                    ->where('roles.name', 'Admin')
+                    ->where('roles.guard_name', 'web'))
+                ->get()
+            : collect([$agent]);
+
+        $recipients
             ->filter(static fn ($recipient): bool => $recipient instanceof User)
             ->reject(fn (User $recipient): bool =>
                 (int) $recipient->getKey() === (int) $customer->getKey())
             ->unique(static fn (User $recipient): int => (int) $recipient->getKey())
             ->each(function (User $recipient) use ($data): void {
                 $this->appNotificationService->createForRecipient($recipient, [
-                    'type' => 'appointment.cancelled',
-                    'title' => 'Customer cancelled appointment',
-                    'message' => 'The Customer cancelled an appointment.',
+                    'type' => 'appointment.cancellation_requested',
+                    'title' => 'Appointment cancellation requested',
+                    'message' => 'A Customer is requesting to cancel an appointment.',
                     'data' => $data,
                 ]);
             });
@@ -725,9 +876,15 @@ class AppointmentService
                 ]);
             }
 
-            $appointment = $this->appointmentRepository->updateAppointment($appointment, [
-                'status' => $expectedStatus,
-            ]);
+            $updates = ['status' => $expectedStatus];
+            if (
+                $expectedStatus === Appointment::STATUS_IN_PROGRESS
+                && $appointment->started_at === null
+            ) {
+                $updates['started_at'] = now();
+            }
+
+            $appointment = $this->appointmentRepository->updateAppointment($appointment, $updates);
 
             $this->appointmentRepository->createAppointmentHistory([
                 'appointment_id' => $appointment->id,
@@ -781,9 +938,12 @@ class AppointmentService
                 $id
             );
 
-            if (!in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_REQUESTED, Appointment::STATUS_ASSIGNED, Appointment::STATUS_PENDING_CONFIRMATION], true)) {
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_REQUESTED,
+                Appointment::STATUS_ASSIGNED,
+            ], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Only requested, assigned, or pending confirmation appointments can be rejected.',
+                    'status' => 'Only requested or assigned appointments can be rejected.',
                 ]);
             }
 
@@ -1130,7 +1290,8 @@ class AppointmentService
                     'status' => Appointment::STATUS_RESCHEDULED,
                 ]);
                 $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
-                    'status' => AppointmentProposal::STATUS_ACCEPTED,
+                    'status' => AppointmentProposal::STATUS_APPROVED,
+                    'response_reason' => null,
                 ]);
 
                 $this->appointmentRepository->createAppointmentHistory([
@@ -1152,20 +1313,22 @@ class AppointmentService
                     null,
                     $agent,
                     'appointment.reschedule_accepted',
-                    'Reschedule request accepted',
-                    'Your Agent accepted your requested appointment time: '
+                    'Reschedule request approved',
+                    'Your Agent approved your requested appointment time: '
                         .$this->formatDateTime($customerRequestedAt).'.',
                     [
                         'appointment_id' => (int) $appointment->getKey(),
                         'inquiry_id' => (int) $appointment->inquiry_id,
                         'proposal_id' => (int) $proposal->getKey(),
+                        'request_status' => AppointmentProposal::STATUS_APPROVED,
                         'scheduled_at' => $customerRequestedAt->toIso8601String(),
                         'status' => Appointment::STATUS_RESCHEDULED,
                     ]
                 );
             } elseif ($decision === 'declined') {
                 $this->appointmentRepository->updateAppointmentProposal($proposal, [
-                    'status' => AppointmentProposal::STATUS_DECLINED,
+                    'status' => AppointmentProposal::STATUS_REJECTED,
+                    'response_reason' => $reason,
                 ]);
 
                 $this->appointmentRepository->createAppointmentHistory([
@@ -1186,13 +1349,14 @@ class AppointmentService
                     null,
                     $agent,
                     'appointment.reschedule_declined',
-                    'Reschedule request declined',
-                    'Your Agent declined your requested appointment time. Reason: '.$reason,
+                    'Reschedule request rejected',
+                    'Your Agent rejected your requested appointment time. Reason: '.$reason,
                     [
                         'appointment_id' => (int) $appointment->getKey(),
                         'inquiry_id' => (int) $appointment->inquiry_id,
                         'proposal_id' => (int) $proposal->getKey(),
                         'requested_datetime' => $customerRequestedAt->toIso8601String(),
+                        'request_status' => AppointmentProposal::STATUS_REJECTED,
                         'reason' => $reason,
                     ]
                 );
@@ -1217,7 +1381,8 @@ class AppointmentService
                 }
 
                 $proposal = $this->appointmentRepository->updateAppointmentProposal($proposal, [
-                    'status' => AppointmentProposal::STATUS_DECLINED,
+                    'status' => AppointmentProposal::STATUS_REJECTED,
+                    'response_reason' => $reason,
                 ]);
                 $counterProposal = $this->appointmentRepository->createAppointmentProposal([
                     'appointment_id' => (int) $appointment->getKey(),
@@ -1255,6 +1420,7 @@ class AppointmentService
                         'inquiry_id' => (int) $appointment->inquiry_id,
                         'customer_proposal_id' => (int) $proposal->getKey(),
                         'proposal_id' => (int) $counterProposal->getKey(),
+                        'request_status' => AppointmentProposal::STATUS_REJECTED,
                         'direction' => AppointmentProposal::DIRECTION_AGENT,
                         'requested_datetime' => $customerRequestedAt->toIso8601String(),
                         'proposed_datetime' => $counterAt->toIso8601String(),

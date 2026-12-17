@@ -109,9 +109,11 @@ class SidebarShellTest extends TestCase
     {
         [$agent, $role] = $this->createUser('Agent');
 
-        $this->actingAs($agent)
+        $response = $this->actingAs($agent)
             ->withSession(['active_role_id' => $role->getKey()])
-            ->get($this->roleUrl('role.profile', 'agent'))
+            ->get($this->roleUrl('role.profile', 'agent'));
+
+        $response
             ->assertOk()
             ->assertSee('id="agent-sidebar"', false)
             ->assertSee('aria-label="Agent navigation"', false)
@@ -125,7 +127,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.dashboard', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.property-management', 'agent').'"', false)
-            ->assertSee('href="'.route('properties.create').'"', false)
+            ->assertDontSee('href="'.route('properties.create').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.inquiries.index', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.agent-appointments.index', 'agent').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.agent-deals.index', 'agent').'"', false)
@@ -135,6 +137,10 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$this->roleUrl('role.profile', 'agent').'"', false)
             ->assertDontSee('href="'.$this->roleUrl('role.user-management', 'agent').'"', false)
             ->assertDontSee('href="'.$this->roleUrl('role.settings.edit', 'agent').'"', false);
+
+        $html = $response->getContent();
+        $this->assertSame(1, substr_count($html, 'href="'.$this->roleUrl('role.profile', 'agent').'"'));
+        $this->assertSame(1, substr_count($html, 'action="'.route('logout').'"'));
     }
 
     public function test_agent_sidebar_marks_the_notification_center_as_the_active_link(): void

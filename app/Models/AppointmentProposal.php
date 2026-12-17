@@ -16,6 +16,10 @@ class AppointmentProposal extends BaseModel
 
     public const STATUS_DECLINED = 'declined';
 
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_REJECTED = 'rejected';
+
     protected $attributes = [
         'direction' => self::DIRECTION_AGENT,
     ];
@@ -26,6 +30,7 @@ class AppointmentProposal extends BaseModel
         'proposed_by',
         'proposed_datetime',
         'message',
+        'response_reason',
         'status',
     ];
 

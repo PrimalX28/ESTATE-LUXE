@@ -16,10 +16,21 @@
     @php
         $inquiry = $appointment->inquiry;
         $assignment = $appointment->currentAgentAssignment();
+        $hasActiveAssignedAgent = $assignment?->agent !== null
+            && (bool) $assignment->agent->is_active
+            && $assignment->agent->hasRole('Agent');
         $customer = $appointment->customerForDisplay();
         $property = $appointment->propertyForDisplay();
         $isPropertyRequest = $appointment->property_id !== null;
         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+        $canEditSchedule = in_array($appointment->status, [
+            \App\Models\Appointment::STATUS_LEGACY_PENDING,
+            \App\Models\Appointment::STATUS_REQUESTED,
+            \App\Models\Appointment::STATUS_ASSIGNED,
+            \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
+            \App\Models\Appointment::STATUS_CONFIRMED,
+            \App\Models\Appointment::STATUS_RESCHEDULED,
+        ], true);
     @endphp
 
     <div class="appointment-details space-y-6 text-[#0F172A]">
@@ -29,7 +40,15 @@
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                @if ($appointment->isCancellable())
+                @if ($canEditSchedule)
+                    <a href="{{ route('role.appointments.edit', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                        {{ in_array($appointment->status, [
+                            \App\Models\Appointment::STATUS_CONFIRMED,
+                            \App\Models\Appointment::STATUS_RESCHEDULED,
+                        ], true) ? 'Reschedule' : 'Edit Schedule' }}
+                    </a>
+                @endif
+                @if ($appointment->isCancellable() || $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
                     <a href="#cancel-appointment" class="inline-flex w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -243,10 +262,64 @@
             @endif
         </section>
 
-        @if ($appointment->isCancellable())
+        @if ($appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING)
+            <section class="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm sm:p-6">
+                <h3 class="text-sm font-bold text-amber-900">Customer Cancellation Request</h3>
+                <p class="mt-1 text-sm text-amber-800">
+                    Review the Customer's reason and approve to cancel, or reject to restore the previous appointment status.
+                </p>
+                @if ($appointment->cancellation_reason)
+                    <p class="mt-3 whitespace-pre-line text-sm text-amber-900">
+                        <span class="font-semibold">Customer reason:</span> {{ $appointment->cancellation_reason }}
+                    </p>
+                @endif
+                @if (! $hasActiveAssignedAgent)
+                    <p class="mt-2 text-sm font-semibold text-amber-900">No Agent is assigned; Admin review is required.</p>
+                @else
+                    <p class="mt-2 text-sm font-semibold text-amber-900">The assigned Agent must resolve this cancellation request.</p>
+                @endif
+                @if (! $hasActiveAssignedAgent)
+                    <form
+                        method="POST"
+                        action="{{ route('role.appointments.cancellation-response', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                        class="mt-4"
+                    >
+                        @csrf
+                        <label for="admin-cancellation-decision-reason" class="block text-xs font-semibold text-slate-700">
+                            Decision reason <span class="text-rose-600" aria-hidden="true">*</span>
+                        </label>
+                        <textarea
+                            id="admin-cancellation-decision-reason"
+                            name="reason"
+                            rows="3"
+                            maxlength="2000"
+                            required
+                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        >{{ old('reason') }}</textarea>
+                        @error('reason')
+                            <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                        @enderror
+                        <div class="mt-3 flex flex-wrap justify-end gap-3">
+                            <button type="submit" name="decision" value="approved" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                Approve Cancellation
+                            </button>
+                            <button type="submit" name="decision" value="rejected" class="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                                Reject Cancellation
+                            </button>
+                        </div>
+                    </form>
+                @endif
+            </section>
+        @endif
+
+        @if ($appointment->isCancellable() || $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
             <section id="cancel-appointment" class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-rose-800">Cancel Appointment</h3>
-                <p class="mt-1 text-sm text-slate-600">Cancelling this appointment records the reason in its history. Assignments and previous history are preserved, and the appointment is never deleted.</p>
+                <h3 class="text-sm font-bold text-rose-800">{{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel in-progress viewing' : 'Cancel Appointment' }}</h3>
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS
+                        ? 'Admin-only action. The start time and appointment history are preserved; the reason and initiating Admin are recorded.'
+                        : 'Available only after confirmation. The reason and initiating Admin are recorded; assignments and appointment history are preserved.' }}
+                </p>
 
                 <form method="POST" action="{{ route('role.appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="mt-4 space-y-4">
                     @csrf
@@ -270,7 +343,7 @@
 
                     <div class="flex justify-end">
                         <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
-                            Confirm Cancellation
+                            {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel Viewing' : 'Cancel Appointment' }}
                         </button>
                     </div>
                 </form>

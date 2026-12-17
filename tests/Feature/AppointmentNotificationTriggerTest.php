@@ -263,7 +263,9 @@ class AppointmentNotificationTriggerTest extends TestCase
     public function test_admin_cancellation_notifies_customer_and_current_agent(): void
     {
         [$admin, $customer, $agent] = $this->makeActors();
-        $appointment = $this->createAppointment($customer, $agent, $admin);
+        $appointment = $this->createAppointment($customer, $agent, $admin, [
+            'status' => Appointment::STATUS_CONFIRMED,
+        ]);
         $this->asRole($admin);
 
         app(AppointmentService::class)->cancelAppointment(

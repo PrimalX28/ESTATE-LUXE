@@ -2,7 +2,6 @@
 
 @php
     $agentRoleSlug = \App\Support\AdminDashboardAccess::slugFor($activeRole);
-    $profileUrl = \App\Support\AdminDashboardAccess::profileUrlFor(auth()->user());
     $agentInitial = strtoupper(substr(auth()->user()->name ?: auth()->user()->email, 0, 1));
 @endphp
 
@@ -104,28 +103,6 @@
             </a>
 
             <a
-                href="{{ route('properties.create') }}"
-                @click="sidebarOpen = false"
-                @class([
-                    'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('properties.create', 'properties.store'),
-                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('properties.create', 'properties.store'),
-                ])
-                @if (request()->routeIs('properties.create', 'properties.store')) aria-current="page" @endif
-                :title="sidebarCollapsed ? 'Add Property' : null"
-            >
-                @if (request()->routeIs('properties.create', 'properties.store'))
-                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#B49155]"></span>
-                @endif
-                <x-icon name="plus" @class([
-                    'h-[18px] w-[18px] shrink-0',
-                    'text-[#D2B77E]' => request()->routeIs('properties.create', 'properties.store'),
-                    'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('properties.create', 'properties.store'),
-                ]) />
-                <span :class="{ 'lg:hidden': sidebarCollapsed }">Add Property</span>
-            </a>
-
-            <a
                 href="{{ route('role.owners.index', ['roleSlug' => $agentRoleSlug]) }}"
                 @click="sidebarOpen = false"
                 @class([
@@ -217,28 +194,6 @@
                 ]) />
                 <span :class="{ 'lg:hidden': sidebarCollapsed }">Notifications</span>
             </a>
-
-            <a
-                href="{{ $profileUrl }}"
-                @click="sidebarOpen = false"
-                @class([
-                    'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.profile', 'role.profile.*', 'profile.*'),
-                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.profile', 'role.profile.*', 'profile.*'),
-                ])
-                :title="sidebarCollapsed ? 'My Profile' : null"
-            >
-                <x-icon name="user-round" class="h-[18px] w-[18px] shrink-0 text-slate-400 group-hover:text-slate-200" />
-                <span :class="{ 'lg:hidden': sidebarCollapsed }">My Profile</span>
-            </a>
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="group flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-slate-300 transition-colors hover:bg-red-950/30 hover:text-red-300" :title="sidebarCollapsed ? 'Logout' : null">
-                    <x-icon name="log-out" class="h-[18px] w-[18px] shrink-0 text-slate-400 group-hover:text-red-300" />
-                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Logout</span>
-                </button>
-            </form>
         </div>
     </div>
 

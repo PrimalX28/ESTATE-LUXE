@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Agent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\RejectAgentAppointmentRequest;
+use App\Http\Requests\RespondToAppointmentCancellationRequest;
 use App\Http\Requests\RespondToCustomerRescheduleRequest;
 use App\Http\Requests\StoreAgentAppointmentProposalRequest;
 use App\Http\Requests\UpdateAgentAppointmentStatusRequest;
@@ -136,6 +137,34 @@ class AppointmentController extends Controller
             ->with('status', 'Appointment request rejected.');
     }
 
+    public function respondToCancellationRequest(
+        RespondToAppointmentCancellationRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $validated = $request->validated();
+
+        $this->appointmentService->respondToCustomerCancellationRequest(
+            $agent,
+            $appointment,
+            (string) $validated['decision'],
+            (string) $validated['reason']
+        );
+
+        return redirect()
+            ->route('role.agent-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with(
+                'status',
+                $validated['decision'] === 'approved'
+                    ? 'Cancellation request approved.'
+                    : 'Cancellation request rejected; the appointment is active again.'
+            );
+    }
+
     public function proposeAlternative(
         StoreAgentAppointmentProposalRequest $request,
         string $roleSlug,
@@ -174,8 +203,8 @@ class AppointmentController extends Controller
         );
 
         $message = match ($validated['decision']) {
-            'accepted' => 'Customer reschedule request accepted.',
-            'declined' => 'Customer reschedule request declined.',
+            'accepted' => 'Customer reschedule request approved.',
+            'declined' => 'Customer reschedule request rejected.',
             'countered' => 'Counter-proposal sent to the Customer.',
         };
 
