@@ -26,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class CustomerAppointmentManagementTest extends TestCase
@@ -525,6 +526,120 @@ class CustomerAppointmentManagementTest extends TestCase
             'user_id' => $admin->id,
             'type' => 'appointment.requested',
         ]);
+    }
+
+    public function test_standalone_viewing_request_is_blocked_for_each_active_appointment_status(): void
+    {
+        $message = 'You already have an active appointment for this property. Please complete or cancel your existing appointment before booking again.';
+        $activeStatuses = [
+            Appointment::STATUS_REQUESTED,
+            Appointment::STATUS_ASSIGNED,
+            Appointment::STATUS_PENDING_CONFIRMATION,
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_RESCHEDULED,
+            Appointment::STATUS_IN_PROGRESS,
+            Appointment::STATUS_CANCELLATION_PENDING,
+            Appointment::STATUS_LEGACY_PENDING,
+        ];
+
+        foreach ($activeStatuses as $status) {
+            $customer = $this->createUserWithRole('Customer');
+            $property = $this->createInquiry($customer)->propertyListing->property;
+            $existingAppointment = $this->createStandaloneAppointment($customer, $property, $status);
+            AppointmentHistory::create([
+                'appointment_id' => $existingAppointment->id,
+                'changed_by' => $customer->id,
+                'new_status' => $status,
+                'remarks' => 'Existing appointment history.',
+            ]);
+
+            $propertyUrl = route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]);
+
+            $this->from($propertyUrl)
+                ->submitStandaloneViewingRequest($customer, $property)
+                ->assertSessionHasErrors(['property_id' => $message]);
+
+            $this->assertSame(
+                1,
+                Appointment::query()
+                    ->where('customer_id', $customer->id)
+                    ->where('property_id', $property->id)
+                    ->count()
+            );
+            $this->assertSame($status, $existingAppointment->fresh()->status);
+            $this->assertDatabaseHas('appointment_history', [
+                'appointment_id' => $existingAppointment->id,
+                'remarks' => 'Existing appointment history.',
+            ]);
+        }
+    }
+
+    public function test_standalone_viewing_request_is_allowed_after_each_terminal_appointment_status(): void
+    {
+        $terminalStatuses = [
+            Appointment::STATUS_COMPLETED,
+            Appointment::STATUS_REJECTED,
+            Appointment::STATUS_CANCELLED,
+            Appointment::STATUS_NO_SHOW,
+        ];
+
+        foreach ($terminalStatuses as $status) {
+            $customer = $this->createUserWithRole('Customer');
+            $property = $this->createInquiry($customer)->propertyListing->property;
+            $existingAppointment = $this->createStandaloneAppointment($customer, $property, $status);
+            AppointmentHistory::create([
+                'appointment_id' => $existingAppointment->id,
+                'changed_by' => $customer->id,
+                'new_status' => $status,
+                'remarks' => 'Terminal appointment history.',
+            ]);
+
+            $this->submitStandaloneViewingRequest($customer, $property)
+                ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+                ->assertSessionHas(
+                    'status',
+                    'Viewing request submitted. An Admin will assign an Agent to the property before it is reviewed.'
+                );
+
+            $this->assertSame(
+                2,
+                Appointment::query()
+                    ->where('customer_id', $customer->id)
+                    ->where('property_id', $property->id)
+                    ->count()
+            );
+            $this->assertSame($status, $existingAppointment->fresh()->status);
+            $this->assertDatabaseHas('appointment_history', [
+                'appointment_id' => $existingAppointment->id,
+                'remarks' => 'Terminal appointment history.',
+            ]);
+        }
+    }
+
+    public function test_standalone_viewing_request_duplicate_check_is_scoped_to_customer_and_property(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $property = $this->createInquiry($customer)->propertyListing->property;
+        $otherProperty = $this->createInquiry($customer, 'Second Appointment Residence')
+            ->propertyListing->property;
+
+        $this->createStandaloneAppointment(
+            $customer,
+            $property,
+            Appointment::STATUS_REQUESTED
+        );
+
+        $this->submitStandaloneViewingRequest($otherCustomer, $property)
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']));
+
+        $this->submitStandaloneViewingRequest($customer, $otherProperty)
+            ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']));
+
+        $this->assertSame(3, Appointment::query()->count());
     }
 
     public function test_customer_appointment_is_not_created_when_captcha_is_missing_or_invalid(): void
@@ -2334,6 +2449,36 @@ class CustomerAppointmentManagementTest extends TestCase
             'location' => 'Main entrance',
             'created_by' => $inquiry->customer_id,
         ], $attributes));
+    }
+
+    private function createStandaloneAppointment(
+        User $customer,
+        Property $property,
+        string $status
+    ): Appointment {
+        return Appointment::query()->create([
+            'inquiry_id' => null,
+            'customer_id' => $customer->id,
+            'property_id' => $property->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => now()->addDays(2)->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => $status,
+            'created_by' => $customer->id,
+        ]);
+    }
+
+    private function submitStandaloneViewingRequest(
+        User $customer,
+        Property $property
+    ): TestResponse {
+        return $this->actingAs($customer)
+            ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                'property_id' => $property->id,
+                'preferred_date' => now()->addDays(3)->format('Y-m-d'),
+                'preferred_time' => '10:00',
+                'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
+            ]);
     }
 
     private function asRole(User $user, string $roleName): void

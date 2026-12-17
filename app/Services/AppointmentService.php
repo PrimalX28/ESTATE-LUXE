@@ -1582,6 +1582,16 @@ class AppointmentService
         return DB::transaction(function () use ($customer, $property, $scheduledAt, $data): Appointment {
             $propertyAssignment = $this->appointmentRepository
                 ->findCurrentPropertyAssignmentForProperty((int) $property->getKey());
+
+            if ($this->appointmentRepository->hasActiveAppointmentForCustomerAndProperty(
+                (int) $customer->getKey(),
+                (int) $property->getKey()
+            )) {
+                throw ValidationException::withMessages([
+                    'property_id' => 'You already have an active appointment for this property. Please complete or cancel your existing appointment before booking again.',
+                ]);
+            }
+
             $agent = $propertyAssignment === null
                 ? null
                 : $this->appointmentRepository->findActiveAgentForAppointment(

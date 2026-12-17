@@ -99,6 +99,11 @@ interface AppointmentRepositoryInterface
 
     public function hasActiveAppointmentForInquiry(int $inquiryId): bool;
 
+    public function hasActiveAppointmentForCustomerAndProperty(
+        int $customerId,
+        int $propertyId
+    ): bool;
+
     /**
      * @return Collection<int, User>
      */

@@ -524,6 +524,17 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->exists();
     }
 
+    public function hasActiveAppointmentForCustomerAndProperty(
+        int $customerId,
+        int $propertyId
+    ): bool {
+        return Appointment::query()
+            ->where('customer_id', $customerId)
+            ->where('property_id', $propertyId)
+            ->whereIn('status', Appointment::ACTIVE_STATUSES)
+            ->exists();
+    }
+
     /**
      * @return Collection<int, User>
      */
