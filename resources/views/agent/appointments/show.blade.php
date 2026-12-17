@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Appointment Details')
 @section('description', 'Review and respond to your assigned appointment.')
@@ -18,15 +18,7 @@
         $customer = $inquiry?->customer;
         $property = $inquiry?->propertyListing?->property;
         $address = $property?->address?->address_line;
-        $statusClasses = match (strtolower((string) $appointment->status)) {
-            'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-            'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-            'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-            'rejected' => 'border-rose-200 bg-rose-50 text-rose-700',
-            'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-            default => 'border-slate-200 bg-slate-50 text-slate-700',
-        };
+        $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
         $pendingProposal = $appointment->pendingProposal;
         $pendingCustomerRescheduleRequest = $appointment->proposals->first(
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
@@ -43,8 +35,13 @@
             && $appointment->scheduled_at?->isFuture()
             && $isCurrentAssignedAgent;
         $nextStatus = $pendingProposal ? null : $appointment->nextAgentStatus();
+        $reviewableStatuses = [
+            \App\Models\Appointment::STATUS_REQUESTED,
+            \App\Models\Appointment::STATUS_ASSIGNED,
+        ];
         $nextStatusLabel = match ($nextStatus) {
             \App\Models\Appointment::STATUS_CONFIRMED => 'Confirm Appointment',
+            \App\Models\Appointment::STATUS_IN_PROGRESS => 'Start Viewing',
             \App\Models\Appointment::STATUS_COMPLETED => 'Mark as Completed',
             default => null,
         };
@@ -104,7 +101,7 @@
                         </button>
                     </form>
                 @else
-                    @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING && $pendingProposal)
+                    @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION && $pendingProposal)
                         <p class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700">
                             Waiting for the Customer to respond to the proposed time.
                         </p>
@@ -117,7 +114,7 @@
             </div>
         </section>
 
-        @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING && ! $pendingProposal)
+        @if (in_array($appointment->status, $reviewableStatuses, true) && ! $pendingProposal)
             <section class="grid gap-6 lg:grid-cols-2">
                 <form method="POST" action="{{ route('role.agent-appointments.reject', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
                     @csrf
@@ -479,3 +476,4 @@
         </section>
     </div>
 @endsection
+

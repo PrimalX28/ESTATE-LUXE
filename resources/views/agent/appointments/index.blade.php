@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'My Appointments')
 @section('description', 'Review the appointments assigned to you.')
@@ -117,14 +117,7 @@
                     <tbody class="divide-y divide-[#E2E8F0] text-sm">
                         @forelse ($appointments as $appointment)
                             @php
-                                $statusClasses = match (strtolower((string) $appointment->status)) {
-                                    'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-                                    'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-                                    'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                                    'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-                                    'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-                                    default => 'border-slate-200 bg-slate-50 text-slate-700',
-                                };
+                                $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
@@ -159,7 +152,7 @@
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-slate-700">
-                                    {{ $appointment->duration_minutes ? $appointment->duration_minutes.' min' : '—' }}
+                                    {{ $appointment->duration_minutes ? $appointment->duration_minutes.' min' : 'â€”' }}
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <p class="max-w-[200px] truncate text-slate-700">{{ $appointment->location ?: 'Not specified' }}</p>
@@ -204,14 +197,7 @@
             <div class="space-y-3 p-3 md:hidden" data-testid="agent-appointment-cards">
                 @foreach ($appointments as $appointment)
                     @php
-                        $statusClasses = match (strtolower((string) $appointment->status)) {
-                            'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-                            'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-                            'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                            'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-                            'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-                            default => 'border-slate-200 bg-slate-50 text-slate-700',
-                        };
+                        $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
                     @endphp
                     <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm" data-testid="agent-appointment-card">
                         <div class="flex items-start justify-between gap-3">
@@ -293,3 +279,4 @@
         </div>
     </div>
 @endsection
+

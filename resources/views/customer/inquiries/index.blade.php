@@ -114,99 +114,11 @@
                                 </tr>
                                 <tr>
                                     <td colspan="5" class="px-4 pb-4">
-                                        <section class="rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] p-4" aria-label="Deal agreement confirmation for inquiry {{ $inquiry['id'] }}">
-                                            <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                                                <div>
-                                                    <h3 class="text-sm font-semibold text-[#0F172A]">Transaction agreement</h3>
-                                                    <p class="mt-1 text-xs text-[#64748B]">
-                                                        A Deal can be created only after you and the currently assigned Agent confirm the same amount and currency.
-                                                    </p>
-                                                </div>
-                                                <p class="mt-1 text-sm font-semibold text-[#0F172A] sm:mt-0">
-                                                    @if ($inquiry['agreed_amount'] !== null && $inquiry['agreed_currency'])
-                                                        {{ $inquiry['agreed_currency'] }} {{ $inquiry['agreed_amount'] }}
-                                                    @else
-                                                        Terms not set
-                                                    @endif
-                                                </p>
-                                            </div>
-
-                                            <dl class="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                                                <div>
-                                                    <dt class="text-[#64748B]">Your confirmation</dt>
-                                                    <dd class="mt-0.5 font-medium text-[#0F172A]">
-                                                        {{ $inquiry['customer_confirmation_recorded'] ? 'Confirmed' : 'Awaiting your confirmation' }}
-                                                    </dd>
-                                                </div>
-                                                <div>
-                                                    <dt class="text-[#64748B]">Agent confirmation</dt>
-                                                    <dd class="mt-0.5 font-medium text-[#0F172A]">
-                                                        @if ($inquiry['agent_confirmation_valid'])
-                                                            Confirmed for the current assignment
-                                                        @elseif ($inquiry['agent_confirmation_recorded'])
-                                                            Previous confirmation is not valid for the current assignment
-                                                        @elseif (! $inquiry['has_active_agent'])
-                                                            No Agent is currently assigned
-                                                        @else
-                                                            Awaiting the currently assigned Agent
-                                                        @endif
-                                                    </dd>
-                                                </div>
-                                            </dl>
-
-                                            @if ($inquiry['can_confirm_agreement'])
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route('role.inquiries.agreement.customer.confirm', ['roleSlug' => $roleSlug, 'id' => $inquiry['id']]) }}"
-                                                    class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end"
-                                                >
-                                                    @csrf
-                                                    <div>
-                                                        <label for="customer-agreed-amount-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
-                                                            Agreed transaction amount
-                                                        </label>
-                                                        <input
-                                                            id="customer-agreed-amount-{{ $inquiry['id'] }}"
-                                                            name="agreed_amount"
-                                                            type="number"
-                                                            inputmode="decimal"
-                                                            min="0.01"
-                                                            max="9999999999999.99"
-                                                            step="0.01"
-                                                            required
-                                                            value="{{ $inquiry['agreed_amount'] ?? '' }}"
-                                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
-                                                        >
-                                                    </div>
-                                                    <div>
-                                                        <label for="customer-agreed-currency-{{ $inquiry['id'] }}" class="mb-1 block text-xs font-medium text-[#334155]">
-                                                            Currency
-                                                        </label>
-                                                        <select
-                                                            id="customer-agreed-currency-{{ $inquiry['id'] }}"
-                                                            name="agreed_currency"
-                                                            required
-                                                            class="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#0F172A]"
-                                                        >
-                                                            @foreach (['USD', 'MMK', 'SGD', 'THB'] as $currency)
-                                                                <option value="{{ $currency }}" @selected(($inquiry['agreed_currency'] ?? $inquiry['currency']) === $currency)>
-                                                                    {{ $currency }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155]/50">
-                                                        Confirm my agreement
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </section>
-
                                         @if ($inquiry['can_request_appointment'])
                                             <section class="mt-4 rounded-xl border border-[#E2E8F0] bg-white p-4" aria-label="Request an appointment for inquiry {{ $inquiry['id'] }}">
                                                 <h3 class="text-sm font-semibold text-[#0F172A]">Request an appointment</h3>
                                                 <p class="mt-1 text-xs text-[#64748B]">
-                                                    Choose your preferred date and time. This is a request only; your Agent will confirm the final appointment time.
+                                                    Choose your preferred date and time. An Admin will assign an Agent, who will then accept the request or propose another time for your confirmation.
                                                 </p>
 
                                                 <form

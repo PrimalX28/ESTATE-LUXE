@@ -804,19 +804,6 @@
             font-size: 0.78rem;
         }
 
-        .customer-property .cpd-agent-producer-badge {
-            display: inline-flex;
-            flex: 0 0 auto;
-            align-items: center;
-            gap: 0.35rem;
-            border-radius: 999px;
-            background: #F3F4F6;
-            padding: 0.38rem 0.58rem;
-            color: #4B5563;
-            font-size: 0.68rem;
-            font-weight: 800;
-        }
-
         .customer-property .cpd-listing-agent-body {
             display: grid;
             grid-template-columns: 112px minmax(0, 1fr);
@@ -874,27 +861,6 @@
             color: #6B7280;
             font-size: 0.74rem;
             line-height: 1.5;
-        }
-
-        .customer-property .cpd-agent-contact-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.45rem;
-            margin-top: 0.65rem;
-        }
-
-        .customer-property .cpd-agent-pill {
-            display: inline-flex;
-            max-width: 100%;
-            align-items: center;
-            gap: 0.35rem;
-            border-radius: 999px;
-            background: #F3F4F6;
-            padding: 0.42rem 0.58rem;
-            color: #4B5563;
-            font-size: 0.68rem;
-            font-weight: 700;
-            overflow-wrap: anywhere;
         }
 
         .customer-property .cpd-agent-actions {
@@ -1104,7 +1070,6 @@
                 margin-inline: auto;
             }
 
-            .customer-property .cpd-agent-contact-pills,
             .customer-property .cpd-agent-actions {
                 justify-content: center;
             }
@@ -1383,12 +1348,6 @@
                             <h3>Listing Agent</h3>
                             <p>Direct representative for this residence</p>
                         </div>
-                        <span class="cpd-agent-producer-badge">
-                            <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16" />
-                            </svg>
-                            Top Producer
-                        </span>
                     </div>
 
                     <div class="cpd-listing-agent-body">
@@ -1402,25 +1361,10 @@
 
                         <div class="cpd-agent-details">
                             <h4>{{ $listingAgent['name'] }}</h4>
-                            <p class="cpd-agent-role">Estate Luxe Agent • {{ $property['location'] }}</p>
+                            <p class="cpd-agent-role">Estate Luxe Agent</p>
                             <p class="cpd-agent-stats">
                                 {{ $listingAgent['active_properties'] }} active {{ \Illuminate\Support\Str::plural('property', $listingAgent['active_properties']) }}
                             </p>
-
-                            <div class="cpd-agent-contact-pills">
-                                @if ($listingAgent['phone'])
-                                    <a href="tel:{{ $listingAgent['phone'] }}" class="cpd-agent-pill">
-                                        <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.9.33 1.78.63 2.63a2 2 0 01-.45 2.11L8 9.73a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.85.3 1.73.51 2.63.63A2 2 0 0122 16.92z" /></svg>
-                                        {{ $listingAgent['phone'] }}
-                                    </a>
-                                @endif
-                                @if ($listingAgent['email'])
-                                    <a href="mailto:{{ $listingAgent['email'] }}" class="cpd-agent-pill">
-                                        <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM4 6l8 7 8-7" /></svg>
-                                        {{ $listingAgent['email'] }}
-                                    </a>
-                                @endif
-                            </div>
 
                             <div class="cpd-agent-actions">
                                 @if ($listingAgent['phone'])
@@ -1430,10 +1374,14 @@
                                         rel="noopener noreferrer"
                                         class="cpd-agent-primary"
                                     >
-                                        Contact via WhatsApp / Phone
+                                        Contact Agent
                                     </a>
-                                @else
+                                @elseif ($listingAgent['email'])
                                     <a href="mailto:{{ $listingAgent['email'] }}" class="cpd-agent-primary">Contact Agent</a>
+                                @else
+                                    <a href="#inquiry-heading" class="cpd-agent-primary" data-inquiry-subject="Property inquiry">
+                                        Contact Agent
+                                    </a>
                                 @endif
                                 <a href="#inquiry-heading" class="cpd-agent-secondary" data-inquiry-subject="Private viewing request">
                                     <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>

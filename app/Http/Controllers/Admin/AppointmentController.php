@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
+use App\Http\Requests\AssignAppointmentRequest;
 use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\UpdateAppointmentRequest;
@@ -109,6 +110,7 @@ class AppointmentController extends Controller
 
         return view('admin.appointments.show', [
             'appointment' => $appointment,
+            'agents' => $this->appointmentService->getAssignableAgents(),
             'roleSlug' => (string) $roleSlug,
         ]);
     }
@@ -123,6 +125,28 @@ class AppointmentController extends Controller
         return redirect()
             ->route('role.appointments.index', ['roleSlug' => $roleSlug])
             ->with('status', 'Appointment created successfully.');
+    }
+
+    public function assignAgent(
+        AssignAppointmentRequest $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $this->appointmentService->assignAgentToAppointment(
+            $appointment,
+            (int) $request->validated()['agent_id'],
+            $user
+        );
+
+        return redirect()
+            ->route('role.appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Agent assigned to appointment.');
     }
 
     public function edit(Request $request, string $roleSlug, int $appointment): View

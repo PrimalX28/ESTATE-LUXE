@@ -8,44 +8,56 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Appointment extends BaseModel
 {
-    public const STATUS_PENDING = 'pending';
-
+    public const STATUS_REQUESTED = 'requested';
+    public const STATUS_ASSIGNED = 'assigned';
+    public const STATUS_PENDING_CONFIRMATION = 'pending_confirmation';
     public const STATUS_CONFIRMED = 'confirmed';
-
+    public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_COMPLETED = 'completed';
-
-    public const STATUS_CANCELLED = 'cancelled';
-
-    public const STATUS_RESCHEDULED = 'rescheduled';
-
     public const STATUS_REJECTED = 'rejected';
+    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_RESCHEDULED = 'rescheduled';
+    public const STATUS_NO_SHOW = 'no_show';
+
+    // Backward-compatible aliases for older code paths.
+    public const STATUS_PENDING = self::STATUS_REQUESTED;
+    public const STATUS_LEGACY_PENDING = 'pending';
 
     public const ACTIVE_STATUSES = [
-        self::STATUS_PENDING,
+        self::STATUS_LEGACY_PENDING,
+        self::STATUS_REQUESTED,
+        self::STATUS_ASSIGNED,
+        self::STATUS_PENDING_CONFIRMATION,
         self::STATUS_CONFIRMED,
         self::STATUS_RESCHEDULED,
+        self::STATUS_IN_PROGRESS,
     ];
 
     public const CANCELLABLE_STATUSES = [
-        self::STATUS_PENDING,
+        self::STATUS_LEGACY_PENDING,
+        self::STATUS_REQUESTED,
+        self::STATUS_ASSIGNED,
+        self::STATUS_PENDING_CONFIRMATION,
         self::STATUS_CONFIRMED,
         self::STATUS_RESCHEDULED,
     ];
 
     /**
      * Status transitions an assigned Agent is allowed to perform.
-     *
-     * Agents may only move an appointment forward along this map; they cannot
-     * cancel, reschedule, reassign, or skip a step.
      */
     public const AGENT_STATUS_TRANSITIONS = [
-        self::STATUS_PENDING => self::STATUS_CONFIRMED,
-        self::STATUS_CONFIRMED => self::STATUS_COMPLETED,
-        self::STATUS_RESCHEDULED => self::STATUS_COMPLETED,
+        self::STATUS_LEGACY_PENDING => self::STATUS_CONFIRMED,
+        self::STATUS_ASSIGNED => self::STATUS_CONFIRMED,
+        self::STATUS_PENDING_CONFIRMATION => self::STATUS_CONFIRMED,
+        self::STATUS_CONFIRMED => self::STATUS_IN_PROGRESS,
+        self::STATUS_RESCHEDULED => self::STATUS_IN_PROGRESS,
+        self::STATUS_IN_PROGRESS => self::STATUS_COMPLETED,
     ];
 
     protected $fillable = [
         'inquiry_id',
+        'customer_id',
+        'property_id',
         'appointment_type',
         'scheduled_at',
         'duration_minutes',
@@ -66,6 +78,32 @@ class Appointment extends BaseModel
     public function inquiry(): BelongsTo
     {
         return $this->belongsTo(Inquiry::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class, 'property_id');
+    }
+
+    /**
+     * Resolve the customer from the standalone column or the legacy inquiry.
+     */
+    public function customerForDisplay(): ?User
+    {
+        return $this->customer ?? $this->inquiry?->customer;
+    }
+
+    /**
+     * Resolve the property from the standalone column or the legacy inquiry.
+     */
+    public function propertyForDisplay(): ?Property
+    {
+        return $this->property ?? $this->inquiry?->propertyListing?->property;
     }
 
     public function activeAssignment(): HasOne
@@ -110,3 +148,4 @@ class Appointment extends BaseModel
         return self::AGENT_STATUS_TRANSITIONS[(string) $this->status] ?? null;
     }
 }
+

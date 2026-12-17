@@ -24,10 +24,7 @@ use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PropertyListingController;
 use App\Http\Controllers\InquiryController;
-use App\Http\Controllers\DealController;
 use App\Http\Controllers\Admin\AppointmentController;
-use App\Http\Controllers\Admin\ContractController;
-use App\Http\Controllers\Web\ContractSigningController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
 use App\Http\Controllers\Web\PublicAgentController;
@@ -290,117 +287,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->whereNumber('id')
                     ->name('status.update');
 
-                Route::post('/{id}/agreement/customer', [InquiryController::class, 'confirmAgreementAsCustomer'])
-                    ->whereNumber('id')
-                    ->name('agreement.customer.confirm');
-
-                Route::post('/{id}/agreement/agent', [InquiryController::class, 'confirmAgreementAsAgent'])
-                    ->whereNumber('id')
-                    ->name('agreement.agent.confirm');
-
                 Route::post('/{id}/messages', [InquiryController::class, 'sendMessage'])
                     ->whereNumber('id')
                     ->name('messages.store');
             });
-
-        Route::get('/deals/admin', [DealController::class, 'management'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->name('deals.index');
-
-        Route::get('/contracts-to-sign', [ContractSigningController::class, 'listing'])
-            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
-            ->name('contract-signing.index');
-
-        Route::get('/contracts-to-sign/{contract}', [ContractSigningController::class, 'details'])
-            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->name('contract-signing.show');
-
-        Route::post('/contracts-to-sign/{contract}/sign', [ContractSigningController::class, 'sign'])
-            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->name('contract-signing.sign');
-
-        Route::get('/contracts-to-sign/{contract}/document', [ContractSigningController::class, 'viewDocument'])
-            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->name('contract-signing.documents.view');
-
-        Route::get('/contracts-to-sign/{contract}/document/download', [ContractSigningController::class, 'downloadDocument'])
-            ->where('roleSlug', '(?:customer|agent)(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->name('contract-signing.documents.download');
-
-        Route::get('/contracts', [ContractController::class, 'management'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->middleware('can:manage contracts')
-            ->name('contracts.index');
-
-        Route::get('/contracts/create', [ContractController::class, 'create'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->middleware('can:manage contracts')
-            ->name('contracts.create');
-
-        Route::post('/contracts/{contract}/amendments', [ContractController::class, 'storeAmendment'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->middleware('can:manage contracts')
-            ->name('contracts.amendments.store');
-
-        Route::post('/contracts/{contract}/document', [ContractController::class, 'uploadDocument'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->middleware('can:manage contracts')
-            ->name('contracts.documents.store');
-
-        Route::get('/contracts/{contract}/document', [ContractController::class, 'viewDocument'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->middleware('can:manage contracts')
-            ->name('contracts.documents.view');
-
-        Route::get('/contracts/{contract}/document/download', [ContractController::class, 'downloadDocument'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->middleware('can:manage contracts')
-            ->name('contracts.documents.download');
-
-        Route::get('/contracts/{contract}', [ContractController::class, 'details'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->whereNumber('contract')
-            ->middleware('can:manage contracts')
-            ->name('contracts.show');
-
-        Route::post('/contracts', [ContractController::class, 'storeInitial'])
-            ->where('roleSlug', 'admin(?:--[0-9]+)?')
-            ->middleware('can:manage contracts')
-            ->name('contracts.store');
-
-        Route::get('/deals/agent', [DealController::class, 'agentListing'])
-            ->where('roleSlug', 'agent(?:--[0-9]+)?')
-            ->name('agent-deals.index');
-
-        Route::get('/deals/agent/create', [DealController::class, 'createAgent'])
-            ->where('roleSlug', 'agent(?:--[0-9]+)?')
-            ->name('agent-deals.create');
-
-        Route::get('/deals/customer', [DealController::class, 'customerListing'])
-            ->where('roleSlug', 'customer(?:--[0-9]+)?')
-            ->name('customer-deals.index');
-
-        Route::get('/deals/{deal}', [DealController::class, 'show'])
-            ->whereNumber('deal')
-            ->where('roleSlug', '(?:admin|agent|customer)(?:--[0-9]+)?')
-            ->name('deals.show');
-
-        Route::post('/deals', [DealController::class, 'store'])
-            ->where('roleSlug', 'agent(?:--[0-9]+)?')
-            ->name('deals.store');
-
-        Route::match(['put', 'patch'], '/deals/{deal}', [DealController::class, 'update'])
-            ->whereNumber('deal')
-            ->where('roleSlug', '(?:admin|agent)(?:--[0-9]+)?')
-            ->name('deals.update');
 
         Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])
             ->name('agent-appointments.index');
@@ -449,6 +339,11 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->whereNumber('appointment')
             ->middleware('can:viewAny,'.Appointment::class)
             ->name('appointments.cancel');
+
+        Route::post('/appointments/{appointment}/assign', [AppointmentController::class, 'assignAgent'])
+            ->whereNumber('appointment')
+            ->middleware('can:viewAny,'.Appointment::class)
+            ->name('appointments.assign');
 
         Route::match(['put', 'patch'], '/appointments/{appointment}', [AppointmentController::class, 'updateAppointment'])
             ->whereNumber('appointment')

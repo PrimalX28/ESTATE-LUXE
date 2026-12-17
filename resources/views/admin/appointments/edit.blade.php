@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Edit Appointment')
 @section('description', 'Update or reschedule an existing appointment.')
@@ -18,14 +18,7 @@
         $customer = $inquiry?->customer;
         $property = $inquiry?->propertyListing?->property;
         $assignment = $appointment->activeAssignment;
-        $statusClasses = match (strtolower($appointment->status)) {
-            'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-            'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-            'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-            'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-            default => 'border-slate-200 bg-slate-50 text-slate-700',
-        };
+        $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
     @endphp
 
     <div class="appointment-management space-y-6 text-[#0F172A]">
@@ -213,3 +206,4 @@
         </section>
     </div>
 @endsection
+

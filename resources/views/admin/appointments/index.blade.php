@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Appointment Management')
 @section('description', 'Review appointments across all listings.')
@@ -45,7 +45,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             @foreach ([
                 ['label' => 'Total Appointments', 'value' => $statistics['total'], 'note' => 'All appointment records', 'tone' => 'slate', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                ['label' => 'Pending', 'value' => $statistics['by_status']->get('pending', 0), 'note' => 'Current status', 'tone' => 'amber', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                ['label' => 'Awaiting Action', 'value' => collect(['requested', 'assigned', 'pending_confirmation', 'rescheduled'])->sum(fn ($status) => (int) $statistics['by_status']->get($status, 0)), 'note' => 'Current status', 'tone' => 'amber', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['label' => 'Confirmed', 'value' => $statistics['by_status']->get('confirmed', 0), 'note' => 'Current status', 'tone' => 'blue', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['label' => 'Completed', 'value' => $statistics['by_status']->get('completed', 0), 'note' => 'Current status', 'tone' => 'emerald', 'icon' => 'M5 13l4 4L19 7'],
                 ['label' => 'Cancelled', 'value' => $statistics['by_status']->get('cancelled', 0), 'note' => 'Current status', 'tone' => 'rose', 'icon' => 'M6 18L18 6M6 6l12 12'],
@@ -152,14 +152,7 @@
                     <tbody class="divide-y divide-[#E2E8F0] text-sm">
                         @forelse ($appointments as $appointment)
                             @php
-                                $statusClasses = match (strtolower($appointment->status)) {
-                                    'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-                                    'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-                                    'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                                    'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-                                    'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-                                    default => 'border-slate-200 bg-slate-50 text-slate-700',
-                                };
+                                $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
@@ -260,14 +253,7 @@
 
         @if ($selectedAppointment)
             @php
-                $selectedStatusClasses = match (strtolower($selectedAppointment->status)) {
-                    'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-                    'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-                    'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-                    'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-                    'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-                    default => 'border-slate-200 bg-slate-50 text-slate-700',
-                };
+                $selectedStatusClasses = \App\Support\AppointmentStatus::classes((string) $selectedAppointment->status);
             @endphp
             <div x-show="detailsDrawerOpen" x-cloak class="fixed inset-0 z-40 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="appointment-details-heading">
                 <a href="{{ request()->fullUrlWithoutQuery('appointment') }}" class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" aria-label="Close appointment details"></a>
@@ -380,3 +366,4 @@
         @endif
     </div>
 @endsection
+

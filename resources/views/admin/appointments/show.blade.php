@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Appointment Details')
 @section('description', 'Review the appointment, related inquiry, assignment, and history.')
@@ -16,14 +16,7 @@
     @php
         $inquiry = $appointment->inquiry;
         $assignment = $appointment->activeAssignment;
-        $statusClasses = match (strtolower($appointment->status)) {
-            'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
-            'confirmed' => 'border-blue-200 bg-blue-50 text-blue-700',
-            'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            'cancelled' => 'border-rose-200 bg-rose-50 text-rose-700',
-            'rescheduled' => 'border-purple-200 bg-purple-50 text-purple-700',
-            default => 'border-slate-200 bg-slate-50 text-slate-700',
-        };
+        $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
     @endphp
 
     <div class="appointment-details space-y-6 text-[#0F172A]">
@@ -200,6 +193,47 @@
                 </div>
             @else
                 <p class="mt-3 text-sm text-slate-500">No active Agent assignment.</p>
+            @endif
+
+            @if (in_array($appointment->status, [
+                    \App\Models\Appointment::STATUS_REQUESTED,
+                    \App\Models\Appointment::STATUS_ASSIGNED,
+                    \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
+                    \App\Models\Appointment::STATUS_CONFIRMED,
+                    \App\Models\Appointment::STATUS_RESCHEDULED,
+                    \App\Models\Appointment::STATUS_IN_PROGRESS,
+                ], true))
+                <form
+                    method="POST"
+                    action="{{ route('role.appointments.assign', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                    class="mt-6 grid gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+                >
+                    @csrf
+                    <div>
+                        <label for="agent-id" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {{ $assignment ? 'Reassign Agent' : 'Assign Agent' }}
+                        </label>
+                        <select
+                            id="agent-id"
+                            name="agent_id"
+                            required
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        >
+                            <option value="">Select an Agent</option>
+                            @foreach ($agents as $agent)
+                                <option value="{{ $agent->id }}" @selected($assignment && (int) $assignment->agent_id === (int) $agent->id)>
+                                    {{ $agent->name }} ({{ $agent->email }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('agent_id')
+                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                        Save Assignment
+                    </button>
+                </form>
             @endif
         </section>
 

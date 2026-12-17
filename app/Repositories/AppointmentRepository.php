@@ -168,8 +168,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->whereNull('appointment_assignments.unassigned_at')
             ->selectRaw('COUNT(DISTINCT appointments.id) AS total')
             ->selectRaw(
-                'COUNT(DISTINCT CASE WHEN appointments.status = ? THEN appointments.id END) AS pending',
-                [Appointment::STATUS_PENDING]
+                "COUNT(DISTINCT CASE WHEN appointments.status IN ('requested', 'assigned', 'pending_confirmation', 'rescheduled') THEN appointments.id END) AS pending"
             )
             ->selectRaw(
                 'COUNT(DISTINCT CASE WHEN appointments.status = ? THEN appointments.id END) AS confirmed',
@@ -180,8 +179,8 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 [Appointment::STATUS_COMPLETED]
             )
             ->selectRaw(
-                'COUNT(DISTINCT CASE WHEN appointments.scheduled_at > ? AND appointments.status NOT IN (?, ?) THEN appointments.id END) AS upcoming',
-                [now(), Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED]
+                "COUNT(DISTINCT CASE WHEN appointments.scheduled_at > ? AND appointments.status NOT IN ('completed', 'cancelled', 'rejected', 'no_show') THEN appointments.id END) AS upcoming",
+                [now()]
             )
             ->first();
 
@@ -479,6 +478,22 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->exists();
     }
 
+    /**
+     * @return Collection<int, User>
+     */
+    public function getActiveAgents(): Collection
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', static function (Builder $roles): void {
+                $roles
+                    ->where('name', 'Agent')
+                    ->where('guard_name', 'web');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
     public function findActiveAgentForAppointment(int $agentId): ?User
     {
         return User::query()
@@ -509,7 +524,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
                 $excludeAppointmentId !== null,
                 static fn (Builder $query): Builder => $query->whereKeyNot($excludeAppointmentId)
             )
-            ->whereNotIn('status', ['cancelled', 'completed', 'rejected'])
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $requestedEnd)
             ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {
@@ -573,7 +588,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
         $existingAppointments = Appointment::query()
             ->whereNotIn('id', $appointmentIds)
-            ->whereNotIn('status', ['cancelled', 'completed', 'rejected'])
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
             ->whereNotNull('scheduled_at')
             ->where('scheduled_at', '<', $latestIncomingEnd)
             ->whereHas('activeAssignment', static function (Builder $assignments) use ($agentId): void {

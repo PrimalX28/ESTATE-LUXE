@@ -115,7 +115,7 @@ class CustomerAppointmentController extends Controller
 
         return redirect()
             ->route('role.customer-appointments.index', ['roleSlug' => $roleSlug])
-            ->with('status', 'Appointment request submitted successfully.');
+            ->with('status', 'Appointment request submitted. An Admin will assign an Agent to review it.');
     }
 
     public function cancel(

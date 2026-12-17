@@ -8,8 +8,6 @@
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
     $isAppointmentManagementActive = request()->routeIs('role.appointments.index', 'role.appointments.show');
-    $isDealManagementActive = request()->routeIs('role.deals.index');
-    $isContractManagementActive = request()->routeIs('role.contracts.*');
     $isSettingsActive = request()->routeIs('role.settings.*');
     $eligibleRoles = collect($availableRoles ?? [])->filter(
         fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
@@ -242,62 +240,6 @@
                     <span :class="{ 'lg:hidden': sidebarCollapsed }">Appointments</span>
                 </a>
             </li>
-        </ul>
-    </div>
-
-    <div>
-        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Deals &amp; Contracts</p>
-        <ul class="space-y-1">
-            <li>
-                @if (($activeRole ?? null)?->name === 'Admin')
-                    <a
-                        href="{{ route('role.deals.index', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDealManagementActive,
-                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDealManagementActive,
-                        ])
-                        aria-label="Deals"
-                        @if ($isDealManagementActive) aria-current="page" @endif
-                    >
-                        <svg @class([
-                            'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isDealManagementActive,
-                            'text-slate-400' => ! $isDealManagementActive,
-                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Deals</span>
-                    </a>
-                @endif
-            </li>
-
-            @if (($activeRole ?? null)?->name === 'Admin' && auth()->user()->can('manage contracts'))
-                <li>
-                    <a
-                        href="{{ route('role.contracts.index', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isContractManagementActive,
-                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isContractManagementActive,
-                        ])
-                        aria-label="Contracts"
-                        @if ($isContractManagementActive) aria-current="page" @endif
-                    >
-                        <svg @class([
-                            'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isContractManagementActive,
-                            'text-slate-400' => ! $isContractManagementActive,
-                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Contracts</span>
-                    </a>
-                </li>
-            @endif
-
         </ul>
     </div>
 

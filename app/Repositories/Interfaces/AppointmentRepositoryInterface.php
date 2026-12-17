@@ -97,6 +97,11 @@ interface AppointmentRepositoryInterface
 
     public function hasActiveAppointmentForInquiry(int $inquiryId): bool;
 
+    /**
+     * @return Collection<int, User>
+     */
+    public function getActiveAgents(): Collection;
+
     public function findActiveAgentForAppointment(int $agentId): ?User;
 
     public function hasScheduleConflict(

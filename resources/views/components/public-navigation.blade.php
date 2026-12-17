@@ -199,12 +199,6 @@
                 <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                   My Appointments
                 </a>
-                <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  My Deals
-                </a>
-                <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  My Contracts
-                </a>
                 <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
                   Notifications
                 </a>
@@ -419,12 +413,6 @@
               </a>
               <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Appointments
-              </a>
-              <a href="{{ route('role.customer-deals.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-deals.*', 'role.deals.show')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
-                My Deals
-              </a>
-              <a href="{{ route('role.contract-signing.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.contract-signing.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
-                My Contracts
               </a>
               <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 Notifications

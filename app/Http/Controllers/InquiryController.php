@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ConfirmAgentInquiryAgreementRequest;
-use App\Http\Requests\ConfirmCustomerInquiryAgreementRequest;
 use App\Models\Appointment;
 use App\Models\Inquiry;
 use App\Models\Property;
@@ -151,16 +149,6 @@ class InquiryController extends Controller
                         : null,
                     'price' => $listing?->price,
                     'currency' => $listing?->currency ?? 'MMK',
-                    'agreed_amount' => $inquiry->agreed_amount,
-                    'agreed_currency' => $inquiry->agreed_currency,
-                    'customer_confirmation_recorded' => $inquiry->customer_agreed_at !== null,
-                    'agent_confirmation_recorded' => $inquiry->agent_agreed_at !== null,
-                    'agent_confirmation_valid' => $inquiry->agent_agreed_at !== null
-                        && $inquiry->agent_agreed_assignment_id !== null
-                        && (int) $inquiry->agent_agreed_assignment_id
-                            === (int) $inquiry->currentAssignment?->getKey(),
-                    'has_active_agent' => $inquiry->currentAssignment !== null,
-                    'can_confirm_agreement' => $user?->can('confirmAgreementAsCustomer', $inquiry) ?? false,
                 ];
             });
 
@@ -269,42 +257,6 @@ class InquiryController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Inquiry status updated successfully.');
-    }
-
-    public function confirmAgreementAsCustomer(
-        ConfirmCustomerInquiryAgreementRequest $request,
-        string $roleSlug,
-        $id
-    ): RedirectResponse {
-        $validated = $request->validated();
-
-        $this->service->confirmAgreementAsCustomer(
-            (int) $id,
-            (string) $validated['agreed_amount'],
-            $validated['agreed_currency']
-        );
-
-        return redirect()
-            ->back()
-            ->with('success', 'Your agreement confirmation was recorded.');
-    }
-
-    public function confirmAgreementAsAgent(
-        ConfirmAgentInquiryAgreementRequest $request,
-        string $roleSlug,
-        $id
-    ): RedirectResponse {
-        $validated = $request->validated();
-
-        $this->service->confirmAgreementAsAgent(
-            (int) $id,
-            (string) $validated['agreed_amount'],
-            $validated['agreed_currency']
-        );
-
-        return redirect()
-            ->back()
-            ->with('success', 'Your agreement confirmation was recorded.');
     }
 
     public function sendMessage(Request $request, $id): RedirectResponse

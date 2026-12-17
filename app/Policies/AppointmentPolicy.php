@@ -70,6 +70,14 @@ class AppointmentPolicy
             return false;
         }
 
+        if ((int) $appointment->customer_id === (int) $user->getKey()) {
+            return true;
+        }
+
+        if ($appointment->inquiry_id === null) {
+            return false;
+        }
+
         return $appointment->inquiry()
             ->where('customer_id', $user->getKey())
             ->exists();

@@ -140,7 +140,7 @@
                     </div>
 
                     <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800" role="status">
-                        The Agent is assigned automatically from the Property's current active assignment. If no eligible Agent is assigned, this appointment will remain unassigned and active Admins will be notified.
+                        The appointment is created as Requested and remains unassigned until an Admin assigns an Agent from the appointment details page.
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">

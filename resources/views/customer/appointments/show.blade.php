@@ -310,6 +310,9 @@
                             $isAgentCounterProposal = $proposal->direction
                                 === \App\Models\AppointmentProposal::DIRECTION_AGENT
                                 && in_array($appointment->status, [
+                                    \App\Models\Appointment::STATUS_REQUESTED,
+                                    \App\Models\Appointment::STATUS_ASSIGNED,
+                                    \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
                                     \App\Models\Appointment::STATUS_CONFIRMED,
                                     \App\Models\Appointment::STATUS_RESCHEDULED,
                                 ], true);
@@ -392,7 +395,7 @@
                                 $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_AGENT
                                 &&
                                 $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
-                                && $appointment->status === \App\Models\Appointment::STATUS_PENDING
+                                && $appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION
                                 && $pendingProposal?->is($proposal)
                             )
                                 <form

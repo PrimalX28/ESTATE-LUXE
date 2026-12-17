@@ -1,4 +1,4 @@
-
+﻿
 @extends('layouts.app')
 
 @section('title', 'Dashboard')
@@ -96,7 +96,7 @@
                                         <td class="whitespace-nowrap px-5 py-3.5 font-medium text-luxe-primary">{{ $property->title }}</td>
                                         <td class="whitespace-nowrap px-5 py-3.5 text-luxe-muted">{{ $property->category?->name ?? 'No category' }}</td>
                                         <td class="whitespace-nowrap px-5 py-3.5 text-luxe-text">{{ $property->assignments->firstWhere('unassigned_at', null)?->agent?->name ?? 'Unassigned' }}</td>
-                                        <td class="whitespace-nowrap px-5 py-3.5 text-luxe-muted">{{ $property->created_at?->format('M d, Y') ?? '—' }}</td>
+                                        <td class="whitespace-nowrap px-5 py-3.5 text-luxe-muted">{{ $property->created_at?->format('M d, Y') ?? 'â€”' }}</td>
                                         <td class="whitespace-nowrap px-5 py-3.5">
                                             <span @class([
                                                 'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
@@ -409,61 +409,6 @@
             </section>
         @endif
 
-        @if ($agentDealStatistics !== null)
-            @php
-                $dealStats = [
-                    ['label' => 'Total Deals', 'value' => $agentDealStatistics['total_deals'], 'icon' => 'handshake', 'tone' => 'indigo'],
-                    ['label' => 'Pending', 'value' => $agentDealStatistics['pending_deals'], 'icon' => 'clock-3', 'tone' => 'amber'],
-                    ['label' => 'Completed', 'value' => $agentDealStatistics['completed_deals'], 'icon' => 'check', 'tone' => 'emerald'],
-                    ['label' => 'Cancelled', 'value' => $agentDealStatistics['cancelled_deals'], 'icon' => 'x', 'tone' => 'rose'],
-                ];
-                $primaryDealStat = $dealStats[0];
-                $secondaryDealStats = array_slice($dealStats, 1);
-            @endphp
-            <section aria-label="Assigned deal statistics" data-kpi-group="agent-deals" class="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
-                <div class="border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Deal activity</p>
-                    <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Your assigned deals</h3>
-                </div>
-                <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
-                    <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
-                        <span class="absolute inset-y-0 left-0 w-1 bg-[#B49155]" aria-hidden="true"></span>
-                        <div class="flex items-start justify-between gap-4 pl-1">
-                            <div>
-                                <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryDealStat['label'] }}</p>
-                                <p class="mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryDealStat['value']) }}</p>
-                            </div>
-                            <span @class([
-                                'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
-                                $metricIconTones[$primaryDealStat['tone']] ?? $metricIconTones['indigo'],
-                            ])>
-                                <x-icon :name="$primaryDealStat['icon']" class="h-5 w-5" />
-                            </span>
-                        </div>
-                    </article>
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        @foreach ($secondaryDealStats as $stat)
-                            @php
-                                $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';
-                            @endphp
-                            <article data-kpi-card="metric" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
-                                    <p class="mt-4 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
-                                </div>
-                                <span @class([
-                                    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
-                                    $metricIconTones[$tone] ?? $metricIconTones['indigo'],
-                                ])>
-                                    <x-icon :name="$stat['icon']" class="h-[18px] w-[18px]" />
-                                </span>
-                            </article>
-                        @endforeach
-                    </div>
-                </div>
-            </section>
-        @endif
-
         @if ($administrationStats->isNotEmpty())
             <section aria-labelledby="agent-administration-heading" data-kpi-group="agent-administration" class="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
                 <div class="border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
@@ -512,7 +457,7 @@
                                     <p class="truncate text-[13px] font-semibold text-[#0F172A]">{{ $inquiry->customer?->name ?? 'Unknown customer' }}</p>
                                     <p class="mt-0.5 truncate text-xs text-[#64748B]">{{ $inquiry->propertyListing?->property?->title ?? $inquiry->subject ?? 'Property inquiry' }}</p>
                                     <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                                        <time @if ($inquiry->created_at) datetime="{{ $inquiry->created_at->toAtomString() }}" @endif class="text-[11px] text-[#64748B]">{{ $inquiry->created_at?->format('M j, Y') ?? '—' }}</time>
+                                        <time @if ($inquiry->created_at) datetime="{{ $inquiry->created_at->toAtomString() }}" @endif class="text-[11px] text-[#64748B]">{{ $inquiry->created_at?->format('M j, Y') ?? 'â€”' }}</time>
                                         @php
                                             $inquiryStatus = strtolower((string) $inquiry->status);
                                         @endphp
@@ -538,54 +483,6 @@
                 @endif
             </section>
 
-            {{-- Recent assigned deals --}}
-            <section class="min-w-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]" aria-labelledby="recent-deals-heading">
-                <div class="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-4 sm:px-5">
-                    <div class="flex min-w-0 items-start gap-3">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]">
-                            <x-icon name="handshake" class="h-[18px] w-[18px]" />
-                        </span>
-                        <div class="min-w-0">
-                            <h3 id="recent-deals-heading" class="font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-[15px] font-semibold text-[#0F172A]">Recent Assigned Deals</h3>
-                            <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Latest deals linked to your active assignments</p>
-                        </div>
-                    </div>
-                    <a href="{{ route('role.agent-deals.index', ['roleSlug' => $agentRoleSlug]) }}" class="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View all</a>
-                </div>
-
-                @if ($recentAgentDeals->isNotEmpty())
-                    <div class="divide-y divide-[#E2E8F0]">
-                        @foreach ($recentAgentDeals as $deal)
-                            <article class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                                <div class="min-w-0">
-                                    <p class="truncate text-[13px] font-semibold text-[#0F172A]">{{ $deal->inquiry?->customer?->name ?? 'Unknown customer' }}</p>
-                                    <p class="mt-0.5 truncate text-xs text-[#64748B]">{{ $deal->inquiry?->propertyListing?->property?->title ?? 'Property deal' }}</p>
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                                        <time @if ($deal->created_at) datetime="{{ $deal->created_at->copy()->setTimezone('Asia/Yangon')->toAtomString() }}" @endif class="text-[11px] text-[#64748B]">{{ $deal->created_at?->copy()->setTimezone('Asia/Yangon')->format('M j, Y') ?? '—' }}</time>
-                                        <p class="text-xs font-semibold tabular-nums text-[#334155]">{{ number_format((float) $deal->agreed_amount, 2) }} {{ $deal->currency }}</p>
-                                        @php
-                                            $dealStatus = strtolower((string) $deal->status);
-                                        @endphp
-                                        <span @class([
-                                            'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                                            'border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]' => $dealStatus === 'pending',
-                                            'border-emerald-100 bg-emerald-50 text-emerald-700' => $dealStatus === 'completed',
-                                            'border-rose-100 bg-rose-50 text-rose-700' => $dealStatus === 'cancelled',
-                                            'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($dealStatus, ['pending', 'completed', 'cancelled'], true),
-                                        ])>{{ ucfirst((string) $deal->status) }}</span>
-                                    </div>
-                                </div>
-                                <a href="{{ route('role.deals.show', ['roleSlug' => $agentRoleSlug, 'deal' => $deal->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View</a>
-                            </article>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="px-5 py-12 text-center">
-                        <h4 class="text-sm font-semibold text-[#0F172A]">No assigned deals yet</h4>
-                        <p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#64748B]">Deals for inquiries currently assigned to you will appear here.</p>
-                    </div>
-                @endif
-            </section>
         </div>
 
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
@@ -634,7 +531,7 @@
                                                 <p class="max-w-[190px] truncate text-[13px] font-semibold text-[#0F172A]">{{ $property->title }}</p>
                                             </div>
                                         </td>
-                                        <td class="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-[#64748B]">{{ $property->property_code ?: '—' }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-[#64748B]">{{ $property->property_code ?: 'â€”' }}</td>
                                         <td class="px-4 py-3.5 text-xs text-[#64748B]">{{ $property->category?->name ?? 'No category' }}</td>
                                         <td class="px-4 py-3.5">
                                             <p class="max-w-[150px] truncate text-xs text-[#64748B]">{{ $property->address?->address_line ?? 'No address' }}</p>
@@ -737,10 +634,6 @@
                             <span>My Inquiries</span>
                         </a>
                     @endif
-                    <a href="{{ route('role.agent-deals.index', ['roleSlug' => $agentRoleSlug]) }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="handshake" class="h-[17px] w-[17px]" /></span>
-                        <span>My Deals</span>
-                    </a>
                     <a href="{{ $agentAppointmentsUrl }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="calendar-check" class="h-[17px] w-[17px]" /></span>
                         <span>My Appointments</span>
@@ -772,3 +665,5 @@
 @endif
 @endif
 @endsection
+
+

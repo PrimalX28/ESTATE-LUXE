@@ -5,8 +5,8 @@
 
     $tone = match (true) {
         in_array($value, ['completed', 'paid', 'approved', 'active', 'available', 'confirmed', 'accepted'], true) => 'success',
-        in_array($value, ['pending', 'draft', 'new', 'scheduled', 'in_progress', 'processing', 'reserved'], true) => 'warning',
-        in_array($value, ['cancelled', 'rejected', 'failed', 'refunded', 'overdue', 'unavailable'], true) => 'danger',
+        in_array($value, ['pending', 'requested', 'assigned', 'pending_confirmation', 'rescheduled', 'draft', 'new', 'scheduled', 'in_progress', 'processing', 'reserved'], true) => 'warning',
+        in_array($value, ['cancelled', 'rejected', 'failed', 'refunded', 'overdue', 'unavailable', 'no_show'], true) => 'danger',
         default => 'neutral',
     };
 @endphp
