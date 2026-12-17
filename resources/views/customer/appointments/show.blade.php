@@ -363,6 +363,10 @@
                             $canRespondToCounterProposal = $isAgentCounterProposal
                                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
                                 && $pendingProposal?->is($proposal)
+                                && in_array($appointment->status, [
+                                    \App\Models\Appointment::STATUS_CONFIRMED,
+                                    \App\Models\Appointment::STATUS_RESCHEDULED,
+                                ], true)
                                 && $appointment->scheduled_at?->isFuture()
                                 && $activeAgentId > 0
                                 && (int) $proposal->proposed_by === $activeAgentId

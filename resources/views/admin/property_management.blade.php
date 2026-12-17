@@ -1248,7 +1248,7 @@
     <!-- Modal: Create / Edit Property Listing -->
     <div id="listingFormModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="listingFormTitle">
       <div onclick="closeListingFormModal()" class="fixed inset-0 bg-slate-950/60 transition-opacity"></div>
-      <div class="relative surface-card max-w-lg w-full overflow-hidden z-10">
+      <div class="relative surface-card max-w-lg w-full overflow-hidden z-10 bg-white" style="background-color: #fff !important;">
         <div class="px-6 py-4 border-b border-semantic-border bg-semantic-page flex items-center justify-between">
           <div>
             <h3 id="listingFormTitle" class="font-heading text-base font-bold text-luxe-primary">Add Property Listing</h3>

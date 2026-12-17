@@ -817,6 +817,15 @@ class CustomerAppointmentManagementTest extends TestCase
         $originalSchedule = $appointment->scheduled_at->copy();
 
         $this->actingAs($customer)
+            ->get(route('role.customer-appointments.show', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Accept Proposal')
+            ->assertDontSee('Accept Counter-proposal');
+
+        $this->actingAs($customer)
             ->post(route('role.customer-appointments.proposals.respond', [
                 'roleSlug' => 'customer',
                 'appointment' => $appointment->id,
@@ -964,6 +973,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Counter-proposed by '.$agent->name)
             ->assertSee('Accept Counter-proposal')
+            ->assertDontSee('Accept Proposal')
             ->assertSee('Decline Counter-proposal');
 
         $this->actingAs($customer)
