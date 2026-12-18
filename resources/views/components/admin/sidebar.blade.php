@@ -24,9 +24,13 @@
 >
     <x-slot:header>
         <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" aria-label="{{ $agencyName }} Admin Dashboard" class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
-                EL
-            </div>
+            @if (($agencySetting ?? null)?->profile_image_path)
+                <img src="{{ route('agency.profile-image') }}" alt="" class="h-8 w-8 rounded border border-[#B49155]/50 object-cover" aria-hidden="true">
+            @else
+                <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
+                    EL
+                </div>
+            @endif
             <div :class="{ 'lg:hidden': sidebarCollapsed }">
                 <span class="font-heading font-bold tracking-wider text-sm text-white block leading-none">{{ $agencyName }}</span>
                 <span class="text-[10px] tracking-widest uppercase text-[#B49155] font-medium mt-1 block">Executive Suite</span>
@@ -94,33 +98,11 @@
                 </a>
             </li>
 
-            <li>
-                <a
-                    href="{{ route('role.notifications.index') }}"
-                    @click="sidebarOpen = false"
-                    @class([
-                        'nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isNotificationsActive,
-                        'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isNotificationsActive,
-                    ])
-                    aria-label="Notifications"
-                    @if ($isNotificationsActive) aria-current="page" @endif
-                >
-                    <svg @class([
-                        'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isNotificationsActive,
-                        'text-slate-400' => ! $isNotificationsActive,
-                    ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
-                    </svg>
-                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Notifications</span>
-                </a>
-            </li>
         </ul>
     </div>
 
     <div>
-        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Agency Management</p>
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Properties</p>
         <ul class="space-y-1">
             <li>
                 <a
@@ -131,7 +113,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isPropertyManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isPropertyManagementActive,
                     ])
-                    aria-label="Property Management"
+                    aria-label="Properties"
                     @if ($isPropertyManagementActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -141,7 +123,7 @@
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                     </svg>
-                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Property Management</span>
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Properties</span>
                 </a>
             </li>
 
@@ -154,7 +136,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isOwnerManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isOwnerManagementActive,
                     ])
-                    aria-label="Owner Management"
+                    aria-label="Owners"
                     @if ($isOwnerManagementActive) aria-current="page" @endif
                 >
                     <svg @class([
@@ -164,35 +146,16 @@
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M14 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
-                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Owner Management</span>
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Owners</span>
                 </a>
             </li>
 
-            @can('manage users')
-                <li>
-                    <a
-                        href="{{ route('role.user-management') }}"
-                        @click="sidebarOpen = false"
-                        @class([
-                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isUserManagementActive,
-                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isUserManagementActive,
-                        ])
-                        aria-label="User Management"
-                        @if ($isUserManagementActive) aria-current="page" @endif
-                    >
-                        <svg @class([
-                            'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isUserManagementActive,
-                            'text-slate-400' => ! $isUserManagementActive,
-                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">User Management</span>
-                    </a>
-                </li>
-            @endcan
+        </ul>
+    </div>
 
+    <div>
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">Clients</p>
+        <ul class="space-y-1">
             <li>
                 <a
                     href="{{ route('role.inquiries.index') }}"
@@ -202,7 +165,7 @@
                         'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isInquiryManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isInquiryManagementActive,
                     ])
-                    aria-label="Inquiry Management"
+                    aria-label="Inquiries"
                     @if ($isInquiryManagementActive) aria-current="page" @endif
                 >
                     <span class="flex items-center gap-3">
@@ -213,7 +176,7 @@
                         ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                         </svg>
-                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiry Management</span>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Inquiries</span>
                     </span>
                 </a>
             </li>
@@ -246,6 +209,31 @@
     <div>
         <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2" :class="{ 'lg:hidden': sidebarCollapsed }">System</p>
         <ul class="space-y-1">
+            @can('manage users')
+                <li>
+                    <a
+                        href="{{ route('role.user-management') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isUserManagementActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isUserManagementActive,
+                        ])
+                        aria-label="Users"
+                        @if ($isUserManagementActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#B49155]' => $isUserManagementActive,
+                            'text-slate-400' => ! $isUserManagementActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Users</span>
+                    </a>
+                </li>
+            @endcan
+
             @if (($activeRole ?? null)?->name === 'Admin' && auth()->user()->can('manage settings'))
                 <li>
                     <a
@@ -272,13 +260,29 @@
                 </li>
             @endif
 
+            <li>
+                <a
+                    href="{{ route('role.notifications.index') }}"
+                    @click="sidebarOpen = false"
+                    @class([
+                        'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isNotificationsActive,
+                        'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isNotificationsActive,
+                    ])
+                    aria-label="Notifications"
+                    @if ($isNotificationsActive) aria-current="page" @endif
+                >
+                    <svg @class([
+                        'w-4 h-4 shrink-0',
+                        'text-[#B49155]' => $isNotificationsActive,
+                        'text-slate-400' => ! $isNotificationsActive,
+                    ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
+                    </svg>
+                    <span :class="{ 'lg:hidden': sidebarCollapsed }">Notifications</span>
+                </a>
+            </li>
         </ul>
     </div>
 
-    <x-slot:footer>
-        <div class="p-4 border-t border-[#1E293B] text-xs text-slate-400 shrink-0">
-            <p class="font-medium text-slate-300">{{ $agencyName }}</p>
-            <p class="mt-0.5 text-slate-500">Agency Management Portal</p>
-        </div>
-    </x-slot:footer>
 </x-dashboard.sidebar-shell>

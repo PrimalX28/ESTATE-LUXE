@@ -43,7 +43,7 @@
         </div>
     @endif
 
-    <form action="{{ route('role.settings.update') }}" method="POST" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
+    <form action="{{ route('role.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
         @csrf
         @method('PUT')
 
@@ -71,6 +71,33 @@
                     is-required
                     autofocus
                 />
+
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    @if ($setting->profile_image_path)
+                        <img
+                            src="{{ route('agency.profile-image') }}"
+                            alt="Current agency profile"
+                            class="h-20 w-20 shrink-0 rounded-xl border border-luxe-border bg-luxe-bg object-cover"
+                        >
+                    @else
+                        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-luxe-border bg-luxe-primary font-heading text-lg font-bold text-luxe-accent" aria-hidden="true">
+                            EL
+                        </div>
+                    @endif
+
+                    <div class="min-w-0 flex-1">
+                        <label for="profile_image" class="field-label">Agency Logo / Profile Photo</label>
+                        <input
+                            id="profile_image"
+                            name="profile_image"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="input-control file:mr-4 file:rounded-md file:border-0 file:bg-luxe-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white"
+                        >
+                        <p class="mt-1.5 text-xs leading-5 text-luxe-muted">Upload a JPG, PNG, or WebP image up to 5 MB. Your current image stays in place if you do not choose a new one.</p>
+                        <x-input-error :messages="$errors->get('profile_image')" />
+                    </div>
+                </div>
             </div>
         </section>
 

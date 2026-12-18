@@ -23,7 +23,16 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get('/login');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSee('Primary Navigation')
+            ->assertSee('mobileMenuToggle', false)
+            ->assertSee('id="openSignInBtn"', false)
+            ->assertSee('id="openRegisterBtn"', false)
+            ->assertSee('bg-luxe-primary', false)
+            ->assertSee('Welcome back')
+            ->assertSee('data-recaptcha-action="login"', false)
+            ->assertSee('href="'.route('google').'"', false)
+            ->assertSee('href="'.route('github').'"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

@@ -12,6 +12,7 @@ class AgencySetting extends BaseModel
 
     protected $fillable = [
         'agency_name',
+        'profile_image_path',
         'email',
         'phone',
         'address_id',

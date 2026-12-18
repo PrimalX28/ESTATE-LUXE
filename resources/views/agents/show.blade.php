@@ -9,6 +9,7 @@
             ->take(2)
             ->map(fn (string $word): string => strtoupper(substr($word, 0, 1)))
             ->implode('');
+        $profileImage = $agent->profileImage();
         $phoneDigits = preg_replace('/[^0-9]/', '', (string) ($agent->phone ?? ''));
         $hasValidWhatsAppNumber = strlen((string) $phoneDigits) >= 7;
         $activePropertyCount = (int) $properties->total();
@@ -76,6 +77,7 @@
             font-size: 1.7rem;
             font-weight: 800;
             box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+            object-fit: cover;
         }
 
         .agent-profile-page .ap-kicker {
@@ -313,9 +315,21 @@
         <section class="ap-hero">
             <div class="ap-hero-inner">
                 <div class="ap-profile-row">
-                    <div class="ap-avatar" aria-label="{{ $agent->name }}">
-                        {{ $initials ?: 'A' }}
-                    </div>
+                    @if ($profileImage)
+                        <img
+                            src="{{ route('public.agents.images.show', [
+                                'agent' => $agent->id,
+                                'media' => $profileImage->id,
+                            ]) }}"
+                            alt=""
+                            aria-hidden="true"
+                            class="ap-avatar"
+                        >
+                    @else
+                        <div class="ap-avatar" aria-label="{{ $agent->name }}">
+                            {{ $initials ?: 'A' }}
+                        </div>
+                    @endif
                     <div>
                         <p class="ap-kicker">ESTATE LUXE SENIOR AGENT</p>
                         <h1 class="ap-name">{{ $agent->name }}</h1>

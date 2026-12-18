@@ -68,6 +68,21 @@ php artisan key:generate
 
 Configure your database, mail, session, cache, and other environment settings in `.env`.
 
+### Google OAuth
+
+Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the
+application environment. The redirect URI must be the public callback URL, for
+example:
+
+```env
+GOOGLE_REDIRECT_URI=https://your-domain.example/auth/google/callback
+```
+
+Add that exact URL under **Authorized redirect URIs** for the OAuth client in
+Google Cloud Console. The scheme, hostname, port, path, and trailing slash must
+match exactly. The callback route is `/auth/google/callback`. After changing
+deployment environment values, rebuild Laravel's config cache if it is enabled.
+
 Run database migrations:
 
 ```bash

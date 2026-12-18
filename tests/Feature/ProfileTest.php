@@ -34,10 +34,11 @@ class ProfileTest extends TestCase
 
         $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'agent');
 
-        $this->actingAs($agent)
+        $response = $this->actingAs($agent)
             ->withSession(['active_role_id' => $role->id])
             ->get($this->roleRoute('role.profile', 'agent'))
             ->assertOk()
+            ->assertSee('Update Password')
             ->assertSee('Deactivate account')
             ->assertSee('does not permanently delete it')
             ->assertSee('An Admin can reactivate your account')
@@ -48,6 +49,41 @@ class ProfileTest extends TestCase
             ->assertSee('name="current_password"', false)
             ->assertSee('name="confirmation"', false)
             ->assertSee('pattern="DEACTIVATE"', false);
+
+        preg_match_all('/<details\b([^>]*)>/i', $response->getContent(), $details);
+        $this->assertCount(2, $details[0]);
+        $this->assertSame([], array_filter($details[1], static fn (string $attributes): bool => str_contains($attributes, 'open')));
+    }
+
+    public function test_agent_can_update_phone_number_from_profile_information(): void
+    {
+        $role = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent = User::factory()->create([
+            'name' => 'Profile Agent',
+            'phone' => '+95 9 111 222 333',
+        ]);
+        $agent->assignRole($role);
+
+        $profileUrl = $this->roleRoute('role.profile', 'agent');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $role->id])
+            ->get($profileUrl)
+            ->assertOk()
+            ->assertSee('for="phone"', false)
+            ->assertSee('name="phone"', false)
+            ->assertSee('value="+95 9 111 222 333"', false);
+
+        $this->patch($this->roleRoute('role.profile.update', 'agent'), [
+            'name' => $agent->name,
+            'email' => $agent->email,
+            'phone' => '+95 9 444 555 666',
+        ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect($profileUrl)
+            ->assertSessionHas('status', 'profile-updated');
+
+        $this->assertSame('+95 9 444 555 666', $agent->fresh()->phone);
     }
 
     public function test_customer_role_profile_renders_deactivation_form_without_agent_details(): void

@@ -101,12 +101,12 @@
       -webkit-backdrop-filter: blur(20px);
     }
 
-    #navPill [aria-current="page"] {
+    #navPill [aria-current="page"]:not(#openRegisterBtn) {
       color: #9A7A40;
       background: rgba(255, 255, 255, 0.78);
     }
 
-    #mainHeader[data-homepage="true"] #navPill [aria-current="page"],
+    #mainHeader[data-homepage="true"] #navPill [aria-current="page"]:not(#openRegisterBtn),
     #mainHeader[data-homepage="true"] #navPill .nav-item:hover {
       color: #806332;
       background: rgba(255, 255, 255, 0.88);
@@ -145,19 +145,23 @@
         class="group flex items-center gap-2.5 shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label="{{ $agencyName }} Home"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          class="shrink-0"
-          aria-hidden="true"
-        >
-          <rect x="2" y="3" width="12" height="18" stroke="currentColor" stroke-width="1.35" />
-          <line x1="14" y1="10" x2="22" y2="10" stroke="#B49155" stroke-width="1.35" />
-          <rect x="14" y="10" width="8" height="11" stroke="currentColor" stroke-width="1.35" />
-        </svg>
+        @if ($agencySetting?->profile_image_path)
+          <img src="{{ route('agency.profile-image') }}" alt="" class="h-6 w-6 shrink-0 rounded-md object-cover" aria-hidden="true">
+        @else
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            class="shrink-0"
+            aria-hidden="true"
+          >
+            <rect x="2" y="3" width="12" height="18" stroke="currentColor" stroke-width="1.35" />
+            <line x1="14" y1="10" x2="22" y2="10" stroke="#B49155" stroke-width="1.35" />
+            <rect x="14" y="10" width="8" height="11" stroke="currentColor" stroke-width="1.35" />
+          </svg>
+        @endif
         <span class="font-display text-sm font-bold tracking-[0.24em] uppercase">
           {{ $agencyName }}
         </span>
@@ -308,6 +312,7 @@
           <a
             href="{{ route('login') }}"
             id="openSignInBtn"
+            @if(request()->routeIs('login')) aria-current="page" @endif
             class="rounded-full px-3 py-2.5 text-[11px] font-medium tracking-[0.12em] uppercase hover:bg-white/70 hover:text-accent transition-colors"
           >
             Login
@@ -315,7 +320,8 @@
           <a
             href="{{ route('register') }}"
             id="openRegisterBtn"
-            class="text-[11px] font-semibold tracking-[0.12em] uppercase px-4 py-2.5 bg-primary text-white hover:bg-primary/90 rounded-full shadow-sm transition-colors"
+            @if(request()->routeIs('register')) aria-current="page" @endif
+            class="text-[11px] font-semibold tracking-[0.12em] uppercase px-4 py-2.5 bg-luxe-primary text-white hover:bg-luxe-secondary rounded-full shadow-sm transition-colors"
           >
             Register
           </a>
@@ -484,13 +490,15 @@
           <a
             href="{{ route('login') }}"
             id="mobileSignInBtn"
+            @if(request()->routeIs('login')) aria-current="page" @endif
             class="flex-1 text-center py-3 px-4 text-xs font-medium uppercase tracking-[0.12em] border border-primary/10 text-primary hover:border-accent/60 hover:text-accent rounded-full transition-colors"
           >
             Login
           </a>
           <a
             href="{{ route('register') }}"
-            class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-primary text-white rounded-full"
+            @if(request()->routeIs('register')) aria-current="page" @endif
+            class="mobile-nav-link flex-1 text-center py-3 px-4 text-xs font-semibold uppercase tracking-[0.12em] bg-luxe-primary text-white rounded-full"
           >
             Register
           </a>

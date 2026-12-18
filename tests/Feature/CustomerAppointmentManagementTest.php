@@ -269,6 +269,11 @@ class CustomerAppointmentManagementTest extends TestCase
             ]))
             ->assertOk()
             ->assertViewIs('customer.appointments.show')
+            ->assertSeeInOrder([
+                'Current Appointment',
+                'The residence this appointment relates to.',
+                'Your point of contact for this appointment.',
+            ])
             ->assertSee('Appointment #'.$appointment->id)
             ->assertSee('Property Viewing')
             ->assertSee('Harbor View')
@@ -279,6 +284,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('555-0199')
             ->assertSee('60 minutes')
             ->assertSee('Confirmed')
+            ->assertDontSee($inquiry->subject)
             ->assertDontSee('INTERNAL-SECRET-NOTE')
             ->assertDontSee('INTERNAL-HISTORY-REMARK')
             ->assertDontSee('Jordan Admin')

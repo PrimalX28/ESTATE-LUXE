@@ -45,6 +45,15 @@ class PublicAgentController
                     ->where('roles.guard_name', 'web')
                     ->whereIn('roles.name', ['Admin', CustomerRole::NAME]);
             })
+            ->with([
+                'media' => static function ($media): void {
+                    $media
+                        ->select(['id', 'mediable_id', 'mediable_type', 'disk', 'mime_type'])
+                        ->where('disk', 'private')
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->orderBy('id');
+                },
+            ])
             ->when(
                 $search !== '' && ! $guestEmailSearchAttempt,
                 static function ($query) use ($search, $isCustomer): void {
@@ -116,6 +125,15 @@ class PublicAgentController
                     ->where('roles.guard_name', 'web')
                     ->whereIn('roles.name', ['Admin', CustomerRole::NAME]);
             })
+            ->with([
+                'media' => static function ($media): void {
+                    $media
+                        ->select(['id', 'mediable_id', 'mediable_type', 'disk', 'mime_type'])
+                        ->where('disk', 'private')
+                        ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                        ->orderBy('id');
+                },
+            ])
             ->firstOrFail();
 
         $properties = PropertyAssignment::query()

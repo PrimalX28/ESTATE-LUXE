@@ -1,13 +1,31 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-slate-900">
-            {{ __('Update Password') }}
-        </h2>
+@if ($collapsible ?? false)
+    <details
+        class="group"
+        @if ($errors->updatePassword->any() || session('status') === 'password-updated') open @endif
+    >
+        <summary class="flex cursor-pointer list-none items-start justify-between gap-4">
+            <span>
+                <span class="block text-lg font-medium text-slate-900">{{ __('Update Password') }}</span>
+                <span class="mt-1 block text-sm text-slate-600">
+                    {{ __('Ensure your account is using a long, random password to stay secure.') }}
+                </span>
+            </span>
+            <svg aria-hidden="true" class="mt-1 h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
+        </summary>
+@else
+    <section>
+        <header>
+            <h2 class="text-lg font-medium text-slate-900">
+                {{ __('Update Password') }}
+            </h2>
 
-        <p class="mt-1 text-sm text-slate-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
+            <p class="mt-1 text-sm text-slate-600">
+                {{ __('Ensure your account is using a long, random password to stay secure.') }}
+            </p>
+        </header>
+@endif
 
     <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
         @csrf
@@ -46,4 +64,9 @@
             @endif
         </div>
     </form>
-</section>
+
+@if ($collapsible ?? false)
+    </details>
+@else
+    </section>
+@endif

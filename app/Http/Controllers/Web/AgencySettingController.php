@@ -13,8 +13,12 @@ use App\Models\Township;
 use App\Models\Ward;
 use App\Services\AgencySettingService;
 use DateTimeZone;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class AgencySettingController extends Controller
 {
@@ -78,7 +82,48 @@ class AgencySettingController extends Controller
         $setting = $this->agencySettingService->get() ?? new AgencySetting(['id' => 1]);
         $this->authorize('update', $setting);
 
-        $this->agencySettingService->update($request->validated());
+        $attributes = $request->validated();
+        $profileImage = $attributes['profile_image'] ?? null;
+        unset($attributes['profile_image']);
+
+        $previousImagePath = $setting->profile_image_path;
+        $newImagePath = null;
+
+        if ($profileImage instanceof UploadedFile) {
+            $newImagePath = $profileImage->store('agency-profile', 'private');
+
+            if (! is_string($newImagePath)) {
+                throw new RuntimeException('Unable to store the agency profile image.');
+            }
+
+            $attributes['profile_image_path'] = $newImagePath;
+        }
+
+        $disk = Storage::disk('private');
+
+        try {
+            $this->agencySettingService->update($attributes);
+        } catch (Throwable $exception) {
+            if ($newImagePath !== null && $disk->exists($newImagePath) && ! $disk->delete($newImagePath)) {
+                throw new RuntimeException(
+                    'Unable to clean up the agency profile image after settings could not be saved.',
+                    0,
+                    $exception
+                );
+            }
+
+            throw $exception;
+        }
+
+        if (
+            $newImagePath !== null
+            && $previousImagePath !== null
+            && $previousImagePath !== $newImagePath
+            && $disk->exists($previousImagePath)
+            && ! $disk->delete($previousImagePath)
+        ) {
+            throw new RuntimeException('Unable to remove the previous agency profile image.');
+        }
 
         return redirect()
             ->route('role.settings.edit', [

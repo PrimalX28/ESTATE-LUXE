@@ -317,6 +317,7 @@
             background: linear-gradient(145deg, #FAF7F1, #F1F5F9);
             color: var(--ad-navy);
             box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75);
+            object-fit: cover;
             font-size: 0.86rem;
             font-weight: 800;
         }
@@ -464,6 +465,44 @@
             pointer-events: none;
         }
 
+        .agent-directory .ad-contact-line {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-width: 0;
+            border: 1px solid #D8DEE8;
+            border-radius: 10px;
+            background: #FFFFFF;
+            padding: 0.55rem 0.75rem;
+        }
+
+        .agent-directory .ad-contact-line svg {
+            flex: 0 0 auto;
+            color: #64748B;
+        }
+
+        .agent-directory .ad-contact-label {
+            flex: 0 0 auto;
+            color: #64748B;
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+
+        .agent-directory .ad-contact-value {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: var(--ad-navy);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .agent-directory a.ad-contact-value:hover {
+            color: #806332;
+            text-decoration: underline;
+        }
+
         @media (max-width: 980px) {
             .agent-directory .ad-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -598,6 +637,14 @@
                                 ->implode('');
                         @endphp
                         <article class="ad-card">
+                            @php
+                                $maskedPhone = preg_replace(
+                                    '/\d(?=(?:\D*\d){0,3}\D*$)/',
+                                    '*',
+                                    (string) ($agent->phone ?? '')
+                                );
+                                $profileImage = $agent->profileImage();
+                            @endphp
                             <a
                                 href="{{ route('agents.show', ['agent' => $agent->id]) }}"
                                 class="ad-card-profile-overlay"
@@ -606,9 +653,22 @@
 
                             <div class="ad-card-header">
                                 <div class="ad-avatar-wrap">
-                                    <span class="ad-avatar" aria-hidden="true">
-                                        {{ $initials ?: 'A' }}
-                                    </span>
+                                    @if ($profileImage)
+                                        <img
+                                            src="{{ route('public.agents.images.show', [
+                                                'agent' => $agent->id,
+                                                'media' => $profileImage->id,
+                                            ]) }}"
+                                            alt=""
+                                            aria-hidden="true"
+                                            class="ad-avatar"
+                                            loading="lazy"
+                                        >
+                                    @else
+                                        <span class="ad-avatar" aria-hidden="true">
+                                            {{ $initials ?: 'A' }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 <div class="ad-identity">
@@ -645,13 +705,32 @@
                             </div>
 
                             <div class="ad-actions">
-                                @if ($isCustomer && $agent->email)
-                                    <a href="mailto:{{ $agent->email }}" class="ad-action">
-                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                            <path d="M4 4h16v16H4zM4 6l8 7 8-7" />
-                                        </svg>
-                                        Email
-                                    </a>
+                                @if ($isCustomer)
+                                    @if ($agent->email)
+                                        <div class="ad-contact-line">
+                                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                <path d="M4 4h16v16H4zM4 6l8 7 8-7" />
+                                            </svg>
+                                            <span class="ad-contact-label">Email</span>
+                                            <a href="mailto:{{ $agent->email }}" class="ad-contact-value">
+                                                {{ $agent->email }}
+                                            </a>
+                                        </div>
+                                    @endif
+
+                                    @if ($agent->phone)
+                                        <div class="ad-contact-line">
+                                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.2 18.8a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.3 4.18 2 2 0 0 1 4.29 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.27 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7a2 2 0 0 1 1.55 2.03z" />
+                                            </svg>
+                                            <span class="ad-contact-label">Phone</span>
+                                            <span class="ad-contact-value">{{ $maskedPhone }}</span>
+                                        </div>
+                                    @endif
+
+                                    @if (! $agent->email && ! $agent->phone)
+                                        <span class="ad-action ad-action-disabled">Contact details unavailable</span>
+                                    @endif
                                 @else
                                     <span class="ad-action ad-action-disabled">
                                         <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

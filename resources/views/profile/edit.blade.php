@@ -3,6 +3,12 @@
 @section('title', 'My profile')
 
 @section('content')
+@php
+    $collapseAgentSecurityFields = ($roleDashboard ?? false)
+        && isset($activeRole)
+        && $activeRole->name === 'Agent';
+@endphp
+
 <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="mb-7">
         <p class="text-sm font-medium text-semantic-brand-text">Account settings</p>
@@ -93,17 +99,36 @@
             </div>
         </section>
         <section class="surface-card p-5 sm:p-6">
-            @include('profile.partials.update-password-form')
+            @include('profile.partials.update-password-form', [
+                'collapsible' => $collapseAgentSecurityFields,
+            ])
         </section>
         @if (
             ($roleDashboard ?? false)
             && isset($activeRole)
             && in_array($activeRole->name, ['Agent', \App\Support\CustomerRole::NAME], true)
         )
-            <section class="surface-card overflow-hidden border border-amber-200">
-                <div class="border-l-4 border-amber-400 bg-amber-50/60 p-5 sm:p-6">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-amber-800">Account access</p>
-                    <h2 class="mt-1 text-lg font-semibold text-slate-900">Deactivate account</h2>
+            @if ($collapseAgentSecurityFields)
+                <details
+                    class="group surface-card overflow-hidden border border-amber-200"
+                    @if ($errors->has('current_password') || $errors->has('confirmation')) open @endif
+                >
+                    <summary class="flex cursor-pointer list-none items-start justify-between gap-4 border-l-4 border-amber-400 bg-amber-50/60 p-5 sm:p-6">
+                        <span>
+                            <span class="block text-xs font-semibold uppercase tracking-wide text-amber-800">Account access</span>
+                            <span class="mt-1 block text-lg font-semibold text-slate-900">Deactivate account</span>
+                        </span>
+                        <svg aria-hidden="true" class="mt-1 h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </summary>
+                    <div class="border-l-4 border-amber-400 bg-amber-50/60 p-5 pt-0 sm:p-6 sm:pt-0">
+            @else
+                <section class="surface-card overflow-hidden border border-amber-200">
+                    <div class="border-l-4 border-amber-400 bg-amber-50/60 p-5 sm:p-6">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-amber-800">Account access</p>
+                        <h2 class="mt-1 text-lg font-semibold text-slate-900">Deactivate account</h2>
+            @endif
                     <p class="mt-2 text-sm leading-6 text-slate-700">
                         Deactivation disables access to your account but does not permanently delete it.
                         An Admin can reactivate your account.
@@ -153,8 +178,13 @@
 
                         <x-danger-button>{{ __('Deactivate my account') }}</x-danger-button>
                     </form>
-                </div>
-            </section>
+            @if ($collapseAgentSecurityFields)
+                    </div>
+                </details>
+            @else
+                    </div>
+                </section>
+            @endif
         @endif
     </div>
 </section>

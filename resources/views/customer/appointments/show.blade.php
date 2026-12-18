@@ -250,13 +250,76 @@
                     <span class="cw-detail-label">Location</span>
                     <span class="cw-detail-value">{{ $appointment->location ?: 'To be confirmed' }}</span>
                 </div>
+            </div>
 
-                @if ($appointment->inquiry?->subject)
-                    <div class="cw-detail-block">
-                        <span class="cw-detail-label">Inquiry</span>
-                        <span class="cw-detail-value">{{ $appointment->inquiry->subject }}</span>
+            <div class="grid border-t border-slate-100 md:grid-cols-2">
+                <section class="min-w-0" aria-labelledby="appointment-property-heading">
+                    <div class="cw-panel-head">
+                        <div>
+                            <h3 id="appointment-property-heading" class="cw-panel-title">Property</h3>
+                            <p class="cw-panel-note">The residence this appointment relates to.</p>
+                        </div>
                     </div>
-                @endif
+
+                    <div class="cw-detail-grid">
+                        <div class="cw-detail-block">
+                            <span class="cw-detail-label">Property</span>
+                            <span class="cw-detail-value">{{ $property?->title ?: 'Property unavailable' }}</span>
+                        </div>
+
+                        <div class="cw-detail-block">
+                            <span class="cw-detail-label">Location</span>
+                            <span class="cw-detail-value">{{ $property?->address?->address_line ?: 'Location on request' }}</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    class="min-w-0 border-t border-slate-100 md:border-l md:border-t-0"
+                    aria-labelledby="appointment-advisor-heading"
+                >
+                    <div class="cw-panel-head">
+                        <div>
+                            <h3 id="appointment-advisor-heading" class="cw-panel-title">Assigned advisor</h3>
+                            <p class="cw-panel-note">Your point of contact for this appointment.</p>
+                        </div>
+                    </div>
+
+                    <div class="cw-detail-grid">
+                        <div class="cw-detail-block">
+                            <span class="cw-detail-label">Advisor</span>
+                            <span class="cw-detail-value">{{ $agent?->name ?: 'Not yet assigned' }}</span>
+                            @if (! $agent)
+                                <span class="cw-detail-sub">
+                                    An advisor will be assigned before your appointment is confirmed.
+                                </span>
+                            @endif
+                        </div>
+
+                        @if ($agent?->email)
+                            <div class="cw-detail-block">
+                                <span class="cw-detail-label">Email</span>
+                                <span class="cw-detail-value">
+                                    <a href="mailto:{{ $agent->email }}">{{ $agent->email }}</a>
+                                </span>
+                            </div>
+                        @endif
+
+                        @if ($agent?->phone)
+                            <div class="cw-detail-block">
+                                <span class="cw-detail-label">Phone</span>
+                                <span class="cw-detail-value">
+                                    <a href="tel:{{ $agent->phone }}">{{ $agent->phone }}</a>
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+
+                    <p class="cw-detail-note">
+                        Appointment changes are managed by {{ $agencyName }}. Contact your advisor if you need
+                        to adjust the schedule or location.
+                    </p>
+                </section>
             </div>
 
             @if ($appointment->customer_message)
@@ -770,71 +833,6 @@
                 @endforelse
             </div>
         </section>
-
-        <div class="cw-panel">
-            <div class="cw-panel-head">
-                <div>
-                    <h2 class="cw-panel-title">Property</h2>
-                    <p class="cw-panel-note">The residence this appointment relates to.</p>
-                </div>
-            </div>
-
-            <div class="cw-detail-grid">
-                <div class="cw-detail-block">
-                    <span class="cw-detail-label">Property</span>
-                    <span class="cw-detail-value">{{ $property?->title ?: 'Property unavailable' }}</span>
-                </div>
-
-                <div class="cw-detail-block">
-                    <span class="cw-detail-label">Location</span>
-                    <span class="cw-detail-value">{{ $property?->address?->address_line ?: 'Location on request' }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="cw-panel">
-            <div class="cw-panel-head">
-                <div>
-                    <h2 class="cw-panel-title">Assigned advisor</h2>
-                    <p class="cw-panel-note">Your point of contact for this appointment.</p>
-                </div>
-            </div>
-
-            <div class="cw-detail-grid">
-                <div class="cw-detail-block">
-                    <span class="cw-detail-label">Advisor</span>
-                    <span class="cw-detail-value">{{ $agent?->name ?: 'Not yet assigned' }}</span>
-                    @if (! $agent)
-                        <span class="cw-detail-sub">
-                            An advisor will be assigned before your appointment is confirmed.
-                        </span>
-                    @endif
-                </div>
-
-                @if ($agent?->email)
-                    <div class="cw-detail-block">
-                        <span class="cw-detail-label">Email</span>
-                        <span class="cw-detail-value">
-                            <a href="mailto:{{ $agent->email }}">{{ $agent->email }}</a>
-                        </span>
-                    </div>
-                @endif
-
-                @if ($agent?->phone)
-                    <div class="cw-detail-block">
-                        <span class="cw-detail-label">Phone</span>
-                        <span class="cw-detail-value">
-                            <a href="tel:{{ $agent->phone }}">{{ $agent->phone }}</a>
-                        </span>
-                    </div>
-                @endif
-            </div>
-
-            <p class="cw-detail-note">
-                Appointment changes are managed by {{ $agencyName }}. Contact your advisor if you need
-                to adjust the schedule or location.
-            </p>
-        </div>
     </div>
 @endsection
 

@@ -19,13 +19,13 @@ class OAuthController extends Controller
     // -------------------
     public function redirectToGoogle()
     {
-        return Socialite::driver('google')->redirect();
+        return $this->googleProvider()->redirect();
     }
 
     public function handleGoogleCallback()
     {
         try {
-            $providerUser = Socialite::driver('google')->user();
+            $providerUser = $this->googleProvider()->user();
 
             return $this->loginOrRegister($providerUser, 'google');
         } catch (Throwable $exception) {
@@ -34,6 +34,14 @@ class OAuthController extends Controller
             return redirect()->route('login')
                 ->withErrors(['oauth' => 'Google sign-in could not be completed. Please try again.']);
         }
+    }
+
+    private function googleProvider()
+    {
+        $redirectUrl = config('services.google.redirect');
+
+        return Socialite::driver('google')
+            ->redirectUrl($redirectUrl ?: route('google.callback'));
     }
 
     // -------------------

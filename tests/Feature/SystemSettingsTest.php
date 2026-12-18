@@ -20,6 +20,8 @@ use App\Models\Ward;
 use App\Services\AgencySettingService;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Spatie\Permission\PermissionRegistrar;
@@ -120,6 +122,64 @@ class SystemSettingsTest extends TestCase
             ->assertSee('value="'.$payload['ward_id'].'" selected', false)
             ->assertSee('value="USD" selected', false)
             ->assertSee('value="Asia/Bangkok" selected', false);
+    }
+
+    public function test_admin_can_upload_and_view_agency_profile_image(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createAdmin();
+        $address = $this->createAddress();
+        $payload = $this->validPayload($address);
+        $payload['profile_image'] = UploadedFile::fake()->createWithContent(
+            'agency-profile.png',
+            file_get_contents(public_path('rbac-logo.png'))
+        );
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="profile_image"', false)
+            ->assertSee('Agency Logo / Profile Photo');
+
+        $this->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertRedirect(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertSessionHas('success');
+
+        $imagePath = AgencySetting::query()->findOrFail(1)->profile_image_path;
+        $this->assertIsString($imagePath);
+        $this->assertStringStartsWith('agency-profile/', $imagePath);
+        Storage::disk('private')->assertExists($imagePath);
+
+        $this->get(route('agency.profile-image'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->get(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('src="'.route('agency.profile-image').'"', false)
+            ->assertSee('alt="Current agency profile"', false);
+
+        auth()->logout();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('src="'.route('agency.profile-image').'"', false);
+    }
+
+    public function test_non_image_agency_profile_upload_is_rejected(): void
+    {
+        [$admin, $adminRole] = $this->createAdmin();
+        $payload = $this->validPayload();
+        $payload['profile_image'] = UploadedFile::fake()->create('agency-profile.pdf', 100, 'application/pdf');
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('role.settings.edit', ['roleSlug' => 'admin']))
+            ->put(route('role.settings.update', ['roleSlug' => 'admin']), $payload)
+            ->assertSessionHasErrors(['profile_image']);
     }
 
     public function test_admin_can_create_and_reopen_a_registered_address(): void

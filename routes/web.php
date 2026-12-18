@@ -7,6 +7,8 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\PublicHomeController;
 use App\Http\Controllers\Web\ConsultationRequestController;
+use App\Http\Controllers\Web\PublicAgentImageController;
+use App\Http\Controllers\Web\AgencyProfileImageController;
 use App\Http\Controllers\Web\PublicPropertyImageController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\CustomerAppointmentController;
@@ -55,6 +57,12 @@ Route::get('/agents/{agent}', [PublicAgentController::class, 'show'])
     ->whereNumber('agent')
     ->middleware('throttle:30,1')
     ->name('agents.show');
+Route::get('/public/agents/{agent}/images/{media}', [PublicAgentImageController::class, 'show'])
+    ->whereNumber('agent')
+    ->whereNumber('media')
+    ->name('public.agents.images.show');
+Route::get('/agency/profile-image', AgencyProfileImageController::class)
+    ->name('agency.profile-image');
 Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
     ->name('consultation-requests.store')
     ->middleware('throttle:10,1');

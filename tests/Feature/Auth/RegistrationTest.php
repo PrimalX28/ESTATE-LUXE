@@ -16,7 +16,16 @@ class RegistrationTest extends TestCase
     {
         $response = $this->get('/register');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSee('Primary Navigation')
+            ->assertSee('mobileMenuToggle', false)
+            ->assertSee('id="openSignInBtn"', false)
+            ->assertSee('id="openRegisterBtn"', false)
+            ->assertSee('bg-luxe-primary', false)
+            ->assertSee('Create your account')
+            ->assertSee('data-recaptcha-action="register"', false)
+            ->assertSee('href="'.route('google').'"', false)
+            ->assertSee('href="'.route('github').'"', false);
     }
 
     public function test_new_users_can_register(): void
