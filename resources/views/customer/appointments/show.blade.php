@@ -56,6 +56,66 @@
             font-size: 0.8rem;
             line-height: 1.6;
         }
+
+        .customer-workspace .cw-modal {
+            width: min(42rem, calc(100vw - 2rem));
+            max-width: calc(100vw - 2rem);
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            margin: auto;
+            padding: clamp(1.25rem, 3vw, 2rem);
+            border: 1px solid var(--el-line);
+            border-radius: 1.1rem;
+            background: #FFFFFF;
+            color: var(--el-text);
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+        }
+
+        .customer-workspace .cw-modal::backdrop {
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(3px);
+        }
+
+        .customer-workspace .cw-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .customer-workspace .cw-modal-title {
+            margin: 0;
+            color: var(--el-navy);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .customer-workspace .cw-modal-description {
+            margin: 0.4rem 0 0;
+            color: var(--el-muted);
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .customer-workspace .cw-modal-close {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--el-line);
+            border-radius: 999px;
+            background: #FFFFFF;
+            color: var(--el-navy);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .customer-workspace .cw-modal-close:focus-visible {
+            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline-offset: 2px;
+        }
     </style>
 @endpush
 
@@ -90,6 +150,13 @@
             && (bool) $agent->is_active
             && ! $hasPendingCurrentAgentCounterProposal
             && ! $hasPendingCustomerRescheduleRequest;
+        $showRescheduleModal = $canRequestReschedule
+            && old('appointment_request_form') === 'reschedule';
+        $showCancellationModal = $canRequestCancellation
+            && old('appointment_request_form') === 'cancellation';
+        $hasAppointmentActions = $canRequestReschedule
+            || $canRequestCancellation
+            || $appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING;
     @endphp
 
     <div class="customer-workspace">
@@ -200,15 +267,47 @@
             @endif
         </div>
 
+        @if ($hasAppointmentActions)
+            <div class="grid gap-4 lg:grid-cols-2">
+        @endif
+
         @if ($canRequestReschedule)
             <section class="cw-panel" aria-labelledby="appointment-reschedule-heading">
-                <div class="cw-panel-head">
-                    <div>
+                <div class="flex h-full flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                    <div class="min-w-0">
                         <h2 id="appointment-reschedule-heading" class="cw-panel-title">Request a new appointment time</h2>
                         <p class="cw-panel-note">
                             Your current appointment remains unchanged until your assigned Agent reviews your request.
                         </p>
                     </div>
+                    <button
+                        type="button"
+                        class="cw-button shrink-0 whitespace-nowrap"
+                        data-appointment-modal-open="appointment-reschedule-modal"
+                    >
+                        Choose a new time
+                    </button>
+                </div>
+            </section>
+
+            <dialog
+                id="appointment-reschedule-modal"
+                class="cw-modal"
+                aria-labelledby="appointment-reschedule-modal-heading"
+            >
+                <div class="cw-modal-header">
+                    <div>
+                        <h2 id="appointment-reschedule-modal-heading" class="cw-modal-title">Request a new appointment time</h2>
+                        <p class="cw-modal-description">
+                            Your current appointment remains unchanged until your assigned Agent reviews your request.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="cw-modal-close"
+                        data-appointment-modal-close
+                        aria-label="Close reschedule request form"
+                    >&times;</button>
                 </div>
 
                 <form
@@ -217,9 +316,10 @@
                         'roleSlug' => $roleSlug,
                         'appointment' => $appointment->id,
                     ]) }}"
-                    class="space-y-4 p-5"
+                    class="mt-5 space-y-4"
                 >
                     @csrf
+                    <input type="hidden" name="appointment_request_form" value="reschedule">
 
                     <div>
                         <label for="requested-datetime" class="mb-2 block text-sm font-semibold text-[#0F172A]">
@@ -229,7 +329,7 @@
                             id="requested-datetime"
                             type="datetime-local"
                             name="requested_datetime"
-                            value="{{ old('requested_datetime') }}"
+                            value="{{ old('appointment_request_form') === 'reschedule' ? old('requested_datetime') : '' }}"
                             min="{{ now()->format('Y-m-d\TH:i') }}"
                             required
                             class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
@@ -248,41 +348,78 @@
                             maxlength="2000"
                             required
                             class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                        >{{ old('reason') }}</textarea>
-                        <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                        >{{ old('appointment_request_form') === 'reschedule' ? old('reason') : '' }}</textarea>
+                        @if (old('appointment_request_form') === 'reschedule')
+                            <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                        @endif
                         <p class="mt-2 text-xs text-slate-500">Maximum 2,000 characters.</p>
                     </div>
 
-                    <button type="submit" class="cw-button">
-                        Send Reschedule Request
-                    </button>
+                    <div class="flex flex-wrap justify-end gap-3 pt-1">
+                        <button type="button" class="cw-button cw-button-ghost" data-appointment-modal-close>
+                            Keep Appointment
+                        </button>
+                        <button type="submit" class="cw-button">
+                            Send Reschedule Request
+                        </button>
+                    </div>
                 </form>
-            </section>
+            </dialog>
         @endif
 
         @if ($appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING)
             <section class="cw-panel border border-amber-200 bg-amber-50" aria-labelledby="appointment-cancellation-pending-heading">
-                <div class="p-5">
-                    <h2 id="appointment-cancellation-pending-heading" class="cw-panel-title">Cancellation request pending</h2>
-                    <p class="mt-2 text-sm text-amber-900">
-                        Your appointment remains active until
-                        {{ $agent && $agent->is_active && $agent->hasRole('Agent') ? 'your assigned Agent' : 'an Admin' }}
-                        reviews your request.
-                    </p>
-                    @if ($appointment->cancellation_reason)
-                        <p class="mt-2 whitespace-pre-line text-sm text-amber-900">
-                            <span class="font-semibold">Your reason:</span> {{ $appointment->cancellation_reason }}
+                <div class="flex h-full flex-col items-start justify-between gap-4 p-5">
+                    <div>
+                        <h2 id="appointment-cancellation-pending-heading" class="cw-panel-title">Cancellation request pending</h2>
+                        <p class="mt-2 text-sm text-amber-900">
+                            Your appointment remains active until
+                            {{ $agent && $agent->is_active && $agent->hasRole('Agent') ? 'your assigned Agent' : 'an Admin' }}
+                            reviews your request.
                         </p>
-                    @endif
+                        @if ($appointment->cancellation_reason)
+                            <p class="mt-2 whitespace-pre-line text-sm text-amber-900">
+                                <span class="font-semibold">Your reason:</span> {{ $appointment->cancellation_reason }}
+                            </p>
+                        @endif
+                    </div>
                 </div>
             </section>
         @elseif ($canRequestCancellation)
             <section class="cw-panel" aria-labelledby="appointment-cancellation-heading">
-                <div class="cw-panel-head">
-                    <div>
+                <div class="flex h-full flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                    <div class="min-w-0">
                         <h2 id="appointment-cancellation-heading" class="cw-panel-title">Request appointment cancellation</h2>
                         <p class="cw-panel-note">Your appointment will remain active until your Agent or an Admin reviews this request.</p>
                     </div>
+                    <button
+                        type="button"
+                        class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"
+                        data-appointment-modal-open="appointment-cancellation-modal"
+                    >
+                        Request Cancellation
+                    </button>
+                </div>
+            </section>
+
+            <dialog
+                id="appointment-cancellation-modal"
+                class="cw-modal"
+                aria-labelledby="appointment-cancellation-modal-heading"
+            >
+                <div class="cw-modal-header">
+                    <div>
+                        <h2 id="appointment-cancellation-modal-heading" class="cw-modal-title">Request appointment cancellation</h2>
+                        <p class="cw-modal-description">
+                            Your appointment will remain active until your Agent or an Admin reviews this request.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="cw-modal-close"
+                        data-appointment-modal-close
+                        aria-label="Close cancellation request form"
+                    >&times;</button>
                 </div>
 
                 <form
@@ -291,10 +428,11 @@
                         'roleSlug' => $roleSlug,
                         'appointment' => $appointment->id,
                     ]) }}"
-                    class="space-y-4 p-5"
+                    class="mt-5 space-y-4"
                 >
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="appointment_request_form" value="cancellation">
 
                     <div>
                         <label for="cancellation-reason" class="mb-2 block text-sm font-semibold text-[#0F172A]">
@@ -307,19 +445,30 @@
                             maxlength="2000"
                             required
                             class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
-                        >{{ old('reason') }}</textarea>
-                        <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                        >{{ old('appointment_request_form') === 'cancellation' ? old('reason') : '' }}</textarea>
+                        @if (old('appointment_request_form') === 'cancellation')
+                            <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                        @endif
                         <p class="mt-2 text-xs text-slate-500">Maximum 2,000 characters.</p>
                     </div>
 
-                    <button
-                        type="submit"
-                        class="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"
-                    >
-                        Request Cancellation
-                    </button>
+                    <div class="flex flex-wrap justify-end gap-3 pt-1">
+                        <button type="button" class="cw-button cw-button-ghost" data-appointment-modal-close>
+                            Keep Appointment
+                        </button>
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"
+                        >
+                            Send Cancellation Request
+                        </button>
+                    </div>
                 </form>
-            </section>
+            </dialog>
+        @endif
+
+        @if ($hasAppointmentActions)
+            </div>
         @endif
 
         @if ($appointment->proposals->isNotEmpty())
@@ -687,4 +836,41 @@
             </p>
         </div>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            const openModal = (id) => {
+                const modal = document.getElementById(id);
+                if (modal instanceof HTMLDialogElement && !modal.open) {
+                    modal.showModal();
+                }
+            };
+
+            document.querySelectorAll('[data-appointment-modal-open]').forEach((button) => {
+                button.addEventListener('click', () => openModal(button.dataset.appointmentModalOpen));
+            });
+
+            document.querySelectorAll('.cw-modal').forEach((modal) => {
+                modal.querySelectorAll('[data-appointment-modal-close]').forEach((button) => {
+                    button.addEventListener('click', () => modal.close());
+                });
+
+                modal.addEventListener('click', (event) => {
+                    if (event.target === modal) {
+                        modal.close();
+                    }
+                });
+            });
+
+            @if ($showRescheduleModal)
+                openModal('appointment-reschedule-modal');
+            @endif
+
+            @if ($showCancellationModal)
+                openModal('appointment-cancellation-modal');
+            @endif
+        })();
+    </script>
 @endsection

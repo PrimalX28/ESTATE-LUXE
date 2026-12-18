@@ -115,7 +115,7 @@ class PropertyServiceRequest extends FormRequest
             ],
         ];
 
-        if ($this->isAdminInlineAddressSubmission()) {
+        if ($this->isInlineAddressSubmission()) {
             $rules['address_id'] = ['prohibited'];
             $rules += $this->inlineAddressRules();
         } else {
@@ -322,17 +322,15 @@ class PropertyServiceRequest extends FormRequest
         });
     }
 
-    private function isAdminInlineAddressSubmission(): bool
+    private function isInlineAddressSubmission(): bool
     {
-        if (! $this->isFeaturedAdmin()) {
-            return false;
-        }
-
         if ($this->isMethod('post')) {
-            return $this->hasAny(self::INLINE_ADDRESS_FIELDS);
+            return $this->canCreateInlineAddress()
+                && $this->hasAny(self::INLINE_ADDRESS_FIELDS);
         }
 
-        return $this->isMethod('put')
+        return $this->isFeaturedAdmin()
+            && $this->isMethod('put')
             && (
                 $this->input('address_mode') === 'new'
                 || (
@@ -366,8 +364,8 @@ class PropertyServiceRequest extends FormRequest
             return;
         }
 
-        if ($addressMode === 'new' && ! $this->isFeaturedAdmin()) {
-            $validator->errors()->add('address_mode', 'Only an active Admin may add a new address.');
+        if ($addressMode === 'new' && ! $this->canCreateInlineAddress()) {
+            $validator->errors()->add('address_mode', 'Only an active Admin or Agent creating a property may add a new address.');
         }
 
         if ($addressMode === 'existing' && $this->hasInlineAddressValues()) {
@@ -431,5 +429,19 @@ class PropertyServiceRequest extends FormRequest
 
         return $user instanceof User
             && AdminDashboardAccess::hasActiveRole($user, 'Admin');
+    }
+
+    private function canCreateInlineAddress(): bool
+    {
+        $user = $this->user();
+
+        return $user instanceof User
+            && (
+                $this->isFeaturedAdmin()
+                || (
+                    $this->isMethod('post')
+                    && AdminDashboardAccess::hasActiveRole($user, 'Agent')
+                )
+            );
     }
 }

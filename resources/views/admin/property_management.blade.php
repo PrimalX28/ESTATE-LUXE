@@ -329,7 +329,7 @@
                 <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Property portfolio</p>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-[#64748B]">Review properties currently assigned to you.</p>
               </div>
-              <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]">
+              <a href="{{ route('role.add-property', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]">
                 <x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />
                 Add Property
               </a>

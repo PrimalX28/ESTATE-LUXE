@@ -1436,7 +1436,12 @@ class CustomerAppointmentManagementTest extends TestCase
         $this->actingAs($customer)
             ->get($showRoute)
             ->assertOk()
-            ->assertSee('Request a new appointment time');
+            ->assertSee('grid gap-4 lg:grid-cols-2', false)
+            ->assertSee('Request a new appointment time')
+            ->assertSee('data-appointment-modal-open="appointment-reschedule-modal"', false)
+            ->assertSee('id="appointment-reschedule-modal"', false)
+            ->assertSee('data-appointment-modal-open="appointment-cancellation-modal"', false)
+            ->assertSee('id="appointment-cancellation-modal"', false);
 
         $this->actingAs($customer)
             ->post(route('role.customer-appointments.reschedule-requests.store', [

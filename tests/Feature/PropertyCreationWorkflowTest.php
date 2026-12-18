@@ -38,6 +38,14 @@ class PropertyCreationWorkflowTest extends TestCase
     {
         [$agent, $agentRole] = $this->createUserWithRoles('Agent');
         $payload = $this->validPayload();
+        $existingAddress = Address::query()->findOrFail($payload['address_id']);
+        $addressCount = Address::count();
+        unset($payload['address_id']);
+        $payload = array_replace(
+            $payload,
+            $this->locationFieldsFor($existingAddress),
+            ['address_line' => 'Agent-entered address']
+        );
         $payload['listing_status'] = 'sold';
         $payload['created_by'] = User::factory()->create()->id;
         $payload['property_code'] = 'CLIENT-SUPPLIED-CODE';
@@ -50,10 +58,14 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertRedirect(route('role.property-management', ['roleSlug' => 'agent']));
 
         $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $createdAddress = Address::query()->findOrFail($property->address_id);
         $this->assertSame($agent->id, $property->created_by);
         $this->assertSame('pending', $property->approval_status);
         $this->assertNotSame('CLIENT-SUPPLIED-CODE', $property->property_code);
         $this->assertNotSame('client-supplied-slug', $property->slug);
+        $this->assertSame($addressCount + 1, Address::count());
+        $this->assertSame($existingAddress->ward_id, $createdAddress->ward_id);
+        $this->assertSame('Agent-entered address', $createdAddress->address_line);
         $this->assertDatabaseHas('property_listings', [
             'property_id' => $property->id,
             'purpose' => 'rent',
@@ -61,9 +73,49 @@ class PropertyCreationWorkflowTest extends TestCase
             'currency' => 'SGD',
             'listing_status' => 'available',
         ]);
-        $this->assertDatabaseMissing('property_assignments', [
+        $this->assertDatabaseHas('property_assignments', [
             'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $agent->id,
+            'unassigned_at' => null,
         ]);
+    }
+
+    public function test_agent_uses_the_shared_property_form_with_locked_self_assignment(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$otherAgent] = $this->createUserWithRoles('Agent');
+        $sharedFormUrl = route('role.add-property', ['roleSlug' => 'agent']);
+
+        $response = $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get($sharedFormUrl)
+            ->assertOk()
+            ->assertSee('id="add-property-form"', false)
+            ->assertSee('id="assigned-agent-display"', false)
+            ->assertSee($agent->name)
+            ->assertSee('This property will be assigned to your Agent account and cannot be changed.')
+            ->assertSee('id="country_id"', false)
+            ->assertSee('name="country_id"', false)
+            ->assertSee('id="ward_id"', false)
+            ->assertSee('<details', false)
+            ->assertSee('<summary', false)
+            ->assertDontSee('name="address_id"', false)
+            ->assertDontSee('name="agent_id"', false)
+            ->assertDontSee('agent_search', false)
+            ->assertDontSee($otherAgent->name);
+
+        preg_match('/<details\b[^>]*>/i', $response->getContent(), $detailsElement);
+        $this->assertNotEmpty($detailsElement);
+        $this->assertStringNotContainsString('open', $detailsElement[0]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('properties.create'))
+            ->assertOk()
+            ->assertSee('id="add-property-form"', false)
+            ->assertSee('id="assigned-agent-display"', false)
+            ->assertDontSee('name="agent_id"', false);
     }
 
     public function test_listing_fields_are_required_and_invalid_values_are_rejected(): void
@@ -110,7 +162,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('value="rent" selected', false)
             ->assertSee('value="1234.56"', false)
-            ->assertSee('value="SGD" selected', false)
+            ->assertSee('value="SGD" data-prefix="S$" selected', false)
             ->assertSee('name="listing_status" value="available"', false);
     }
 

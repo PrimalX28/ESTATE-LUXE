@@ -217,6 +217,7 @@ class AgentDashboardTest extends TestCase
             ->get(route('role.property-management', ['roleSlug' => 'agent']))
             ->assertOk()
             ->assertSee('Sale and Rent Property')
+            ->assertSee('href="'.route('role.add-property', ['roleSlug' => 'agent']).'"', false)
             ->assertSee('data-listing-id="'.$saleListing->id.'"', false)
             ->assertSee('data-listing-id="'.$rentListing->id.'"', false)
             ->assertSee('href="'.route('properties.edit', [

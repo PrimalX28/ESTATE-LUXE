@@ -65,6 +65,12 @@ class PropertyController extends Controller
     {
         $this->authorize('create', \App\Models\Property::class);
 
+        $request = request();
+        $user = $request->user();
+        if ($user instanceof User && AdminDashboardAccess::hasActiveRole($user, 'Agent')) {
+            return $this->adminAddPropertyPage($request);
+        }
+
         return view($this->getBladePath(), [
             'defaultCurrency' => AgencySetting::singleton()?->currency ?? 'MMK',
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
@@ -81,13 +87,20 @@ class PropertyController extends Controller
 
     public function adminAddPropertyPage(Request $request)
     {
-        abort_unless(
-            $request->user() instanceof User
-            && AdminDashboardAccess::hasActiveRole($request->user(), 'Admin'),
-            403
-        );
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $this->authorize('create', Property::class);
+
+        $activeRole = $request->attributes->get('activeRole');
+        abort_unless($activeRole instanceof Role, 403);
+
+        $isAdmin = AdminDashboardAccess::hasActiveRole($user, 'Admin');
+        $isAgentCreation = AdminDashboardAccess::hasActiveRole($user, 'Agent');
 
         return view('admin.admin_add_property_page', [
+            'roleSlug' => AdminDashboardAccess::slugFor($activeRole),
+            'isAgentCreation' => $isAgentCreation,
+            'assignedAgent' => $isAgentCreation ? $user : null,
             'defaultCurrency' => AgencySetting::singleton()?->currency ?? 'MMK',
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
@@ -96,14 +109,14 @@ class PropertyController extends Controller
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
 
-            'agentDropdown' => $this->service->getAvailableAgents()
+            'agentDropdown' => $isAdmin ? $this->service->getAvailableAgents()
                 ->map(static fn (User $agent): array => [
                     'id' => (string) $agent->getKey(),
                     'name' => $agent->name,
                     'meta' => $agent->email,
                 ])
                 ->values()
-                ->all(),
+                ->all() : [],
 
             'countries' => Country::query()
                 ->orderBy('name')

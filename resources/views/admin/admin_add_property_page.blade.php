@@ -149,7 +149,7 @@
           <!-- A. Page Header -->
           <div class="mb-6 sm:mb-8 flex justify-end">
             <a
-              href="/admin/property-management"
+              href="{{ route('role.property-management', ['roleSlug' => $roleSlug]) }}"
               class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg border border-luxe-border bg-white text-sm font-medium text-luxe-text hover:bg-slate-50 transition-colors w-full sm:w-auto"
             >
               <svg class="w-4 h-4 text-luxe-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
@@ -398,13 +398,17 @@
                   </div>
                 </div>
 
-                <div class="border-t border-luxe-border pt-6">
-                  <div class="mb-4">
-                    <h3 class="text-sm font-semibold text-luxe-text">Address Details</h3>
-                    <p class="mt-1 text-xs text-luxe-muted">Enter the available street and building details. Fields are optional.</p>
-                  </div>
+                <details
+                  class="border-t border-luxe-border pt-6"
+                  @if ($errors->hasAny(['block', 'building_name', 'house_number', 'street_name', 'unit', 'address_line', 'postal_code'])) open @endif
+                >
+                  <summary class="cursor-pointer text-sm font-semibold text-luxe-text">
+                    Address Details
+                    <span class="ml-1 text-xs font-medium text-luxe-muted">Optional</span>
+                    <span class="mt-1 block text-xs font-normal text-luxe-muted">Enter the available street and building details. Fields are optional.</span>
+                  </summary>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                     @foreach ([
                       'block' => ['Block', 100, 'Enter block, if known'],
                       'building_name' => ['Building Name', 150, 'Enter building name, if known'],
@@ -436,7 +440,7 @@
                       </div>
                     @endforeach
                   </div>
-                </div>
+                </details>
               </div>
             </section>
 
@@ -887,6 +891,24 @@
                     </p>
                   </div>
 
+                  @if ($isAgentCreation)
+                    <div>
+                      <label for="assigned-agent-display" class="block text-sm font-medium text-luxe-text mb-1.5">
+                        Assigned Agent
+                      </label>
+                      <input
+                        type="text"
+                        id="assigned-agent-display"
+                        value="{{ $assignedAgent->name }}"
+                        readonly
+                        class="luxe-input bg-slate-50"
+                        aria-readonly="true"
+                      />
+                      <p class="mt-1.5 text-xs text-luxe-muted">
+                        This property will be assigned to your Agent account and cannot be changed.
+                      </p>
+                    </div>
+                  @else
                   <!-- Searchable Assigned Agent Selector -->
                   <div class="relative" id="agent-combobox">
                     <label for="agent_search" class="block text-sm font-medium text-luxe-text mb-1.5">
@@ -922,6 +944,7 @@
                       Optional during initial registration; can be assigned or reassigned later.
                     </p>
                   </div>
+                  @endif
                 </div>
               </div>
             </section>
@@ -1011,6 +1034,15 @@
                     <label for="listing_status" class="block text-sm font-medium text-luxe-text mb-1.5">
                       Availability <span class="text-red-600">*</span>
                     </label>
+                    @if ($isAgentCreation)
+                      <input type="hidden" name="listing_status" value="available">
+                      <p class="luxe-input flex items-center bg-slate-50 text-slate-600" aria-describedby="agent-listing-status-note">
+                        Available
+                      </p>
+                      <p id="agent-listing-status-note" class="mt-1.5 text-xs text-luxe-muted">
+                        New Agent listings start as available and cannot be changed during creation.
+                      </p>
+                    @else
                     <select id="listing_status" name="listing_status" class="luxe-input">
                       <option value="available" {{ old('listing_status', 'available') === 'available' ? 'selected' : '' }}>Available</option>
                       <option value="reserved" {{ old('listing_status') === 'reserved' ? 'selected' : '' }}>Reserved</option>
@@ -1020,6 +1052,7 @@
                     <p class="mt-1.5 text-xs text-luxe-muted">
                       Indicates market availability status only.
                     </p>
+                    @endif
                   </div>
                 </div>
 
@@ -1030,7 +1063,11 @@
                   </svg>
                   <div class="text-xs text-luxe-muted leading-relaxed">
                     <span class="font-semibold text-luxe-text">Approval Status Policy:</span>
-                    Property approval status is managed separately from listing availability. Properties created by an <strong class="font-medium text-luxe-text">Admin</strong> automatically receive the system's default Admin approval status upon submission.
+                    Property approval status is managed separately from listing availability.                     @if ($isAgentCreation)
+                      Properties submitted by Agents are sent to an Admin for approval. New listings start as available.
+                    @else
+                      Properties created by an <strong class="font-medium text-luxe-text">Admin</strong> automatically receive the system's default Admin approval status upon submission.
+                    @endif
                   </div>
                 </div>
               </div>
@@ -1096,6 +1133,10 @@
 
     // Cascading geographic location selectors
     (() => {
+      if (!document.getElementById('country_id')) {
+        return;
+      }
+
       const nextField = {
         country_id: 'state_id',
         state_id: 'district_id',
@@ -1461,6 +1502,7 @@
       .map(([id, name]) => ({ id, name, meta: '' }));
 
     const AGENT_OPTIONS = @json($agentDropdown);
+    const IS_AGENT_CREATION = @json($isAgentCreation);
 
     function setupSearchableCombobox(type, items) {
       const searchInput = document.getElementById(`${type}_search`);
@@ -1542,13 +1584,17 @@
     }
 
     setupSearchableCombobox('owner', OWNER_OPTIONS);
-    setupSearchableCombobox('agent', AGENT_OPTIONS);
+    if (!IS_AGENT_CREATION) {
+      setupSearchableCombobox('agent', AGENT_OPTIONS);
+    }
 
     function resetFormForNewEntry() {
       const form = document.getElementById('add-property-form');
       form.reset();
       clearCombobox('owner');
-      clearCombobox('agent');
+      if (!IS_AGENT_CREATION) {
+        clearCombobox('agent');
+      }
       uploadedImages.forEach(({ url }) => URL.revokeObjectURL(url));
       uploadedImages = [];
       primaryImageIdx = -1;

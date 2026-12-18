@@ -463,12 +463,14 @@ class PropertyService extends Common
         }
 
         $isAdmin = $this->isAdmin($user);
-        $agentId = Arr::pull($data, 'agent_id');
-        if ($agentId !== null && ! $isAdmin) {
+        $requestedAgentId = Arr::pull($data, 'agent_id');
+        $isAgent = AdminDashboardAccess::hasActiveRole($user, 'Agent');
+        if ($requestedAgentId !== null && ! $isAdmin) {
             throw ValidationException::withMessages([
                 'agent_id' => 'Only an Admin can assign an Agent while creating a Property.',
             ]);
         }
+        $agentId = $isAdmin ? $requestedAgentId : ($isAgent ? (int) $user->getKey() : null);
 
         $data['is_featured'] = $isAdmin && (bool) ($data['is_featured'] ?? false);
         if (! $isAdmin) {
@@ -494,13 +496,14 @@ class PropertyService extends Common
                 $data,
                 $user,
                 $isAdmin,
+                $isAgent,
                 $agentId,
                 $images,
                 $primaryImageIndex,
                 $listingData,
                 &$storedImagePaths,
             ) {
-                $usesInlineAddress = $isAdmin
+                $usesInlineAddress = ($isAdmin || $isAgent)
                     && ! array_key_exists('address_id', $data)
                     && array_key_exists('country_id', $data)
                     && array_key_exists('state_id', $data)
@@ -526,7 +529,16 @@ class PropertyService extends Common
                 $property->listings()->create($listingData);
 
                 if ($agentId !== null) {
-                    $this->assignAgent((int) $property->getKey(), (int) $agentId);
+                    if ($isAdmin) {
+                        $this->assignAgent((int) $property->getKey(), (int) $agentId);
+                    } else {
+                        PropertyAssignment::create([
+                            'property_id' => $property->getKey(),
+                            'agent_id' => $agentId,
+                            'assigned_by' => $user->getKey(),
+                            'assigned_at' => now(),
+                        ]);
+                    }
                 }
 
                 if ($isAdmin) {
