@@ -11,6 +11,7 @@ use App\Models\Property;
 use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyOwner;
+use App\Models\PropertyType;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\State;
@@ -327,6 +328,84 @@ class PropertyCreationWorkflowTest extends TestCase
             'property_id' => $property->id,
             'listing_status' => 'reserved',
         ]);
+    }
+
+    public function test_admin_can_create_a_property_type_and_save_it_with_a_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $this->createUserWithRoles('Agent');
+        $payload = $this->validPayload();
+        $category = PropertyCategory::query()->findOrFail($payload['category_id']);
+        $managementUrl = route('role.property-management', ['roleSlug' => 'admin']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($managementUrl)
+            ->assertOk()
+            ->assertSee('Add Property Type')
+            ->assertSee('id="propertyTypeModal"', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from($managementUrl)
+            ->post(route('property-types.store'), [
+                'property_type_category_id' => $category->id,
+                'property_type_name' => 'Garden Flat',
+                'property_type_description' => 'A residence with a private garden.',
+            ])
+            ->assertRedirect($managementUrl)
+            ->assertSessionHas('success', 'Property type created.');
+
+        $propertyType = PropertyType::query()
+            ->where('property_category_id', $category->id)
+            ->where('name', 'Garden Flat')
+            ->firstOrFail();
+
+        $addPropertyUrl = route('role.add-property', ['roleSlug' => 'admin']);
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($addPropertyUrl)
+            ->assertOk()
+            ->assertSee('name="property_type_id"', false)
+            ->assertSee('value="'.$propertyType->id.'"', false)
+            ->assertSee('Garden Flat');
+
+        $payload['property_type_id'] = $propertyType->id;
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect($managementUrl);
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $this->assertSame($propertyType->id, $property->property_type_id);
+        $this->assertSame('Garden Flat', $property->propertyType->name);
+    }
+
+    public function test_property_type_must_belong_to_the_selected_category(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $payload = $this->validPayload();
+        $otherCategory = PropertyCategory::query()->create([
+            'name' => 'Other Category',
+            'slug' => 'other-category',
+            'is_active' => true,
+        ]);
+        $propertyType = PropertyType::query()->create([
+            'property_category_id' => $otherCategory->id,
+            'name' => 'Other Type',
+            'slug' => 'other-type',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->from(route('role.add-property', ['roleSlug' => 'admin']))
+            ->post(route('properties.store'), array_merge($payload, [
+                'property_type_id' => $propertyType->id,
+            ]))
+            ->assertSessionHasErrors(['property_type_id']);
+
+        $this->assertDatabaseMissing('properties', ['title' => $payload['title']]);
     }
 
     public function test_admin_inline_address_requires_a_valid_geographic_hierarchy(): void
@@ -1072,7 +1151,10 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee(
                 'propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))',
                 false
-            );
+            )
+            ->assertSee('title="Edit"', false)
+            ->assertSee('aria-label="Edit"', false)
+            ->assertSee('<svg class="h-4 w-4"', false);
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])

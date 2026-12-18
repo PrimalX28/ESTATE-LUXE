@@ -60,6 +60,16 @@ interface PropertyInterface extends BaseInterface
     public function getPublicHomePageProperties(array $filters = []): array;
 
     /**
+     * @return array{
+     *     listing_value_by_currency: array<int, array{currency: string, total: string}>,
+     *     featured_listings: int,
+     *     studio_properties: int,
+     *     available_listings: int
+     * }
+     */
+    public function getPublicAboutMetrics(): array;
+
+    /**
      * Approved properties that have at least one available listing.
      */
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator;

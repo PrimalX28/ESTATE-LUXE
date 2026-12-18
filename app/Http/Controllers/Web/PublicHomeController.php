@@ -27,6 +27,7 @@ class PublicHomeController
         return view('home', [
             'featuredProperties' => $properties['featured'],
             'catalogProperties' => $properties['catalog'],
+            'aboutMetrics' => $propertyService->getPublicAboutMetrics(),
             'search' => $filters['search'],
             'filters' => $filters,
             'categories' => PropertyCategory::query()

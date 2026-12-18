@@ -24,4 +24,9 @@ class PropertyCategory extends BaseModel
     {
         return $this->hasMany(Property::class, 'category_id');
     }
+
+    public function propertyTypes(): HasMany
+    {
+        return $this->hasMany(PropertyType::class, 'property_category_id');
+    }
 }

@@ -144,6 +144,8 @@ class InquiryFeatureTest extends TestCase
             '"propertyDetailsUrl":"'.route('properties.show', ['id' => $property->id]).'"',
             $content
         );
+        $this->assertStringContainsString('title="Reassign"', $content);
+        $this->assertStringContainsString('aria-label="Reassign"', $content);
         $this->assertStringContainsString('propertyDetailsLink.href = item.propertyDetailsUrl', $content);
         $this->assertStringContainsString('id="drawer-property-details-link"', $content);
         $this->assertStringContainsString('"propertyImage":null', $content);

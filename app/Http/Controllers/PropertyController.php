@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Property;
 use App\Models\Role;
 use App\Models\PropertyCategory;
+use App\Models\PropertyType;
 use App\Models\AgencySetting;
 use App\Models\Address;
 use App\Models\Country;
@@ -76,6 +77,11 @@ class PropertyController extends Controller
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
                 ->pluck('name', 'id'),
+            'propertyTypeDropdown' => PropertyType::query()
+                ->where('is_active', true)
+                ->whereHas('category', static fn ($query) => $query->where('is_active', true))
+                ->orderBy('name')
+                ->get(['id', 'property_category_id', 'name']),
 
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
@@ -105,6 +111,11 @@ class PropertyController extends Controller
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
                 ->pluck('name', 'id'),
+            'propertyTypeDropdown' => PropertyType::query()
+                ->where('is_active', true)
+                ->whereHas('category', static fn ($query) => $query->where('is_active', true))
+                ->orderBy('name')
+                ->get(['id', 'property_category_id', 'name']),
 
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
@@ -193,6 +204,11 @@ class PropertyController extends Controller
             'categoryDropdown' => \App\Models\PropertyCategory::where('is_active', true)
                 ->orderBy('name')
                 ->pluck('name', 'id'),
+            'propertyTypeDropdown' => PropertyType::query()
+                ->where('is_active', true)
+                ->whereHas('category', static fn ($query) => $query->where('is_active', true))
+                ->orderBy('name')
+                ->get(['id', 'property_category_id', 'name']),
 
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
@@ -237,6 +253,59 @@ class PropertyController extends Controller
         ]);
 
         return back()->with('success', 'Property category created.');
+    }
+
+    public function storeType(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $validated = $request->validate([
+            'property_type_category_id' => [
+                'required',
+                'integer',
+                Rule::exists('property_categories', 'id')->where('is_active', true),
+            ],
+            'property_type_name' => ['required', 'string', 'max:100'],
+            'property_type_description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $slug = Str::slug($validated['property_type_name']);
+
+        if ($slug === '') {
+            throw ValidationException::withMessages([
+                'property_type_name' => 'Enter a property type containing letters or numbers.',
+            ]);
+        }
+
+        $duplicateType = PropertyType::query()
+            ->where('property_category_id', $validated['property_type_category_id'])
+            ->where(function ($query) use ($validated, $slug): void {
+                $query
+                    ->where('slug', $slug)
+                    ->orWhere('name', $validated['property_type_name']);
+            })
+            ->exists();
+
+        if ($duplicateType) {
+            throw ValidationException::withMessages([
+                'property_type_name' => 'A property type with a similar name already exists in this category.',
+            ]);
+        }
+
+        PropertyType::query()->create([
+            'property_category_id' => $validated['property_type_category_id'],
+            'name' => $validated['property_type_name'],
+            'slug' => $slug,
+            'description' => $validated['property_type_description'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Property type created.');
     }
 
 
@@ -600,6 +669,7 @@ class PropertyController extends Controller
 
         $properties->getCollection()->load([
             'category:id,name',
+            'propertyType:id,name',
             'owner:id,name',
             'address:id,address_line',
             'creator:id,name',
@@ -655,6 +725,7 @@ class PropertyController extends Controller
                 'title' => $property->title,
                 'address' => $property->address?->address_line ?? '',
                 'category' => $property->category?->name ?? '',
+                'type' => $property->propertyType?->name ?? '',
                 'listings' => $listings,
                 'beds' => $property->bedrooms,
                 'baths' => $property->bathrooms !== null

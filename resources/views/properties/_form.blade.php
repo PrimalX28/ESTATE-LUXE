@@ -38,6 +38,54 @@
         <x-input-error :messages="$errors->get('category_id')" :id="$property && $errors->has('category_id') ? 'category_id-error' : null" />
     </div>
 
+    {{-- Property Type --}}
+    <div class="space-y-1.5">
+        <label for="property_type_id" class="field-label">
+            Property Type <span class="text-semantic-text-muted">(optional)</span>
+        </label>
+
+        <select
+            id="property_type_id"
+            name="property_type_id"
+            @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $errors->has('property_type_id')])
+            @if ($errors->has('property_type_id')) aria-invalid="true" aria-describedby="property_type_id-error" @endif
+        >
+            <option value="">Select property type</option>
+            @foreach ($propertyTypeDropdown ?? [] as $propertyType)
+                <option
+                    value="{{ $propertyType->id }}"
+                    data-category-id="{{ $propertyType->property_category_id }}"
+                    @selected((string) old('property_type_id', $property?->property_type_id) === (string) $propertyType->id)
+                >
+                    {{ $propertyType->name }}
+                </option>
+            @endforeach
+        </select>
+
+        <x-input-error :messages="$errors->get('property_type_id')" :id="$errors->has('property_type_id') ? 'property_type_id-error' : null" />
+    </div>
+
+    <script>
+        (() => {
+            const categorySelect = document.getElementById("category_id");
+            const typeSelect = document.getElementById("property_type_id");
+            if (!categorySelect || !typeSelect) return;
+
+            const filterPropertyTypes = () => {
+                Array.from(typeSelect.options).forEach((option) => {
+                    if (!option.value) return;
+                    const matchesCategory = option.dataset.categoryId === categorySelect.value;
+                    option.hidden = !matchesCategory;
+                    option.disabled = !matchesCategory;
+                    if (!matchesCategory && option.selected) typeSelect.value = "";
+                });
+            };
+
+            categorySelect.addEventListener("change", filterPropertyTypes);
+            filterPropertyTypes();
+        })();
+    </script>
+
     {{-- Property Owner --}}
     <div class="space-y-1.5">
         <label for="owner_id" class="field-label">

@@ -1220,7 +1220,14 @@
                                 <button type="button" onclick="openDetailsDrawer(${item.id})" class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-medium text-[#0F172A] transition-colors">
                                     View
                                 </button>
-                                ${isAdminInquiryView ? `<button type="button" onclick="openAssignModal(${item.id})" class="px-2.5 py-1.5 rounded-lg ${agent ? 'border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#0F172A]' : 'bg-[#0F172A] hover:bg-[#1E293B] text-white'} text-xs font-medium transition-colors">${agent ? 'Reassign' : 'Assign'}</button>` : ''}
+                                ${isAdminInquiryView ? (agent
+                                    ? `<button type="button" onclick="openAssignModal(${item.id})" title="Reassign" aria-label="Reassign" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100">
+                                           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                               <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75m-3.75 3.75L9 20.25" />
+                                           </svg>
+                                       </button>`
+                                    : `<button type="button" onclick="openAssignModal(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition-colors">Assign</button>`
+                                ) : ''}
                             </div>
                         </td>
                     </tr>
@@ -1264,7 +1271,14 @@
                             <button type="button" onclick="openDetailsDrawer(${item.id})" class="h-9 px-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]">
                                 View Details
                             </button>
-                            ${isAdminInquiryView ? `<button type="button" onclick="openAssignModal(${item.id})" class="h-9 px-3 rounded-lg bg-[#0F172A] text-white text-xs font-medium">${agent ? 'Reassign Agent' : 'Assign Agent'}</button>` : ''}
+                            ${isAdminInquiryView ? (agent
+                                ? `<button type="button" onclick="openAssignModal(${item.id})" title="Reassign" aria-label="Reassign" class="inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100">
+                                       <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                           <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75m-3.75 3.75L9 20.25" />
+                                       </svg>
+                                   </button>`
+                                : `<button type="button" onclick="openAssignModal(${item.id})" class="h-9 px-3 rounded-lg bg-[#0F172A] text-white text-xs font-medium">Assign Agent</button>`
+                            ) : ''}
                         </div>
                     </div>
                 `;

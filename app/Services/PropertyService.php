@@ -123,6 +123,19 @@ class PropertyService extends Common
     }
 
     /**
+     * @return array{
+     *     listing_value_by_currency: array<int, array{currency: string, total: string}>,
+     *     featured_listings: int,
+     *     studio_properties: int,
+     *     available_listings: int
+     * }
+     */
+    public function getPublicAboutMetrics(): array
+    {
+        return $this->propertyRepository->getPublicAboutMetrics();
+    }
+
+    /**
      * @param array<string, mixed> $property
      * @return array<string, mixed>
      */
@@ -685,6 +698,7 @@ class PropertyService extends Common
 
                 $significantFields = [
                     'category_id',
+                    'property_type_id',
                     'owner_id',
                     'title',
                     'description',

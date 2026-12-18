@@ -433,6 +433,10 @@ Route::post('/property-categories', [PropertyController::class, 'storeCategory']
     ->middleware(['auth', 'active.account', 'share.active.role'])
     ->name('property-categories.store');
 
+Route::post('/property-types', [PropertyController::class, 'storeType'])
+    ->middleware(['auth', 'active.account', 'share.active.role'])
+    ->name('property-types.store');
+
 Route::middleware(['auth', 'active.account', 'share.active.role', 'can:manage master data'])->group(function () {
     Route::prefix('master-data-categories')
         ->name('master-data-categories.')

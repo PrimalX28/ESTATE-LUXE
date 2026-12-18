@@ -198,6 +198,60 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
     }
 
     /**
+     * @return array{
+     *     listing_value_by_currency: array<int, array{currency: string, total: string}>,
+     *     featured_listings: int,
+     *     studio_properties: int,
+     *     available_listings: int
+     * }
+     */
+    public function getPublicAboutMetrics(): array
+    {
+        $availableListings = PropertyListing::query()
+            ->whereRaw('LOWER(listing_status) = ?', ['available'])
+            ->whereHas('property', static function (Builder $propertyQuery): void {
+                $propertyQuery->where('approval_status', 'approved');
+            });
+
+        $listingValueByCurrency = (clone $availableListings)
+            ->whereNotNull('currency')
+            ->selectRaw('UPPER(currency) AS currency, SUM(price) AS total')
+            ->groupByRaw('UPPER(currency)')
+            ->orderBy('currency')
+            ->get()
+            ->map(static fn (PropertyListing $listing): array => [
+                'currency' => (string) $listing->currency,
+                'total' => (string) $listing->total,
+            ])
+            ->all();
+
+        $featuredListings = (clone $availableListings)
+            ->whereHas('property', static function (Builder $propertyQuery): void {
+                $propertyQuery
+                    ->where('approval_status', 'approved')
+                    ->where('is_featured', true);
+            })
+            ->count();
+
+        $studioProperties = Property::query()
+            ->where('approval_status', 'approved')
+            ->whereHas('category', static function (Builder $categoryQuery): void {
+                $categoryQuery->whereRaw('LOWER(slug) = ?', ['studio']);
+            })
+            ->whereHas('listings', static function (Builder $listingQuery): void {
+                $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
+            })
+            ->count();
+
+        return [
+            'listing_value_by_currency' => $listingValueByCurrency,
+            'featured_listings' => (int) $featuredListings,
+            'studio_properties' => (int) $studioProperties,
+            'available_listings' => (int) $availableListings->count(),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $filters
      */
     private function applyPublicPropertyFilters(Builder $query, array $filters): void

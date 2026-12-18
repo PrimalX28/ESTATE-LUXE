@@ -38,11 +38,22 @@ class PropertyServiceRequest extends FormRequest
 
     public function rules(): array
     {
+        $categoryId = $this->input('category_id');
+        $categoryId = is_scalar($categoryId) ? $categoryId : null;
+
         $rules = [
             'category_id' => [
                 'required',
                 'integer',
                 Rule::exists('property_categories', 'id'),
+            ],
+
+            'property_type_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('property_types', 'id')
+                    ->where('property_category_id', $categoryId)
+                    ->where('is_active', true),
             ],
 
             'owner_id' => [

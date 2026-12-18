@@ -255,26 +255,47 @@
                     </p>
                   </div>
 
-                  <!-- Property Type (Filtered by Category if supported in schema) -->
+                  <!-- Property Type -->
                   <div>
                     <label for="property_type_id" class="block text-sm font-medium text-luxe-text mb-1.5">
-                      Property Type <span class="text-red-600">*</span>
+                      Property Type <span class="text-luxe-muted">(optional)</span>
                     </label>
-                    <select id="property_type_id" class="luxe-input">
+                    <select id="property_type_id" name="property_type_id" class="luxe-input">
                       <option value="">Select property type</option>
-                      <option value="1" data-category="1">Detached Villa</option>
-                      <option value="2" data-category="1">Condominium</option>
-                      <option value="3" data-category="1">Penthouse</option>
-                      <option value="4" data-category="1">Townhouse</option>
-                      <option value="5" data-category="2">Office Suite</option>
-                      <option value="6" data-category="2">Retail Shophouse</option>
-                      <option value="7" data-category="3">Residential Land</option>
-                      <option value="8" data-category="4">Warehouse</option>
+                      @foreach ($propertyTypeDropdown as $propertyType)
+                        <option
+                          value="{{ $propertyType->id }}"
+                          data-category-id="{{ $propertyType->property_category_id }}"
+                          @selected((string) old('property_type_id') === (string) $propertyType->id)
+                        >
+                          {{ $propertyType->name }}
+                        </option>
+                      @endforeach
                     </select>
-                    <p id="error-property_type_id" class="hidden mt-1.5 text-xs text-red-600 font-medium">
-                      Please select a property type.
+                    <p id="error-property_type_id" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('property_type_id')])>
+                      {{ $errors->first('property_type_id') }}
                     </p>
                   </div>
+                  <script>
+                    (() => {
+                      const categorySelect = document.getElementById("category_id");
+                      const typeSelect = document.getElementById("property_type_id");
+                      if (!categorySelect || !typeSelect) return;
+
+                      const filterPropertyTypes = () => {
+                        Array.from(typeSelect.options).forEach((option) => {
+                          if (!option.value) return;
+                          const matchesCategory = option.dataset.categoryId === categorySelect.value;
+                          option.hidden = !matchesCategory;
+                          option.disabled = !matchesCategory;
+                          if (!matchesCategory && option.selected) typeSelect.value = "";
+                        });
+                      };
+
+                      categorySelect.addEventListener("change", filterPropertyTypes);
+                      filterPropertyTypes();
+                    })();
+                  </script>
 
                   <!-- Listing Purpose (Sale / Rental) -->
                   <div>

@@ -54,7 +54,17 @@
                             <td class="px-5 py-4">
                                 <div class="flex items-center justify-end gap-3">
                                     @can('update', $owner)
-                                        <a href="{{ route('role.owners.edit', ['owner' => $owner]) }}" class="font-medium text-indigo-700 hover:text-indigo-900">Edit</a>
+                                        <a
+                                            href="{{ route('role.owners.edit', ['owner' => $owner]) }}"
+                                            title="Edit"
+                                            aria-label="Edit"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
+                                        >
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 1 1 3 3l-1.651 1.651m-3-3 3 3M3.75 21l3.75-.75 11.25-11.25-3-3L4.5 17.25 3.75 21Z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V6.75A2.25 2.25 0 0 1 6.75 4.5H12" />
+                                            </svg>
+                                        </a>
                                     @endcan
                                     @can('delete', $owner)
                                         @if ($owner->properties_count === 0)

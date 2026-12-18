@@ -455,7 +455,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($admin)
             ->get($this->roleRoute('role.user-management', 'admin'))
             ->assertOk()
-            ->assertSee('Assign as Agent');
+            ->assertSee('aria-label="Assign as Agent"', false);
 
         $this->post($route)
             ->assertRedirect();
@@ -480,7 +480,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($manager)
             ->get($this->roleRoute('role.user-management', 'user-manager'))
             ->assertOk()
-            ->assertDontSee('Assign as Agent');
+            ->assertDontSee('aria-label="Assign as Agent"', false);
 
         $this->post($this->roleRoute('role.users.assign-agent', 'user-manager', ['user' => $customer]))
             ->assertSessionHasErrors('role');

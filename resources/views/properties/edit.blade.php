@@ -8,6 +8,7 @@
 
     $propertyEditFirstErrorField = collect([
         'category_id',
+        'property_type_id',
         'owner_id',
         'address_id',
         'title',

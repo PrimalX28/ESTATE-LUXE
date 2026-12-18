@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <title>{{ $documentTitleBrand }} ΓÇö Contemporary Architectural Real Estate</title>
+  <title>{{ $documentTitleBrand }} — Contemporary Architectural Real Estate</title>
 
   <!-- Tailwind CSS CDN for responsive grid, spacing, and utility styling -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -235,10 +235,17 @@
   @php
     $formatPropertyNumber = static function ($value): string {
       if ($value === null || $value === '') {
-        return 'ΓÇö';
+        return '—';
       }
 
       return rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
+    };
+    $formatMetricAmount = static function ($value): string {
+      $parts = explode('.', (string) $value, 2);
+      $whole = preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $parts[0]) ?? $parts[0];
+      $fraction = rtrim($parts[1] ?? '', '0');
+
+      return $whole.($fraction !== '' ? '.'.$fraction : '');
     };
     $formatAreaUnit = static fn ($unit): string => match ($unit) {
       'sqft' => 'sq ft',
@@ -391,8 +398,8 @@
 
         <!-- Minimal Architectural Datum Line -->
         <div class="hidden mt-14 pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-[11px] uppercase tracking-[0.16em] text-slate-300/80 tabular-nums-strict">
-          <span>Selected Works ┬╖ Acquisition &amp; Lease</span>
-          <span class="text-accent">EL.01 ΓÇö EL.06</span>
+          <span>Selected Works · Acquisition &amp; Lease</span>
+          <span class="text-accent">EL.01 — EL.06</span>
         </div>
       </div>
     </section>
@@ -615,7 +622,7 @@
           <div class="lg:col-span-7 space-y-5 min-w-0">
             <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
               <span class="w-5 h-[1px] bg-accent"></span>
-              <span>About Us ┬╖ Curation</span>
+              <span>About Us · Curation</span>
             </div>
 
             <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.14] text-primary max-w-xl">
@@ -644,7 +651,7 @@
                 class="editorial-link text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent transition-colors"
               >
                 <span>Advisory Desk</span>
-                <span aria-hidden="true">ΓåÆ</span>
+                <span aria-hidden="true">→</span>
               </a>
             </div>
           </div>
@@ -653,28 +660,34 @@
           <div class="lg:col-span-5 min-w-0 border-t lg:border-t-0 lg:border-l border-hairline pt-8 lg:pt-0 lg:pl-10">
             <dl class="grid grid-cols-2 gap-x-6 gap-y-8 tabular-nums-strict">
               <div class="border-l border-accent pl-4">
-                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Advised Volume</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">$2.4B+</dd>
+                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Available Listing Value</dt>
+                <dd data-about-metric="listing-value" class="mt-1 font-display text-lg font-semibold leading-snug text-primary sm:text-xl">
+                  @forelse ($aboutMetrics['listing_value_by_currency'] as $listingValue)
+                    <span class="block">{{ $listingValue['currency'] }} {{ $formatMetricAmount($listingValue['total']) }}</span>
+                  @empty
+                    <span>0</span>
+                  @endforelse
+                </dd>
               </div>
 
               <div class="border-l border-hairline pl-4">
-                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Selected Share</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">14%</dd>
+                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Featured Listings</dt>
+                <dd data-about-metric="featured-listings" class="font-display text-2xl font-semibold text-primary mt-1 sm:text-3xl">{{ number_format($aboutMetrics['featured_listings']) }}</dd>
               </div>
 
               <div class="border-l border-hairline pl-4">
                 <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Studios</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">06</dd>
+                <dd data-about-metric="studio-properties" class="font-display text-2xl font-semibold text-primary mt-1 sm:text-3xl">{{ number_format($aboutMetrics['studio_properties']) }}</dd>
               </div>
 
               <div class="border-l border-accent pl-4">
-                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Off-Market</dt>
-                <dd class="font-display text-2xl sm:text-3xl font-semibold text-primary mt-1">38%</dd>
+                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Available Listings</dt>
+                <dd data-about-metric="available-listings" class="font-display text-2xl font-semibold text-primary mt-1 sm:text-3xl">{{ number_format($aboutMetrics['available_listings']) }}</dd>
               </div>
             </dl>
 
             <p class="mt-8 pt-5 border-t border-hairline text-xs text-muted leading-relaxed">
-              Stone, timber, lime, and daylightΓÇöevaluated without decorative excess.
+              Stone, timber, lime, and daylight—evaluated without decorative excess.
             </p>
           </div>
         </div>
@@ -692,7 +705,7 @@
             <div class="flex items-center gap-3">
               <span class="w-5 h-[1px] bg-accent"></span>
               <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-                Contact ┬╖ Private Advisory
+                Contact · Private Advisory
               </span>
             </div>
 
@@ -805,15 +818,15 @@
               <ul class="space-y-3 text-sm text-slate-300">
                 <li>
                   <div class="font-medium text-white">Zurich</div>
-                  <div class="text-xs text-slate-400 mt-0.5">Talstrasse 82 ┬╖ +41 44 580 24 90</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Talstrasse 82 · +41 44 580 24 90</div>
                 </li>
                 <li>
                   <div class="font-medium text-white">New York</div>
-                  <div class="text-xs text-slate-400 mt-0.5">458 Broome St ┬╖ +1 212 555 0194</div>
+                  <div class="text-xs text-slate-400 mt-0.5">458 Broome St · +1 212 555 0194</div>
                 </li>
                 <li>
                   <div class="font-medium text-white">Kyoto</div>
-                  <div class="text-xs text-slate-400 mt-0.5">Nakagyo Ward ┬╖ +81 75 555 0148</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Nakagyo Ward · +81 75 555 0148</div>
                 </li>
               </ul>
             </div>
@@ -828,14 +841,14 @@
                   id="footerSignInBtn"
                   class="block w-full text-left px-4 py-3 bg-secondary/70 border border-white/15 hover:border-accent text-xs font-medium uppercase tracking-[0.1em] rounded-none transition-colors"
                 >
-                  {{ auth()->check() ? 'My Account' : 'Sign In' }} ΓåÆ
+                  {{ auth()->check() ? 'My Account' : 'Sign In' }} →
                 </a>
                 <button
                   type="button"
                   id="footerListPropertyBtn"
                   class="w-full text-left px-4 py-3 bg-secondary/70 border border-white/15 hover:border-accent text-xs font-medium uppercase tracking-[0.1em] rounded-none transition-colors"
                 >
-                  List Your Property ΓåÆ
+                  List Your Property →
                 </button>
               </div>
             </div>
@@ -846,7 +859,7 @@
         <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div class="flex items-center gap-3">
             <span class="font-display font-semibold tracking-[0.2em] text-white uppercase">{{ $agencyName }}</span>
-            <span>┬╖</span>
+            <span>·</span>
             <span>Architectural Real Estate</span>
           </div>
           <div>
@@ -1340,8 +1353,8 @@
         content.append(viewingForm);
 
         openModal({
-          eyebrow: `Property Dossier ┬╖ ${property.category || 'Residence'}`,
-          title: `${property.title} ΓÇö ${location}`,
+          eyebrow: `Property Dossier \u00B7 ${property.category || 'Residence'}`,
+          title: `${property.title} \u2014 ${location}`,
           content,
         });
       }

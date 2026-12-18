@@ -442,13 +442,20 @@
                       {{ $user->created_at?->format('M j, Y') ?? '—' }}
                     </td>
                     <td class="py-3.5 pl-3 pr-5 whitespace-nowrap text-right">
-                      <div class="inline-flex items-center justify-end gap-2">
+                      <div class="flex items-center justify-end gap-2">
                         <button
                           type="button"
                           data-user-id="{{ $user->id }}"
                           onclick="openUserDetailDrawer(this.dataset.userId)"
-                          class="btn-secondary min-h-8 rounded-lg px-2.5 py-1.5 text-xs"
-                        >View Details</button>
+                          title="View Details"
+                          aria-label="View Details"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </button>
                         @if ($canAssignAgentRole
                           && $user->roles->contains('name', \App\Support\CustomerRole::NAME)
                           && ! $user->roles->contains('name', 'Agent'))
@@ -461,8 +468,14 @@
                               @csrf
                               <button
                                 type="submit"
-                                class="inline-flex min-h-8 items-center rounded-lg border border-[#D2B77E] bg-[#FBF8F1] px-2.5 py-1.5 text-xs font-medium text-[#765A2C] transition-colors hover:bg-[#F3EBD9]"
-                              >Assign as Agent</button>
+                                title="Assign as Agent"
+                                aria-label="Assign as Agent"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100"
+                              >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.125a7.5 7.5 0 0 0-13.5 0M8.25 11.25a4.125 4.125 0 1 0 0-8.25 4.125 4.125 0 0 0 0 8.25ZM19.5 8.25v6m3-3h-6" />
+                                </svg>
+                              </button>
                             </form>
                           @endcan
                         @endif
@@ -475,8 +488,19 @@
                             data-user-roles="{{ $user->roles->pluck('name')->map(fn ($name) => \Illuminate\Support\Str::headline($name))->implode(', ') }}"
                             data-is-active="{{ $user->is_active ? '1' : '0' }}"
                             onclick="openConfirmModal(this)"
-                            class="px-2.5 py-1.5 rounded text-xs font-medium {{ $user->is_active ? 'text-red-700 bg-red-50/70 hover:bg-red-100 border-red-200/90' : 'text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 border-emerald-200/90' }} border transition-colors"
-                          >{{ $user->is_active ? 'Deactivate' : 'Activate' }}</button>
+                            title="{{ $user->is_active ? 'Deactivate' : 'Activate' }}"
+                            aria-label="{{ $user->is_active ? 'Deactivate' : 'Activate' }}"
+                            class="{{ $user->is_active ? 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100' : 'px-2.5 py-1.5 rounded text-xs font-medium text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/90 transition-colors' }}"
+                          >
+                            @if ($user->is_active)
+                              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9.75" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5.1 5.1 13.8 13.8" />
+                              </svg>
+                            @else
+                              Activate
+                            @endif
+                          </button>
                         @endcan
                       </div>
                     </td>

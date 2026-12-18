@@ -106,6 +106,12 @@ class OwnerManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.owners.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('aria-label="Edit"', false);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('role.owners.edit', ['roleSlug' => 'admin', 'owner' => $owner]))
             ->assertOk()
             ->assertSee('Shared owner');

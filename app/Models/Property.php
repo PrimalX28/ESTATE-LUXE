@@ -16,6 +16,7 @@ class Property extends BaseModel
 
     protected $fillable = [
         'category_id',
+        'property_type_id',
         'owner_id',
         'created_by',
         'property_code',
@@ -52,6 +53,11 @@ class Property extends BaseModel
     public function category(): BelongsTo
     {
         return $this->belongsTo(PropertyCategory::class);
+    }
+
+    public function propertyType(): BelongsTo
+    {
+        return $this->belongsTo(PropertyType::class);
     }
 
     public function owner(): BelongsTo

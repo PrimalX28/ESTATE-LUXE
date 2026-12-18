@@ -491,7 +491,17 @@
                                 <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
                               @endcan
                               @can('update', $property)
-                                <a href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                                <a
+                                  href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}"
+                                  title="Edit"
+                                  aria-label="Edit"
+                                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
+                                >
+                                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 1 1 3 3l-1.651 1.651m-3-3 3 3M3.75 21l3.75-.75 11.25-11.25-3-3L4.5 17.25 3.75 21Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V6.75A2.25 2.25 0 0 1 6.75 4.5H12" />
+                                  </svg>
+                                </a>
                               @endcan
                             </div>
                           </td>
@@ -560,7 +570,17 @@
                           <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View property</a>
                         @endcan
                         @can('update', $property)
-                          <a href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                          <a
+                            href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}"
+                            title="Edit"
+                            aria-label="Edit"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
+                          >
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 1 1 3 3l-1.651 1.651m-3-3 3 3M3.75 21l3.75-.75 11.25-11.25-3-3L4.5 17.25 3.75 21Z" />
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V6.75A2.25 2.25 0 0 1 6.75 4.5H12" />
+                            </svg>
+                          </a>
                         @endcan
                       </div>
                     </article>
@@ -638,6 +658,11 @@
             </ul>
           </div>
         @endif
+        @if (session('success'))
+          <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {{ session('success') }}
+          </div>
+        @endif
 
         <!-- 5. Page Header -->
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
@@ -665,6 +690,16 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
                 </svg>
                 <span>Add Property Category</span>
+              </button>
+              <button
+                type="button"
+                onclick="openPropertyTypeModal()"
+                class="btn-secondary min-h-10 px-3.5 text-xs"
+              >
+                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                </svg>
+                <span>Add Property Type</span>
               </button>
             @endif
 
@@ -1097,6 +1132,87 @@
           </form>
         </div>
       </div>
+
+      <div
+        id="propertyTypeModal"
+        class="fixed inset-0 z-[70] {{ $errors->has('property_type_category_id') || $errors->has('property_type_name') || $errors->has('property_type_description') ? 'flex' : 'hidden' }} items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="propertyTypeModalTitle"
+      >
+        <button type="button" onclick="closePropertyTypeModal()" class="fixed inset-0 bg-slate-950/60" aria-label="Close dialog"></button>
+        <div class="relative surface-card z-10 w-full max-w-lg overflow-hidden bg-white">
+          <div class="flex items-center justify-between border-b border-semantic-border bg-white px-6 py-4">
+            <div>
+              <h2 id="propertyTypeModalTitle" class="font-heading text-base font-bold text-luxe-primary">Add Property Type</h2>
+              <p class="mt-0.5 text-xs text-semantic-text-muted">Choose the category this type belongs to.</p>
+            </div>
+            <button type="button" onclick="closePropertyTypeModal()" class="rounded-lg p-1.5 text-slate-400 hover:text-luxe-primary" aria-label="Close dialog">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <form method="POST" action="{{ route('property-types.store') }}" class="space-y-4 bg-white p-6">
+            @csrf
+            <div>
+              <label for="propertyTypeCategory" class="mb-1 block text-xs font-semibold text-luxe-primary">Property category</label>
+              <select
+                id="propertyTypeCategory"
+                name="property_type_category_id"
+                required
+                class="input-control w-full py-2 text-sm"
+                @if ($errors->has('property_type_category_id')) aria-invalid="true" aria-describedby="propertyTypeCategoryError" @endif
+              >
+                <option value="">Select category</option>
+                @foreach ($categoryDropdown as $category)
+                  <option value="{{ $category->id }}" @selected((string) old('property_type_category_id') === (string) $category->id)>
+                    {{ $category->name }}
+                  </option>
+                @endforeach
+              </select>
+              @error('property_type_category_id')
+                <p id="propertyTypeCategoryError" class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
+              @enderror
+            </div>
+            <div>
+              <label for="propertyTypeName" class="mb-1 block text-xs font-semibold text-luxe-primary">Type name</label>
+              <input
+                id="propertyTypeName"
+                name="property_type_name"
+                type="text"
+                maxlength="100"
+                value="{{ old('property_type_name') }}"
+                required
+                class="input-control w-full py-2 text-sm"
+                @if ($errors->has('property_type_name')) aria-invalid="true" aria-describedby="propertyTypeNameError" @endif
+              />
+              @error('property_type_name')
+                <p id="propertyTypeNameError" class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
+              @enderror
+            </div>
+            <div>
+              <label for="propertyTypeDescription" class="mb-1 block text-xs font-semibold text-luxe-primary">Description <span class="font-normal text-semantic-text-muted">(optional)</span></label>
+              <textarea
+                id="propertyTypeDescription"
+                name="property_type_description"
+                rows="3"
+                maxlength="5000"
+                class="input-control w-full py-2 text-sm"
+                @if ($errors->has('property_type_description')) aria-invalid="true" aria-describedby="propertyTypeDescriptionError" @endif
+              >{{ old('property_type_description') }}</textarea>
+              @error('property_type_description')
+                <p id="propertyTypeDescriptionError" class="mt-1 text-xs text-red-600" role="alert">{{ $message }}</p>
+              @enderror
+            </div>
+            <div class="flex justify-end gap-2 border-t border-semantic-border pt-4">
+              <button type="button" onclick="closePropertyTypeModal()" class="btn-secondary min-h-9 px-3.5 text-xs">Cancel</button>
+              <button type="submit" class="btn-primary min-h-9 px-3.5 text-xs">Create Type</button>
+            </div>
+          </form>
+        </div>
+      </div>
     @endif
 
     <!-- Modal: Create / Edit Property Listing -->
@@ -1493,7 +1609,7 @@
 
               <!-- Category / Listing Purpose -->
               <td class="py-3 px-3 whitespace-nowrap">
-                <div class="font-medium text-luxe-primary">${p.category}</div>
+                <div class="font-medium text-luxe-primary">${p.category}${p.type ? ` · ${p.type}` : ""}</div>
                 <div class="text-[11px] text-semantic-text-muted mt-0.5">
                   ${purposes.length ? `For ${purposes.join(" / ")}` : "No listing"}${areaSummary ? ` · <span class="tabular-nums">${areaSummary}</span>` : ""}
                 </div>
@@ -1555,9 +1671,14 @@
                     canEdit
                       ? `<a
                           href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
-                          class="px-2 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-slate-700 hover:bg-slate-100 border border-semantic-border transition-colors"
+                          title="Edit"
+                          aria-label="Edit"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
                         >
-                          Edit
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 1 1 3 3l-1.651 1.651m-3-3 3 3M3.75 21l3.75-.75 11.25-11.25-3-3L4.5 17.25 3.75 21Z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V6.75A2.25 2.25 0 0 1 6.75 4.5H12" />
+                          </svg>
                         </a>`
                       : ""
                   }
@@ -1654,7 +1775,7 @@
                       `<div class="font-heading text-lg font-bold text-luxe-primary tabular-nums">${formatCurrency(listing.price, listing.currency, listing.purpose)}</div>`
                     ).join("")
                   : `<div class="font-heading text-lg font-bold text-luxe-primary tabular-nums">No listing</div>`}
-                <div class="break-words text-[11px] text-semantic-text-muted">${p.category}${purposes.length ? ` · For ${purposes.join(" / ")}` : ""}</div>
+                <div class="break-words text-[11px] text-semantic-text-muted">${p.category}${p.type ? ` · ${p.type}` : ""}${purposes.length ? ` · For ${purposes.join(" / ")}` : ""}</div>
               </div>
             </div>
           </div>
@@ -1863,6 +1984,22 @@
 
       function closePropertyCategoryModal() {
         const modal = document.getElementById("propertyCategoryModal");
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function openPropertyTypeModal() {
+        const modal = document.getElementById("propertyTypeModal");
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        const nameInput = document.getElementById("propertyTypeName");
+        if (nameInput) nameInput.focus();
+      }
+
+      function closePropertyTypeModal() {
+        const modal = document.getElementById("propertyTypeModal");
         if (!modal) return;
         modal.classList.add("hidden");
         modal.classList.remove("flex");

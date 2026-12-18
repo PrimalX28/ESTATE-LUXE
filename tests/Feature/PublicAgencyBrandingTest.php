@@ -34,7 +34,13 @@ class PublicAgencyBrandingTest extends TestCase
             ->assertSee('<title>Riverside Realty — Contemporary Architectural Real Estate</title>', false)
             ->assertSee('aria-label="Riverside Realty Home"', false)
             ->assertSee('Riverside Realty presents residences')
-            ->assertSee('Riverside Realty. All rights reserved.', false);
+            ->assertSee('Riverside Realty. All rights reserved.', false)
+            ->assertSee('About Us · Curation')
+            ->assertSee('daylight—evaluated')
+            ->assertSee('→')
+            ->assertDontSee('ΓÇ', false)
+            ->assertDontSee('┬╖', false)
+            ->assertDontSee('ΓåÆ', false);
     }
 
     public function test_public_branding_falls_back_when_agency_settings_are_missing(): void

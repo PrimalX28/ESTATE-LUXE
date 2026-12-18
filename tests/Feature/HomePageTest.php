@@ -150,9 +150,82 @@ class HomePageTest extends TestCase
 
     public function test_homepage_shows_empty_state_when_no_eligible_properties_exist(): void
     {
-        $this->get(route('home'))
+        $response = $this->get(route('home'))
             ->assertOk()
             ->assertSee('No eligible properties are currently available.');
+
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="featured-listings"[^>]*>0<\/dd>/',
+            $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="studio-properties"[^>]*>0<\/dd>/',
+            $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="available-listings"[^>]*>0<\/dd>/',
+            $response->getContent()
+        );
+        $this->assertStringContainsString('data-about-metric="listing-value"', $response->getContent());
+    }
+
+    public function test_about_metrics_are_computed_from_approved_available_listings(): void
+    {
+        $studioCategory = PropertyCategory::create([
+            'name' => 'Studio',
+            'slug' => 'studio',
+            'is_active' => true,
+        ]);
+
+        $featured = $this->createProperty('Featured Residence', [
+            ['purpose' => 'sale', 'price' => 2500000.75, 'currency' => 'USD'],
+            ['purpose' => 'rent', 'price' => 1500, 'currency' => 'EUR'],
+        ]);
+        $featured->update(['is_featured' => true]);
+
+        $studio = $this->createProperty('Studio Residence', [
+            ['purpose' => 'sale', 'price' => 300000, 'currency' => 'MMK'],
+            ['purpose' => 'rent', 'price' => 500, 'currency' => 'USD'],
+        ]);
+        $studio->update([
+            'category_id' => $studioCategory->id,
+            'is_featured' => true,
+        ]);
+
+        $this->createProperty('Standard Residence', [
+            ['purpose' => 'sale', 'price' => 2000000, 'currency' => 'MMK'],
+        ]);
+
+        $this->createProperty('Reserved Residence', [
+            ['purpose' => 'sale', 'price' => 9000000, 'currency' => 'USD', 'listing_status' => 'reserved'],
+        ]);
+
+        $pending = $this->createProperty('Pending Residence', [
+            ['purpose' => 'sale', 'price' => 5000000, 'currency' => 'USD'],
+        ]);
+        $pending->update(['approval_status' => 'pending', 'is_featured' => true]);
+
+        $response = $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Available Listing Value')
+            ->assertSee('EUR 1,500')
+            ->assertSee('MMK 2,300,000')
+            ->assertSee('USD 2,500,500.75')
+            ->assertSee('Featured Listings')
+            ->assertSee('Available Listings');
+
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="featured-listings"[^>]*>4<\/dd>/',
+            $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="studio-properties"[^>]*>1<\/dd>/',
+            $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/<dd\b[^>]*data-about-metric="available-listings"[^>]*>5<\/dd>/',
+            $response->getContent()
+        );
     }
 
     public function test_homepage_shows_image_fallback_for_properties_without_media(): void
