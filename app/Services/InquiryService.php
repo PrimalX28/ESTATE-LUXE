@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\InquiryCustomerReplyMail;
 use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\InquiryMessage;
@@ -16,6 +17,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class InquiryService extends Common
 {
@@ -245,7 +248,8 @@ class InquiryService extends Common
     public function updateStatus(
         int $inquiryId,
         string $status,
-        ?string $reason = null
+        ?string $reason = null,
+        ?string $expectedCurrentStatus = null
     ): Inquiry {
         $activeRole = $this->resolveActiveRole();
         if (! in_array($activeRole, ['Admin', 'Agent'], true)) {
@@ -257,7 +261,13 @@ class InquiryService extends Common
             abort(403);
         }
 
-        return DB::transaction(function () use ($inquiryId, $status, $reason, $actor): Inquiry {
+        return DB::transaction(function () use (
+            $inquiryId,
+            $status,
+            $reason,
+            $expectedCurrentStatus,
+            $actor
+        ): Inquiry {
             $inquiry = $this->loadInquiryForAuthorization($inquiryId);
             Gate::authorize('updateStatus', $inquiry);
 
@@ -265,6 +275,10 @@ class InquiryService extends Common
                 ->lockForUpdate()
                 ->findOrFail($inquiryId);
             $previousStatus = $lockedInquiry->status;
+
+            if ($expectedCurrentStatus !== null && $previousStatus !== $expectedCurrentStatus) {
+                return $lockedInquiry;
+            }
 
             $updatedInquiry = $this->inquiryRepository->updateStatus($inquiryId, $status, $reason);
 
@@ -378,6 +392,44 @@ class InquiryService extends Common
         Gate::authorize('sendMessage', $inquiry);
 
         return $this->inquiryRepository->sendMessage($inquiryId, $message);
+    }
+
+    public function replyToCustomer(int $inquiryId, string $subject, string $message): void
+    {
+        $this->resolveActiveRole();
+        $inquiry = $this->loadInquiryForAuthorization($inquiryId);
+
+        Gate::authorize('replyToCustomer', $inquiry);
+
+        $customer = $inquiry->customer;
+        if (! $customer || blank($customer->email)) {
+            throw ValidationException::withMessages([
+                'email' => 'The customer does not have an email address.',
+            ]);
+        }
+
+        $subject = trim($subject);
+        $message = trim($message);
+
+        if ($subject === '') {
+            throw ValidationException::withMessages([
+                'subject' => 'A subject is required.',
+            ]);
+        }
+
+        if ($message === '') {
+            throw ValidationException::withMessages([
+                'message' => 'A reply message is required.',
+            ]);
+        }
+
+        Mail::to($customer->email)->send(new InquiryCustomerReplyMail($subject, $message));
+        $this->updateStatus(
+            $inquiryId,
+            'contacted',
+            'Agent emailed the customer.',
+            'new'
+        );
     }
 
     private function resolveActiveRole(): string

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\InquiryCustomerReplyMail;
 use App\Models\Address;
 use App\Models\Country;
 use App\Models\District;
@@ -20,9 +21,11 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use App\Repositories\InquiryRepository;
+use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -74,11 +77,16 @@ class InquiryFeatureTest extends TestCase
 
         $this->assertPolicyAllows($assignedAgent, 'updateStatus', $inquiry);
         $this->assertPolicyAllows($admin, 'sendMessage', $inquiry);
-        $this->assertPolicyAllows($assignedAgent, 'sendMessage', $inquiry);
+        $this->assertPolicyDenies($assignedAgent, 'sendMessage', $inquiry);
         $this->assertPolicyAllows($owner, 'sendMessage', $inquiry);
         $this->assertPolicyDenies($unassignedAgent, 'sendMessage', $inquiry);
         $this->assertPolicyDenies($otherCustomer, 'sendMessage', $inquiry);
         $this->assertPolicyDenies($unsupported, 'sendMessage', $inquiry);
+
+        $this->assertPolicyAllows($assignedAgent, 'replyToCustomer', $inquiry);
+        foreach ([$admin, $unassignedAgent, $owner, $otherCustomer, $unsupported] as $user) {
+            $this->assertPolicyDenies($user, 'replyToCustomer', $inquiry);
+        }
     }
 
     public function test_supported_role_inquiry_lists_are_allowed_and_unsupported_roles_are_denied(): void
@@ -234,6 +242,10 @@ class InquiryFeatureTest extends TestCase
         $this->assertStringContainsString($property->address->address_line, $content);
         $this->assertStringContainsString('555-0134', $content);
         $this->assertStringContainsString('I would like to schedule a property viewing.', $content);
+        $this->assertStringContainsString('id="inquiry-customer-reply-modal"', $content);
+        $this->assertStringContainsString('id="drawer-reply-to-customer-btn"', $content);
+        $this->assertStringNotContainsString('id="drawer-message-form"', $content);
+        $this->assertStringNotContainsString('id="drawer-message-input"', $content);
         $this->assertStringContainsString(route('properties.show', ['id' => $property->id]), $content);
         $this->assertStringContainsString(route('properties.image', $property->id), $content);
         $this->assertStringNotContainsString($otherCustomer->name, $content);
@@ -571,7 +583,7 @@ class InquiryFeatureTest extends TestCase
         $this->assertDatabaseCount('inquiry_status_history', 0);
     }
 
-    public function test_authorized_users_can_send_messages_and_sender_comes_from_authenticated_user(): void
+    public function test_admin_and_customer_can_send_messages_but_assigned_agents_cannot(): void
     {
         $admin = $this->createUserWithRole('Admin');
         $agent = $this->createUserWithRole('Agent');
@@ -587,6 +599,7 @@ class InquiryFeatureTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession(['active_role_id' => $admin->roles()->where('roles.name', 'Admin')->value('roles.id')])
             ->post(route('role.inquiries.messages.store', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
                 'message' => 'Hello from the admin',
                 'sender_id' => $agent->id,
@@ -600,6 +613,7 @@ class InquiryFeatureTest extends TestCase
         ]);
 
         $this->actingAs($owner)
+            ->withSession(['active_role_id' => $owner->roles()->where('roles.name', CustomerRole::NAME)->value('roles.id')])
             ->post(route('role.inquiries.messages.store', ['roleSlug' => 'customer', 'id' => $inquiry->id]), [
                 'message' => 'Hello from the owner',
                 'sender_id' => $admin->id,
@@ -613,16 +627,93 @@ class InquiryFeatureTest extends TestCase
         ]);
 
         $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agent->roles()->where('roles.name', 'Agent')->value('roles.id')])
             ->post(route('role.inquiries.messages.store', ['roleSlug' => 'agent', 'id' => $inquiry->id]), [
                 'message' => 'Hello from the agent',
             ])
-            ->assertRedirect();
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('inquiry_messages', [
+        $this->assertDatabaseCount('inquiry_messages', 2);
+    }
+
+    public function test_assigned_agent_emails_the_inquiry_customer_not_a_submitted_recipient(): void
+    {
+        Mail::fake();
+
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $agentRole = $agent->roles()->where('roles.name', 'Agent')->firstOrFail();
+        $inquiry = $this->createInquiry($owner);
+
+        InquiryAssignment::create([
             'inquiry_id' => $inquiry->id,
-            'sender_id' => $agent->id,
-            'message' => 'Hello from the agent',
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
         ]);
+
+        $subject = 'Re: Property availability';
+        $message = "Dear {$owner->name},\n\nThank you for your interest in our property.\n\nBest regards,\nEstate Luxe Team";
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('role.inquiries.email-reply.store', [
+                'roleSlug' => AdminDashboardAccess::slugFor($agentRole),
+                'id' => $inquiry->id,
+            ]), [
+                'subject' => $subject,
+                'message' => $message,
+                'email' => 'attacker@example.com',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('email_reply_sent', true);
+
+        Mail::assertSent(InquiryCustomerReplyMail::class, function (InquiryCustomerReplyMail $mail) use ($owner, $subject, $message): bool {
+            $html = $mail->render();
+
+            return $mail->hasTo($owner->email)
+                && $mail->replySubject === $subject
+                && $mail->replyMessage === $message
+                && str_contains($html, 'ESTATE')
+                && str_contains($html, 'LUXE')
+                && str_contains($html, e("Dear {$owner->name},"))
+                && str_contains($html, e('Thank you for your interest in our property.'));
+        });
+
+        $this->assertDatabaseCount('inquiry_messages', 0);
+        $this->assertDatabaseHas('inquiries', [
+            'id' => $inquiry->id,
+            'status' => 'contacted',
+        ]);
+        $this->assertDatabaseHas('inquiry_status_history', [
+            'inquiry_id' => $inquiry->id,
+            'previous_status' => 'new',
+            'new_status' => 'contacted',
+            'reason' => 'Agent emailed the customer.',
+        ]);
+    }
+
+    public function test_unassigned_agent_cannot_email_an_inquiry_customer(): void
+    {
+        Mail::fake();
+
+        $owner = $this->createUserWithRole(CustomerRole::NAME);
+        $agent = $this->createUserWithRole('Agent');
+        $inquiry = $this->createInquiry($owner);
+
+        $this->actingAs($agent)
+            ->post(route('role.inquiries.email-reply.store', [
+                'roleSlug' => 'agent',
+                'id' => $inquiry->id,
+            ]), [
+                'subject' => 'Re: Your inquiry',
+                'message' => 'A reply',
+            ])
+            ->assertNotFound();
+
+        Mail::assertNothingSent();
     }
 
     public function test_customer_cannot_send_message_through_admin_inquiry_route(): void

@@ -465,9 +465,10 @@
                                             'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold',
                                             'border-sky-100 bg-sky-50 text-sky-700' => $inquiryStatus === 'new',
                                             'border-sky-100 bg-sky-50 text-sky-700' => $inquiryStatus === 'in_progress',
+                                            'border-teal-100 bg-teal-50 text-teal-700' => $inquiryStatus === 'contacted',
                                             'border-violet-100 bg-violet-50 text-violet-700' => $inquiryStatus === 'waiting_for_customer',
                                             'border-emerald-100 bg-emerald-50 text-emerald-700' => $inquiryStatus === 'closed',
-                                            'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($inquiryStatus, ['new', 'in_progress', 'waiting_for_customer', 'closed'], true),
+                                            'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($inquiryStatus, ['new', 'contacted', 'in_progress', 'waiting_for_customer', 'closed'], true),
                                         ])>{{ ucwords(str_replace('_', ' ', (string) $inquiry->status)) }}</span>
                                     </div>
                                 </div>

@@ -1,6 +1,8 @@
 @php
     $isAdminInquiryView = ($activeRole?->name ?? null) === 'Admin';
     $isAgentInquiryView = ($activeRole?->name ?? null) === 'Agent';
+    $showCustomerReplyModal = $isAgentInquiryView
+        && old('email_reply_form') === '1';
 @endphp
 
 @extends('layouts.app')
@@ -15,6 +17,25 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        #inquiry-customer-reply-modal {
+            width: min(42rem, calc(100vw - 2rem));
+            max-width: calc(100vw - 2rem);
+            max-height: calc(100dvh - 2rem);
+            margin: auto;
+            padding: 0;
+            border: 1px solid #E2E8F0;
+            border-radius: 0.9rem;
+            background: #FFFFFF;
+            color: #0F172A;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+        }
+
+        #inquiry-customer-reply-modal::backdrop {
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(3px);
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -197,13 +218,14 @@
                             >
                                 <option value="" @selected(in_array(($filters['status'] ?? 'ALL'), ['ALL', ''], true))>All Statuses</option>
                                 <option value="new" @selected(($filters['status'] ?? '') === 'new')>New</option>
+                                <option value="contacted" @selected(($filters['status'] ?? '') === 'contacted')>Contacted</option>
                                 <option value="in_progress" @selected(($filters['status'] ?? '') === 'in_progress')>In Progress</option>
                                 <option value="waiting_for_customer" @selected(($filters['status'] ?? '') === 'waiting_for_customer')>Waiting for Customer</option>
                                 <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Closed</option>
                             </select>
                         </div>
 
-                        @if ($isAdminInquiryView)
+                        @if ($isAdminInquiryView || ! $isAgentInquiryView)
                         <!-- Filter: Assigned Agent -->
                         <div class="xl:col-span-2">
                             <label for="filter-agent" class="block text-xs font-medium text-[#0F172A] mb-1.5">Assigned Agent</label>
@@ -415,6 +437,7 @@
                             <label for="drawer-status-select" class="text-xs font-medium text-[#64748B]">Status:</label>
                             <select id="drawer-status-select" onchange="promptStatusChange(this.value)" class="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
                                 <option value="new">New</option>
+                                <option value="contacted">Contacted</option>
                                 <option value="in_progress">In Progress</option>
                                 <option value="waiting_for_customer">Waiting for Customer</option>
                                 <option value="closed">Closed</option>
@@ -514,25 +537,42 @@
                                 —
                             </dd>
                             <div class="pt-3 space-y-3">
-                                <h4 class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Conversation</h4>
-                                <div id="drawer-message-history" role="log" aria-live="polite" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
-                                <form id="drawer-message-form" onsubmit="event.preventDefault(); sendInquiryMessage();" class="space-y-2">
-                                    <label for="drawer-message-input" class="sr-only">Write a reply</label>
-                                    <textarea
-                                        id="drawer-message-input"
-                                        rows="3"
-                                        maxlength="5000"
-                                        oninput="clearInquiryMessageError()"
-                                        placeholder="Write a reply..."
-                                        class="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] resize-y"
-                                    ></textarea>
-                                    <div class="flex items-center justify-between gap-3">
-                                        <p id="drawer-message-error" role="alert" class="hidden text-xs text-[#DC2626]"></p>
-                                        <button type="submit" id="drawer-message-send-btn" class="shrink-0 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium disabled:opacity-60 disabled:cursor-not-allowed">
-                                            Send
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Conversation</h4>
+                                    @if ($isAgentInquiryView)
+                                        <button
+                                            type="button"
+                                            id="drawer-reply-to-customer-btn"
+                                            aria-haspopup="dialog"
+                                            aria-controls="inquiry-customer-reply-modal"
+                                            class="px-3 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors"
+                                        >
+                                            Reply to customer
                                         </button>
-                                    </div>
-                                </form>
+                                    @endif
+                                </div>
+                                <div id="drawer-message-history" role="log" aria-live="polite" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+                                @if ($isAdminInquiryView)
+                                    <form id="drawer-message-form" onsubmit="event.preventDefault(); sendInquiryMessage();" class="space-y-2">
+                                        <label for="drawer-message-input" class="sr-only">Write a reply</label>
+                                        <textarea
+                                            id="drawer-message-input"
+                                            rows="3"
+                                            maxlength="5000"
+                                            oninput="clearInquiryMessageError()"
+                                            placeholder="Write a reply..."
+                                            class="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] resize-y"
+                                        ></textarea>
+                                        <div class="flex items-center justify-between gap-3">
+                                            <p id="drawer-message-error" role="alert" class="hidden text-xs text-[#DC2626]"></p>
+                                            <button type="submit" id="drawer-message-send-btn" class="shrink-0 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium disabled:opacity-60 disabled:cursor-not-allowed">
+                                                Send
+                                            </button>
+                                        </div>
+                                    </form>
+                                @elseif ($isAgentInquiryView)
+                                    <p class="text-xs text-[#64748B]">Conversation messages are view-only. Use email to reply to the customer.</p>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -556,6 +596,103 @@
             </div>
         </div>
     </div>
+
+    @if ($isAgentInquiryView)
+        <dialog
+            id="inquiry-customer-reply-modal"
+            class="overflow-y-auto"
+            aria-labelledby="inquiry-customer-reply-heading"
+            aria-describedby="inquiry-customer-reply-description"
+        >
+            <div class="border-b border-[#E2E8F0] px-5 py-4 sm:px-6">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="inquiry-customer-reply-heading" class="font-heading text-lg font-semibold text-[#0F172A]">Reply to customer</h2>
+                        <p id="inquiry-customer-reply-description" class="mt-1 text-sm text-[#64748B]">Send an email directly to the customer.</p>
+                    </div>
+                    <button
+                        type="button"
+                        data-customer-reply-close
+                        class="rounded-md px-2 py-1 text-2xl leading-none text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A]"
+                        aria-label="Close email form"
+                    >&times;</button>
+                </div>
+            </div>
+
+            <form
+                id="inquiry-customer-reply-form"
+                method="POST"
+                action="{{ route('role.inquiries.email-reply.store', [
+                    'roleSlug' => request()->route('roleSlug'),
+                    'id' => '__INQUIRY_ID__',
+                ]) }}"
+                class="space-y-4 p-5 sm:p-6"
+            >
+                @csrf
+                <input type="hidden" name="email_reply_form" value="1">
+                <input type="hidden" name="reply_inquiry_id" id="customer-reply-inquiry-id">
+
+                <div>
+                    <label for="customer-reply-to" class="mb-1.5 block text-sm font-medium text-[#0F172A]">To</label>
+                    <input
+                        id="customer-reply-to"
+                        type="email"
+                        readonly
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5 text-sm text-[#475569]"
+                    >
+                    @if (old('email_reply_form') === '1')
+                        <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
+                    @endif
+                </div>
+
+                <div>
+                    <label for="customer-reply-subject" class="mb-1.5 block text-sm font-medium text-[#0F172A]">Subject</label>
+                    <input
+                        id="customer-reply-subject"
+                        name="subject"
+                        type="text"
+                        maxlength="255"
+                        required
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20"
+                    >
+                    @if (old('email_reply_form') === '1')
+                        <x-input-error :messages="$errors->get('subject')" class="mt-1.5" />
+                    @endif
+                </div>
+
+                <div>
+                    <label for="customer-reply-message" class="mb-1.5 block text-sm font-medium text-[#0F172A]">Message</label>
+                    <textarea
+                        id="customer-reply-message"
+                        name="message"
+                        rows="9"
+                        maxlength="5000"
+                        required
+                        class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm leading-6 text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20"
+                    ></textarea>
+                    @if (old('email_reply_form') === '1')
+                        <x-input-error :messages="$errors->get('message')" class="mt-1.5" />
+                    @endif
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+                    <button
+                        type="button"
+                        data-customer-reply-close
+                        class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0F172A] transition hover:bg-slate-50"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1E293B]"
+                    >
+                        Send email
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    @endif
 
     <!-- ======================================================================
          4G. AGENT ASSIGNMENT MODAL
@@ -695,6 +832,7 @@
         $statusLabels = [
             'new' => 'New',
             'assigned' => 'Assigned',
+            'contacted' => 'Contacted',
             'in_progress' => 'In Progress',
             'waiting_for_customer' => 'Waiting for Customer',
             'closed' => 'Closed',
@@ -830,6 +968,7 @@
         const inquiryUnassignUrl = @json(route('role.inquiries.assign.destroy', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
         const inquiryMessageHistoryUrl = @json(route('role.inquiries.show', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
         const inquiryMessageSendUrl = @json(route('role.inquiries.messages.store', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
+        const inquiryCustomerReplyUrl = @json(route('role.inquiries.email-reply.store', ['roleSlug' => request()->route('roleSlug'), 'id' => '__INQUIRY_ID__']));
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const currentUserId = @json(auth()->id());
         const currentUserName = @json(auth()->user()?->name ?? 'You');
@@ -837,12 +976,14 @@
         // Map the backend status values to the status labels used by the UI.
         const inquiryStatusLabels = {
             new: 'New',
+            contacted: 'Contacted',
             in_progress: 'In Progress',
             waiting_for_customer: 'Waiting for Customer',
             closed: 'Closed',
         };
         const inquiryStatusValues = {
             'New': 'new',
+            'Contacted': 'contacted',
             'In Progress': 'in_progress',
             'Waiting for Customer': 'waiting_for_customer',
             'Closed': 'closed',
@@ -859,11 +1000,12 @@
         let statusUpdateInFlight = false;
         let forceZeroRecordsDemo = false;
 
-        // Status Badge Helper (Strictly: New, Assigned, In Progress, Closed)
+        // Status Badge Helper
         function renderStatusBadge(status) {
             const styles = {
                 'New': 'bg-[#B49155]/12 text-[#8E6F38] border-[#B49155]/35',
                 'Assigned': 'bg-slate-100 text-[#0F172A] border-slate-300',
+                'Contacted': 'bg-teal-50 text-teal-700 border-teal-200',
                 'In Progress': 'bg-amber-50 text-[#D97706] border-amber-200',
                 'Waiting for Customer': 'bg-blue-50 text-blue-700 border-blue-200',
                 'Closed': 'bg-emerald-50 text-[#16A34A] border-emerald-200'
@@ -871,6 +1013,7 @@
             const dots = {
                 'New': 'bg-[#B49155]',
                 'Assigned': 'bg-[#0F172A]',
+                'Contacted': 'bg-teal-600',
                 'In Progress': 'bg-[#D97706]',
                 'Waiting for Customer': 'bg-blue-600',
                 'Closed': 'bg-[#16A34A]'
@@ -1250,6 +1393,8 @@
         // ======================================================================
         function clearInquiryMessageError() {
             const error = document.getElementById('drawer-message-error');
+            if (!error) return;
+
             error.textContent = '';
             error.classList.add('hidden');
         }
@@ -1533,8 +1678,11 @@
             }
 
             activeInquiryId = item.id;
+            const messageInput = document.getElementById('drawer-message-input');
             if (messageComposerInquiryId !== item.id) {
-                document.getElementById('drawer-message-input').value = '';
+                if (messageInput) {
+                    messageInput.value = '';
+                }
                 messageComposerInquiryId = item.id;
             }
             clearInquiryMessageError();
@@ -1605,6 +1753,41 @@
 
             document.getElementById('details-drawer-overlay').classList.remove('hidden');
             loadInquiryMessages(item);
+        }
+
+        function openCustomerReplyModal(preserveDraft = false) {
+            if (!isAgentInquiryView) return;
+
+            const inquiry = inquiries.find(i => i.id === activeInquiryId);
+            if (!inquiry) {
+                showFlash('error', 'Select an inquiry before replying to the customer.');
+                return;
+            }
+            if (!inquiry.customerEmail) {
+                showFlash('error', 'The customer does not have an email address.');
+                return;
+            }
+
+            const modal = document.getElementById('inquiry-customer-reply-modal');
+            const form = document.getElementById('inquiry-customer-reply-form');
+            const subjectInput = document.getElementById('customer-reply-subject');
+            const messageInput = document.getElementById('customer-reply-message');
+            const inquiryIdInput = document.getElementById('customer-reply-inquiry-id');
+
+            document.getElementById('customer-reply-to').value = inquiry.customerEmail;
+            const defaultSubject = `Re: ${inquiry.subject || 'Property inquiry'}`;
+            subjectInput.value = preserveDraft
+                ? @json(old('subject', ''))
+                : defaultSubject.slice(0, 255);
+            messageInput.value = preserveDraft
+                ? @json(old('message', ''))
+                : `Dear ${inquiry.customerName || 'Customer'},\n\nThank you for your interest in our property.\n\nBest regards,\nEstate Luxe Team`;
+            inquiryIdInput.value = String(inquiry.id);
+            form.action = inquiryCustomerReplyUrl.replace('__INQUIRY_ID__', inquiry.id);
+
+            if (!modal.open) {
+                modal.showModal();
+            }
         }
 
         function closeDetailsDrawer() {
@@ -2034,6 +2217,32 @@
         });
 
         // Initial Render
+        @if ($isAgentInquiryView)
+            const customerReplyButton = document.getElementById('drawer-reply-to-customer-btn');
+            const customerReplyModal = document.getElementById('inquiry-customer-reply-modal');
+            customerReplyButton?.addEventListener('click', () => openCustomerReplyModal());
+            customerReplyModal?.querySelectorAll('[data-customer-reply-close]').forEach((button) => {
+                button.addEventListener('click', () => customerReplyModal.close());
+            });
+            customerReplyModal?.addEventListener('click', (event) => {
+                if (event.target === customerReplyModal) {
+                    customerReplyModal.close();
+                }
+            });
+
+            @if ($showCustomerReplyModal)
+                const replyInquiryId = Number(@json(old('reply_inquiry_id')));
+                if (Number.isSafeInteger(replyInquiryId) && replyInquiryId > 0) {
+                    openDetailsDrawer(replyInquiryId);
+                    openCustomerReplyModal(true);
+                }
+            @endif
+        @endif
+
+        @if (session('email_reply_sent'))
+            showFlash('success', 'Email sent to the customer.');
+        @endif
+
         document.addEventListener('DOMContentLoaded', renderInquiries);
     </script>
 @endsection

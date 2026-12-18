@@ -292,6 +292,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::post('/{id}/messages', [InquiryController::class, 'sendMessage'])
                     ->whereNumber('id')
                     ->name('messages.store');
+
+                Route::post('/{id}/email-reply', [InquiryController::class, 'replyToCustomer'])
+                    ->whereNumber('id')
+                    ->name('email-reply.store');
             });
 
         Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])

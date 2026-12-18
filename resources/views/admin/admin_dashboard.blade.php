@@ -267,10 +267,11 @@
                                                             <span @class([
                                                                 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border',
                                                                 'bg-amber-50 text-amber-700 border-amber-200' => $inquiry->status === 'new',
+                                                                'bg-teal-50 text-teal-700 border-teal-200' => $inquiry->status === 'contacted',
                                                                 'bg-blue-50 text-blue-700 border-blue-200' => $inquiry->status === 'in_progress',
                                                                 'bg-violet-50 text-violet-700 border-violet-200' => $inquiry->status === 'waiting_for_customer',
                                                                 'bg-emerald-50 text-emerald-700 border-emerald-200' => $inquiry->status === 'closed',
-                                                                'bg-slate-50 text-slate-700 border-slate-200' => ! in_array($inquiry->status, ['new', 'in_progress', 'waiting_for_customer', 'closed'], true),
+                                                                'bg-slate-50 text-slate-700 border-slate-200' => ! in_array($inquiry->status, ['new', 'contacted', 'in_progress', 'waiting_for_customer', 'closed'], true),
                                                             ])>
                                                                 {{ $inquiry->status ? ucwords(str_replace('_', ' ', $inquiry->status)) : '—' }}
                                                             </span>

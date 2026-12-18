@@ -67,8 +67,12 @@ class InquiryPolicy
     public function sendMessage(User $user, Inquiry $inquiry): bool
     {
         return $this->isAdmin($user)
-            || $this->isAssignedAgent($user, $inquiry)
             || $this->isOwner($user, $inquiry);
+    }
+
+    public function replyToCustomer(User $user, Inquiry $inquiry): bool
+    {
+        return $this->isAssignedAgent($user, $inquiry);
     }
 
     protected function isAssignedAgent(User $user, Inquiry $inquiry): bool

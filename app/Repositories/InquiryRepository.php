@@ -22,6 +22,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 {
     private const ALLOWED_STATUSES = [
         'new',
+        'contacted',
         'in_progress',
         'waiting_for_customer',
         'closed',
@@ -232,7 +233,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
                 COUNT(CASE WHEN status = ? THEN 1 END) AS in_progress_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS waiting_for_customer_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS closed_inquiries',
-                self::ALLOWED_STATUSES
+                ['new', 'in_progress', 'waiting_for_customer', 'closed']
             )
             ->first();
 

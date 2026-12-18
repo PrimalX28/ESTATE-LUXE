@@ -43,6 +43,7 @@ class InquiryController extends Controller
             'status' => ['nullable', 'string', Rule::in([
                 'ALL',
                 'new',
+                'contacted',
                 'in_progress',
                 'waiting_for_customer',
                 'closed',
@@ -239,6 +240,7 @@ class InquiryController extends Controller
                 'string',
                 Rule::in([
                     'new',
+                    'contacted',
                     'in_progress',
                     'waiting_for_customer',
                     'closed',
@@ -271,6 +273,25 @@ class InquiryController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Message sent successfully.');
+    }
+
+    public function replyToCustomer(Request $request, $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $inquiryId = (int) $request->route('id');
+        $this->service->replyToCustomer(
+            $inquiryId,
+            $validated['subject'],
+            $validated['message']
+        );
+
+        return redirect()
+            ->back()
+            ->with('email_reply_sent', true);
     }
 
     private function validateAgentId(int $agentId): int

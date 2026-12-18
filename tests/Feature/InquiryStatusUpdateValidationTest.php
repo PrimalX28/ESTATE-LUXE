@@ -44,6 +44,7 @@ class InquiryStatusUpdateValidationTest extends TestCase
         $page->assertSee('inquiryStatusUpdateUrl.replace(\'__INQUIRY_ID__\', inquiry.id)', false);
         $page->assertSee('body: JSON.stringify({ status: newStatus })', false);
         $page->assertSee('<option value="new">New</option>', false);
+        $page->assertSee('<option value="contacted">Contacted</option>', false);
         $page->assertSee('<option value="in_progress">In Progress</option>', false);
         $page->assertSee('<option value="waiting_for_customer">Waiting for Customer</option>', false);
         $page->assertSee('<option value="closed">Closed</option>', false);
@@ -82,6 +83,18 @@ class InquiryStatusUpdateValidationTest extends TestCase
         $this->assertDatabaseHas('inquiries', [
             'id' => $inquiry->id,
             'status' => 'waiting_for_customer',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('role.inquiries.status.update', [
+                'roleSlug' => 'admin',
+                'id' => $inquiry->id,
+            ]), ['status' => 'contacted'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('inquiries', [
+            'id' => $inquiry->id,
+            'status' => 'contacted',
         ]);
     }
 
