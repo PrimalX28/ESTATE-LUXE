@@ -119,11 +119,28 @@ class PropertyServiceRequest extends FormRequest
             $rules['address_id'] = ['prohibited'];
             $rules += $this->inlineAddressRules();
         } else {
+            $addressExistsRule = Rule::exists('addresses', 'id')
+                ->whereNotNull('ward_id');
+
+            if (($this->isMethod('put') || $this->isMethod('patch')) && ! $this->isFeaturedAdmin()) {
+                $user = $this->user();
+
+                if ($user instanceof User) {
+                    $addressExistsRule->where(fn ($query) => $query->whereIn(
+                        'id',
+                        Property::query()
+                            ->whereHas('assignments', fn ($assignmentQuery) => $assignmentQuery
+                                ->where('agent_id', $user->getKey())
+                                ->whereNull('unassigned_at'))
+                            ->select('address_id')
+                    ));
+                }
+            }
+
             $rules['address_id'] = [
                 'required',
                 'integer',
-                Rule::exists('addresses', 'id')
-                    ->whereNotNull('ward_id'),
+                $addressExistsRule,
             ];
 
             if ($this->isMethod('put') || $this->isMethod('patch')) {
@@ -210,6 +227,20 @@ class PropertyServiceRequest extends FormRequest
                     'mimes:jpg,jpeg,png,webp',
                     'max:5120',
                 ],
+
+                'listing_prices' => ['sometimes', 'array'],
+                'listing_prices.*' => [
+                    'required',
+                    'numeric',
+                    'gt:0',
+                    'max:9999999999999.99',
+                    'decimal:0,2',
+                ],
+
+                'media_ids' => ['sometimes', 'array'],
+                'media_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+                'positions' => ['sometimes', 'array'],
+                'positions.*' => ['required', 'integer', 'min:1', 'distinct'],
             ];
         }
 

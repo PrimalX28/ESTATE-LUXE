@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AppNotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class PropertyListingService extends Common
 {
@@ -54,6 +55,8 @@ class PropertyListingService extends Common
             $property = Property::query()
                 ->lockForUpdate()
                 ->findOrFail($propertyId);
+            Gate::forUser($actor)->authorize('update', $property);
+
             $listing = PropertyListing::query()
                 ->where('property_id', $propertyId)
                 ->whereKey($listingId)

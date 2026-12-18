@@ -19,6 +19,8 @@
         'bathrooms',
         'garage_spaces',
         'description',
+        'price',
+        'listing_prices',
         'image',
         'images',
         'media_ids',
@@ -36,6 +38,11 @@
     ) {
         $propertyEditFirstErrorField = 'gallery-order-controls';
     }
+
+    if (collect($errors->getMessages())->keys()->contains(fn ($field) =>
+        str_starts_with($field, 'listing_prices.'))) {
+        $propertyEditFirstErrorField = 'price';
+    }
 @endphp
 
 @section('content')
@@ -48,7 +55,7 @@
     />
 
     <x-crud.panel>
-        <form id="property-edit-form" action="{{ route('properties.update', $data->id) }}" method="POST" class="space-y-5" enctype="multipart/form-data">
+        <form id="property-edit-form" action="{{ route('properties.update', $selectedListingId !== null ? ['id' => $data->id, 'listing_id' => $selectedListingId] : ['id' => $data->id]) }}" method="POST" class="space-y-5" enctype="multipart/form-data">
             @if ($errors->any())
                 <div role="alert" aria-labelledby="property-edit-validation-heading" class="rounded-xl border border-status-danger-border bg-status-danger-background p-4">
                     <h2 id="property-edit-validation-heading" class="text-sm font-semibold text-status-danger-foreground">
@@ -70,14 +77,43 @@
 
             @include('properties._form')
 
-            <div class="border-t border-semantic-border pt-5">
-                <x-crud.form-actions
-                    style="margin-top: 0;"
-                    :cancel-url="route('role.property-management', ['roleSlug' => $roleSlugs[$activeRole->id]])"
-                    submit-label="Save changes"
-                    loading-label="Saving changes"
-                />
-            </div>
+            @if ($propertyListings->isNotEmpty())
+                <section id="price" class="surface-card p-5 sm:col-span-2 sm:p-6" aria-labelledby="property-listings-heading">
+                    <div class="border-b border-semantic-border pb-4">
+                        <h2 id="property-listings-heading" class="font-heading text-base font-semibold text-semantic-text-primary">Property Listings</h2>
+                        <p class="mt-1 text-sm text-semantic-text-muted">Update each listing price as part of these property changes.</p>
+                    </div>
+
+                    <div class="mt-5 space-y-4">
+                        @foreach ($propertyListings as $listing)
+                            <div class="flex flex-col gap-4 rounded-xl border border-semantic-border bg-semantic-page p-4 sm:flex-row sm:items-end sm:justify-between">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-semantic-text-primary">{{ ucfirst($listing->purpose) }} listing</h3>
+                                    <p class="mt-1 text-xs text-semantic-text-muted">{{ $listing->currency }} · {{ ucfirst($listing->listing_status) }}</p>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label for="listing-price-{{ $listing->id }}" class="field-label">Price ({{ $listing->currency }})</label>
+                                    <input
+                                        id="listing-price-{{ $listing->id }}"
+                                        name="listing_prices[{{ $listing->id }}]"
+                                        type="number"
+                                        class="input-control w-full sm:w-56"
+                                        value="{{ old('listing_prices.'.$listing->id, $listing->price) }}"
+                                        min="0.01"
+                                        max="9999999999999.99"
+                                        step="0.01"
+                                        required
+                                    >
+                                    <x-input-error :messages="$errors->get('listing_prices.'.$listing->id)" />
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            <div id="gallery-reorder-hidden-fields"></div>
         </form>
 
         <section class="surface-card mt-5 p-5 sm:p-6" aria-labelledby="property-gallery-heading">
@@ -87,22 +123,11 @@
             </div>
 
             @if ($propertyImages->isNotEmpty())
-                <form
-                    id="gallery-reorder-form"
-                    action="{{ route('properties.images.reorder', ['id' => $data->id]) }}"
-                    method="POST"
-                    class="mt-5"
-                    data-gallery-reorder-form
-                >
-                    @csrf
-                    @method('PUT')
-                    <div id="gallery-reorder-hidden-fields"></div>
-                    <div id="gallery-order-controls" class="mb-4 flex flex-col gap-3 rounded-xl border border-semantic-border bg-semantic-page p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div id="gallery-order-controls" class="mt-5 mb-4 flex flex-col gap-3 rounded-xl border border-semantic-border bg-semantic-page p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <p class="text-sm font-medium text-semantic-text-primary">Drag images to reorder</p>
-                            <p class="mt-1 text-xs text-semantic-text-muted">You can also choose a unique position for each image, then save the order. Position selectors work without JavaScript.</p>
+                            <p class="mt-1 text-xs text-semantic-text-muted">You can also choose a unique position for each image. All changes are saved with the button below.</p>
                         </div>
-                        <button type="submit" class="btn-primary shrink-0">Save Gallery Order</button>
                     </div>
                     @php
                         $galleryOrderErrors = collect($errors->getMessages())
@@ -116,8 +141,6 @@
                             @endforeach
                         </div>
                     @endif
-                </form>
-
                 <div id="gallery-sortable-items" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-describedby="gallery-order-controls">
                     @foreach ($propertyImages as $galleryImage)
                         <figure class="min-w-0 overflow-hidden rounded-xl border border-semantic-border bg-semantic-page" data-gallery-sort-item data-media-id="{{ $galleryImage->id }}">
@@ -162,7 +185,7 @@
                                 <select
                                     id="gallery-position-{{ $galleryImage->id }}"
                                     name="positions[{{ $galleryImage->id }}]"
-                                    form="gallery-reorder-form"
+                                    form="property-edit-form"
                                     class="input-control w-20 py-1 text-sm"
                                     data-gallery-position
                                     required
@@ -206,6 +229,11 @@
                 </p>
             @endif
         </section>
+
+        <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <a href="{{ route('role.property-management', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}" class="btn-secondary">Cancel</a>
+            <x-loading-button form="property-edit-form" loading="Saving changes">Save changes</x-loading-button>
+        </div>
 
     </x-crud.panel>
 </div>
@@ -394,6 +422,8 @@
     (() => {
         const additionalImagesInput = document.getElementById('additional-property-images');
         const additionalImagesHelp = document.getElementById('additional-property-images-help');
+        const imageDropzone = document.getElementById('property-image-dropzone');
+        const browseImagesButton = document.getElementById('browse-property-images');
 
         if (additionalImagesInput && additionalImagesHelp) {
             const remainingSlots = Number(additionalImagesInput.dataset.remainingSlots || 0);
@@ -410,6 +440,43 @@
                     ? `${selectedCount} image${selectedCount === 1 ? '' : 's'} selected. Existing gallery images will be kept.`
                     : `Add up to ${remainingSlots} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.`;
             });
+
+            if (imageDropzone && browseImagesButton && !additionalImagesInput.disabled) {
+                const clearDropzoneState = () => {
+                    imageDropzone.classList.remove('border-slate-500', 'bg-slate-100');
+                };
+
+                browseImagesButton.addEventListener('click', () => additionalImagesInput.click());
+
+                imageDropzone.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    if (event.dataTransfer) {
+                        event.dataTransfer.dropEffect = 'copy';
+                    }
+                    imageDropzone.classList.add('border-slate-500', 'bg-slate-100');
+                });
+
+                imageDropzone.addEventListener('dragleave', (event) => {
+                    if (!event.relatedTarget || !imageDropzone.contains(event.relatedTarget)) {
+                        clearDropzoneState();
+                    }
+                });
+
+                imageDropzone.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    clearDropzoneState();
+
+                    const files = event.dataTransfer?.files;
+                    if (!files?.length) {
+                        return;
+                    }
+
+                    const transfer = new DataTransfer();
+                    Array.from(files).forEach((file) => transfer.items.add(file));
+                    additionalImagesInput.files = transfer.files;
+                    additionalImagesInput.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
         }
 
         document.querySelectorAll('[data-property-gallery-image]').forEach((image) => {
@@ -422,10 +489,10 @@
         });
 
         const galleryList = document.getElementById('gallery-sortable-items');
-        const reorderForm = document.getElementById('gallery-reorder-form');
+        const propertyEditForm = document.getElementById('property-edit-form');
         const hiddenOrderFields = document.getElementById('gallery-reorder-hidden-fields');
 
-        if (galleryList && reorderForm && hiddenOrderFields) {
+        if (galleryList && propertyEditForm && hiddenOrderFields) {
             let draggedItem = null;
 
             const syncGalleryOrder = () => {

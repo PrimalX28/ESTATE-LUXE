@@ -189,6 +189,52 @@ class AgentDashboardTest extends TestCase
         $this->assertSame(18, substr_count($response->getContent(), 'data-kpi-card="metric"'));
     }
 
+    public function test_agent_property_management_renders_a_separate_row_for_each_assigned_listing(): void
+    {
+        $agent = $this->createAgent('Agent with dual-purpose property');
+        $property = $this->createProperty($agent, 'Sale and Rent Property');
+        $this->assignProperty($property, $agent);
+
+        $saleListing = PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 250000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $rentListing = PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'rent',
+            'price' => 1500,
+            'currency' => 'MMK',
+            'listing_status' => 'rented',
+        ]);
+
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $roleId])
+            ->get(route('role.property-management', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertSee('Sale and Rent Property')
+            ->assertSee('data-listing-id="'.$saleListing->id.'"', false)
+            ->assertSee('data-listing-id="'.$rentListing->id.'"', false)
+            ->assertSee('href="'.route('properties.edit', [
+                'id' => $property->id,
+                'listing_id' => $saleListing->id,
+            ]).'"', false)
+            ->assertSee('href="'.route('properties.edit', [
+                'id' => $property->id,
+                'listing_id' => $rentListing->id,
+            ]).'"', false)
+            ->assertSee('Sale')
+            ->assertSee('Rent')
+            ->assertSee('MMK 250,000.00')
+            ->assertSee('MMK 1,500.00')
+            ->assertSee('Available')
+            ->assertSee('Rented');
+    }
+
     public function test_agent_additional_administration_permissions_render_metric_cards(): void
     {
         $agent = $this->createAgent('Agent with Administration Access');

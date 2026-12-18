@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Role;
 use App\Models\PropertyCategory;
 use App\Models\AgencySetting;
+use App\Models\Address;
 use App\Models\Country;
 use App\Models\Media;
 use App\Models\User;
@@ -140,9 +141,36 @@ class PropertyController extends Controller
             ->orderBy('id')
             ->get();
 
+        $propertyListingsQuery = $property->listings()->orderBy('id');
+        $selectedListingId = request()->query('listing_id');
+        if ($selectedListingId !== null) {
+            $selectedListingId = filter_var($selectedListingId, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            abort_if($selectedListingId === false, 404);
+            $propertyListingsQuery->whereKey($selectedListingId);
+        }
+
+        $propertyListings = $propertyListingsQuery->get();
+        abort_if($selectedListingId !== null && $propertyListings->isEmpty(), 404);
+
+        $addressDropdownQuery = Address::query()->orderBy('address_line');
+        if (! $canAddInlineAddress && $user instanceof User) {
+            $addressDropdownQuery->whereIn(
+                'id',
+                Property::query()
+                    ->whereHas('assignments', fn ($query) => $query
+                        ->where('agent_id', $user->getKey())
+                        ->whereNull('unassigned_at'))
+                    ->select('address_id')
+            );
+        }
+
         return view($this->getBladePath(), [
             'data' => $property,
             'propertyImages' => $propertyImages,
+            'propertyListings' => $propertyListings,
+            'selectedListingId' => $selectedListingId,
             'currentAddress' => $currentAddress,
             'canAddInlineAddress' => $canAddInlineAddress,
             'countries' => $canAddInlineAddress
@@ -156,8 +184,7 @@ class PropertyController extends Controller
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),
 
-            'addressDropdown' => \App\Models\Address::orderBy('address_line')
-                ->pluck('address_line', 'id'),
+            'addressDropdown' => $addressDropdownQuery->pluck('address_line', 'id'),
         ]);
     }
 
@@ -442,7 +469,26 @@ class PropertyController extends Controller
             && $response instanceof RedirectResponse
             && $request->hasFile('images')
         ) {
-            $response->setTargetUrl(route('properties.edit', ['id' => $request->route('id')]));
+            $editParameters = ['id' => $request->route('id')];
+            if ($request->query->has('listing_id')) {
+                $editParameters['listing_id'] = $request->query('listing_id');
+            }
+            $response->setTargetUrl(route('properties.edit', $editParameters));
+
+            return $response;
+        }
+
+        if (
+            ! $this->isApiRequest()
+            && $response instanceof RedirectResponse
+            && $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Agent')
+        ) {
+            $editParameters = ['id' => $request->route('id')];
+            if ($request->query->has('listing_id')) {
+                $editParameters['listing_id'] = $request->query('listing_id');
+            }
+            $response->setTargetUrl(route('properties.edit', $editParameters));
 
             return $response;
         }

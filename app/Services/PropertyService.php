@@ -9,6 +9,7 @@ use App\Models\InquiryAssignment;
 use App\Models\Media;
 use App\Models\Address;
 use App\Models\Property;
+use App\Models\PropertyListing;
 use App\Models\PropertyApprovalHistory;
 use App\Models\PropertyAssignment;
 use App\Models\User;
@@ -578,12 +579,29 @@ class PropertyService extends Common
 
         $images = Arr::pull($data, 'images', []);
         $images ??= [];
+        $listingPrices = Arr::pull($data, 'listing_prices', []);
+        $submittedMediaIds = Arr::pull($data, 'media_ids');
+        $submittedPositions = Arr::pull($data, 'positions', []);
 
         if (! is_array($images)) {
             throw ValidationException::withMessages([
                 'images' => 'The images field must be an array.',
             ]);
         }
+
+        if (! is_array($listingPrices) || ! is_array($submittedPositions)) {
+            throw ValidationException::withMessages([
+                'listing_prices' => 'The listing prices or gallery positions are invalid.',
+            ]);
+        }
+
+        if ($submittedMediaIds !== null && ! is_array($submittedMediaIds)) {
+            throw ValidationException::withMessages([
+                'media_ids' => 'The gallery order is invalid.',
+            ]);
+        }
+
+        $galleryOrder = $this->resolveGalleryOrder($submittedMediaIds, $submittedPositions);
 
         if (isset($data['image'])) {
             throw ValidationException::withMessages([
@@ -594,11 +612,21 @@ class PropertyService extends Common
         $storedImagePaths = [];
 
         try {
-            return DB::transaction(function () use ($id, $data, $images, $user, &$storedImagePaths) {
+            return DB::transaction(function () use (
+                $id,
+                $data,
+                $images,
+                $listingPrices,
+                $galleryOrder,
+                $user,
+                &$storedImagePaths
+            ) {
                 $property = $this->propertyRepository
                     ->query()
                     ->lockForUpdate()
                     ->findOrFail($id);
+
+                Gate::forUser($user)->authorize('update', $property);
 
                 if ($images !== []) {
                     $existingImageCount = $property->media()
@@ -690,6 +718,12 @@ class PropertyService extends Common
 
                 /** @var Property $updatedProperty */
                 $updatedProperty = parent::update($id, $data);
+                $this->updateListingPrices($property, $listingPrices);
+
+                if ($galleryOrder !== null) {
+                    $this->reorderGalleryImages((int) $property->getKey(), $galleryOrder);
+                }
+
                 $updatedProperty = $updatedProperty->fresh() ?? $updatedProperty;
 
                 if ($images !== []) {
@@ -731,6 +765,126 @@ class PropertyService extends Common
 
             throw $exception;
         }
+    }
+
+    /**
+     * @param array<int|string, mixed> $listingPrices
+     */
+    private function updateListingPrices(Property $property, array $listingPrices): void
+    {
+        $pricesByListingId = [];
+
+        foreach ($listingPrices as $listingId => $price) {
+            $validatedId = filter_var((string) $listingId, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+
+            if ($validatedId === false || ! is_numeric($price) || (float) $price <= 0) {
+                throw ValidationException::withMessages([
+                    'listing_prices' => 'Enter a valid price for each listing.',
+                ]);
+            }
+
+            $pricesByListingId[$validatedId] = $price;
+        }
+
+        if ($pricesByListingId === []) {
+            return;
+        }
+
+        $listings = PropertyListing::query()
+            ->where('property_id', $property->getKey())
+            ->whereIn('id', array_keys($pricesByListingId))
+            ->lockForUpdate()
+            ->get()
+            ->keyBy(fn (PropertyListing $listing): int => (int) $listing->getKey());
+
+        if ($listings->count() !== count($pricesByListingId)) {
+            throw ValidationException::withMessages([
+                'listing_prices' => 'A selected listing does not belong to this property.',
+            ]);
+        }
+
+        foreach ($pricesByListingId as $listingId => $price) {
+            $listings->get($listingId)->update(['price' => $price]);
+        }
+    }
+
+    /**
+     * @param array<int, int|string>|null $mediaIds
+     * @param array<int|string, int|string> $positions
+     * @return array<int, int>|null
+     */
+    private function resolveGalleryOrder(?array $mediaIds, array $positions): ?array
+    {
+        if ($mediaIds === null && $positions === []) {
+            return null;
+        }
+
+        $orderedMediaIds = null;
+        if ($mediaIds !== null) {
+            if (! array_is_list($mediaIds)) {
+                throw ValidationException::withMessages([
+                    'media_ids' => 'The gallery order is invalid.',
+                ]);
+            }
+
+            $orderedMediaIds = [];
+            foreach ($mediaIds as $mediaId) {
+                $validatedId = filter_var($mediaId, FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1],
+                ]);
+
+                if ($validatedId === false) {
+                    throw ValidationException::withMessages([
+                        'media_ids' => 'The gallery order is invalid.',
+                    ]);
+                }
+
+                $orderedMediaIds[] = (int) $validatedId;
+            }
+        }
+
+        if ($positions === []) {
+            return $orderedMediaIds;
+        }
+
+        $positionsByMediaId = [];
+        foreach ($positions as $mediaId => $position) {
+            $validatedId = filter_var((string) $mediaId, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            $validatedPosition = filter_var($position, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+
+            if ($validatedId === false || $validatedPosition === false) {
+                throw ValidationException::withMessages([
+                    'positions' => 'Choose a valid position for each gallery image.',
+                ]);
+            }
+
+            $positionsByMediaId[(int) $validatedId] = (int) $validatedPosition;
+        }
+
+        $positionValues = array_values($positionsByMediaId);
+        sort($positionValues, SORT_NUMERIC);
+        if ($positionValues !== range(1, count($positionsByMediaId))) {
+            throw ValidationException::withMessages([
+                'positions' => 'Choose each gallery position exactly once.',
+            ]);
+        }
+
+        asort($positionsByMediaId, SORT_NUMERIC);
+        $positionOrder = array_map('intval', array_keys($positionsByMediaId));
+
+        if ($orderedMediaIds !== null && $orderedMediaIds !== $positionOrder) {
+            throw ValidationException::withMessages([
+                'positions' => 'The selected positions do not match the submitted gallery order.',
+            ]);
+        }
+
+        return $positionOrder;
     }
 
     private function persistInlineAddress(array &$data): void

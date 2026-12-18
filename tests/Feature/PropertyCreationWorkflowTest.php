@@ -18,6 +18,7 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use App\Repositories\PropertyRepository;
+use App\Services\PropertyListingService;
 use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -394,7 +395,14 @@ class PropertyCreationWorkflowTest extends TestCase
             'address_line' => 'New inline address',
         ]);
         unset($payload['address_id']);
-        $editUrl = route('properties.edit', ['id' => $property->id]);
+        $saleEditUrl = route('properties.edit', [
+            'id' => $property->id,
+            'listing_id' => $listing->id,
+        ]);
+        $rentEditUrl = route('properties.edit', [
+            'id' => $property->id,
+            'listing_id' => $rentListing->id,
+        ]);
         $addressCount = Address::count();
         $propertyAddressId = $property->address_id;
 
@@ -1022,6 +1030,9 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee('name="is_featured"', false)
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="images[]"', false)
+            ->assertSee('id="property-image-dropzone"', false)
+            ->assertSee('Drag and drop property images here')
+            ->assertSee('Browse Files')
             ->assertDontSee('name="image"', false)
             ->assertDontSee('New Image Preview')
             ->assertDontSee('Cancel Replacement');
@@ -1273,6 +1284,141 @@ class PropertyCreationWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_agent_edit_only_exposes_and_accepts_addresses_used_by_their_active_assignments(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$creator] = $this->createUserWithRoles('Admin');
+        [$otherAgent] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($creator);
+        $otherProperty = $this->createProperty($creator);
+        $this->assignProperty($property, $agent, $creator);
+        $this->assignProperty($otherProperty, $otherAgent, $creator);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('<input type="hidden" name="address_id" value="'.$property->address_id.'">', false)
+            ->assertDontSee('id="address_id"', false)
+            ->assertSee($property->address->address_line)
+            ->assertDontSee($otherProperty->address->address_line);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_replace(
+                $this->updatePayload($property),
+                ['address_id' => $otherProperty->address_id]
+            ))
+            ->assertSessionHasErrors(['address_id']);
+
+        $this->assertSame($property->address_id, $property->fresh()->address_id);
+    }
+
+    public function test_admin_can_select_an_existing_address_from_another_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $otherProperty = $this->createProperty($admin);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_replace(
+                $this->updatePayload($property),
+                ['address_id' => $otherProperty->address_id]
+            ))
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $this->assertSame($otherProperty->address_id, $property->fresh()->address_id);
+    }
+
+    public function test_agent_cannot_forge_approval_status_during_property_update(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+        $payload = $this->updatePayload($property);
+        $payload['title'] = $property->title;
+        $payload['approval_status'] = 'approved';
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $payload)
+            ->assertRedirect();
+
+        $this->assertSame('pending', $property->fresh()->approval_status);
+    }
+
+    public function test_agent_cannot_forge_an_assignment_during_property_update(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$otherAgent] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $assignment = $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('properties.edit', ['id' => $property->id]))
+            ->put(route('properties.update', ['id' => $property->id]), array_replace(
+                $this->updatePayload($property),
+                ['agent_id' => $otherAgent->id]
+            ))
+            ->assertSessionHasErrors(['agent_id']);
+
+        $this->assertSame($agent->id, $assignment->fresh()->agent_id);
+        $this->assertNull($assignment->fresh()->unassigned_at);
+        $this->assertDatabaseMissing('property_assignments', [
+            'property_id' => $property->id,
+            'agent_id' => $otherAgent->id,
+            'unassigned_at' => null,
+        ]);
+    }
+
+    public function test_property_update_service_rechecks_agent_assignment_inside_transaction(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $assignment = $this->assignProperty($property, $agent, $admin);
+
+        $this->actingAs($agent)->withSession(['active_role_id' => $agentRole->id]);
+        $this->assertTrue($agent->can('update', $property));
+        $assignment->update(['unassigned_at' => now()]);
+
+        try {
+            app(PropertyService::class)->update($property->id, $this->updatePayload($property));
+            $this->fail('A formerly assigned Agent must not update a property after unassignment.');
+        } catch (AuthorizationException) {
+            $this->assertSame($property->title, $property->fresh()->title);
+        }
+    }
+
+    public function test_listing_update_service_rechecks_agent_assignment_inside_transaction(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $assignment = $this->assignProperty($property, $agent, $admin);
+        $listing = $property->listings()->firstOrFail();
+
+        $this->actingAs($agent)->withSession(['active_role_id' => $agentRole->id]);
+        $this->assertTrue($agent->can('update', $property));
+        $assignment->update(['unassigned_at' => now()]);
+
+        try {
+            app(PropertyListingService::class)->updateForProperty(
+                $property->id,
+                $listing->id,
+                ['listing_status' => 'sold']
+            );
+            $this->fail('A formerly assigned Agent must not update a listing after unassignment.');
+        } catch (AuthorizationException) {
+            $this->assertSame('available', $listing->fresh()->listing_status);
+        }
+    }
+
     public function test_admin_can_append_images_without_replacing_existing_gallery_or_primary(): void
     {
         Storage::fake('private');
@@ -1501,25 +1647,58 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee('Delete Image');
     }
 
-    public function test_edit_gallery_renders_separate_reorder_form_and_position_fallback(): void
+    public function test_edit_gallery_order_and_listing_price_use_the_single_property_save_form(): void
     {
         Storage::fake('private');
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');
         $property = $this->createProperty($admin);
         $first = $this->createStoredPropertyImage($property, $admin, 'reorder-form-first.jpg', true, 0);
         $second = $this->createStoredPropertyImage($property, $admin, 'reorder-form-second.jpg', false, 1);
-        $reorderUrl = route('properties.images.reorder', ['id' => $property->id]);
+        $listing = $property->listings()->create([
+            'purpose' => 'sale',
+            'price' => 100000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $updateUrl = route('properties.update', ['id' => $property->id]);
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('properties.edit', ['id' => $property->id]))
             ->assertOk()
-            ->assertSee('action="'.$reorderUrl.'"', false)
+            ->assertSee('action="'.$updateUrl.'"', false)
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="positions['.$first->id.']"', false)
             ->assertSee('name="positions['.$second->id.']"', false)
+            ->assertSee('form="property-edit-form"', false)
+            ->assertSee('name="listing_prices['.$listing->id.']"', false)
+            ->assertDontSee('Save price')
+            ->assertDontSee('Save Gallery Order')
             ->assertSee('data-gallery-drag-handle', false)
-            ->assertSee('Save Gallery Order');
+            ->assertSee('Save changes');
+
+        $payload = array_replace(
+            $this->updatePayload($property),
+            [
+                'listing_prices' => [$listing->id => '125000.50'],
+                'media_ids' => [$second->id, $first->id],
+                'positions' => [$second->id => '1', $first->id => '2'],
+            ]
+        );
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put($updateUrl, $payload)
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('property_listings', [
+            'id' => $listing->id,
+            'price' => '125000.50',
+        ]);
+        $this->assertSame(
+            [$second->id, $first->id],
+            $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()
+        );
     }
 
     public function test_deleting_non_primary_gallery_image_preserves_primary_and_other_images(): void
@@ -2131,6 +2310,103 @@ class PropertyCreationWorkflowTest extends TestCase
                 'listing_status' => 'unlisted',
             ])
             ->assertSessionHasErrors(['listing_status']);
+    }
+
+    public function test_assigned_agent_can_update_listing_price_from_property_edit_page(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        [$admin] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+        $listing = $property->listings()->create([
+            'purpose' => 'sale',
+            'price' => 100000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $rentListing = $property->listings()->create([
+            'purpose' => 'rent',
+            'price' => 2000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $saleEditUrl = route('properties.edit', [
+            'id' => $property->id,
+            'listing_id' => $listing->id,
+        ]);
+        $rentEditUrl = route('properties.edit', [
+            'id' => $property->id,
+            'listing_id' => $rentListing->id,
+        ]);
+        $saleUpdateUrl = route('properties.update', [
+            'id' => $property->id,
+            'listing_id' => $listing->id,
+        ]);
+        $rentUpdateUrl = route('properties.update', [
+            'id' => $property->id,
+            'listing_id' => $rentListing->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get($saleEditUrl)
+            ->assertOk()
+            ->assertSee('Property Listings')
+            ->assertSee('Sale listing')
+            ->assertDontSee('Rent listing')
+            ->assertSee('name="listing_prices['.$listing->id.']"', false)
+            ->assertDontSee('name="listing_prices['.$rentListing->id.']"', false)
+            ->assertSee('action="'.$saleUpdateUrl.'"', false)
+            ->assertDontSee('action="'.$rentUpdateUrl.'"', false)
+            ->assertSee('Save changes')
+            ->assertDontSee('Save price');
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get($rentEditUrl)
+            ->assertOk()
+            ->assertSee('Rent listing')
+            ->assertDontSee('Sale listing')
+            ->assertSee('name="listing_prices['.$rentListing->id.']"', false)
+            ->assertDontSee('name="listing_prices['.$listing->id.']"', false)
+            ->assertSee('action="'.$rentUpdateUrl.'"', false)
+            ->assertDontSee('action="'.$saleUpdateUrl.'"', false);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from($saleEditUrl)
+            ->put($saleUpdateUrl, array_replace(
+                $this->updatePayload($property),
+                ['listing_prices' => [$listing->id => '125000.50']]
+            ))
+            ->assertRedirect($saleEditUrl);
+
+        $this->assertDatabaseHas('property_listings', [
+            'id' => $listing->id,
+            'price' => '125000.50',
+        ]);
+        $this->assertDatabaseHas('property_listings', [
+            'id' => $rentListing->id,
+            'price' => '2000.00',
+        ]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from($rentEditUrl)
+            ->put($rentUpdateUrl, array_replace(
+                $this->updatePayload($property),
+                ['listing_prices' => [$rentListing->id => '2500.00']]
+            ))
+            ->assertRedirect($rentEditUrl);
+
+        $this->assertDatabaseHas('property_listings', [
+            'id' => $listing->id,
+            'price' => '125000.50',
+        ]);
+        $this->assertDatabaseHas('property_listings', [
+            'id' => $rentListing->id,
+            'price' => '2500.00',
+        ]);
     }
 
     public function test_agent_management_search_filters_and_pagination_use_only_active_assignments(): void

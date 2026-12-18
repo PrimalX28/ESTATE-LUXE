@@ -140,6 +140,9 @@
             <legend class="sr-only">Use Existing Address</legend>
     @endif
         <div class="space-y-1.5 sm:col-span-2">
+            @if ($property)
+                <input type="hidden" name="address_id" value="{{ $property->address_id }}">
+            @else
             <label for="address_id" class="field-label">
                 Existing Address <span class="text-rose-600">*</span>
             </label>
@@ -161,6 +164,7 @@
             </select>
 
             <x-input-error :messages="$errors->get('address_id')" :id="$property && $errors->has('address_id') ? 'address_id-error' : null" />
+            @endif
         </div>
     @if ($property && ($canAddInlineAddress ?? false))
         </fieldset>
@@ -487,21 +491,49 @@
                 $galleryRemainingSlots = max(0, 12 - ($propertyImages ?? collect())->count());
             @endphp
 
-                <label for="additional-property-images" class="field-label">
-                    Add Images to Gallery
-                </label>
-                <input
-                    type="file"
-                    id="additional-property-images"
-                    name="images[]"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    multiple
-                    data-remaining-slots="{{ $galleryRemainingSlots }}"
-                    @if ($galleryRemainingSlots === 0) disabled @endif
-                    @class(['input-control', 'border-status-danger-border bg-status-danger-background focus:border-status-danger-foreground focus:ring-status-danger-foreground' => $galleryUploadHasErrors])
-                    @if ($galleryUploadHasErrors) aria-invalid="true" @endif
-                    aria-describedby="additional-property-images-help additional-property-images-errors"
-                />
+                <div
+                    id="property-image-dropzone"
+                    @class([
+                        'rounded-xl border-2 border-dashed p-6 text-center transition-colors sm:p-8',
+                        'border-slate-300 bg-slate-50/60 hover:border-slate-400 hover:bg-slate-50 focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-300' => ! $galleryUploadHasErrors && $galleryRemainingSlots > 0,
+                        'border-status-danger-border bg-status-danger-background' => $galleryUploadHasErrors,
+                        'border-slate-200 bg-slate-50 opacity-60' => $galleryRemainingSlots === 0 && ! $galleryUploadHasErrors,
+                    ])
+                >
+                    <input
+                        type="file"
+                        id="additional-property-images"
+                        name="images[]"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        multiple
+                        data-remaining-slots="{{ $galleryRemainingSlots }}"
+                        class="sr-only"
+                        @if ($galleryRemainingSlots === 0) disabled @endif
+                        @if ($galleryUploadHasErrors) aria-invalid="true" @endif
+                        aria-describedby="additional-property-images-help additional-property-images-errors"
+                    />
+
+                    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-semantic-border bg-white text-semantic-text-primary">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-semantic-text-primary">Drag and drop property images here</p>
+                    <p class="mt-1 text-xs text-semantic-text-muted">
+                        JPG, PNG, or WebP &middot; Up to 5 MB per file &middot; Recommended 1600 &times; 1000 px
+                    </p>
+                    <button
+                        type="button"
+                        id="browse-property-images"
+                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-semantic-text-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                        @if ($galleryRemainingSlots === 0) disabled @endif
+                    >
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Browse Files
+                    </button>
+                </div>
                 <p id="additional-property-images-help" class="text-xs text-semantic-text-muted" role="status" aria-live="polite">
                     Add up to {{ $galleryRemainingSlots }} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.
                 </p>

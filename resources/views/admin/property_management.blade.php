@@ -437,12 +437,16 @@
                     <tbody class="divide-y divide-[#E2E8F0]">
                       @foreach ($properties as $property)
                         @php
-                          $listing = $property->listings->first();
+                          $listings = $property->listings->sortBy('id');
+                          if ($listings->isEmpty()) {
+                            $listings = collect([null]);
+                          }
                           $activeAssignment = $property->assignments->first();
                           $approvalStatus = $property->approval_status;
                           $thumbnailImage = $property->media->firstWhere('is_primary', true) ?? $property->media->first();
                         @endphp
-                        <tr class="transition-colors hover:bg-[#F8F9FA]/70">
+                        @foreach ($listings as $listing)
+                        <tr data-listing-id="{{ $listing?->id ?? 'none' }}" class="transition-colors hover:bg-[#F8F9FA]/70">
                           <td class="px-5 py-4">
                             <div class="flex min-w-0 items-center gap-3">
                               @if ($thumbnailImage)
@@ -477,7 +481,9 @@
                               'border-[#E2E8F0] bg-[#F8F9FA] text-[#64748B]' => ! in_array($approvalStatus, ['pending', 'approved', 'rejected'], true),
                             ])>{{ ucfirst($approvalStatus) }}</span>
                           </td>
-                          <td class="whitespace-nowrap px-4 py-4 text-xs text-[#475569]">{{ $listing?->listing_status ? ucfirst($listing->listing_status) : 'Not listed' }}</td>
+                          <td class="whitespace-nowrap px-4 py-4 text-xs text-[#475569]">
+                              {{ $listing?->listing_status ? ucfirst($listing->listing_status) : 'Not listed' }}
+                          </td>
                           <td class="px-4 py-4 text-xs text-[#475569]">{{ $activeAssignment?->agent?->name ?? 'Not currently assigned' }}</td>
                           <td class="whitespace-nowrap px-5 py-4 text-right">
                             <div class="inline-flex items-center gap-2">
@@ -485,11 +491,12 @@
                                 <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
                               @endcan
                               @can('update', $property)
-                                <a href="{{ route('properties.edit', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                                <a href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
                               @endcan
                             </div>
                           </td>
                         </tr>
+                        @endforeach
                       @endforeach
                     </tbody>
                   </table>
@@ -498,12 +505,16 @@
                 <div class="divide-y divide-[#E2E8F0] lg:hidden">
                   @foreach ($properties as $property)
                     @php
-                      $listing = $property->listings->first();
+                      $listings = $property->listings->sortBy('id');
+                      if ($listings->isEmpty()) {
+                        $listings = collect([null]);
+                      }
                       $activeAssignment = $property->assignments->first();
                       $approvalStatus = $property->approval_status;
                       $thumbnailImage = $property->media->firstWhere('is_primary', true) ?? $property->media->first();
                     @endphp
-                    <article class="p-4 sm:p-5">
+                    @foreach ($listings as $listing)
+                    <article data-listing-id="{{ $listing?->id ?? 'none' }}" class="p-4 sm:p-5">
                       <div class="flex min-w-0 gap-3 sm:gap-4">
                         @if ($thumbnailImage)
                           <img src="{{ route('properties.image', ['id' => $property->id, 'media' => $thumbnailImage->id]) }}" alt="{{ $property->title }}" class="h-24 w-28 shrink-0 rounded-lg border border-[#E2E8F0] object-cover sm:h-28 sm:w-36" loading="lazy">
@@ -528,12 +539,12 @@
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->category?->name ?? 'Uncategorised' }}</dd>
                         </div>
                         <div class="min-w-0">
-                          <dt class="text-[#64748B]">Listing Purpose / Availability</dt>
-                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $listing ? ucfirst($listing->purpose).' · '.ucfirst($listing->listing_status) : 'Not listed' }}</dd>
-                        </div>
-                        <div class="min-w-0">
                           <dt class="text-[#64748B]">Address</dt>
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->address?->address_line ?? 'Address not provided' }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                          <dt class="text-[#64748B]">Listing Purpose / Availability</dt>
+                          <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $listing?->purpose ? ucfirst($listing->purpose).' · '.ucfirst($listing->listing_status) : 'Not listed' }}</dd>
                         </div>
                         <div class="min-w-0">
                           <dt class="text-[#64748B]">Price</dt>
@@ -549,10 +560,11 @@
                           <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View property</a>
                         @endcan
                         @can('update', $property)
-                          <a href="{{ route('properties.edit', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
+                          <a href="{{ route('properties.edit', $listing ? ['id' => $property->id, 'listing_id' => $listing->id] : ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0F172A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]">Edit</a>
                         @endcan
                       </div>
                     </article>
+                    @endforeach
                   @endforeach
                 </div>
               @else
