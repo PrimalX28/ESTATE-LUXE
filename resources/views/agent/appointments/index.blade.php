@@ -51,15 +51,6 @@
                     </select>
                 </div>
                 <div class="lg:col-span-2">
-                    <label for="agent-appointment-type" class="mb-1.5 block text-xs font-semibold text-slate-700">Type</label>
-                    <select id="agent-appointment-type" name="type" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                        <option value="">All Types</option>
-                        @foreach ($appointmentTypes as $type)
-                            <option value="{{ $type }}" @selected($filters['type'] === $type)>{{ \Illuminate\Support\Str::headline($type) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="lg:col-span-2">
                     <label for="agent-appointment-date" class="mb-1.5 block text-xs font-semibold text-slate-700">Scheduled date</label>
                     <input
                         id="agent-appointment-date"
@@ -70,7 +61,7 @@
                         class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
                     >
                 </div>
-                <div class="flex items-center gap-2 lg:col-span-2">
+                <div class="flex items-center gap-2 lg:col-span-4">
                     <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Filter</button>
                     <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" title="Reset Filters" aria-label="Reset filters" class="shrink-0 rounded-lg border border-[#E2E8F0] p-2 text-slate-500 transition hover:bg-slate-50 hover:text-[#0F172A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -106,7 +97,6 @@
                             <th scope="col" class="px-4 py-3.5">Appointment ID</th>
                             <th scope="col" class="px-4 py-3.5">Customer</th>
                             <th scope="col" class="px-4 py-3.5">Property</th>
-                            <th scope="col" class="px-4 py-3.5">Type</th>
                             <th scope="col" class="px-4 py-3.5">Scheduled</th>
                             <th scope="col" class="px-4 py-3.5">Duration</th>
                             <th scope="col" class="px-4 py-3.5">Location</th>
@@ -144,7 +134,6 @@
                                         <p class="max-w-[220px] truncate text-xs text-slate-500">{{ $property->address->address_line }}</p>
                                     @endif
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 capitalize text-slate-700">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</td>
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     @if ($appointment->scheduled_at)
                                         <p class="font-medium text-[#0F172A]">{{ $appointment->scheduled_at->format('M j, Y') }}</p>
@@ -168,14 +157,20 @@
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                     <a
                                         href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
-                                        class="inline-flex rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100"
+                                        title="View Details"
                                         aria-label="View appointment #{{ $appointment->id }} details"
-                                    >View Details</a>
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                    </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-4 py-16 text-center">
+                                <td colspan="8" class="px-4 py-16 text-center">
                                     <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                                         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -226,10 +221,6 @@
 
                         <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                             <div>
-                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Appointment type</dt>
-                                <dd class="mt-1 text-sm text-slate-700">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</dd>
-                            </div>
-                            <div>
                                 <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Scheduled</dt>
                                 <dd class="mt-1 text-sm text-slate-700">
                                     @if ($appointment->scheduled_at)
@@ -244,17 +235,25 @@
                                 <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Duration</dt>
                                 <dd class="mt-1 text-sm text-slate-700">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
                             </div>
-                            <div>
+                            <div class="col-span-2">
                                 <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Location</dt>
                                 <dd class="mt-1 break-words text-sm text-slate-700">{{ $appointment->location ?: 'Not specified' }}</dd>
                             </div>
                         </dl>
 
-                        <a
-                            href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
-                            class="mt-4 inline-flex w-full items-center justify-center rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
-                            aria-label="View appointment #{{ $appointment->id }} details"
-                        >View Details</a>
+                        <div class="mt-4 flex justify-end">
+                            <a
+                                href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                                title="View Details"
+                                aria-label="View appointment #{{ $appointment->id }} details"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
+                            >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </a>
+                        </div>
                     </article>
                 @endforeach
             </div>

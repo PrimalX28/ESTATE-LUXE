@@ -112,20 +112,6 @@
                         Agent assignment is determined by the Property and cannot be changed here.
                     </div>
 
-                    <div>
-                        <label for="appointment-type" class="mb-1.5 block text-xs font-semibold text-slate-700">Appointment type <span class="text-rose-500">*</span></label>
-                        <select id="appointment-type" name="appointment_type" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                            @foreach ($appointmentTypes as $type)
-                                <option value="{{ $type }}" @selected(old('appointment_type', $appointment->appointment_type) === $type)>
-                                    {{ \Illuminate\Support\Str::headline($type) }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('appointment_type')
-                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                        @enderror
-                    </div>
-
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="appointment-scheduled-at" class="mb-1.5 block text-xs font-semibold text-slate-700">Date and time <span class="text-rose-500">*</span></label>

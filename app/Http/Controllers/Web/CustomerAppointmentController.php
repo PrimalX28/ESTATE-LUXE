@@ -50,7 +50,6 @@ class CustomerAppointmentController extends Controller
                     Appointment::STATUS_NO_SHOW,
                 ]),
             ],
-            'type' => ['nullable', 'string', 'max:30'],
             'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
@@ -59,14 +58,12 @@ class CustomerAppointmentController extends Controller
         $normalizedFilters = [
             'search' => $filters['search'] ?? '',
             'status' => $filters['status'] ?? '',
-            'type' => $filters['type'] ?? '',
             'date' => $filters['date'] ?? '',
         ];
 
         return view('customer.appointments.index', [
             'appointments' => $listing['appointments'],
             'statuses' => $listing['statuses'],
-            'appointmentTypes' => $listing['appointmentTypes'],
             'filters' => $normalizedFilters,
             'hasFilters' => collect($normalizedFilters)
                 ->contains(fn ($value): bool => $value !== null && $value !== ''),

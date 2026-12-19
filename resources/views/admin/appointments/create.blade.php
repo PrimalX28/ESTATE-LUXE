@@ -42,7 +42,6 @@
         x-data="{
             eligibleInquiries: @js($appointmentInquiryOptions),
             selectedInquiryId: @js((string) old('inquiry_id', '')),
-            appointmentType: @js(old('appointment_type', 'property_viewing')),
             location: @js(old('location', '')),
             locationWasSubmitted: @js(old('location') !== null),
             get selectedInquiry() {
@@ -51,15 +50,7 @@
             selectInquiry(inquiryId) {
                 this.selectedInquiryId = inquiryId;
                 const inquiry = this.selectedInquiry;
-                if (this.appointmentType === 'property_viewing') {
-                    this.location = inquiry ? inquiry.propertyAddress : '';
-                }
-            },
-            updateAppointmentType(type) {
-                this.appointmentType = type;
-                if (type === 'property_viewing') {
-                    this.location = this.selectedInquiry ? this.selectedInquiry.propertyAddress : '';
-                }
+                this.location = inquiry ? inquiry.propertyAddress : '';
             }
         }"
         x-init="
@@ -143,26 +134,12 @@
                         The appointment is created as Requested and remains unassigned until an Admin assigns an Agent from the appointment details page.
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="appointment-type" class="mb-1.5 block text-xs font-semibold text-slate-700">Appointment type <span class="text-rose-500">*</span></label>
-                            <select id="appointment-type" name="appointment_type" required :value="appointmentType" @change="updateAppointmentType($event.target.value)" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                                <option value="property_viewing">Property Viewing</option>
-                                <option value="consultation">Consultation</option>
-                                <option value="follow_up">Follow-up</option>
-                                <option value="other">Other</option>
-                            </select>
-                            @error('appointment_type')
-                                <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div>
-                            <label for="appointment-scheduled-at" class="mb-1.5 block text-xs font-semibold text-slate-700">Date and time <span class="text-rose-500">*</span></label>
-                            <input id="appointment-scheduled-at" name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                            @error('scheduled_at')
-                                <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    <div>
+                        <label for="appointment-scheduled-at" class="mb-1.5 block text-xs font-semibold text-slate-700">Date and time <span class="text-rose-500">*</span></label>
+                        <input id="appointment-scheduled-at" name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                        @error('scheduled_at')
+                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">

@@ -92,10 +92,6 @@
                     <dd class="mt-1 font-mono text-sm font-semibold">#{{ $appointment->id }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium text-slate-500">Appointment Type</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</dd>
-                </div>
-                <div>
                     <dt class="text-xs font-medium text-slate-500">Current Status</dt>
                     <dd class="mt-1 text-sm font-semibold">{{ \Illuminate\Support\Str::headline($appointment->status) }}</dd>
                 </div>

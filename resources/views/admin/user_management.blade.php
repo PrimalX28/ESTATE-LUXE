@@ -443,19 +443,6 @@
                     </td>
                     <td class="py-3.5 pl-3 pr-5 whitespace-nowrap text-right">
                       <div class="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          data-user-id="{{ $user->id }}"
-                          onclick="openUserDetailDrawer(this.dataset.userId)"
-                          title="View Details"
-                          aria-label="View Details"
-                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                        >
-                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                        </button>
                         @if ($canAssignAgentRole
                           && $user->roles->contains('name', \App\Support\CustomerRole::NAME)
                           && ! $user->roles->contains('name', 'Agent'))
@@ -479,6 +466,19 @@
                             </form>
                           @endcan
                         @endif
+                        <button
+                          type="button"
+                          data-user-id="{{ $user->id }}"
+                          onclick="openUserDetailDrawer(this.dataset.userId)"
+                          title="View Details"
+                          aria-label="View Details"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        </button>
                         @can($user->is_active ? 'deactivate' : 'activate', $user)
                           <button
                             type="button"
@@ -490,7 +490,7 @@
                             onclick="openConfirmModal(this)"
                             title="{{ $user->is_active ? 'Deactivate' : 'Activate' }}"
                             aria-label="{{ $user->is_active ? 'Deactivate' : 'Activate' }}"
-                            class="{{ $user->is_active ? 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100' : 'px-2.5 py-1.5 rounded text-xs font-medium text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/90 transition-colors' }}"
+                            class="{{ $user->is_active ? 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100' : 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100' }}"
                           >
                             @if ($user->is_active)
                               <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -498,7 +498,9 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m5.1 5.1 13.8 13.8" />
                               </svg>
                             @else
-                              Activate
+                              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 12.75 4.5 4.5L19 7.5" />
+                              </svg>
                             @endif
                           </button>
                         @endcan

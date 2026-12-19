@@ -186,7 +186,15 @@ class CustomerPropertyController
             $assignments = PropertyAssignment::query()
                 ->where('property_id', $property->getKey())
                 ->whereNull('unassigned_at')
-                ->with('agent.roles')
+                ->with([
+                    'agent.roles',
+                    'agent.media' => static function ($media): void {
+                        $media
+                            ->where('disk', 'private')
+                            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                            ->orderBy('id');
+                    },
+                ])
                 ->orderBy('assigned_at')
                 ->get();
 
@@ -198,11 +206,19 @@ class CustomerPropertyController
                     && (bool) $agent->is_active
                     && $agent->hasRole('Agent', 'web')
                 ) {
+                    $profileImage = $agent->media->first();
+
                     $assignedAgents[] = [
                         'id' => (int) $agent->getKey(),
                         'name' => $agent->name,
                         'email' => $agent->email,
                         'phone' => $agent->phone,
+                        'image_url' => $profileImage
+                            ? route('public.agents.images.show', [
+                                'agent' => $agent->getKey(),
+                                'media' => $profileImage->getKey(),
+                            ])
+                            : null,
                     ];
                 }
             }

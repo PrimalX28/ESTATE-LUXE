@@ -130,18 +130,6 @@
             </div>
 
             <div class="cw-field">
-                <label class="cw-field-label" for="appointments-type">Type</label>
-                <select id="appointments-type" name="type" class="cw-input">
-                    <option value="">All types</option>
-                    @foreach ($appointmentTypes as $type)
-                        <option value="{{ $type }}" @selected(($filters['type'] ?? '') === $type)>
-                            {{ \Illuminate\Support\Str::headline($type) }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="cw-field">
                 <label class="cw-field-label" for="appointments-date">Scheduled date</label>
                 <input
                     id="appointments-date"
@@ -172,7 +160,7 @@
                 </span>
                 @if ($hasFilters)
                     <h2>No appointments match your filters</h2>
-                    <p>Try a different search term, status, type, or scheduled date.</p>
+                    <p>Try a different search term, status, or scheduled date.</p>
                     <a href="{{ route('role.customer-appointments.index', ['roleSlug' => $roleSlug]) }}" class="cw-button">
                         Clear filters
                     </a>
@@ -234,8 +222,7 @@
                                             ]) }}"
                                             class="cw-table-title"
                                         >
-                                            #{{ $appointment->id }} ·
-                                            {{ \Illuminate\Support\Str::headline($appointment->appointment_type ?: 'Appointment') }}
+                                            Appointment #{{ $appointment->id }}
                                         </a>
                                         @if ($appointment->inquiry?->subject)
                                             <span class="cw-table-subtitle">{{ $appointment->inquiry->subject }}</span>
@@ -262,16 +249,20 @@
                                     <td>{{ $appointment->location ?: 'To be confirmed' }}</td>
                                     <td>{{ $agent?->name ?: 'Not yet assigned' }}</td>
                                     <td><x-customer.status-badge :status="$appointment->status" /></td>
-                                    <td class="cw-nowrap">
+                                    <td class="cw-nowrap text-right">
                                         <a
                                             href="{{ route('role.customer-appointments.show', [
                                                 'roleSlug' => $roleSlug,
                                                 'appointment' => $appointment->id,
                                             ]) }}"
-                                            class="cw-link"
+                                            title="View details"
+                                            aria-label="View appointment #{{ $appointment->id }} details"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                                         >
-                                            View details
-                                            <x-icon name="arrow-right" class="h-3.5 w-3.5" />
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
                                         </a>
                                     </td>
                                 </tr>

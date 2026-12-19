@@ -167,7 +167,7 @@
                     Appointment #{{ $appointment->id }}
                 </p>
                 <h1 id="appointment-heading" class="cw-title">
-                    {{ \Illuminate\Support\Str::headline($appointment->appointment_type ?: 'Appointment') }}
+                    Appointment Details
                 </h1>
                 <p class="cw-subtitle">
                     Review your appointment details and respond to any alternative time proposed
@@ -216,13 +216,6 @@
             </div>
 
             <div class="cw-detail-grid">
-                <div class="cw-detail-block">
-                    <span class="cw-detail-label">Appointment type</span>
-                    <span class="cw-detail-value">
-                        {{ \Illuminate\Support\Str::headline($appointment->appointment_type ?: 'Appointment') }}
-                    </span>
-                </div>
-
                 <div class="cw-detail-block">
                     <span class="cw-detail-label">Appointment Status</span>
                     <span class="cw-detail-value">{{ \Illuminate\Support\Str::headline($appointment->status ?: 'Unknown') }}</span>

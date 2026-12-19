@@ -60,8 +60,16 @@
                                     ])>{{ \Illuminate\Support\Str::headline($contract->status) }}</span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                    <a href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
-                                        View
+                                    <a
+                                        href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}"
+                                        title="View contract"
+                                        aria-label="View contract #{{ $contract->id }}"
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
                                     </a>
                                 </td>
                             </tr>

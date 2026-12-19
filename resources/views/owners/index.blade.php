@@ -71,7 +71,16 @@
                                             <form method="POST" action="{{ route('role.owners.destroy', ['owner' => $owner]) }}" onsubmit="return confirm('Delete this owner record?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="font-medium text-rose-700 hover:text-rose-900">Delete</button>
+                                                <button
+                                                    type="submit"
+                                                    title="Delete owner"
+                                                    aria-label="Delete {{ $owner->name }}"
+                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"
+                                                >
+                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5m-14.25 0 .75 13.5h10.5l.75-13.5m-8.25 0V4.5h4.5v2.25m-3 3.75v6m3-6v6" />
+                                                    </svg>
+                                                </button>
                                             </form>
                                         @else
                                             <span class="text-xs text-slate-400" title="This owner is linked to a property">In use</span>

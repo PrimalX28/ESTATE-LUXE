@@ -65,6 +65,74 @@ class AgentDashboardTest extends TestCase
             });
     }
 
+    public function test_agent_can_create_appointment_for_an_assigned_inquiry(): void
+    {
+        $agent = $this->createAgent('Appointment Inquiry Agent');
+        $customer = User::factory()->create();
+        $inquiry = $this->createInquiry($customer, 'Appointment Inquiry Residence');
+        $this->assignInquiry($inquiry, $agent);
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+
+        $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertSee('Appointment');
+
+        $this->get(route('role.agent-appointments.inquiries.create', [
+            'roleSlug' => 'agent',
+            'inquiry' => $inquiry->id,
+        ]))
+            ->assertOk()
+            ->assertSee('Appointment Inquiry Residence')
+            ->assertSee('Create Appointment')
+            ->assertDontSee('Appointment type');
+
+        $response = $this->post(route('role.agent-appointments.inquiries.store', [
+            'roleSlug' => 'agent',
+            'inquiry' => $inquiry->id,
+        ]), [
+            'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            'duration_minutes' => 60,
+            'location' => 'At agency office',
+            'notes' => 'Discuss the property viewing.',
+        ]);
+
+        $appointment = Appointment::query()
+            ->where('inquiry_id', $inquiry->id)
+            ->firstOrFail();
+
+        $response->assertRedirect(route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]));
+        $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->status);
+        $this->assertSame('property_viewing', $appointment->appointment_type);
+        $this->assertSame($customer->id, $appointment->customer_id);
+        $this->assertNull($appointment->property_id);
+        $this->assertDatabaseHas('appointment_assignments', [
+            'appointment_id' => $appointment->id,
+            'agent_id' => $agent->id,
+            'unassigned_at' => null,
+        ]);
+    }
+
+    public function test_agent_cannot_create_appointment_for_another_agents_inquiry(): void
+    {
+        $agent = $this->createAgent('Unauthorized Appointment Agent');
+        $otherAgent = $this->createAgent('Inquiry Owner Agent');
+        $customer = User::factory()->create();
+        $inquiry = $this->createInquiry($customer, 'Restricted Appointment Residence');
+        $this->assignInquiry($inquiry, $otherAgent);
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+
+        $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
+            ->get(route('role.agent-appointments.inquiries.create', [
+                'roleSlug' => 'agent',
+                'inquiry' => $inquiry->id,
+            ]))
+            ->assertNotFound();
+    }
+
     public function test_agent_dashboard_deals_follow_persisted_agent_ownership_after_inquiry_reassignment(): void
     {
         $agent = $this->createAgent('Assigned Deal Agent');

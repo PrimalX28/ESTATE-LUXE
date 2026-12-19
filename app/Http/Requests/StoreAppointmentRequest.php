@@ -40,7 +40,7 @@ class StoreAppointmentRequest extends FormRequest
             ],
             'agent_id' => ['prohibited'],
             'appointment_type' => [
-                'required',
+                'sometimes',
                 'string',
                 Rule::in(['property_viewing', 'consultation', 'follow_up', 'other']),
             ],

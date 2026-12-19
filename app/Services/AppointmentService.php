@@ -41,7 +41,6 @@ class AppointmentService
      * @return array{
      *     appointments: LengthAwarePaginator,
      *     statuses: Collection,
-     *     appointmentTypes: Collection,
      *     agents: Collection,
      *     statistics: array{total: int, by_status: Collection},
      *     selectedAppointment: Appointment|null
@@ -52,7 +51,6 @@ class AppointmentService
         return [
             'appointments' => $this->appointmentRepository->getPaginatedAppointments($filters),
             'statuses' => $this->appointmentRepository->getStatuses(),
-            'appointmentTypes' => $this->appointmentRepository->getAppointmentTypes(),
             'agents' => $this->appointmentRepository->getAgents(),
             'statistics' => $this->appointmentRepository->getStatistics(),
             'selectedAppointment' => $appointmentId === null
@@ -89,8 +87,7 @@ class AppointmentService
     /**
      * @return array{
      *     appointments: LengthAwarePaginator,
-     *     statuses: Collection,
-     *     appointmentTypes: Collection
+     *     statuses: Collection
      * }
      */
     public function getAgentListing(User $agent, array $filters): array
@@ -100,7 +97,6 @@ class AppointmentService
         return [
             'appointments' => $this->appointmentRepository->getPaginatedAgentAppointments($agentId, $filters),
             'statuses' => $this->appointmentRepository->getAgentAppointmentStatuses($agentId),
-            'appointmentTypes' => $this->appointmentRepository->getAgentAppointmentTypes($agentId),
         ];
     }
 
@@ -122,8 +118,7 @@ class AppointmentService
     /**
      * @return array{
      *     appointments: LengthAwarePaginator,
-     *     statuses: Collection,
-     *     appointmentTypes: Collection
+     *     statuses: Collection
      * }
      */
     public function getCustomerListing(User $customer, array $filters, int $perPage = 10): array
@@ -137,7 +132,6 @@ class AppointmentService
                 $perPage
             ),
             'statuses' => $this->appointmentRepository->getCustomerAppointmentStatuses($customerId),
-            'appointmentTypes' => $this->appointmentRepository->getCustomerAppointmentTypes($customerId),
         ];
     }
 
@@ -149,24 +143,10 @@ class AppointmentService
         );
     }
 
-    /**
-     * @return array{
-     *     appointment: Appointment,
-     *     appointmentTypes: Collection
-     * }
-     */
     public function getEditFormData(int $id): array
     {
-        $appointment = $this->appointmentRepository->findWithAdminRelations($id);
-
         return [
-            'appointment' => $appointment,
-            'appointmentTypes' => collect(['property_viewing', 'consultation', 'follow_up', 'other'])
-                ->merge($this->appointmentRepository->getAppointmentTypes())
-                ->push($appointment->appointment_type)
-                ->filter()
-                ->unique()
-                ->values(),
+            'appointment' => $this->appointmentRepository->findWithAdminRelations($id),
         ];
     }
 
@@ -222,7 +202,7 @@ class AppointmentService
             $previousNotes = $appointment->notes;
 
             $appointment = $this->appointmentRepository->updateAppointment($appointment, [
-                'appointment_type' => $data['appointment_type'],
+                'appointment_type' => $data['appointment_type'] ?? $appointment->appointment_type,
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => $durationMinutes,
                 'location' => $data['location'],
@@ -1526,7 +1506,7 @@ class AppointmentService
 
             $appointment = $this->appointmentRepository->createAppointment([
                 'inquiry_id' => $inquiry->id,
-                'appointment_type' => $data['appointment_type'],
+                'appointment_type' => $data['appointment_type'] ?? 'property_viewing',
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => $durationMinutes,
                 'status' => Appointment::STATUS_REQUESTED,
@@ -1551,12 +1531,129 @@ class AppointmentService
         });
     }
 
+    public function getAgentAppointmentCreateInquiry(User $agent, int $inquiryId): Inquiry
+    {
+        $this->authorizeAgentAppointmentCreation($agent);
+
+        $inquiry = $this->appointmentRepository
+            ->findEligibleInquiryAssignedToAgentForAppointment(
+                $inquiryId,
+                (int) $agent->getKey()
+            );
+
+        abort_if(
+            $inquiry === null
+                || $this->appointmentRepository->hasActiveAppointmentForInquiry($inquiryId),
+            404
+        );
+
+        return $inquiry;
+    }
+
+    /**
+     * Create an appointment for an inquiry assigned to the acting Agent.
+     *
+     * @param array{appointment_type?: string, scheduled_at: string, duration_minutes: int|string, location?: string|null, notes?: string|null} $data
+     */
+    public function createAgentAppointment(
+        User $agent,
+        int $inquiryId,
+        array $data
+    ): Appointment {
+        $this->authorizeAgentAppointmentCreation($agent);
+
+        return DB::transaction(function () use ($agent, $inquiryId, $data): Appointment {
+            $inquiry = $this->appointmentRepository
+                ->findEligibleInquiryAssignedToAgentForAppointment(
+                    $inquiryId,
+                    (int) $agent->getKey()
+                );
+
+            abort_if($inquiry === null, 404);
+
+            if ($this->appointmentRepository->hasActiveAppointmentForInquiry($inquiryId)) {
+                throw ValidationException::withMessages([
+                    'inquiry_id' => 'This inquiry already has an active appointment.',
+                ]);
+            }
+
+            $scheduledAt = Carbon::parse($data['scheduled_at']);
+            if (! $scheduledAt->isFuture()) {
+                throw ValidationException::withMessages([
+                    'scheduled_at' => 'The appointment must be scheduled for a future date and time.',
+                ]);
+            }
+
+            $durationMinutes = (int) $data['duration_minutes'];
+            if ($this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $scheduledAt,
+                $durationMinutes
+            )) {
+                throw ValidationException::withMessages([
+                    'scheduled_at' => 'You already have an appointment during this time.',
+                ]);
+            }
+
+            $appointment = $this->appointmentRepository->createAppointment([
+                'inquiry_id' => (int) $inquiry->getKey(),
+                'customer_id' => (int) $inquiry->customer_id,
+                'appointment_type' => $data['appointment_type'] ?? 'property_viewing',
+                'scheduled_at' => $scheduledAt,
+                'duration_minutes' => $durationMinutes,
+                'status' => Appointment::STATUS_ASSIGNED,
+                'location' => isset($data['location']) && trim((string) $data['location']) !== ''
+                    ? trim((string) $data['location'])
+                    : null,
+                'notes' => isset($data['notes']) && trim((string) $data['notes']) !== ''
+                    ? trim((string) $data['notes'])
+                    : null,
+                'created_by' => (int) $agent->getKey(),
+            ]);
+
+            $this->appointmentRepository->createAppointmentAssignment([
+                'appointment_id' => (int) $appointment->getKey(),
+                'agent_id' => (int) $agent->getKey(),
+                'assigned_by' => (int) $agent->getKey(),
+                'assigned_at' => now(),
+                'unassigned_at' => null,
+            ]);
+
+            $this->appointmentRepository->createAppointmentHistory([
+                'appointment_id' => (int) $appointment->getKey(),
+                'changed_by' => (int) $agent->getKey(),
+                'previous_status' => null,
+                'new_status' => Appointment::STATUS_ASSIGNED,
+                'previous_scheduled_at' => null,
+                'new_scheduled_at' => $scheduledAt,
+                'remarks' => 'Appointment created by the assigned Agent.',
+            ]);
+
+            $this->notifyCustomerAndAgent(
+                $appointment,
+                $agent,
+                $agent,
+                'appointment.assigned',
+                'Appointment scheduled',
+                'Your Agent scheduled an appointment for your inquiry.',
+                [
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'inquiry_id' => (int) $inquiry->getKey(),
+                    'agent_id' => (int) $agent->getKey(),
+                    'status' => Appointment::STATUS_ASSIGNED,
+                ]
+            );
+
+            return $appointment;
+        });
+    }
+
     /**
      * Create a standalone property-viewing request and assign the property's
      * current active Agent when available. Inquiries remain a separate contact
      * channel and are not required to request a viewing.
      *
-     * @param array{property_id: int, preferred_date: string, preferred_time: string, customer_message?: string} $data
+     * @param array{property_id: int, preferred_date: string, preferred_time: string, location: string, customer_message?: string} $data
      */
     public function createStandaloneViewingRequest(User $customer, array $data): Appointment
     {
@@ -1613,7 +1710,7 @@ class AppointmentService
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => 60,
                 'status' => Appointment::STATUS_REQUESTED,
-                'location' => null,
+                'location' => $data['location'],
                 'notes' => null,
                 'customer_message' => $customerMessage !== '' ? $customerMessage : null,
                 'created_by' => (int) $customer->getKey(),
@@ -2155,6 +2252,15 @@ class AppointmentService
         abort_unless(
             AdminDashboardAccess::hasActiveRole($user, 'Admin')
             && $user->can('manage appointments'),
+            403
+        );
+    }
+
+    private function authorizeAgentAppointmentCreation(User $agent): void
+    {
+        abort_unless(
+            (bool) $agent->is_active
+                && AdminDashboardAccess::hasActiveRole($agent, 'Agent'),
             403
         );
     }

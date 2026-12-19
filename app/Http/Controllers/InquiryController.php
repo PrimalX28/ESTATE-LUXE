@@ -79,6 +79,24 @@ class InquiryController extends Controller
             $validated,
             $perPage
         );
+        $activeAgentAppointments = collect();
+
+        if ($role === 'Agent') {
+            $inquiryIds = $inquiries->getCollection()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            if ($inquiryIds !== []) {
+                $activeAgentAppointments = Appointment::query()
+                    ->whereIn('inquiry_id', $inquiryIds)
+                    ->whereIn('status', Appointment::ACTIVE_STATUSES)
+                    ->orderByDesc('id')
+                    ->get(['id', 'inquiry_id', 'status'])
+                    ->groupBy('inquiry_id')
+                    ->map(static fn ($appointments) => $appointments->first());
+            }
+        }
 
         $filters = [
             'search' => $validated['search'] ?? '',
@@ -166,6 +184,7 @@ class InquiryController extends Controller
             'agents' => $agents,
             'filters' => $filters,
             'activeRole' => $activeRole,
+            'activeAgentAppointments' => $activeAgentAppointments,
         ]);
     }
 

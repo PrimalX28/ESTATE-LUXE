@@ -96,15 +96,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="lg:col-span-2">
-                    <select name="type" aria-label="Filter by appointment type" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
-                        <option value="">All Types</option>
-                        @foreach ($appointmentTypes as $type)
-                            <option value="{{ $type }}" @selected($filters['type'] === $type)>{{ \Illuminate\Support\Str::headline($type) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="flex items-center gap-2 lg:col-span-2">
+                <div class="flex items-center gap-2 lg:col-span-4">
                     <input
                         type="date"
                         name="date"
@@ -148,7 +140,6 @@
                             <tr class="transition hover:bg-slate-50/80">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
                                     #{{ $appointment->id }}
-                                    <span class="mt-1 block font-sans text-[11px] font-normal capitalize text-slate-400">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <div class="flex items-center gap-3">
@@ -197,9 +188,15 @@
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                     <a
                                         href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
-                                        class="inline-flex rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100"
+                                        title="View Details"
                                         aria-label="View appointment #{{ $appointment->id }} details"
-                                    >View Details</a>
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                    </a>
                                 </td>
                             </tr>
                         @empty
@@ -283,10 +280,6 @@
                                 <div>
                                     <p class="text-xs text-slate-500">Time</p>
                                     <p class="mt-0.5 font-semibold text-[#0F172A]">{{ $selectedAppointment->scheduled_at?->format('g:i A') ?? 'Not set' }}</p>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-500">Appointment Type</p>
-                                    <p class="mt-0.5 font-semibold capitalize text-[#0F172A]">{{ \Illuminate\Support\Str::headline($selectedAppointment->appointment_type) }}</p>
                                 </div>
                                 <div>
                                     <p class="text-xs text-slate-500">Duration</p>

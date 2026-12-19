@@ -201,11 +201,10 @@ class AppointmentManagementTest extends TestCase
             $html
         );
         $this->assertStringNotContainsString('name="agent_id"', $html);
+        $this->assertStringNotContainsString('appointment_type', $html);
+        $this->assertStringNotContainsString('Appointment type', $html);
         $this->assertStringContainsString('this.location = inquiry ? inquiry.propertyAddress', $html);
-        $this->assertStringContainsString(
-            'this.location = this.selectedInquiry ? this.selectedInquiry.propertyAddress',
-            $html
-        );
+        $this->assertStringNotContainsString('appointmentType', $html);
     }
 
     public function test_admin_can_open_the_separate_appointment_creation_page(): void
@@ -576,7 +575,7 @@ class AppointmentManagementTest extends TestCase
             ->assertOk()
             ->assertViewIs('admin.appointments.show')
             ->assertSee('#'.$appointment->id)
-            ->assertSee('Property Viewing')
+            ->assertDontSee('Property Viewing')
             ->assertSee('Confirmed')
             ->assertSee('Dec 12, 2026')
             ->assertSee('10:15 AM')
@@ -761,6 +760,7 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('Main entrance')
             ->assertSee('Please call on arrival.')
             ->assertSee('value="'.$scheduledAt->format('Y-m-d\TH:i').'"', false)
+            ->assertDontSee('Appointment type')
             ->assertSee('name="_method"', false)
             ->assertSee(
                 'action="'.route('role.appointments.update', [
@@ -772,9 +772,6 @@ class AppointmentManagementTest extends TestCase
 
         $this->assertSame($appointment->id, $response->viewData('appointment')->id);
         $this->assertStringNotContainsString('name="agent_id"', $response->getContent());
-        $this->assertTrue(
-            $response->viewData('appointmentTypes')->contains('property_viewing')
-        );
     }
 
     public function test_admin_can_update_appointment_details_and_record_history(): void
@@ -2077,13 +2074,13 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('Appointment ID #'.$appointment->id)
             ->assertSee('Card Customer')
             ->assertSee('Card Residence')
-            ->assertSee('Consultation')
+            ->assertDontSee('Consultation')
             ->assertSee('Dec 11, 2026')
             ->assertSee('1:15 PM')
             ->assertSee('90 minutes')
             ->assertSee('Private meeting room')
             ->assertSee('Confirmed')
-            ->assertSee('View Details')
+            ->assertSee('aria-label="View appointment #'.$appointment->id.' details"', false)
             ->assertSee(route('role.agent-appointments.show', [
                 'roleSlug' => 'agent',
                 'appointment' => $appointment->id,

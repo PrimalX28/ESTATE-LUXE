@@ -3,23 +3,29 @@
 @section('title', 'System Settings')
 
 @section('content')
-<div class="mx-auto w-full max-w-6xl space-y-6 px-1 sm:px-0">
-    <div class="flex flex-col gap-3 border-b border-luxe-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+<div class="mx-auto w-full max-w-7xl space-y-6 px-1 sm:px-0">
+    <div class="relative overflow-hidden rounded-2xl border border-luxe-border bg-luxe-card px-5 py-6 shadow-sm sm:px-7">
+        <div class="absolute inset-y-0 right-0 w-2/5 bg-gradient-to-l from-luxe-accent/10 to-transparent" aria-hidden="true"></div>
+        <div class="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-2 text-xs font-medium text-luxe-muted">
+            <nav aria-label="Breadcrumb" class="mb-3 flex items-center gap-2 text-xs font-semibold text-luxe-muted">
                 <a href="{{ route('role.dashboard') }}" class="transition-colors hover:text-luxe-primary">Dashboard</a>
                 <span class="text-luxe-border">/</span>
                 <span class="text-luxe-primary">System Settings</span>
             </nav>
-            <h1 class="font-heading text-2xl font-bold tracking-tight text-luxe-primary sm:text-[28px]">System Settings</h1>
-            <p class="mt-1.5 max-w-2xl text-sm leading-6 text-luxe-muted">
+            <h1 class="font-heading text-2xl font-bold tracking-tight text-luxe-primary sm:text-[30px]">System Settings</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-luxe-muted">
                 Manage the agency identity and the regional defaults used across ESTATE LUXE.
             </p>
         </div>
-        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-luxe-accent/30 bg-luxe-accent/10 px-3 py-1.5 text-xs font-semibold text-luxe-primary">
-            <span class="h-1.5 w-1.5 rounded-full bg-luxe-accent"></span>
-            Singleton configuration
-        </span>
+            <div class="flex w-fit items-center gap-2 rounded-full border border-luxe-accent/30 bg-luxe-card/90 px-3.5 py-2 text-xs font-semibold text-luxe-primary shadow-sm">
+                <span class="relative flex h-2 w-2">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40"></span>
+                    <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                </span>
+                Configuration active
+            </div>
+        </div>
     </div>
 
     @if (session('success'))
@@ -43,26 +49,52 @@
         </div>
     @endif
 
-    <form action="{{ route('role.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
+    <form action="{{ route('role.settings.update') }}" method="POST" enctype="multipart/form-data" class="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]" x-data="{ submitting: false }" @submit="submitting = true">
         @csrf
         @method('PUT')
 
-        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
-            <div class="border-b border-luxe-border bg-luxe-primary px-5 py-4 sm:px-6">
+        <aside class="lg:sticky lg:top-24">
+            <nav class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card p-2 shadow-sm" aria-label="Settings sections">
+                <a href="#agency-profile" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-luxe-primary transition-colors hover:bg-luxe-bg">
+                    <span class="h-2 w-2 rounded-full bg-luxe-accent"></span>
+                    Agency
+                </a>
+                <a href="#contact-information" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                    Contact
+                </a>
+                <a href="#agency-address" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                    Address
+                </a>
+                <a href="#regional-preferences" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                    Regional
+                </a>
+            </nav>
+            <div class="mt-3 hidden rounded-xl border border-luxe-border/70 bg-luxe-card/60 p-4 lg:block">
+                <p class="text-xs font-semibold uppercase tracking-wider text-luxe-muted">Access</p>
+                <p class="mt-1.5 text-xs leading-5 text-luxe-muted">Settings permission is required to make changes.</p>
+            </div>
+        </aside>
+
+        <div class="min-w-0 space-y-5">
+        <section id="agency-profile" class="scroll-mt-28 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+            <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-accent/40 bg-luxe-secondary text-luxe-accent">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-luxe-border bg-luxe-primary text-luxe-accent shadow-sm">
                         <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1" />
                         </svg>
                     </span>
                     <div>
-                        <h2 class="font-heading text-sm font-semibold text-white">Agency Information</h2>
-                        <p class="mt-0.5 text-xs text-slate-300">The official identity of the agency.</p>
+                        <h2 class="font-heading text-base font-semibold text-luxe-primary">Agency Information</h2>
+                        <p class="mt-0.5 text-xs text-luxe-muted">The official identity of the agency.</p>
                     </div>
                 </div>
             </div>
 
-            <div class="grid gap-5 px-5 py-5 sm:px-6 sm:py-6">
+            <div class="grid gap-6 px-5 py-5 sm:px-6 sm:py-6">
                 <x-crud.field
                     name="agency_name"
                     label="Agency Name"
@@ -72,15 +104,16 @@
                     autofocus
                 />
 
+                <div class="rounded-xl border border-dashed border-luxe-border bg-luxe-bg/50 p-4">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
                     @if ($setting->profile_image_path)
                         <img
                             src="{{ route('agency.profile-image') }}"
                             alt="Current agency profile"
-                            class="h-20 w-20 shrink-0 rounded-xl border border-luxe-border bg-luxe-bg object-cover"
+                            class="h-24 w-24 shrink-0 rounded-2xl border-4 border-luxe-card bg-luxe-card object-cover shadow-md"
                         >
                     @else
-                        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-luxe-border bg-luxe-primary font-heading text-lg font-bold text-luxe-accent" aria-hidden="true">
+                        <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-luxe-card bg-luxe-primary font-heading text-xl font-bold text-luxe-accent shadow-md" aria-hidden="true">
                             EL
                         </div>
                     @endif
@@ -98,10 +131,11 @@
                         <x-input-error :messages="$errors->get('profile_image')" />
                     </div>
                 </div>
+                </div>
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+        <section id="contact-information" class="scroll-mt-28 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
             <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
@@ -137,7 +171,7 @@
             </div>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm" x-data="agencyAddressForm()">
+        <section id="agency-address" class="scroll-mt-28 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm" x-data="agencyAddressForm()">
             <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
@@ -295,7 +329,7 @@
             </script>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
+        <section id="regional-preferences" class="scroll-mt-28 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
             <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxe-border bg-luxe-bg text-luxe-primary">
@@ -372,6 +406,7 @@
                     <span x-text="submitting ? 'Saving...' : 'Save Changes'">Save Changes</span>
                 </button>
             </div>
+        </div>
         </div>
     </form>
 </div>

@@ -62,7 +62,7 @@ class UpdateAppointmentRequest extends FormRequest
         return [
             'agent_id' => ['prohibited'],
             'appointment_type' => [
-                'required',
+                'sometimes',
                 'string',
                 Rule::in($allowedTypes),
             ],

@@ -7,6 +7,7 @@ use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\RejectAgentAppointmentRequest;
 use App\Http\Requests\RespondToAppointmentCancellationRequest;
 use App\Http\Requests\RespondToCustomerRescheduleRequest;
+use App\Http\Requests\StoreAgentInquiryAppointmentRequest;
 use App\Http\Requests\StoreAgentAppointmentProposalRequest;
 use App\Http\Requests\UpdateAgentAppointmentStatusRequest;
 use App\Models\Role;
@@ -34,7 +35,6 @@ class AppointmentController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:30'],
-            'type' => ['nullable', 'string', 'max:30'],
             'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
@@ -43,18 +43,53 @@ class AppointmentController extends Controller
         return view('agent.appointments.index', [
             'appointments' => $listing['appointments'],
             'statuses' => $listing['statuses'],
-            'appointmentTypes' => $listing['appointmentTypes'],
             'hasActiveFilters' => collect($filters)->filter(
                 static fn ($value): bool => $value !== null && $value !== ''
             )->isNotEmpty(),
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? '',
-                'type' => $filters['type'] ?? '',
                 'date' => $filters['date'] ?? '',
             ],
             'roleSlug' => $roleSlug,
         ]);
+    }
+
+    public function createFromInquiry(
+        Request $request,
+        string $roleSlug,
+        int $inquiry
+    ): View {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $inquiryModel = $this->appointmentService->getAgentAppointmentCreateInquiry(
+            $agent,
+            $inquiry
+        );
+
+        return view('agent.appointments.create', [
+            'inquiry' => $inquiryModel,
+            'roleSlug' => $roleSlug,
+        ]);
+    }
+
+    public function storeFromInquiry(
+        StoreAgentInquiryAppointmentRequest $request,
+        string $roleSlug,
+        int $inquiry
+    ): RedirectResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $appointment = $this->appointmentService->createAgentAppointment(
+            $agent,
+            $inquiry,
+            $request->validated()
+        );
+
+        return redirect()
+            ->route('role.agent-appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment->getKey(),
+            ])
+            ->with('status', 'Appointment created successfully.');
     }
 
     public function details(Request $request, string $roleSlug, int $appointment): View

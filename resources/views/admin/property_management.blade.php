@@ -487,8 +487,30 @@
                           <td class="px-4 py-4 text-xs text-[#475569]">{{ $activeAssignment?->agent?->name ?? 'Not currently assigned' }}</td>
                           <td class="whitespace-nowrap px-5 py-4 text-right">
                             <div class="inline-flex items-center gap-2">
+                              @can('approve', $property)
+                                <a
+                                  href="{{ route('properties.assign', ['id' => $property->id]) }}"
+                                  title="{{ $activeAssignment ? 'Reassign agent' : 'Assign agent' }}"
+                                  aria-label="{{ $activeAssignment ? 'Reassign agent' : 'Assign agent' }}"
+                                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100"
+                                >
+                                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128c0-1.111-.284-2.157-.786-3.066M9.75 10.5a3.375 3.375 0 1 1 0-6.75 3.375 3.375 0 0 1 0 6.75ZM9.75 10.5a6.75 6.75 0 0 0-6.75 6.75v.263c1.956.67 3.999 1.12 6.064 1.336M18.75 7.5v6m-3-3h6" />
+                                  </svg>
+                                </a>
+                              @endcan
                               @can('view', $property)
-                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-9 items-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View</a>
+                                <a
+                                  href="{{ route('properties.show', ['id' => $property->id]) }}"
+                                  title="View property"
+                                  aria-label="View property"
+                                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                                >
+                                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                  </svg>
+                                </a>
                               @endcan
                               @can('update', $property)
                                 <a
@@ -565,9 +587,31 @@
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $activeAssignment?->agent?->name ?? 'Not currently assigned' }}</dd>
                         </div>
                       </dl>
-                      <div class="mt-3 flex gap-2">
+                      <div class="mt-3 flex justify-end gap-2">
+                        @can('approve', $property)
+                          <a
+                            href="{{ route('properties.assign', ['id' => $property->id]) }}"
+                            title="{{ $activeAssignment ? 'Reassign agent' : 'Assign agent' }}"
+                            aria-label="{{ $activeAssignment ? 'Reassign agent' : 'Assign agent' }}"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100"
+                          >
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128c0-1.111-.284-2.157-.786-3.066M9.75 10.5a3.375 3.375 0 1 1 0-6.75 3.375 3.375 0 0 1 0 6.75ZM9.75 10.5a6.75 6.75 0 0 0-6.75 6.75v.263c1.956.67 3.999 1.12 6.064 1.336M18.75 7.5v6m-3-3h6" />
+                            </svg>
+                          </a>
+                        @endcan
                         @can('view', $property)
-                          <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32]">View property</a>
+                          <a
+                            href="{{ route('properties.show', ['id' => $property->id]) }}"
+                            title="View property"
+                            aria-label="View property"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                          >
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          </a>
                         @endcan
                         @can('update', $property)
                           <a
@@ -1660,10 +1704,13 @@
                       ? `<button
                           type="button"
                           onclick="openConfirmDialog('approve', ${p.id})"
-                          class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
                           title="Approve pending property"
+                          aria-label="Approve property"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
                         >
-                          Approve
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 12.75 4.5 4.5L19 7.5" />
+                          </svg>
                         </button>`
                       : ""
                   }
@@ -1687,18 +1734,41 @@
                       ? `<button
                           type="button"
                           onclick="openCreateListingModal(${p.id})"
-                          class="px-2 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-luxe-primary hover:bg-slate-100 border border-semantic-border transition-colors"
+                          title="Add listing"
+                          aria-label="Add listing"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                         >
-                          Add Listing
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5.25v13.5m6.75-6.75H5.25" />
+                          </svg>
                         </button>`
+                      : ""
+                  }
+                  ${
+                    Policy.canAssignAgent(state.currentRole)
+                      ? `<a
+                          href="${propertyAssignmentUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
+                          title="${p.assigned_agent ? "Reassign agent" : "Assign agent"}"
+                          aria-label="${p.assigned_agent ? "Reassign agent" : "Assign agent"}"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100"
+                        >
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128c0-1.111-.284-2.157-.786-3.066M9.75 10.5a3.375 3.375 0 1 1 0-6.75 3.375 3.375 0 0 1 0 6.75ZM9.75 10.5a6.75 6.75 0 0 0-6.75 6.75v.263c1.956.67 3.999 1.12 6.064 1.336M18.75 7.5v6m-3-3h6" />
+                          </svg>
+                        </a>`
                       : ""
                   }
                   <button
                     type="button"
                     onclick="openPropertyDrawer(${p.id})"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-semantic-surface text-luxe-primary hover:bg-slate-100 border border-semantic-border transition-colors"
+                    title="Inspect property"
+                    aria-label="Inspect property"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                   >
-                    Inspect
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
                   </button>
                 </div>
               </td>

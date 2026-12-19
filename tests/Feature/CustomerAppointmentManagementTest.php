@@ -275,7 +275,7 @@ class CustomerAppointmentManagementTest extends TestCase
                 'Your point of contact for this appointment.',
             ])
             ->assertSee('Appointment #'.$appointment->id)
-            ->assertSee('Property Viewing')
+            ->assertDontSee('Property Viewing')
             ->assertSee('Harbor View')
             ->assertSee('12 Marina Road')
             ->assertSee('Main entrance')
@@ -430,6 +430,11 @@ class CustomerAppointmentManagementTest extends TestCase
     public function test_standalone_viewing_request_is_assigned_to_the_property_agent_and_appears_in_their_dashboard(): void
     {
         $admin = $this->createUserWithRole('Admin');
+        $admin->forceFill(['is_active' => true])->save();
+        $admin->givePermissionTo(Permission::query()->firstOrCreate([
+            'name' => 'manage appointments',
+            'guard_name' => 'web',
+        ]));
         $customer = $this->createUserWithRole('Customer');
         $agent = $this->createActiveAgent('Property Agent');
         $inquiry = $this->createInquiry($customer);
@@ -442,6 +447,17 @@ class CustomerAppointmentManagementTest extends TestCase
                 'property_id' => $property->id,
                 'preferred_date' => $scheduledAt->format('Y-m-d'),
                 'preferred_time' => $scheduledAt->format('H:i'),
+                'location' => 'At property location',
+                'recaptcha_token' => 'valid-captcha-token',
+            ])
+            ->assertSessionHasErrors('location');
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                'property_id' => $property->id,
+                'preferred_date' => $scheduledAt->format('Y-m-d'),
+                'preferred_time' => $scheduledAt->format('H:i'),
+                'location' => 'At agency office',
                 'customer_message' => 'Please contact me before the viewing.',
                 'recaptcha_token' => 'valid-captcha-token',
             ])
@@ -461,6 +477,7 @@ class CustomerAppointmentManagementTest extends TestCase
             $scheduledAt->timestamp,
             $appointment->scheduled_at->timestamp
         );
+        $this->assertSame('At agency office', $appointment->location);
         $this->assertDatabaseCount('appointment_assignments', 0);
         $this->assertDatabaseHas('appointment_history', [
             'appointment_id' => $appointment->id,
@@ -472,13 +489,14 @@ class CustomerAppointmentManagementTest extends TestCase
             'type' => 'appointment.assigned',
         ]);
 
-        $this->actingAs($agent)
-            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+        $this->asRole($agent, 'Agent');
+        $this->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
             ->assertOk()
             ->assertSee('#'.$appointment->id)
             ->assertSee($customer->name)
             ->assertSee($property->title)
-            ->assertSee('Assigned');
+            ->assertSee('Assigned')
+            ->assertSee('At agency office');
 
         $this->get(route('role.agent-appointments.show', [
             'roleSlug' => 'agent',
@@ -487,13 +505,15 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Confirm Appointment')
             ->assertSee($customer->name)
-            ->assertSee($property->title);
+            ->assertSee($property->title)
+            ->assertSee('Viewing Location')
+            ->assertSee('At agency office');
 
-        $this->actingAs($admin)
-            ->get(route('role.appointments.show', [
-                'roleSlug' => 'admin',
-                'appointment' => $appointment->id,
-            ]))
+        $this->asRole($admin, 'Admin');
+        $this->get(route('role.appointments.show', [
+            'roleSlug' => 'admin',
+            'appointment' => $appointment->id,
+        ]))
             ->assertOk()
             ->assertSee('Property Agent')
             ->assertSee($agent->name)
@@ -514,6 +534,7 @@ class CustomerAppointmentManagementTest extends TestCase
                 'property_id' => $property->id,
                 'preferred_date' => $scheduledAt->format('Y-m-d'),
                 'preferred_time' => $scheduledAt->format('H:i'),
+                'location' => 'At agency office',
                 'recaptcha_token' => 'valid-captcha-token',
             ])
             ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
@@ -2507,6 +2528,7 @@ class CustomerAppointmentManagementTest extends TestCase
                 'property_id' => $property->id,
                 'preferred_date' => now()->addDays(3)->format('Y-m-d'),
                 'preferred_time' => '10:00',
+                'location' => 'At agency office',
                 'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
             ]);
     }

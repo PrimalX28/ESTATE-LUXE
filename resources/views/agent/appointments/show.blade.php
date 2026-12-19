@@ -281,10 +281,6 @@
 
             <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
                 <div>
-                    <dt class="text-xs font-medium text-slate-500">Appointment Type</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ \Illuminate\Support\Str::headline($appointment->appointment_type) }}</dd>
-                </div>
-                <div>
                     <dt class="text-xs font-medium text-slate-500">Scheduled Date &amp; Time</dt>
                     <dd class="mt-1 text-sm font-semibold">{{ $appointment->scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}</dd>
                 </div>
@@ -293,7 +289,7 @@
                     <dd class="mt-1 text-sm font-semibold">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium text-slate-500">Location</dt>
+                    <dt class="text-xs font-medium text-slate-500">Viewing Location</dt>
                     <dd class="mt-1 text-sm font-semibold">{{ $appointment->location ?: 'Not specified' }}</dd>
                 </div>
                 <div>

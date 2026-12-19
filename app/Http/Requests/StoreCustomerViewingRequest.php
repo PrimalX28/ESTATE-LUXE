@@ -40,6 +40,11 @@ class StoreCustomerViewingRequest extends FormRequest
                 'required',
                 'date_format:H:i',
             ],
+            'location' => [
+                'required',
+                'string',
+                Rule::in(['At agency office']),
+            ],
             'customer_message' => ['nullable', 'string', 'max:2000'],
             'recaptcha_token' => ['required', 'string'],
             'inquiry_id' => ['prohibited'],
@@ -54,6 +59,7 @@ class StoreCustomerViewingRequest extends FormRequest
         return [
             'property_id.exists' => 'Select an available property for the viewing.',
             'preferred_date.after_or_equal' => 'Choose today or a later date.',
+            'location.in' => 'Only At agency office is currently available for viewing requests.',
             'recaptcha_token.required' => 'Security verification is required. Please try again.',
         ];
     }

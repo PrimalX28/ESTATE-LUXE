@@ -576,17 +576,60 @@
 
         .customer-property .cpd-agent-contact-card {
             margin: 0;
-            padding: 1rem;
+            padding: 1.1rem;
             border: 1px solid var(--el-line);
             border-radius: 0.85rem;
             background: #F8FAFC;
         }
 
-        .customer-property .cpd-agent-contact-card h4 {
-            margin: 0;
+        .customer-property .cpd-agent-profile {
+            display: grid;
+            justify-items: center;
+            gap: 0.35rem;
+            margin-bottom: 0.9rem;
+            padding: 0.1rem 0 1rem;
+            border-bottom: 1px solid var(--el-line);
+            text-align: center;
+        }
+
+        .customer-property .cpd-agent-profile-avatar {
+            display: inline-flex;
+            width: 76px;
+            height: 76px;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid #FFFFFF;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #F2E8D5, #DCC69F);
+            box-shadow: 0 0 0 1px rgba(180, 145, 85, 0.42), 0 8px 18px rgba(15, 23, 42, 0.1);
             color: var(--el-navy);
-            font-size: 0.92rem;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+
+        .customer-property .cpd-agent-profile-avatar img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .customer-property .cpd-agent-profile h4 {
+            margin: 0.3rem 0 0;
+            color: var(--el-navy);
+            font-size: 1rem;
+            font-weight: 800;
+        }
+
+        .customer-property .cpd-agent-profile-role {
+            margin: 0;
+            color: var(--el-muted);
+            font-size: 0.66rem;
             font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
         }
 
         .customer-property .cpd-agent-contact-details {
@@ -884,6 +927,10 @@
             grid-column: 1 / -1;
         }
 
+        .customer-property .cpd-viewing-form > div:nth-of-type(5) {
+            grid-column: 1 / -1;
+        }
+
         .customer-property .cpd-inquiry-label {
             display: block;
             margin-bottom: 0.45rem;
@@ -908,6 +955,27 @@
         .customer-property .cpd-inquiry-control:focus {
             outline: 2px solid rgba(180, 145, 85, 0.35);
             border-color: var(--el-accent);
+        }
+
+        .customer-property .cpd-select-wrap {
+            position: relative;
+        }
+
+        .customer-property .cpd-select-wrap::after {
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            width: 0.55rem;
+            height: 0.55rem;
+            transform: translateY(-70%) rotate(45deg);
+            border-right: 1.5px solid var(--el-muted);
+            border-bottom: 1.5px solid var(--el-muted);
+            content: "";
+            pointer-events: none;
+        }
+
+        .customer-property .cpd-select-wrap select {
+            padding-right: 2.75rem;
         }
 
         .customer-property .cpd-inquiry-error {
@@ -1338,7 +1406,24 @@
                 <div class="cpd-assigned-agent-list" role="region" aria-label="Assigned Agents" tabindex="0">
                     @forelse ($property['assigned_agents'] as $agentIndex => $assignedAgent)
                         <section class="cpd-agent-contact-card" aria-labelledby="assigned-agent-{{ $agentIndex }}-heading">
-                            <h4 id="assigned-agent-{{ $agentIndex }}-heading">{{ $assignedAgent['name'] }}</h4>
+                            @php
+                                $agentInitials = collect(preg_split('/\s+/', trim((string) $assignedAgent['name'])))
+                                    ->filter()
+                                    ->take(2)
+                                    ->map(fn (string $word): string => strtoupper(substr($word, 0, 1)))
+                                    ->implode('');
+                            @endphp
+                            <div class="cpd-agent-profile">
+                                <div class="cpd-agent-profile-avatar" aria-hidden="true">
+                                    @if (filled($assignedAgent['image_url']))
+                                        <img src="{{ $assignedAgent['image_url'] }}" alt="" loading="lazy">
+                                    @else
+                                        {{ $agentInitials ?: 'A' }}
+                                    @endif
+                                </div>
+                                <h4 id="assigned-agent-{{ $agentIndex }}-heading">{{ $assignedAgent['name'] }}</h4>
+                                <p class="cpd-agent-profile-role">Estate Luxe · Property Consultant</p>
+                            </div>
                             <dl class="cpd-agent-contact-details">
                                 <div>
                                     <dt>Phone</dt>
@@ -1516,6 +1601,26 @@
                         >
                         @error('preferred_time')
                             <p id="viewing-preferred-time-error" class="cpd-inquiry-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="viewing-location" class="cpd-inquiry-label">Preferred viewing location</label>
+                        <div class="cpd-select-wrap">
+                            <select
+                                id="viewing-location"
+                                name="location"
+                                required
+                                class="cpd-inquiry-control"
+                                @error('location') aria-invalid="true" aria-describedby="viewing-location-error" @enderror
+                            >
+                                <option value="">Choose a viewing location</option>
+                                <option value="At property location" disabled>At property location (Unavailable)</option>
+                                <option value="At agency office" @selected(old('location') === 'At agency office')>At agency office</option>
+                            </select>
+                        </div>
+                        @error('location')
+                            <p id="viewing-location-error" class="cpd-inquiry-error">{{ $message }}</p>
                         @enderror
                     </div>
 

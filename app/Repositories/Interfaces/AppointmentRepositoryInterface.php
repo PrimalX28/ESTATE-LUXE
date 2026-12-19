@@ -28,8 +28,6 @@ interface AppointmentRepositoryInterface
 
     public function getAgentAppointmentStatuses(int $agentId): Collection;
 
-    public function getAgentAppointmentTypes(int $agentId): Collection;
-
     /**
      * @return array{total: int, pending: int, confirmed: int, completed: int, upcoming: int}
      */
@@ -46,8 +44,6 @@ interface AppointmentRepositoryInterface
     ): LengthAwarePaginator;
 
     public function getCustomerAppointmentStatuses(int $customerId): Collection;
-
-    public function getCustomerAppointmentTypes(int $customerId): Collection;
 
     public function findCustomerAppointment(int $customerId, int $id): Appointment;
 
@@ -80,13 +76,16 @@ interface AppointmentRepositoryInterface
 
     public function getStatuses(): Collection;
 
-    public function getAppointmentTypes(): Collection;
-
     public function getAgents(): Collection;
 
     public function getEligibleInquiriesForAppointment(): Collection;
 
     public function findEligibleInquiryForAppointment(int $inquiryId): ?Inquiry;
+
+    public function findEligibleInquiryAssignedToAgentForAppointment(
+        int $inquiryId,
+        int $agentId
+    ): ?Inquiry;
 
     public function findCurrentPropertyAssignmentForInquiry(Inquiry $inquiry): ?PropertyAssignment;
 

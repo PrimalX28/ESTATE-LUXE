@@ -45,7 +45,6 @@ class AppointmentController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:30'],
             'agent_id' => ['nullable', 'integer', 'min:1'],
-            'type' => ['nullable', 'string', 'max:30'],
             'date' => ['nullable', 'date_format:Y-m-d'],
             'appointment' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -58,7 +57,6 @@ class AppointmentController extends Controller
         return view('admin.appointments.index', [
             'appointments' => $listing['appointments'],
             'statuses' => $listing['statuses'],
-            'appointmentTypes' => $listing['appointmentTypes'],
             'agents' => $listing['agents'],
             'statistics' => $listing['statistics'],
             'selectedAppointment' => $listing['selectedAppointment'],
@@ -66,7 +64,6 @@ class AppointmentController extends Controller
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? '',
                 'agent_id' => $filters['agent_id'] ?? '',
-                'type' => $filters['type'] ?? '',
                 'date' => $filters['date'] ?? '',
             ],
             'roleSlug' => $roleSlug,

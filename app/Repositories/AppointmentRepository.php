@@ -38,8 +38,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
             $query->where(function (Builder $appointments) use ($search, $searchTerm): void {
                 $appointments
-                    ->where('appointment_type', 'like', $searchTerm)
-                    ->orWhere('location', 'like', $searchTerm)
+                    ->where('location', 'like', $searchTerm)
                     ->orWhere('notes', 'like', $searchTerm)
                     ->orWhereHas('customer', function (Builder $customers) use ($searchTerm): void {
                         $customers
@@ -93,10 +92,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             $this->scopeAssignedToAgent($query, (int) $filters['agent_id']);
         }
 
-        if (($filters['type'] ?? '') !== '') {
-            $query->where('appointment_type', $filters['type']);
-        }
-
         if (($filters['date'] ?? '') !== '') {
             $query->whereDate('scheduled_at', $filters['date']);
         }
@@ -122,8 +117,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
             $query->where(function (Builder $appointments) use ($search, $searchTerm): void {
                 $appointments
-                    ->where('appointment_type', 'like', $searchTerm)
-                    ->orWhere('location', 'like', $searchTerm)
+                    ->where('location', 'like', $searchTerm)
                     ->orWhereHas('customer', function (Builder $customers) use ($searchTerm): void {
                         $customers
                             ->where('name', 'like', $searchTerm)
@@ -152,10 +146,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
         if (($filters['status'] ?? '') !== '') {
             $query->where('status', $filters['status']);
-        }
-
-        if (($filters['type'] ?? '') !== '') {
-            $query->where('appointment_type', $filters['type']);
         }
 
         if (($filters['date'] ?? '') !== '') {
@@ -217,15 +207,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'completed' => (int) ($summary?->completed ?? 0),
             'upcoming' => (int) ($summary?->upcoming ?? 0),
         ];
-    }
-
-    public function getAgentAppointmentTypes(int $agentId): Collection
-    {
-        return $this->agentAppointmentsQuery($agentId)
-            ->select('appointment_type')
-            ->distinct()
-            ->orderBy('appointment_type')
-            ->pluck('appointment_type');
     }
 
     public function findAgentAppointment(int $agentId, int $id): Appointment
@@ -292,10 +273,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             $query->where('status', $filters['status']);
         }
 
-        if (($filters['type'] ?? '') !== '') {
-            $query->where('appointment_type', $filters['type']);
-        }
-
         if (($filters['date'] ?? '') !== '') {
             $query->whereDate('scheduled_at', $filters['date']);
         }
@@ -314,15 +291,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->distinct()
             ->orderBy('status')
             ->pluck('status');
-    }
-
-    public function getCustomerAppointmentTypes(int $customerId): Collection
-    {
-        return $this->customerAppointmentsQuery($customerId)
-            ->select('appointment_type')
-            ->distinct()
-            ->orderBy('appointment_type')
-            ->pluck('appointment_type');
     }
 
     public function findCustomerAppointment(int $customerId, int $id): Appointment
@@ -420,15 +388,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         return collect(Appointment::STATUSES);
     }
 
-    public function getAppointmentTypes(): Collection
-    {
-        return Appointment::query()
-            ->select('appointment_type')
-            ->distinct()
-            ->orderBy('appointment_type')
-            ->pluck('appointment_type');
-    }
-
     public function getAgents(): Collection
     {
         $agentIds = AppointmentAssignment::query()
@@ -472,6 +431,25 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ])
             ->lockForUpdate()
             ->find($inquiryId);
+    }
+
+    public function findEligibleInquiryAssignedToAgentForAppointment(
+        int $inquiryId,
+        int $agentId
+    ): ?Inquiry {
+        return Inquiry::query()
+            ->whereKey($inquiryId)
+            ->whereIn('status', ['new', 'assigned', 'contacted'])
+            ->whereHas('currentAssignment', static function (Builder $assignments) use ($agentId): void {
+                $assignments->where('agent_id', $agentId);
+            })
+            ->with([
+                'customer:id,name,email,phone,is_active',
+                'propertyListing.property:id,title,address_id',
+                'propertyListing.property.address:id,address_line',
+            ])
+            ->lockForUpdate()
+            ->first();
     }
 
     public function findCurrentPropertyAssignmentForInquiry(Inquiry $inquiry): ?PropertyAssignment

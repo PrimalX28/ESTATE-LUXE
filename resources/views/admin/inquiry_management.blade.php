@@ -342,6 +342,9 @@
                                     @endunless
                                     <th scope="col" class="py-3 px-3">Inquiry Date</th>
                                     <th scope="col" class="py-3 px-3">Status</th>
+                                    @if ($isAgentInquiryView)
+                                        <th scope="col" class="py-3 px-3">Appointment</th>
+                                    @endif
                                     <th scope="col" class="py-3 pl-3 pr-5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -902,9 +905,16 @@
                 ? $inquirySource->getCollection()
                 : collect($inquirySource);
 
-            $inquiryRows = $inquiryRecords->map(function ($inquiry) use ($statusLabels, $formatStatusHistory, $isAdminInquiryView) {
+            $activeAgentAppointments = $activeAgentAppointments ?? collect();
+            $inquiryRows = $inquiryRecords->map(function ($inquiry) use (
+                $statusLabels,
+                $formatStatusHistory,
+                $isAdminInquiryView,
+                $activeAgentAppointments
+            ) {
                 $listing = $inquiry->propertyListing;
                 $property = $listing?->property;
+                $activeAppointment = $activeAgentAppointments->get((int) $inquiry->id);
                 $createdAt = $inquiry->created_at;
                 $year = $createdAt?->format('Y') ?? now()->format('Y');
                 $purpose = strtolower((string) ($listing?->purpose ?? ''));
@@ -939,6 +949,10 @@
                     'agentName' => $inquiry->currentAssignment?->agent?->name,
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
                     'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
+                    'activeAppointmentId' => $activeAppointment?->id,
+                    'activeAppointmentStatus' => $activeAppointment
+                        ? \Illuminate\Support\Str::headline((string) $activeAppointment->status)
+                        : null,
                     'subject' => $inquiry->subject ?: '',
                     'message' => $inquiry->messages->first()?->message ?? '',
                     'messages' => [],
@@ -988,6 +1002,38 @@
             'Waiting for Customer': 'waiting_for_customer',
             'Closed': 'closed',
         };
+        @php
+            $agentAppointmentCreateUrl = $isAgentInquiryView
+                ? route('role.agent-appointments.inquiries.create', [
+                    'roleSlug' => request()->route('roleSlug'),
+                    'inquiry' => '__INQUIRY_ID__',
+                ])
+                : '';
+        @endphp
+        const agentAppointmentCreateUrl = @json($agentAppointmentCreateUrl);
+
+        function renderAgentAppointmentAction(item) {
+            if (item.activeAppointmentId) {
+                const appointmentStatus = item.activeAppointmentStatus || 'Scheduled';
+
+                return `<span title="${escapeHtml(appointmentStatus)}" class="inline-flex max-w-[140px] items-center truncate rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700">${escapeHtml(appointmentStatus)}</span>`;
+            }
+
+            if (!['New', 'Assigned', 'Contacted'].includes(item.status)) {
+                return '<span class="text-xs text-slate-400">—</span>';
+            }
+
+            const createUrl = agentAppointmentCreateUrl.replace(
+                '__INQUIRY_ID__',
+                encodeURIComponent(String(item.id))
+            );
+
+            return `<a href="${escapeHtml(createUrl)}" title="Add appointment" aria-label="Create appointment for inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] text-[#8A6A32] transition-colors hover:bg-[#F4EBD8] focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                </svg>
+            </a>`;
+        }
 
         // UI State
         let activeInquiryId = null;
@@ -1215,10 +1261,14 @@
                         <td class="py-3.5 px-3 whitespace-nowrap">
                             ${renderStatusBadge(item.status)}
                         </td>
+                        ${isAgentInquiryView ? `<td class="py-3.5 px-3 whitespace-nowrap">${renderAgentAppointmentAction(item)}</td>` : ''}
                         <td class="py-3.5 pl-3 pr-5 whitespace-nowrap text-right">
                             <div class="inline-flex items-center justify-end gap-1.5">
-                                <button type="button" onclick="openDetailsDrawer(${item.id})" class="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-medium text-[#0F172A] transition-colors">
-                                    View
+                                <button type="button" onclick="openDetailsDrawer(${item.id})" title="View inquiry" aria-label="View inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
                                 </button>
                                 ${isAdminInquiryView ? (agent
                                     ? `<button type="button" onclick="openAssignModal(${item.id})" title="Reassign" aria-label="Reassign" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100">
@@ -1226,7 +1276,11 @@
                                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75m-3.75 3.75L9 20.25" />
                                            </svg>
                                        </button>`
-                                    : `<button type="button" onclick="openAssignModal(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition-colors">Assign</button>`
+                                    : `<button type="button" onclick="openAssignModal(${item.id})" title="Assign agent" aria-label="Assign agent to inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100">
+                                           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.125a7.5 7.5 0 0 0-13.5 0M8.25 11.25a4.125 4.125 0 1 0 0-8.25 4.125 4.125 0 0 0 0 8.25ZM19.5 8.25v6m3-3h-6" />
+                                           </svg>
+                                       </button>`
                                 ) : ''}
                             </div>
                         </td>
@@ -1267,17 +1321,25 @@
                             </div>
                         </div>
 
-                        <div class="grid ${isAgentInquiryView ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-1">
-                            <button type="button" onclick="openDetailsDrawer(${item.id})" class="h-9 px-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]">
-                                View Details
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" onclick="openDetailsDrawer(${item.id})" title="View inquiry" aria-label="View inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
                             </button>
+                            ${isAgentInquiryView ? renderAgentAppointmentAction(item) : ''}
                             ${isAdminInquiryView ? (agent
                                 ? `<button type="button" onclick="openAssignModal(${item.id})" title="Reassign" aria-label="Reassign" class="inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100">
                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h11.25m0 0L15 3.75m3.75 3.75L15 11.25M16.5 16.5H5.25m0 0L9 12.75m-3.75 3.75L9 20.25" />
                                        </svg>
                                    </button>`
-                                : `<button type="button" onclick="openAssignModal(${item.id})" class="h-9 px-3 rounded-lg bg-[#0F172A] text-white text-xs font-medium">Assign Agent</button>`
+                                : `<button type="button" onclick="openAssignModal(${item.id})" title="Assign agent" aria-label="Assign agent to inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100">
+                                       <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.125a7.5 7.5 0 0 0-13.5 0M8.25 11.25a4.125 4.125 0 1 0 0-8.25 4.125 4.125 0 0 0 0 8.25ZM19.5 8.25v6m3-3h-6" />
+                                       </svg>
+                                   </button>`
                             ) : ''}
                         </div>
                     </div>
