@@ -22,6 +22,10 @@ class CustomerNotificationNavigationTest extends TestCase
             ->assertOk()
             ->assertSee('data-customer-notification-ui="desktop"', false)
             ->assertSee('data-customer-notification-ui="mobile"', false)
+            ->assertSee('aria-label="Open account menu for '.$customer->name.'"', false)
+            ->assertSee('Favourites')
+            ->assertSee('Log Out')
+            ->assertSee(route('role.favorites.index', ['roleSlug' => 'customer']), false)
             ->assertSee('Customer notifications', false)
             ->assertSee(route('notifications.index'), false);
     }

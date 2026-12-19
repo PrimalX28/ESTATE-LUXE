@@ -401,6 +401,7 @@ class DashboardController extends Controller
             ->getPaginatedInquiriesByRole(CustomerRole::NAME, [], 6);
         $appointments = $this->appointmentService
             ->getCustomerListing($user, [], 6)['appointments'];
+        $customerId = (int) $user->getKey();
         $summary = [
             [
                 'label' => 'Total inquiries',
@@ -525,26 +526,6 @@ class DashboardController extends Controller
             ]);
         }
 
-        foreach ($deals->getCollection() as $deal) {
-            $activities->push([
-                'icon' => 'handshake',
-                'title' => 'Deal',
-                'description' => 'Agreed amount '.($deal->currency ?: 'MMK').' '.number_format((float) $deal->agreed_amount),
-                'status' => $this->activityStatusLabel($deal->status),
-                'at' => $deal->updated_at ?? $deal->created_at,
-            ]);
-        }
-
-        foreach ($contracts->getCollection() as $contract) {
-            $activities->push([
-                'icon' => 'file-text',
-                'title' => 'Contract',
-                'description' => 'Contract '.$contract->contract_number,
-                'status' => $this->activityStatusLabel($contract->status),
-                'at' => $contract->updated_at ?? $contract->created_at,
-            ]);
-        }
-
         $activities = $activities
             ->filter(fn (array $activity): bool => filled($activity['at']))
             ->sortByDesc(fn (array $activity): string => (string) $activity['at'])
@@ -559,7 +540,7 @@ class DashboardController extends Controller
             });
 
         $notifications = DB::table('notifications')
-            ->where('user_id', $userId)
+            ->where('user_id', $customerId)
             ->latest('created_at')
             ->limit(6)
             ->get()
@@ -574,7 +555,7 @@ class DashboardController extends Controller
             ]);
 
         $unreadNotifications = DB::table('notifications')
-            ->where('user_id', $userId)
+            ->where('user_id', $customerId)
             ->whereNull('read_at')
             ->count();
 

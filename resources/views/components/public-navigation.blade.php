@@ -189,33 +189,56 @@
 
           <div class="hidden xl:flex items-center gap-2 shrink-0">
             <details class="relative shrink-0">
-              <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-accent/35 bg-primary/[0.04] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary transition-colors hover:border-accent/70 hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                My Account
+              <summary
+                aria-label="Open account menu for {{ $navbarUser->name }}"
+                title="Account menu"
+                class="flex cursor-pointer list-none items-center gap-1 rounded-full p-1 text-primary transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-primary/15 bg-primary/[0.04] text-primary">
+                  @if ($navbarUser->profileImage())
+                    <img src="{{ route('profile.image', ['user' => $navbarUser]) }}" alt="" class="h-full w-full object-cover" aria-hidden="true">
+                  @else
+                    <x-icon name="user-round" class="h-5 w-5" />
+                  @endif
+                </span>
                 <x-icon name="chevron-down" class="h-4 w-4 text-accent" />
               </summary>
-              <div class="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)] backdrop-blur-xl">
-                <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  Overview
-                </a>
-                <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  My Inquiries
-                </a>
-                <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  My Appointments
-                </a>
-                <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  Notifications
-                </a>
-                <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  My Favorites
-                </a>
-                <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="block rounded-xl px-3 py-2.5 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                  Profile
-                </a>
-                <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-primary/10 pt-1">
+              <div class="absolute right-0 z-50 mt-3 w-72 rounded-2xl border border-primary/10 bg-white p-3 text-primary shadow-[0_16px_40px_rgba(15,23,42,0.16)]">
+                <div class="border-b border-primary/10 px-2 pb-3">
+                  <p class="truncate text-sm font-semibold">{{ $navbarUser->name }}</p>
+                  <p class="truncate text-xs text-primary/55">{{ $navbarUser->email }}</p>
+                </div>
+                <nav aria-label="Account menu" class="py-2">
+                  <a href="{{ route('role.dashboard', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.dashboard')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="layout-dashboard" class="h-5 w-5 text-primary/70" />
+                    <span>Overview</span>
+                  </a>
+                  <a href="{{ route('role.inquiries.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.inquiries.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="message-square" class="h-5 w-5 text-primary/70" />
+                    <span>My Inquiries</span>
+                  </a>
+                  <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="calendar-check" class="h-5 w-5 text-primary/70" />
+                    <span>My Appointments</span>
+                  </a>
+                  <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="bell" class="h-5 w-5 text-primary/70" />
+                    <span>Notifications</span>
+                  </a>
+                  <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="heart" class="h-5 w-5 text-primary/70" />
+                    <span>Favourites</span>
+                  </a>
+                  <a href="{{ route('role.profile', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.profile*', 'role.twofactor.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="user-round" class="h-5 w-5 text-primary/70" />
+                    <span>Profile</span>
+                  </a>
+                </nav>
+                <form method="POST" action="{{ route('logout') }}" class="border-t border-primary/10 pt-2">
                   @csrf
-                  <button type="submit" class="w-full rounded-xl px-3 py-2.5 text-left text-xs font-medium uppercase tracking-[0.1em] text-primary/70 transition-colors hover:bg-primary/[0.05] hover:text-accent">
-                    Logout
+                  <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm text-primary/75 transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <x-icon name="log-out" class="h-5 w-5" />
+                    <span>Log Out</span>
                   </button>
                 </form>
               </div>
