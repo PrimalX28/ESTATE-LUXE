@@ -19,7 +19,7 @@
         .agent-profile-page {
             --ap-navy: #111827;
             --ap-slate: #1E293B;
-            --ap-gold: #B49155;
+            --ap-gold: #C6A15B;
             --ap-background: #F8FAFC;
             --ap-border: #E5E7EB;
             background: var(--ap-background);
@@ -69,7 +69,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 3px solid rgba(180, 145, 85, 0.82);
+            border: 3px solid rgba(198, 161, 91, 0.82);
             border-radius: 999px;
             background: #F8FAFC;
             color: #111827;
@@ -415,6 +415,7 @@
                                 :location="$property['location']"
                                 :category="$property['category']"
                                 :image="$property['image']"
+                                :images="$property['images']"
                                 :bedrooms="$property['bedrooms']"
                                 :bathrooms="$property['bathrooms']"
                                 :garage-spaces="$property['garage_spaces']"
@@ -423,6 +424,10 @@
                                 :floor-area="$property['floor_area']"
                                 :floor-area-unit="$property['floor_area_unit']"
                                 :listings="$property['listings']"
+                                :favorite-url="$property['favorite_url']"
+                                :unfavorite-url="$property['unfavorite_url']"
+                                :is-favorite="$property['is_favorite']"
+                                :favorite-login-url="$isGuest ? route('login') : null"
                                 :view-url="route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['id']])"
                             />
                         </div>

@@ -25,15 +25,15 @@
     <x-slot:header>
         <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" aria-label="{{ $agencyName }} Admin Dashboard" class="flex items-center gap-3">
             @if (($agencySetting ?? null)?->profile_image_path)
-                <img src="{{ route('agency.profile-image') }}" alt="" class="h-8 w-8 rounded border border-[#B49155]/50 object-cover" aria-hidden="true">
+                <img src="{{ route('agency.profile-image') }}" alt="" class="h-8 w-8 rounded border border-[#C6A15B]/50 object-cover" aria-hidden="true">
             @else
-                <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#B49155]/50 flex items-center justify-center text-[#B49155] font-heading font-bold text-sm">
+                <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#C6A15B]/50 flex items-center justify-center text-[#C6A15B] font-heading font-bold text-sm">
                     EL
                 </div>
             @endif
             <div :class="{ 'lg:hidden': sidebarCollapsed }">
                 <span class="font-heading font-bold tracking-wider text-sm text-white block leading-none">{{ $agencyName }}</span>
-                <span class="text-[10px] tracking-widest uppercase text-[#B49155] font-medium mt-1 block">Executive Suite</span>
+                <span class="text-[10px] tracking-widest uppercase text-[#C6A15B] font-medium mt-1 block">Executive Suite</span>
             </div>
         </a>
 
@@ -41,7 +41,7 @@
             id="close-sidebar"
             type="button"
             @click="sidebarOpen = false"
-            class="lg:hidden text-slate-400 hover:text-white p-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
+            class="lg:hidden text-slate-400 hover:text-white p-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F172A]"
             aria-label="Close Sidebar"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
@@ -58,7 +58,7 @@
                 <select
                     id="admin-active-role-switcher"
                     name="role_id"
-                    class="w-full rounded-lg border border-[#1E293B] bg-[#1E293B] px-3 py-2 text-sm text-slate-200 focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/40"
+                    class="w-full rounded-lg border border-[#1E293B] bg-[#1E293B] px-3 py-2 text-sm text-slate-200 focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/40"
                     aria-label="Switch active role"
                     onchange="this.form.submit()"
                 >
@@ -81,7 +81,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isDashboardActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isDashboardActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isDashboardActive,
                     ])
                     aria-label="Dashboard"
@@ -89,7 +89,7 @@
                 >
                     <svg @class([
                         'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isDashboardActive,
+                        'text-[#C6A15B]' => $isDashboardActive,
                         'text-slate-400' => ! $isDashboardActive,
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -110,7 +110,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isPropertyManagementActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isPropertyManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isPropertyManagementActive,
                     ])
                     aria-label="Properties"
@@ -118,7 +118,7 @@
                 >
                     <svg @class([
                         'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isPropertyManagementActive,
+                        'text-[#C6A15B]' => $isPropertyManagementActive,
                         'text-slate-400' => ! $isPropertyManagementActive,
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -133,7 +133,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isOwnerManagementActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isOwnerManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isOwnerManagementActive,
                     ])
                     aria-label="Owners"
@@ -141,7 +141,7 @@
                 >
                     <svg @class([
                         'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isOwnerManagementActive,
+                        'text-[#C6A15B]' => $isOwnerManagementActive,
                         'text-slate-400' => ! $isOwnerManagementActive,
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M14 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -162,7 +162,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isInquiryManagementActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isInquiryManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isInquiryManagementActive,
                     ])
                     aria-label="Inquiries"
@@ -171,7 +171,7 @@
                     <span class="flex items-center gap-3">
                         <svg @class([
                             'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isInquiryManagementActive,
+                            'text-[#C6A15B]' => $isInquiryManagementActive,
                             'text-slate-400' => ! $isInquiryManagementActive,
                         ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
@@ -187,7 +187,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isAppointmentManagementActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isAppointmentManagementActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isAppointmentManagementActive,
                     ])
                     aria-label="Appointments"
@@ -195,7 +195,7 @@
                 >
                     <svg @class([
                         'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isAppointmentManagementActive,
+                        'text-[#C6A15B]' => $isAppointmentManagementActive,
                         'text-slate-400' => ! $isAppointmentManagementActive,
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -216,7 +216,7 @@
                         @click="sidebarOpen = false"
                         @class([
                             'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isUserManagementActive,
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isUserManagementActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isUserManagementActive,
                         ])
                         aria-label="Users"
@@ -224,7 +224,7 @@
                     >
                         <svg @class([
                             'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isUserManagementActive,
+                            'text-[#C6A15B]' => $isUserManagementActive,
                             'text-slate-400' => ! $isUserManagementActive,
                         ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -241,7 +241,7 @@
                         @click="sidebarOpen = false"
                         @class([
                             'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isSettingsActive,
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isSettingsActive,
                             'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isSettingsActive,
                         ])
                         aria-label="Settings"
@@ -249,7 +249,7 @@
                     >
                         <svg @class([
                             'w-4 h-4 shrink-0',
-                            'text-[#B49155]' => $isSettingsActive,
+                            'text-[#C6A15B]' => $isSettingsActive,
                             'text-slate-400' => ! $isSettingsActive,
                         ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -266,7 +266,7 @@
                     @click="sidebarOpen = false"
                     @class([
                         'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]' => $isNotificationsActive,
+                        'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isNotificationsActive,
                         'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isNotificationsActive,
                     ])
                     aria-label="Notifications"
@@ -274,7 +274,7 @@
                 >
                     <svg @class([
                         'w-4 h-4 shrink-0',
-                        'text-[#B49155]' => $isNotificationsActive,
+                        'text-[#C6A15B]' => $isNotificationsActive,
                         'text-slate-400' => ! $isNotificationsActive,
                     ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />

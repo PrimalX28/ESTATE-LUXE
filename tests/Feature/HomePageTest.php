@@ -90,6 +90,7 @@ class HomePageTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Riverside Residence')
+            ->assertSee('Sign in to save Riverside Residence to My Favorites')
             ->assertSee($this->category->name)
             ->assertSee($this->townshipName)
             ->assertSee($this->districtName)
@@ -126,11 +127,38 @@ class HomePageTest extends TestCase
         );
     }
 
+    public function test_homepage_property_cards_show_controls_for_multiple_photos(): void
+    {
+        $property = $this->createProperty('Gallery Residence');
+        $firstImage = $this->createImage($property, 'facade');
+        $secondImage = $this->createImage($property, 'courtyard');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Gallery Residence')
+            ->assertSee(route('public.properties.images.show', [
+                'property' => $property->id,
+                'media' => $firstImage->id,
+            ]), false)
+            ->assertSee(route('public.properties.images.show', [
+                'property' => $property->id,
+                'media' => $secondImage->id,
+            ]), false)
+            ->assertSee('data-property-gallery-step="-1"', false)
+            ->assertSee('data-property-gallery-step="1"', false)
+            ->assertSee('data-property-gallery-dot="1"', false);
+    }
+
     public function test_homepage_shows_sale_and_rent_listings_on_one_property_card(): void
     {
-        $this->createProperty('Dual Purpose Residence', [
+        $property = $this->createProperty('Dual Purpose Residence', [
             ['purpose' => 'sale', 'price' => 120000, 'currency' => 'USD'],
             ['purpose' => 'rent', 'price' => 3000, 'currency' => 'EUR'],
+        ]);
+        $this->createImage($property, 'facade');
+        $detailUrl = route('role.properties.show', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
         ]);
 
         $response = $this->get(route('home'));
@@ -140,8 +168,14 @@ class HomePageTest extends TestCase
             ->assertSee('EUR 3,000')
             ->assertSee('data-tenure-filter="BUY"', false)
             ->assertSee('data-tenure-filter="RENT"', false)
+            ->assertSee('href="'.$detailUrl.'" class="estate-property-card__link"', false)
+            ->assertDontSee('View Details')
             ->assertSee('id="resetFiltersBtn"', false);
 
+        $this->assertDoesNotMatchRegularExpression(
+            '/<button\b[^>]*data-property-gallery-step/',
+            $response->getContent()
+        );
         $this->assertSame(
             1,
             preg_match_all('/<article\\b(?=[^>]*\\bdata-catalog-card)/', $response->getContent())
@@ -267,7 +301,8 @@ class HomePageTest extends TestCase
         $response->assertOk()
             ->assertSee('Rent Residence')
             ->assertDontSee('Sale Residence')
-            ->assertSee('value="rent" selected', false);
+            ->assertSee('value="rent" selected', false)
+            ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false);
     }
 
     /**

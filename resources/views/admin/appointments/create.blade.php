@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         [x-cloak] { display: none !important; }
-        .appointment-management { font-family: "Plus Jakarta Sans", sans-serif; }
+        .appointment-management { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -69,7 +69,7 @@
                 <h2 class="text-2xl font-bold tracking-tight text-[#0F172A]">Create Appointment</h2>
                 <p class="mt-1 text-sm text-slate-500">Schedule an appointment from an eligible inquiry.</p>
             </div>
-            <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
                 </svg>
@@ -104,7 +104,7 @@
                             required
                             :value="selectedInquiryId"
                             @change="selectInquiry($event.target.value)"
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >
                             <option value="">Select an eligible inquiry</option>
                             @foreach ($eligibleInquiries as $inquiry)
@@ -136,7 +136,7 @@
 
                     <div>
                         <label for="appointment-scheduled-at" class="mb-1.5 block text-xs font-semibold text-slate-700">Date and time <span class="text-rose-500">*</span></label>
-                        <input id="appointment-scheduled-at" name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                        <input id="appointment-scheduled-at" name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         @error('scheduled_at')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                         @enderror
@@ -145,14 +145,14 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="appointment-duration" class="mb-1.5 block text-xs font-semibold text-slate-700">Duration (minutes) <span class="text-rose-500">*</span></label>
-                            <input id="appointment-duration" name="duration_minutes" type="number" min="1" value="{{ old('duration_minutes', 60) }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                            <input id="appointment-duration" name="duration_minutes" type="number" min="1" value="{{ old('duration_minutes', 60) }}" required class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                             @error('duration_minutes')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                             @enderror
                         </div>
                         <div>
                             <label for="appointment-location" class="mb-1.5 block text-xs font-semibold text-slate-700">Location</label>
-                            <input id="appointment-location" name="location" type="text" maxlength="255" :value="location" @input="location = $event.target.value" placeholder="Property address or meeting location" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                            <input id="appointment-location" name="location" type="text" maxlength="255" :value="location" @input="location = $event.target.value" placeholder="Property address or meeting location" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                             @error('location')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                             @enderror
@@ -164,7 +164,7 @@
                             <label for="appointment-notes" class="block text-xs font-semibold text-slate-700">Notes</label>
                             <span class="text-[11px] text-slate-400">Maximum 2,000 characters</span>
                         </div>
-                        <textarea id="appointment-notes" name="notes" rows="3" maxlength="2000" placeholder="Add any relevant details for this appointment..." class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]">{{ old('notes') }}</textarea>
+                        <textarea id="appointment-notes" name="notes" rows="3" maxlength="2000" placeholder="Add any relevant details for this appointment..." class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">{{ old('notes') }}</textarea>
                         @error('notes')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                         @enderror
@@ -174,7 +174,7 @@
                 <div class="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div class="flex justify-end gap-2">
                         <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</a>
-                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Create Appointment</button>
+                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Create Appointment</button>
                     </div>
                 </div>
             </form>

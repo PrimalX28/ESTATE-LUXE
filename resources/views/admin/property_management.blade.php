@@ -16,7 +16,7 @@
         --color-secondary: #1e293b;
         --color-bg: #f8f9fa;
         --color-surface: #ffffff;
-        --color-accent: #b49155;
+        --color-accent: #C6A15B;
         --color-text-primary: #0f172a;
         --color-text-secondary: #64748b;
         --color-border: #e2e8f0;
@@ -368,11 +368,11 @@
                   <label class="relative sm:col-span-2 lg:col-span-2">
                     <span class="sr-only">Search title or property code</span>
                     <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Search title or property code" class="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20">
+                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Search title or property code" class="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20">
                   </label>
                   <label>
                     <span class="sr-only">Approval status</span>
-                    <select name="approval_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                    <select name="approval_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none">
                       <option value="ALL" @selected($filters['approval_status'] === 'ALL')>All approval statuses</option>
                       <option value="Approved" @selected($filters['approval_status'] === 'Approved')>Approved</option>
                       <option value="Pending Approval" @selected($filters['approval_status'] === 'Pending Approval')>Pending approval</option>
@@ -381,7 +381,7 @@
                   </label>
                   <label>
                     <span class="sr-only">Listing status</span>
-                    <select name="listing_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                    <select name="listing_status" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none">
                       <option value="ALL" @selected($filters['listing_status'] === 'ALL')>All listing statuses</option>
                       <option value="Available" @selected($filters['listing_status'] === 'Available')>Available</option>
                       <option value="Reserved" @selected($filters['listing_status'] === 'Reserved')>Reserved</option>
@@ -392,7 +392,7 @@
                   </label>
                   <label>
                     <span class="sr-only">Property category</span>
-                    <select name="category_id" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                    <select name="category_id" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none">
                       <option value="">All categories</option>
                       @foreach ($categoryDropdown as $category)
                         <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
@@ -401,7 +401,7 @@
                   </label>
                   <label>
                     <span class="sr-only">Listing purpose</span>
-                    <select name="purpose" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none">
+                    <select name="purpose" onchange="this.form.submit()" class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none">
                       <option value="ALL" @selected($filters['purpose'] === 'ALL')>All purposes</option>
                       <option value="sale" @selected($filters['purpose'] === 'sale')>Sale</option>
                       <option value="rent" @selected($filters['purpose'] === 'rent')>Rental</option>

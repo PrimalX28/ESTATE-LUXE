@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'My Appointments')
 @section('description', 'Review the appointments assigned to you.')
@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .agent-appointments { font-family: "Plus Jakarta Sans", sans-serif; }
+        .agent-appointments { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -20,7 +20,7 @@
                 <p class="mt-1 text-sm text-slate-500">Appointments currently assigned to you. Only your active assignments are shown.</p>
             </div>
             <span class="inline-flex w-fit items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-slate-500">
-                <span class="h-2 w-2 rounded-full bg-[#B49155]"></span>
+                <span class="h-2 w-2 rounded-full bg-[#C6A15B]"></span>
                 {{ number_format($appointments->total()) }} assigned
             </span>
         </div>
@@ -38,12 +38,12 @@
                         name="search"
                         value="{{ $filters['search'] }}"
                         placeholder="Search customer, property, location, or ID..."
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2 pl-10 pr-3.5 text-sm text-[#0F172A] placeholder-slate-400 transition focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2 pl-10 pr-3.5 text-sm text-[#0F172A] placeholder-slate-400 transition focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                 </div>
                 <div class="lg:col-span-2">
                     <label for="agent-appointment-status" class="mb-1.5 block text-xs font-semibold text-slate-700">Status</label>
-                    <select id="agent-appointment-status" name="status" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select id="agent-appointment-status" name="status" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         <option value="">All Statuses</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \Illuminate\Support\Str::headline($status) }}</option>
@@ -58,11 +58,11 @@
                         name="date"
                         value="{{ $filters['date'] }}"
                         onchange="this.form.requestSubmit()"
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                 </div>
                 <div class="flex items-center gap-2 lg:col-span-4">
-                    <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Filter</button>
+                    <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Filter</button>
                     <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" title="Reset Filters" aria-label="Reset filters" class="shrink-0 rounded-lg border border-[#E2E8F0] p-2 text-slate-500 transition hover:bg-slate-50 hover:text-[#0F172A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -246,7 +246,7 @@
                                 href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
                                 title="View Details"
                                 aria-label="View appointment #{{ $appointment->id }} details"
-                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2"
                             >
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />

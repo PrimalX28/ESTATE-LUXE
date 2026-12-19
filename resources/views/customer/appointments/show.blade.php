@@ -113,7 +113,7 @@
         }
 
         .customer-workspace .cw-modal-close:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 2px;
         }
     </style>

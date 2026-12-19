@@ -44,5 +44,6 @@
             </div>
         </footer>
     </div>
+@include('components.property-card-gallery-script')
 </body>
 </html>

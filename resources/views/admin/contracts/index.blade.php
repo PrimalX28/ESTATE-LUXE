@@ -11,7 +11,7 @@
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">Contract Management</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Review Contract versions and amendments linked to Deals.</p>
             </div>
-            <a href="{{ route('role.contracts.create', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            <a href="{{ route('role.contracts.create', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 Create Contract
             </a>
         </section>
@@ -64,7 +64,7 @@
                                         href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}"
                                         title="View contract"
                                         aria-label="View contract #{{ $contract->id }}"
-                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2"
+                                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2"
                                     >
                                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />

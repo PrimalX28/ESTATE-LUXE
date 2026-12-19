@@ -8,7 +8,7 @@
         .customer-property {
             --el-navy: #0F172A;
             --el-ink: #1E293B;
-            --el-accent: #B49155;
+            --el-accent: #C6A15B;
             --el-text: #334155;
             --el-muted: #64748B;
             --el-line: #E2E8F0;
@@ -16,6 +16,11 @@
             color: var(--el-text);
             display: grid;
             gap: 1.25rem;
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
+            grid-template-columns: minmax(0, 2fr) minmax(19rem, 0.88fr);
+            align-items: start;
         }
 
         .customer-property h2,
@@ -25,12 +30,16 @@
         }
 
         .customer-property .cpd-back {
+            grid-column: 1 / -1;
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
             width: fit-content;
-            min-height: 44px;
-            padding: 0 0.15rem;
+            min-height: 42px;
+            padding: 0 0.75rem;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.76);
             font-size: 0.82rem;
             font-weight: 700;
             letter-spacing: 0.04em;
@@ -41,13 +50,21 @@
 
         .customer-property .cpd-back:hover {
             color: var(--el-accent);
+            border-color: rgba(198, 161, 91, 0.4);
+            background: #FFFFFF;
         }
 
         .customer-property .cpd-hero {
-            display: grid;
-            grid-template-columns: minmax(0, 1.42fr) minmax(21rem, 0.58fr);
+            display: contents;
+        }
+
+        .customer-property .cpd-main-column {
+            grid-column: 1;
+            grid-row: 2;
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
             gap: 1.25rem;
-            overflow: hidden;
         }
 
         .customer-property .cpd-gallery-shell {
@@ -59,12 +76,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 34rem;
+            min-height: 0;
+            aspect-ratio: 2.2 / 1;
             overflow: hidden;
-            border-radius: 1.25rem;
+            border-radius: 1.35rem;
             border: 1px solid rgba(15, 23, 42, 0.08);
             background:
-                radial-gradient(circle at 28% 22%, rgba(180, 145, 85, 0.24), transparent 55%),
+                radial-gradient(circle at 28% 22%, rgba(198, 161, 91, 0.24), transparent 55%),
                 linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
             color: rgba(248, 249, 250, 0.72);
         }
@@ -128,7 +146,7 @@
         }
 
         .customer-property .cpd-gallery-nav:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 3px;
         }
 
@@ -142,10 +160,11 @@
 
         .customer-property .cpd-gallery-counter {
             position: absolute;
-            left: 50%;
-            bottom: 1rem;
+            top: 1rem;
+            right: 1rem;
+            bottom: auto;
             z-index: 4;
-            transform: translateX(-50%);
+            transform: none;
             display: inline-flex;
             min-height: 40px;
             align-items: center;
@@ -164,8 +183,8 @@
         .customer-property .cpd-thumbnail-strip {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 0.55rem;
-            margin-top: 0.55rem;
+            gap: 0.65rem;
+            margin-top: 0.7rem;
         }
 
         .customer-property .cpd-thumbnail {
@@ -174,7 +193,7 @@
             overflow: hidden;
             padding: 0;
             border: 2px solid transparent;
-            border-radius: 0.65rem;
+            border-radius: 0.8rem;
             background: #E2E8F0;
             cursor: pointer;
             transition: border-color 160ms ease, transform 160ms ease;
@@ -189,7 +208,7 @@
         }
 
         .customer-property .cpd-thumbnail:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 2px;
         }
 
@@ -284,7 +303,7 @@
         }
 
         .customer-property .cpd-gallery-thumbnail:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 3px;
         }
 
@@ -300,15 +319,24 @@
             transform: scale(1.025);
         }
 
+        .customer-property .cpd-sidebar {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
         .customer-property .cpd-summary {
             display: flex;
             flex-direction: column;
-            gap: 0.9rem;
-            padding: clamp(1.5rem, 3vw, 2.25rem);
+            gap: 0.8rem;
+            padding: clamp(1.25rem, 2vw, 1.7rem);
             border-radius: 1.25rem;
             border: 1px solid var(--el-line);
             background: #FFFFFF;
-            box-shadow: 0 18px 45px -35px rgba(15, 23, 42, 0.45);
+            box-shadow: 0 22px 55px -38px rgba(15, 23, 42, 0.42);
         }
 
         .customer-property .cpd-eyebrow {
@@ -332,7 +360,7 @@
 
         .customer-property .cpd-title {
             margin: 0;
-            font-size: clamp(1.85rem, 3.2vw, 2.7rem);
+            font-size: clamp(2rem, 3vw, 2.75rem);
             line-height: 1.08;
             font-weight: 700;
             letter-spacing: -0.035em;
@@ -368,41 +396,16 @@
         }
 
         .customer-property .cpd-badge-accent {
-            border-color: rgba(180, 145, 85, 0.45);
-            background: rgba(180, 145, 85, 0.12);
+            border-color: rgba(198, 161, 91, 0.45);
+            background: rgba(198, 161, 91, 0.12);
             color: #7A5E2E;
-        }
-
-        .customer-property .cpd-quick-specs {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.55rem;
-            margin: 0.15rem 0 0;
-            padding: 0.85rem 0;
-            border-top: 1px solid var(--el-line);
-            border-bottom: 1px solid var(--el-line);
-        }
-
-        .customer-property .cpd-quick-spec {
-            display: flex;
-            align-items: center;
-            gap: 0.45rem;
-            min-width: 0;
-            color: var(--el-text);
-            font-size: 0.78rem;
-            font-weight: 700;
-        }
-
-        .customer-property .cpd-quick-spec span {
-            min-width: 0;
-            overflow-wrap: anywhere;
         }
 
         .customer-property .cpd-price {
             margin: 0.4rem 0 0;
-            font-size: 1.5rem;
+            font-size: clamp(1.35rem, 2.4vw, 1.85rem);
             font-weight: 700;
-            color: var(--el-navy);
+            color: #B88A22;
             font-variant-numeric: tabular-nums;
         }
 
@@ -422,7 +425,7 @@
         }
 
         .customer-property .cpd-listing {
-            padding: 0.9rem;
+            padding: 0.8rem 0.9rem;
             border: 1px solid var(--el-line);
             border-radius: 0.85rem;
             background: #F8FAFC;
@@ -437,19 +440,12 @@
             font-size: 1.25rem;
         }
 
-        .customer-property .cpd-columns {
-            display: grid;
-            grid-template-columns: minmax(0, 68fr) minmax(18rem, 32fr);
-            gap: 1.25rem;
-            align-items: stretch;
-        }
-
         .customer-property .cpd-panel {
-            padding: clamp(1.35rem, 3vw, 2rem);
-            border-radius: 1.25rem;
+            padding: clamp(1.2rem, 2vw, 1.6rem);
+            border-radius: 1.35rem;
             border: 1px solid #E5E7EB;
             background: #FFFFFF;
-            box-shadow: 0 12px 34px -28px rgba(17, 24, 39, 0.28);
+            box-shadow: 0 18px 45px -34px rgba(15, 23, 42, 0.32);
         }
 
         .customer-property .cpd-panel + .cpd-panel {
@@ -471,45 +467,155 @@
         }
 
         .customer-property .cpd-about-copy {
-            min-height: 4.5rem;
             color: #475569;
+        }
+
+        .customer-property .cpd-property-info {
+            display: flex;
+            flex-direction: column;
+            border-color: #E7E0D1;
+            box-shadow: 0 20px 48px -38px rgba(15, 23, 42, 0.3);
+        }
+
+        .customer-property .cpd-about-panel {
+            order: 1;
+        }
+
+        .customer-property .cpd-details-panel {
+            order: 2;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--el-line);
+        }
+
+        .customer-property .cpd-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.65rem;
+        }
+
+        .customer-property .cpd-section-header .cpd-heading {
+            margin: 0;
+        }
+
+        .customer-property .cpd-section-nav {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .customer-property .cpd-section-nav a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: #9A8351;
+            font-size: 0.64rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-decoration: none;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .customer-property .cpd-section-nav a:hover {
+            color: #715B2B;
+        }
+
+        .customer-property .cpd-section-nav svg {
+            width: 0.85rem;
+            height: 0.85rem;
+        }
+
+        .customer-property .cpd-description-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 0.55rem;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #315B72;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .customer-property .cpd-description-toggle:hover {
+            color: var(--el-navy);
+        }
+
+        .customer-property .cpd-description-toggle svg {
+            width: 0.9rem;
+            height: 0.9rem;
+            transition: transform 160ms ease;
+        }
+
+        .customer-property .cpd-description-toggle[aria-expanded="true"] svg {
+            transform: rotate(180deg);
+        }
+
+        .customer-property .cpd-about-copy.is-collapsed {
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
         }
 
         .customer-property .cpd-facts {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0;
+            gap: 0.5rem;
             margin: 0;
             padding: 0;
             list-style: none;
-            border: 1px solid #E5E7EB;
-            border-radius: 0.85rem;
-            overflow: hidden;
         }
 
         .customer-property .cpd-fact {
+            display: flex;
             min-width: 0;
-            padding: 1rem;
-            border-right: 1px solid #E5E7EB;
-            background: #FFFFFF;
-        }
-
-        .customer-property .cpd-fact:last-child {
-            border-right: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            min-height: 5.75rem;
+            padding: 0.4rem 0.35rem;
+            border: 1px solid #E8E2D6;
+            border-radius: 0.95rem;
+            background: #FBFAF7;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.035);
+            text-align: center;
         }
 
         .customer-property .cpd-fact-label {
             display: block;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
+            order: 3;
+            font-size: 0.76rem;
+            font-weight: 500;
+            letter-spacing: 0;
             color: var(--el-muted);
+        }
+
+        .customer-property .cpd-fact-icon {
+            display: inline-flex;
+            width: 1.25rem;
+            height: 1.25rem;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.15rem;
+            color: #A88A4A;
+        }
+
+        .customer-property .cpd-fact-icon svg {
+            width: 1.15rem;
+            height: 1.15rem;
         }
 
         .customer-property .cpd-fact-value {
             display: block;
-            margin-top: 0.35rem;
+            order: 2;
+            margin-top: 0;
             font-size: 1.08rem;
             font-weight: 700;
             line-height: 1.3;
@@ -517,12 +623,11 @@
             color: var(--el-navy);
         }
 
-        .customer-property .cpd-fact-value small {
+        .customer-property .cpd-fact-note {
             display: block;
-            margin-top: 0.12rem;
+            order: 4;
             color: var(--el-muted);
             font-size: 0.68rem;
-            font-weight: 600;
         }
 
         .customer-property .cpd-divider {
@@ -555,54 +660,57 @@
         .customer-property .cpd-aside {
             display: flex;
             flex-direction: column;
-            position: sticky;
-            top: 6.5rem;
+            position: static;
             align-self: start;
         }
 
         .customer-property .cpd-assigned-agent-list {
             display: grid;
             gap: 0.75rem;
-            max-height: min(60vh, 36rem);
-            overflow-y: auto;
-            overscroll-behavior-y: contain;
-            padding-right: 0.25rem;
+            max-height: none;
+            overflow: visible;
+            padding-right: 0;
         }
 
         .customer-property .cpd-assigned-agent-list:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 3px;
         }
 
         .customer-property .cpd-agent-contact-card {
             margin: 0;
-            padding: 1.1rem;
-            border: 1px solid var(--el-line);
-            border-radius: 0.85rem;
-            background: #F8FAFC;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
         }
 
         .customer-property .cpd-agent-profile {
             display: grid;
-            justify-items: center;
-            gap: 0.35rem;
-            margin-bottom: 0.9rem;
-            padding: 0.1rem 0 1rem;
+            grid-template-columns: 88px minmax(0, 1fr);
+            grid-template-rows: auto auto;
+            align-items: center;
+            justify-items: start;
+            column-gap: 0.9rem;
+            row-gap: 0.25rem;
+            margin-bottom: 0.8rem;
+            padding: 0.15rem 0 0.85rem;
             border-bottom: 1px solid var(--el-line);
-            text-align: center;
+            text-align: left;
         }
 
         .customer-property .cpd-agent-profile-avatar {
             display: inline-flex;
-            width: 76px;
-            height: 76px;
+            grid-row: 1 / span 2;
+            width: 84px;
+            height: 84px;
             align-items: center;
             justify-content: center;
             overflow: hidden;
             border: 3px solid #FFFFFF;
             border-radius: 50%;
             background: linear-gradient(145deg, #F2E8D5, #DCC69F);
-            box-shadow: 0 0 0 1px rgba(180, 145, 85, 0.42), 0 8px 18px rgba(15, 23, 42, 0.1);
+            box-shadow: 0 0 0 1px rgba(198, 161, 91, 0.42), 0 8px 18px rgba(15, 23, 42, 0.1);
             color: var(--el-navy);
             font-size: 1.15rem;
             font-weight: 800;
@@ -617,13 +725,15 @@
         }
 
         .customer-property .cpd-agent-profile h4 {
-            margin: 0.3rem 0 0;
+            align-self: end;
+            margin: 0;
             color: var(--el-navy);
             font-size: 1rem;
             font-weight: 800;
         }
 
         .customer-property .cpd-agent-profile-role {
+            align-self: start;
             margin: 0;
             color: var(--el-muted);
             font-size: 0.66rem;
@@ -634,8 +744,8 @@
 
         .customer-property .cpd-agent-contact-details {
             display: grid;
-            gap: 0.6rem;
-            margin: 0.8rem 0 0;
+            gap: 0.55rem;
+            margin: 0.65rem 0 1rem;
         }
 
         .customer-property .cpd-agent-contact-details dt {
@@ -688,7 +798,19 @@
             font-size: 0.88rem;
             font-weight: 700;
             text-decoration: none;
-            transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+        }
+
+        .customer-property .cpd-button-gold {
+            border-color: #C6A15B;
+            background: #C6A15B;
+            color: #172033;
+        }
+
+        .customer-property .cpd-button-gold:hover {
+            border-color: #B88A22;
+            background: #C49A2C;
+            color: #C6A15B;
         }
 
         .customer-property .cpd-button:hover {
@@ -953,7 +1075,7 @@
         }
 
         .customer-property .cpd-inquiry-control:focus {
-            outline: 2px solid rgba(180, 145, 85, 0.35);
+            outline: 2px solid rgba(198, 161, 91, 0.35);
             border-color: var(--el-accent);
         }
 
@@ -1049,7 +1171,7 @@
         }
 
         .customer-property .cpd-modal-close:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 2px;
         }
 
@@ -1058,18 +1180,27 @@
         }
 
         @media (max-width: 900px) {
-            .customer-property .cpd-hero,
-            .customer-property .cpd-columns {
-                grid-template-columns: 1fr;
+            .customer-property {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .customer-property .cpd-back,
+            .customer-property .cpd-main-column,
+            .customer-property .cpd-sidebar,
+            .customer-property .cpd-aside {
+                grid-column: 1;
+                grid-row: auto;
             }
 
             .customer-property .cpd-visual {
-                min-height: 24rem;
+                aspect-ratio: 16 / 9;
+                min-height: 18rem;
             }
 
             .customer-property .cpd-aside {
                 position: static;
             }
+
         }
 
         @media (max-width: 640px) {
@@ -1078,7 +1209,7 @@
             }
 
             .customer-property .cpd-visual {
-                min-height: 18rem;
+                min-height: 15rem;
                 border-radius: 1rem;
             }
 
@@ -1095,9 +1226,9 @@
                 right: 0.65rem;
             }
 
-            .customer-property .cpd-gallery-counter,
-            .customer-property .cpd-photo-count {
-                bottom: 0.65rem;
+            .customer-property .cpd-gallery-counter {
+                top: 0.65rem;
+                right: 0.65rem;
             }
 
             .customer-property .cpd-summary,
@@ -1106,10 +1237,29 @@
                 border-radius: 1rem;
             }
 
+            .customer-property .cpd-section-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 0.65rem;
+            }
+
+            .customer-property .cpd-section-nav {
+                flex-wrap: wrap;
+                gap: 0.8rem;
+            }
+
+            .customer-property .cpd-details-panel {
+                margin-top: 1rem;
+                padding-top: 1rem;
+            }
+
             .customer-property .cpd-gallery-grid,
-            .customer-property .cpd-facts,
             .customer-property .cpd-inquiry-form {
                 grid-template-columns: 1fr;
+            }
+
+            .customer-property .cpd-facts {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
             .customer-property .cpd-inquiry-form > div,
@@ -1158,18 +1308,6 @@
                 grid-template-columns: 1fr;
             }
 
-            .customer-property .cpd-facts {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .customer-property .cpd-fact:nth-child(2) {
-                border-right: 0;
-            }
-
-            .customer-property .cpd-fact:nth-child(-n+2) {
-                border-bottom: 1px solid #E5E7EB;
-            }
-
             .customer-property .cpd-listing-agent-body {
                 grid-template-columns: 1fr;
                 text-align: center;
@@ -1212,6 +1350,10 @@
             || old('subject') === 'Property inquiry';
         $showViewingModal = $errors->hasAny(['property_id', 'preferred_date', 'preferred_time', 'customer_message'])
             || (string) old('property_id') === (string) $property['id'];
+        $aboutDescription = filled($property['description'])
+            ? (string) $property['description']
+            : 'A private residence offered through the '.$agencyName.' collection. Full details are available on request.';
+        $aboutDescriptionNeedsExpansion = \Illuminate\Support\Str::length($aboutDescription) > 240;
     @endphp
 
     <div class="customer-property">
@@ -1221,6 +1363,7 @@
         </a>
 
         <section class="cpd-hero" aria-labelledby="property-heading">
+            <div class="cpd-main-column">
             <div class="cpd-gallery-shell">
                 <div class="cpd-visual" @if (empty($property['image'])) aria-hidden="true" @endif>
                     @if (! empty($property['image']))
@@ -1269,7 +1412,104 @@
                 @endif
             </div>
 
-            <div class="cpd-summary">
+            <div class="cpd-panel cpd-property-info" role="group" aria-label="Residence overview">
+            <section class="cpd-details-panel" aria-labelledby="details-heading">
+                <h3 id="details-heading" class="cpd-heading">Key Features</h3>
+                <ul class="cpd-facts">
+                    @if ($property['bedrooms'] !== null)
+                        <li class="cpd-fact">
+                            <span class="cpd-fact-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6"/><path d="M3 14h18M5 10V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3M3 18v2m18-2v2"/></svg>
+                            </span>
+                            <span class="cpd-fact-label">Bedrooms</span>
+                            <span class="cpd-fact-value">{{ $property['bedrooms'] }}</span>
+                            <span class="cpd-fact-note">En-suite</span>
+                        </li>
+                    @endif
+
+                    @if ($property['bathrooms'] !== null)
+                        <li class="cpd-fact">
+                            <span class="cpd-fact-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3ZM6 12V6a2 2 0 0 1 4 0v1M3 20l1.5-1.5M21 20l-1.5-1.5"/></svg>
+                            </span>
+                            <span class="cpd-fact-label">Bathrooms</span>
+                            <span class="cpd-fact-value">{{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }}</span>
+                            <span class="cpd-fact-note">Full baths</span>
+                        </li>
+                    @endif
+
+                    @if ($property['garage_spaces'] !== null)
+                        <li class="cpd-fact">
+                            <span class="cpd-fact-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><path d="M3 11h18v7H3zM6 18v2m12-2v2M6 14h2m8 0h2"/></svg>
+                            </span>
+                            <span class="cpd-fact-label">Parking</span>
+                            <span class="cpd-fact-value">{{ $property['garage_spaces'] }}</span>
+                            <span class="cpd-fact-note">Secure garage</span>
+                        </li>
+                    @endif
+
+                    @if ($property['floor_area'] !== null)
+                        <li class="cpd-fact">
+                            <span class="cpd-fact-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8v3m4-3v2m4-2v3M8 16h3m-3-4h2"/></svg>
+                            </span>
+                            <span class="cpd-fact-label">Floor Area</span>
+                            <span class="cpd-fact-value">
+                                {{ $formatAreaNumber($property['floor_area']) }}
+                                {{ $formatAreaUnit($property['floor_area_unit']) }}
+                            </span>
+                        </li>
+                    @endif
+                </ul>
+
+                @if (! empty($property['features']))
+                    <div class="cpd-divider" role="presentation"></div>
+                    <h3 class="cpd-heading">Amenities</h3>
+                    <ul class="cpd-features">
+                        @foreach ($property['features'] as $feature)
+                            <li class="cpd-feature">
+                                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[#C6A15B]"></span>
+                                {{ $feature }}
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+            </section>
+
+            <section class="cpd-about-panel" aria-labelledby="about-heading">
+                <div class="cpd-section-header">
+                    <h3 id="about-heading" class="cpd-heading">About this residence</h3>
+                    <nav class="cpd-section-nav" aria-label="Residence sections">
+                        <a href="#about-heading" aria-current="location">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                            Overview
+                        </a>
+                        <a href="#details-heading">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M2 21h20"/></svg>
+                            Residence details
+                        </a>
+                    </nav>
+                </div>
+                <p
+                    id="about-copy"
+                    @class(['cpd-copy', 'cpd-about-copy', 'is-collapsed' => $aboutDescriptionNeedsExpansion])
+                >
+                    {!! nl2br(e($aboutDescription)) !!}
+                </p>
+                @if ($aboutDescriptionNeedsExpansion)
+                    <button type="button" class="cpd-description-toggle" data-about-toggle aria-expanded="false" aria-controls="about-copy">
+                        <span data-about-toggle-label>Read more</span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                @endif
+            </section>
+            </div>
+            </div>
+
+            <div class="cpd-sidebar">
+                <div class="cpd-summary">
                 <p class="cpd-eyebrow">
                     <span class="cpd-eyebrow-line" aria-hidden="true"></span>
                     Available residence
@@ -1279,30 +1519,6 @@
 
                 <div class="cpd-badges">
                     <span class="cpd-badge">{{ $property['category'] }}</span>
-                    <span class="cpd-badge cpd-badge-accent">Available</span>
-                </div>
-
-                <div class="cpd-quick-specs" aria-label="Quick property specifications">
-                    @if ($property['bedrooms'] !== null)
-                        <div class="cpd-quick-spec">
-                            <span>{{ $property['bedrooms'] }} Beds</span>
-                        </div>
-                    @endif
-                    @if ($property['bathrooms'] !== null)
-                        <div class="cpd-quick-spec">
-                            <span>{{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }} Baths</span>
-                        </div>
-                    @endif
-                    @if ($property['garage_spaces'] !== null)
-                        <div class="cpd-quick-spec">
-                            <span>{{ $property['garage_spaces'] }} Parking</span>
-                        </div>
-                    @endif
-                    @if ($property['floor_area'] !== null)
-                        <div class="cpd-quick-spec">
-                            <span>{{ $formatAreaNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</span>
-                        </div>
-                    @endif
                 </div>
 
                 <div class="cpd-listings" aria-label="Available listings">
@@ -1325,82 +1541,14 @@
                 @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
                     <button
                         type="button"
-                        class="cpd-button"
+                        class="cpd-button cpd-button-gold"
                         data-modal-open="property-viewing-modal"
                     >
                         Schedule a viewing
                     </button>
                 @endif
             </div>
-        </section>
-
-        <div class="cpd-columns">
-            <section class="cpd-panel" aria-labelledby="about-heading">
-                <h3 id="about-heading" class="cpd-heading">About this residence</h3>
-                <p class="cpd-copy cpd-about-copy">
-                    @if (filled($property['description']))
-                        {!! nl2br(e($property['description'])) !!}
-                    @else
-                        A private residence offered through the {{ $agencyName }} collection.
-                        Full details are available on request.
-                    @endif
-                </p>
-
-                <div class="cpd-divider" role="presentation"></div>
-
-                <h3 class="cpd-heading">Key details</h3>
-                <ul class="cpd-facts">
-                    @if ($property['bedrooms'] !== null)
-                        <li class="cpd-fact">
-                            <span class="cpd-fact-label">Bedrooms</span>
-                            <span class="cpd-fact-value">{{ $property['bedrooms'] }} <small>En-suite</small></span>
-                        </li>
-                    @endif
-
-                    @if ($property['bathrooms'] !== null)
-                        <li class="cpd-fact">
-                            <span class="cpd-fact-label">Bathrooms</span>
-                            <span class="cpd-fact-value">
-                                {{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }}
-                                <small>Full baths</small>
-                            </span>
-                        </li>
-                    @endif
-
-                    @if ($property['garage_spaces'] !== null)
-                        <li class="cpd-fact">
-                            <span class="cpd-fact-label">Parking</span>
-                            <span class="cpd-fact-value">{{ $property['garage_spaces'] }} <small>Secure garage</small></span>
-                        </li>
-                    @endif
-
-                    @if ($property['floor_area'] !== null)
-                        <li class="cpd-fact">
-                            <span class="cpd-fact-label">Floor Area</span>
-                            <span class="cpd-fact-value">
-                                {{ $formatAreaNumber($property['floor_area']) }}
-                                {{ $formatAreaUnit($property['floor_area_unit']) }}
-                            </span>
-                        </li>
-                    @endif
-                </ul>
-
-                @if (! empty($property['features']))
-                    <div class="cpd-divider" role="presentation"></div>
-                    <h3 class="cpd-heading">Amenities & features</h3>
-                    <ul class="cpd-features">
-                        @foreach ($property['features'] as $feature)
-                            <li class="cpd-feature">
-                                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-[#B49155]"></span>
-                                {{ $feature }}
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-
-            </section>
-
-            <aside class="cpd-panel cpd-aside" aria-labelledby="assigned-agents-heading">
+                <aside class="cpd-panel cpd-aside" aria-labelledby="assigned-agents-heading">
                 <h3 id="assigned-agents-heading" class="cpd-heading">Assigned Agents</h3>
 
                 <div class="cpd-assigned-agent-list" role="region" aria-label="Assigned Agents" tabindex="0">
@@ -1450,7 +1598,7 @@
                             </dl>
                             <button
                                 type="button"
-                                class="cpd-button"
+                                class="cpd-button cpd-button-gold"
                                 data-modal-open="property-inquiry-modal"
                                 aria-label="Contact {{ $assignedAgent['name'] }}"
                             >
@@ -1461,8 +1609,9 @@
                         <p class="cpd-agent-empty">No agents are currently assigned to this property.</p>
                     @endforelse
                 </div>
-            </aside>
-        </div>
+                </aside>
+            </div>
+        </section>
 
         @if (session('success'))
             <p class="cpd-inquiry-success" role="status">{{ session('success') }}</p>
@@ -1686,6 +1835,18 @@
             @if ($showViewingModal && (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME))
                 openModal('property-viewing-modal');
             @endif
+
+            document.querySelectorAll('[data-about-toggle]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const copy = document.getElementById(button.getAttribute('aria-controls'));
+                    const label = button.querySelector('[data-about-toggle-label]');
+                    const expanded = button.getAttribute('aria-expanded') === 'true';
+
+                    button.setAttribute('aria-expanded', String(!expanded));
+                    copy?.classList.toggle('is-collapsed', expanded);
+                    if (label) label.textContent = expanded ? 'Read more' : 'Read less';
+                });
+            });
 
             const visual = document.querySelector('.cpd-visual');
             const mainImage = document.getElementById('cpd-main-image');

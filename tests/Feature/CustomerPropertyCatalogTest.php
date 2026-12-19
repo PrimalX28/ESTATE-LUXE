@@ -232,6 +232,133 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('id="mobileMenuToggle"', false);
     }
 
+    public function test_customer_can_save_and_remove_a_property_from_my_favorites(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Favorite Residence']);
+        $catalogUrl = route('role.properties.index', ['roleSlug' => 'customer']);
+        $storeUrl = route('role.properties.favorites.store', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+        $destroyUrl = route('role.properties.favorites.destroy', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->from($catalogUrl)
+            ->post($storeUrl)
+            ->assertRedirect($catalogUrl);
+        $this->actingAs($customer)
+            ->from($catalogUrl)
+            ->post($storeUrl)
+            ->assertRedirect($catalogUrl);
+
+        $this->assertSame(
+            1,
+            Favorite::query()
+                ->where('user_id', $customer->id)
+                ->where('property_id', $property->id)
+                ->count()
+        );
+
+        $this->actingAs($customer)
+            ->get($catalogUrl)
+            ->assertOk()
+            ->assertSee('aria-pressed="true"', false)
+            ->assertSee($destroyUrl, false);
+        $this->actingAs($customer)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Favorite Residence')
+            ->assertSee('aria-pressed="true"', false)
+            ->assertSee($destroyUrl, false);
+
+        $favoritesUrl = route('role.favorites.index', ['roleSlug' => 'customer']);
+        $this->actingAs($customer)
+            ->get($favoritesUrl)
+            ->assertOk()
+            ->assertSee('Favorite Residence')
+            ->assertSee('Remove Favorite Residence from My Favorites');
+
+        $this->actingAs($customer)
+            ->from($favoritesUrl)
+            ->delete($destroyUrl)
+            ->assertRedirect($favoritesUrl);
+
+        $this->assertDatabaseMissing('favorites', [
+            'user_id' => $customer->id,
+            'property_id' => $property->id,
+        ]);
+        $this->actingAs($customer)
+            ->get($favoritesUrl)
+            ->assertOk()
+            ->assertSee('No favorites yet');
+    }
+
+    public function test_favorite_toggle_can_update_the_card_without_a_page_redirect(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Ajax Favorite Residence']);
+        $favoriteUrl = route('role.properties.favorites.store', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+        $unfavoriteUrl = route('role.properties.favorites.destroy', [
+            'roleSlug' => 'customer',
+            'property' => $property->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->postJson($favoriteUrl)
+            ->assertOk()
+            ->assertJsonPath('is_favorite', true);
+
+        $this->actingAs($customer)
+            ->deleteJson($unfavoriteUrl)
+            ->assertOk()
+            ->assertJsonPath('is_favorite', false);
+
+        $this->assertDatabaseMissing('favorites', [
+            'user_id' => $customer->id,
+            'property_id' => $property->id,
+        ]);
+    }
+
+    public function test_customer_cannot_favorite_unavailable_property_or_remove_another_customers_favorite(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $anotherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Unavailable Residence'], [
+            ['purpose' => 'sale', 'listing_status' => 'reserved'],
+        ]);
+        $otherFavorite = Favorite::query()->create([
+            'user_id' => $anotherCustomer->id,
+            'property_id' => $property->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('role.properties.favorites.store', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->delete(route('role.properties.favorites.destroy', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('favorites', [
+            'id' => $otherFavorite->id,
+            'user_id' => $anotherCustomer->id,
+            'property_id' => $property->id,
+        ]);
+    }
+
     public function test_catalog_search_matches_property_code_and_address(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
@@ -253,7 +380,8 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Property Code Match Residence')
             ->assertDontSee('Address Match Residence')
-            ->assertDontSee('Unrelated Search Residence');
+            ->assertDontSee('Unrelated Search Residence')
+            ->assertSee('action="'.route('role.properties.index', ['roleSlug' => 'customer']).'#propertiesCatalogGrid"', false);
 
         $this->actingAs($customer)
             ->get(route('role.properties.index', [

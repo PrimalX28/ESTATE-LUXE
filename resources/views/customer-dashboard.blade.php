@@ -9,7 +9,7 @@
             --el-navy: #0F172A;
             --el-ink: #1E293B;
             --el-canvas: #F8F9FA;
-            --el-accent: #B49155;
+            --el-accent: #C6A15B;
             --el-accent-text: #7A5E2E;
             --el-text: #334155;
             --el-muted: #64748B;
@@ -35,7 +35,7 @@
             gap: 1.5rem;
             padding: clamp(1.5rem, 4vw, 2.75rem);
             border-radius: 1.25rem;
-            border: 1px solid rgba(180, 145, 85, 0.22);
+            border: 1px solid rgba(198, 161, 91, 0.22);
             background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
             color: #F8F9FA;
         }
@@ -48,8 +48,8 @@
             width: 18rem;
             height: 18rem;
             border-radius: 999px;
-            border: 1px solid rgba(180, 145, 85, 0.28);
-            background: radial-gradient(circle at 30% 30%, rgba(180, 145, 85, 0.2), transparent 62%);
+            border: 1px solid rgba(198, 161, 91, 0.28);
+            background: radial-gradient(circle at 30% 30%, rgba(198, 161, 91, 0.2), transparent 62%);
             pointer-events: none;
         }
 
@@ -587,6 +587,7 @@
                             :location="$property['location']"
                             :category="$property['category']"
                             :image="$property['image']"
+                            :images="$property['images']"
                             :bedrooms="$property['bedrooms']"
                             :bathrooms="$property['bathrooms']"
                             :land-area="$property['land_area']"
@@ -597,6 +598,9 @@
                             :purpose-label="$property['purpose_label']"
                             :price="$property['price']"
                             :currency="$property['currency']"
+                            :favorite-url="$property['favorite_url']"
+                            :unfavorite-url="$property['unfavorite_url']"
+                            :is-favorite="$property['is_favorite']"
                             :view-url="route('role.properties.show', ['roleSlug' => request()->route('roleSlug'), 'property' => $property['id']])"
                         />
                     @endforeach

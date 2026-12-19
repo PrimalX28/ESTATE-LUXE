@@ -1,4 +1,4 @@
-﻿
+
 @extends('layouts.app')
 
 @section('title', 'Dashboard')
@@ -254,7 +254,7 @@
                 </h2>
                 <p class="mt-1 text-sm leading-6 text-[#64748B]">Your property portfolio and appointment activity at a glance.</p>
             </div>
-            <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2 sm:self-auto">
+            <a href="{{ route('properties.create') }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 sm:self-auto">
                 <x-icon name="plus" class="h-4 w-4 text-[#D2B77E]" />
                 Add Property
             </a>
@@ -270,7 +270,7 @@
                 <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
                     @if ($primaryPropertyStat)
                         <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
-                            <span class="absolute inset-y-0 left-0 w-1 bg-[#B49155]" aria-hidden="true"></span>
+                            <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                             <div class="flex items-start justify-between gap-4 pl-1">
                                 <div>
                                     <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryPropertyStat['label'] }}</p>
@@ -318,7 +318,7 @@
                     <h3 id="appointment-summary-heading" class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Appointment overview</h3>
                     <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Your assigned appointments at a glance</p>
                 </div>
-                <a href="{{ $agentAppointmentsUrl }}" class="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2 sm:self-auto">
+                <a href="{{ $agentAppointmentsUrl }}" class="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 sm:self-auto">
                     View My Appointments
                     <x-icon name="arrow-right" class="h-4 w-4" />
                 </a>
@@ -326,7 +326,7 @@
             <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
                 @if ($primaryAppointmentStat)
                     <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
-                        <span class="absolute inset-y-0 left-0 w-1 bg-[#B49155]" aria-hidden="true"></span>
+                        <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                         <div class="flex items-start justify-between gap-4 pl-1">
                             <div>
                                 <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryAppointmentStat['label'] }}</p>
@@ -382,7 +382,7 @@
                 </div>
                 <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
                     <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
-                        <span class="absolute inset-y-0 left-0 w-1 bg-[#B49155]" aria-hidden="true"></span>
+                        <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                         <div class="flex items-start justify-between gap-4 pl-1">
                             <div>
                                 <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryInquiryStat['label'] }}</p>
@@ -456,7 +456,7 @@
                             <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Latest inquiries currently assigned to you</p>
                         </div>
                     </div>
-                    <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View all</a>
+                    <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View all</a>
                 </div>
 
                 @if ($recentAgentInquiries->isNotEmpty())
@@ -482,7 +482,7 @@
                                         ])>{{ ucwords(str_replace('_', ' ', (string) $inquiry->status)) }}</span>
                                     </div>
                                 </div>
-                                <a href="{{ route('role.inquiries.show', ['roleSlug' => $agentRoleSlug, 'id' => $inquiry->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View</a>
+                                <a href="{{ route('role.inquiries.show', ['roleSlug' => $agentRoleSlug, 'id' => $inquiry->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View</a>
                             </article>
                         @endforeach
                     </div>
@@ -509,7 +509,7 @@
                             <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Your latest property listings</p>
                         </div>
                     </div>
-                    <a href="{{ route('role.property-management') }}" class="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View all</a>
+                    <a href="{{ route('role.property-management') }}" class="inline-flex min-h-9 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#F8F9FA] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View all</a>
                 </div>
 
                 @if ($recentProperties->isNotEmpty())
@@ -559,7 +559,7 @@
                                             </span>
                                         </td>
                                         <td class="whitespace-nowrap px-5 py-3.5 text-right">
-                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-8 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View</a>
+                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-8 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View</a>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -604,7 +604,7 @@
                                         <dd class="min-w-0 truncate text-[#0F172A]">{{ $property->address?->address_line ?? 'No address' }}</dd>
                                     </div>
                                 </dl>
-                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-md border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#B49155] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">View property</a>
+                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-md border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View property</a>
                             </article>
                         @endforeach
                     </div>
@@ -631,21 +631,21 @@
                     <p class="mt-0.5 text-xs leading-5 text-[#64748B]">Manage your workspace</p>
                 </div>
                 <nav class="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2 xl:grid-cols-1" aria-label="Agent quick actions">
-                    <a href="{{ route('role.property-management') }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
+                    <a href="{{ route('role.property-management') }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="house" class="h-[17px] w-[17px]" /></span>
                         <span>My Properties</span>
                     </a>
-                    <a href="{{ route('properties.create') }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
+                    <a href="{{ route('properties.create') }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E6D9BC] bg-[#FBF8F1] text-[#8A6A32]"><x-icon name="plus" class="h-[17px] w-[17px]" /></span>
                         <span>Add Property</span>
                     </a>
                     @if ($agentRoleSlug)
-                        <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
+                        <a href="{{ route('role.inquiries.index', ['roleSlug' => $agentRoleSlug]) }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="message-square" class="h-[17px] w-[17px]" /></span>
                             <span>My Inquiries</span>
                         </a>
                     @endif
-                    <a href="{{ $agentAppointmentsUrl }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2">
+                    <a href="{{ $agentAppointmentsUrl }}" class="group flex min-h-12 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] font-semibold text-[#0F172A] transition-colors hover:border-[#E2E8F0] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors group-hover:border-[#E6D9BC] group-hover:text-[#8A6A32]"><x-icon name="calendar-check" class="h-[17px] w-[17px]" /></span>
                         <span>My Appointments</span>
                     </a>

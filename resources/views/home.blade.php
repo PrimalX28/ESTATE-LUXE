@@ -19,7 +19,7 @@
             primary: '#0F172A',
             secondary: '#1E293B',
             canvas: '#F8F9FA',
-            accent: '#B49155',
+            accent: '#C6A15B',
             surface: '#FFFFFF',
             muted: '#64748B',
             hairline: '#E2E8F0',
@@ -48,7 +48,7 @@
       --color-primary: #0F172A;
       --color-secondary: #1E293B;
       --color-bg: #F8F9FA;
-      --color-accent: #B49155;
+      --color-accent: #C6A15B;
       --color-white: #FFFFFF;
       --color-muted: #64748B;
       --color-border: #E2E8F0;
@@ -80,12 +80,12 @@
     }
 
     .arch-section-pad {
-      padding-block: 56px;
+      padding-block: 40px;
     }
 
     @media (min-width: 768px) {
       .arch-section-pad {
-        padding-block: 72px;
+        padding-block: 56px;
       }
     }
 
@@ -162,7 +162,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       column-gap: 32px;
-      row-gap: 40px;
+      row-gap: 32px;
       align-items: stretch;
     }
 
@@ -180,6 +180,12 @@
 
     .arch-portfolio-grid > * {
       min-width: 0;
+    }
+
+    .arch-portfolio-grid .estate-property-card {
+      width: 100%;
+      max-width: 360px;
+      justify-self: center;
     }
 
     /* Architectural coordinate / monograph rule */
@@ -299,7 +305,7 @@
          2. FULL-BLEED ARCHITECTURAL HERO SECTION
          Restrained typography, architectural framing lines, and clear space.
     ====================================================================== -->
-    <section class="relative min-h-[82vh] lg:min-h-[86vh] flex items-start bg-primary text-white overflow-hidden">
+    <section class="relative min-h-[72vh] lg:min-h-[78vh] flex items-start bg-primary text-white overflow-hidden">
       <!-- Full-bleed architectural imagery with fallback graphic -->
       <div class="absolute inset-0 z-0">
         <img
@@ -314,7 +320,7 @@
         >
           <svg class="w-full h-full opacity-35" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
             <rect x="140" y="160" width="640" height="480" stroke="#E2E8F0" stroke-width="0.9" />
-            <line x1="140" y1="400" x2="1300" y2="400" stroke="#B49155" stroke-width="0.75" stroke-dasharray="6 6" />
+            <line x1="140" y1="400" x2="1300" y2="400" stroke="#C6A15B" stroke-width="0.75" stroke-dasharray="6 6" />
             <rect x="520" y="280" width="760" height="400" stroke="#E2E8F0" stroke-width="0.9" />
           </svg>
         </div>
@@ -327,8 +333,8 @@
       </div>
 
       <!-- Quiet Architectural Content & Monograph Elevation Line -->
-      <div class="relative z-10 arch-container pb-10 sm:pb-12 lg:pb-16 pt-28">
-        <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
+      <div class="relative z-10 arch-container pb-8 sm:pb-10 lg:pb-12 pt-24">
+        <div class="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-8">
         <div class="max-w-3xl space-y-5 lg:col-span-7">
           <div class="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
             <span class="w-7 h-[1px] bg-accent"></span>
@@ -388,7 +394,7 @@
         </aside>
 
         </div>
-        <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-4 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-12 sm:text-[11px]">
+        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-4 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-10 sm:text-[11px]">
           <span>Homes for sale</span>
           <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
           <span>Homes for rent</span>
@@ -404,88 +410,11 @@
       </div>
     </section>
 
-    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1360px] px-4 sm:px-8">
-      <form id="catalogFilters" method="GET" action="{{ route('home') }}" class="space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-card sm:p-6">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div class="md:col-span-6">
-            <label for="searchInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Location or Property Name</label>
-            <div class="relative">
-              <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-              <input id="searchInput" name="search" type="search" value="{{ $search }}" placeholder="City, neighborhood, or property name" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] pl-10 pr-4 text-[13.5px] text-[#09090B] placeholder-[#71717A] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none">
-            </div>
-          </div>
-
-          <div class="md:col-span-3">
-            <label for="typeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Property Type</label>
-            <select id="typeSelect" name="category_id" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-              <option value="">All Property Types</option>
-              @foreach ($categories as $category)
-                <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
-              @endforeach
-            </select>
-          </div>
-
-          <div class="md:col-span-3">
-            <label for="listingTypeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Listing Type</label>
-            <select id="listingTypeSelect" name="purpose" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-              <option value="">All Available Listings</option>
-              <option value="sale" @selected(($filters['purpose'] ?? '') === 'sale')>For Sale</option>
-              <option value="rent" @selected(($filters['purpose'] ?? '') === 'rent')>For Rent</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="border-t border-[#E4E4E7]"></div>
-
-        <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-12">
-          <div class="lg:col-span-2">
-            <label for="currencySelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Currency</label>
-            <select id="currencySelect" name="currency" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-              <option value="">All Currencies</option>
-              @foreach ($currencies as $currency)
-                <option value="{{ $currency }}" @selected(($filters['currency'] ?? '') === $currency)>{{ $currency }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <label for="minPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Minimum Price</label>
-            <input id="minPriceInput" name="min_price" type="number" min="0" step="any" value="{{ $filters['min_price'] ?? '' }}" placeholder="No minimum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
-          </div>
-          <div class="lg:col-span-2">
-            <label for="maxPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Maximum Price</label>
-            <input id="maxPriceInput" name="max_price" type="number" min="0" step="any" value="{{ $filters['max_price'] ?? '' }}" placeholder="No maximum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
-          </div>
-          <div class="lg:col-span-2">
-            <label for="bedroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bedrooms</label>
-            <select id="bedroomsSelect" name="min_bedrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-              <option value="">Any Beds</option>
-              @foreach (range(1, 6) as $bedrooms)
-                <option value="{{ $bedrooms }}" @selected((string) ($filters['min_bedrooms'] ?? '') === (string) $bedrooms)>{{ $bedrooms }}+ Bedrooms</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <label for="bathroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bathrooms</label>
-            <select id="bathroomsSelect" name="min_bathrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-              <option value="">Any Baths</option>
-              @foreach (range(1, 5) as $bathrooms)
-                <option value="{{ $bathrooms }}" @selected((string) ($filters['min_bathrooms'] ?? '') === (string) $bathrooms)>{{ $bathrooms }}+ Bathrooms</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
-            <button type="submit" class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#111111] px-5 text-[13.5px] font-medium text-white shadow-subtle transition-colors hover:bg-[#27272A]">
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-              Search
-            </button>
-            <a href="{{ route('home') }}#properties" class="inline-flex h-11 items-center whitespace-nowrap rounded-xl border border-[#E4E4E7] bg-white px-4 text-[13px] font-medium text-[#52525B] transition-colors hover:border-[#111111] hover:bg-[#FAFAFA] hover:text-[#09090B]">Reset Filters</a>
-          </div>
-        </div>
-      </form>
+    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1240px] px-4 sm:px-8">
+      @include('components.public-property-search-form', [
+        'action' => route('home') . '#propertiesCatalogGrid',
+        'resetUrl' => route('home') . '#properties',
+      ])
     </section>
 
     <!-- =====================================================================
@@ -495,7 +424,7 @@
     ====================================================================== -->
     <section id="discover" class="arch-container arch-section-pad">
       <!-- Section Header -->
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-hairline">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-hairline">
         <div class="space-y-3 max-w-2xl min-w-0">
           <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
             <span class="w-5 h-[1px] bg-accent"></span>
@@ -511,8 +440,8 @@
       </div>
 
       <!-- Interactive Filter Bar & Equal-Height Catalog Grid -->
-      <div class="mt-10 pt-6 border-t border-hairline">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div class="mt-8 pt-5 border-t border-hairline">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <!-- Mode Tabs: All / Buy / Rent -->
           <div class="inline-flex items-center bg-surface border border-hairline p-0.5 rounded-none self-start" role="tablist" aria-label="Listing Tenure Filter">
             <button
@@ -575,7 +504,7 @@
         </div>
 
         <!-- Equal-Height 2-Column Editorial Catalog Grid -->
-        <div id="propertiesCatalogGrid" class="arch-portfolio-grid">
+        <div id="propertiesCatalogGrid" class="arch-portfolio-grid scroll-mt-28">
           @foreach ($catalogCards as $catalogIndex => $property)
             <x-property-card
               class="arch-card"
@@ -586,6 +515,7 @@
               :location="$propertyLocation($property)"
               :category="$property['category'] ?? null"
               :image="$property['image'] ?? ($property['images'][0] ?? null)"
+              :images="$property['images'] ?? []"
               :featured="(bool) ($property['is_featured'] ?? false)"
               :bedrooms="$property['bedrooms'] ?? null"
               :bathrooms="$property['bathrooms'] ?? null"
@@ -594,6 +524,10 @@
               :floor-area="$property['floor_area'] ?? null"
               :floor-area-unit="$property['floor_area_unit'] ?? null"
               :listings="$property['listings']"
+              :favorite-url="$property['favorite_url'] ?? null"
+              :unfavorite-url="$property['unfavorite_url'] ?? null"
+              :is-favorite="$property['is_favorite'] ?? false"
+              :favorite-login-url="$isCustomer ? null : route('login')"
               :view-url="route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['property_id']])"
             />
           @endforeach
@@ -1560,5 +1494,6 @@
       bindPropertyDossierTriggers();
     })();
   </script>
+@include('components.property-card-gallery-script')
 </body>
 </html>

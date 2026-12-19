@@ -16,7 +16,7 @@
                 <h2 class="mt-1 text-2xl font-bold tracking-tight">Create Appointment</h2>
                 <p class="mt-1 text-sm text-slate-500">Schedule an appointment with the customer for this inquiry.</p>
             </div>
-            <a href="{{ route('role.inquiries.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            <a href="{{ route('role.inquiries.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 Back to My Inquiries
             </a>
         </div>
@@ -68,7 +68,7 @@
                             min="{{ now()->format('Y-m-d\TH:i') }}"
                             value="{{ old('scheduled_at') }}"
                             required
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >
                         @error('scheduled_at')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -85,7 +85,7 @@
                                 min="1"
                                 value="{{ old('duration_minutes', 60) }}"
                                 required
-                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                             >
                             @error('duration_minutes')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -97,7 +97,7 @@
                                 id="appointment-location"
                                 name="location"
                                 required
-                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                             >
                                 <option value="At property location" @selected(old('location', 'At agency office') === 'At property location')>At property location</option>
                                 <option value="At agency office" @selected(old('location', 'At agency office') === 'At agency office')>At agency office</option>
@@ -119,7 +119,7 @@
                             rows="3"
                             maxlength="2000"
                             placeholder="Add any relevant details for this appointment..."
-                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >{{ old('notes') }}</textarea>
                         @error('notes')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -128,7 +128,7 @@
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-                    <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         Create Appointment
                     </button>
                 </div>

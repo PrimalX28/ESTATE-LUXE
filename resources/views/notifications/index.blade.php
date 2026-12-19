@@ -10,7 +10,7 @@
             --nc-text: #334155;
             --nc-muted: #64748B;
             --nc-line: #E2E8F0;
-            --nc-accent: #B49155;
+            --nc-accent: #C6A15B;
             --nc-soft: #F8F9FA;
             display: grid;
             gap: 1.25rem;
@@ -68,9 +68,9 @@
             align-items: center;
             gap: 0.4rem;
             padding: 0.4rem 0.7rem;
-            border: 1px solid rgba(180, 145, 85, 0.35);
+            border: 1px solid rgba(198, 161, 91, 0.35);
             border-radius: 999px;
-            background: rgba(180, 145, 85, 0.08);
+            background: rgba(198, 161, 91, 0.08);
             color: #7A5E27;
             font-size: 0.7rem;
             font-weight: 600;
@@ -191,8 +191,8 @@
         }
 
         .notification-center .nc-item.is-unread {
-            border-color: rgba(180, 145, 85, 0.45);
-            background: linear-gradient(180deg, rgba(180, 145, 85, 0.06), #FFFFFF 65%);
+            border-color: rgba(198, 161, 91, 0.45);
+            background: linear-gradient(180deg, rgba(198, 161, 91, 0.06), #FFFFFF 65%);
         }
 
         .notification-center .nc-item.is-read {
@@ -281,7 +281,7 @@
         }
 
         .notification-center .nc-status-unread {
-            background: rgba(180, 145, 85, 0.14);
+            background: rgba(198, 161, 91, 0.14);
             color: #7A5E27;
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Favorite;
 use App\Models\Inquiry;
 use App\Models\Media;
 use App\Models\Permission;
@@ -427,31 +428,64 @@ class DashboardController extends Controller
         if ($canBrowseProperties) {
             $catalog = $this->propertyService->getAvailableCatalog([], 6);
             $availablePropertiesCount = $catalog->total();
+            $catalogPropertyIds = collect($catalog->items())->pluck('id');
+            $favoritePropertyIds = Favorite::query()
+                ->where('user_id', $user->getKey())
+                ->whereIn('property_id', $catalogPropertyIds)
+                ->pluck('property_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
 
             $featuredProperties = collect($catalog->items())
-                ->map(function (Property $property) use ($roleSlug): array {
+                ->map(function (Property $property) use ($roleSlug, $favoritePropertyIds): array {
                     $listing = $property->listings->first(
                         fn ($candidate): bool => strtolower((string) $candidate->listing_status) === 'available'
                     );
                     $purpose = strtolower((string) $listing?->purpose);
-                    $image = $property->media->first(
-                        fn (Media $media): bool => $media->disk === 'private'
-                            && in_array($media->mime_type, Media::IMAGE_MIME_TYPES, true)
-                    );
+                    $mediaImages = $property->media
+                        ->filter(fn (Media $media): bool => $media->disk === 'private'
+                            && in_array($media->mime_type, Media::IMAGE_MIME_TYPES, true))
+                        ->values();
+                    $images = $mediaImages
+                        ->map(fn (Media $media): array => [
+                            'id' => (int) $media->id,
+                            'url' => route('role.properties.images.show', [
+                                'roleSlug' => $roleSlug,
+                                'property' => $property->id,
+                                'media' => $media->id,
+                            ]),
+                            'alt' => $media->alt_text ?: $property->title,
+                            'is_primary' => (bool) $media->is_primary,
+                        ])
+                        ->values()
+                        ->all();
+                    $primaryImage = $mediaImages->first(
+                        fn (Media $media): bool => (bool) $media->is_primary
+                    ) ?? $mediaImages->first();
 
                     return [
                         'id' => $property->id,
                         'title' => $property->title,
                         'category' => $property->category?->name ?? 'Property',
                         'location' => $property->address?->address_line ?? 'Location on request',
-                        'image' => $image ? [
+                        'image' => $primaryImage ? [
                             'url' => route('role.properties.images.show', [
                                 'roleSlug' => $roleSlug,
                                 'property' => $property->id,
-                                'media' => $image->id,
+                                'media' => $primaryImage->id,
                             ]),
-                            'alt' => $image->alt_text ?: $property->title,
+                            'alt' => $primaryImage->alt_text ?: $property->title,
                         ] : null,
+                        'images' => $images,
+                        'is_favorite' => in_array((int) $property->getKey(), $favoritePropertyIds, true),
+                        'favorite_url' => route('role.properties.favorites.store', [
+                            'roleSlug' => $roleSlug,
+                            'property' => $property->id,
+                        ]),
+                        'unfavorite_url' => route('role.properties.favorites.destroy', [
+                            'roleSlug' => $roleSlug,
+                            'property' => $property->id,
+                        ]),
                         'bedrooms' => $property->bedrooms,
                         'bathrooms' => $property->bathrooms,
                         'land_area' => $property->land_area,

@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Appointment Management')
 @section('description', 'Review appointments across all listings.')
@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         [x-cloak] { display: none !important; }
-        .appointment-management { font-family: "Plus Jakarta Sans", sans-serif; }
+        .appointment-management { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -77,11 +77,11 @@
                         value="{{ $filters['search'] }}"
                         placeholder="Search customer, agent, property, or ID..."
                         aria-label="Search appointments"
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2 pl-10 pr-3.5 text-sm text-[#0F172A] placeholder-slate-400 transition focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2 pl-10 pr-3.5 text-sm text-[#0F172A] placeholder-slate-400 transition focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                 </div>
                 <div class="lg:col-span-2">
-                    <select name="status" aria-label="Filter by status" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select name="status" aria-label="Filter by status" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         <option value="">All Statuses</option>
                         @foreach ($statuses as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \Illuminate\Support\Str::headline($status) }}</option>
@@ -89,7 +89,7 @@
                     </select>
                 </div>
                 <div class="lg:col-span-2">
-                    <select name="agent_id" aria-label="Filter by agent" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select name="agent_id" aria-label="Filter by agent" onchange="this.form.requestSubmit()" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         <option value="">All Agents</option>
                         @foreach ($agents as $agent)
                             <option value="{{ $agent->id }}" @selected((string) $filters['agent_id'] === (string) $agent->id)>{{ $agent->name }}</option>
@@ -103,7 +103,7 @@
                         value="{{ $filters['date'] }}"
                         aria-label="Filter by appointment date"
                         onchange="this.form.requestSubmit()"
-                        class="min-w-0 w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="min-w-0 w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                     <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" title="Reset Filters" aria-label="Reset filters" class="shrink-0 rounded-lg border border-[#E2E8F0] p-2 text-slate-500 transition hover:bg-slate-50 hover:text-[#0F172A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -160,7 +160,7 @@
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     @if ($appointment->assignedAgent())
                                         <div class="flex items-center gap-2">
-                                            <span class="h-2 w-2 rounded-full bg-[#B49155]"></span>
+                                            <span class="h-2 w-2 rounded-full bg-[#C6A15B]"></span>
                                             <span class="font-medium text-slate-700">{{ $appointment->assignedAgent()->name }}</span>
                                         </div>
                                     @else
@@ -321,7 +321,7 @@
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Appointment Status History</h3>
                             @forelse ($selectedAppointment->statusHistories as $history)
                                 <div class="relative ml-2 border-l-2 border-[#E2E8F0] pb-1 pl-5">
-                                    <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#B49155] ring-4 ring-white"></span>
+                                    <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#C6A15B] ring-4 ring-white"></span>
                                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                                         <p class="font-semibold text-[#0F172A]">
                                             <span class="capitalize text-slate-500">{{ $history->previous_status ? \Illuminate\Support\Str::headline($history->previous_status) : 'Initial' }}</span>

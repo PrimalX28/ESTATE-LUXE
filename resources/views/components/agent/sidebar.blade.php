@@ -14,13 +14,13 @@
     <x-slot:header>
         <a href="{{ route('role.dashboard', ['roleSlug' => $agentRoleSlug]) }}" class="flex min-w-0 items-center gap-3" aria-label="{{ $agencyName }} Agent Dashboard">
             @if (($agencySetting ?? null)?->profile_image_path)
-                <img src="{{ route('agency.profile-image') }}" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-[#B49155]/50 object-cover" aria-hidden="true">
+                <img src="{{ route('agency.profile-image') }}" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-[#C6A15B]/50 object-cover" aria-hidden="true">
             @else
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#B49155]/50 bg-[#1E293B] font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold text-[#D2B77E]">EL</span>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#C6A15B]/50 bg-[#1E293B] font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold text-[#D2B77E]">EL</span>
             @endif
             <span class="min-w-0" :class="{ 'lg:hidden': sidebarCollapsed }">
                 <span class="block truncate font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold leading-none tracking-[0.12em] text-white">{{ $agencyName }}</span>
-                <span class="mt-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-[#B49155]">Agent Suite</span>
+                <span class="mt-1.5 block text-[9px] font-semibold uppercase tracking-[0.18em] text-[#C6A15B]">Agent Suite</span>
             </span>
         </a>
         <button
@@ -42,7 +42,7 @@
                     id="agent-active-role-switcher"
                     name="role_id"
                     onchange="this.form.submit()"
-                    class="w-full rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-2 text-xs text-slate-200 outline-none focus:border-[#B49155] focus:ring-2 focus:ring-[#B49155]/30"
+                    class="w-full rounded-lg border border-[#334155] bg-[#1E293B] px-3 py-2 text-xs text-slate-200 outline-none focus:border-[#C6A15B] focus:ring-2 focus:ring-[#C6A15B]/30"
                     aria-label="Switch active role"
                 >
                     @foreach ($availableRoles as $role)
@@ -62,14 +62,14 @@
             @click="sidebarOpen = false"
             @class([
                 'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.dashboard', 'dashboard'),
+                'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.dashboard', 'dashboard'),
                 'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.dashboard', 'dashboard'),
             ])
             @if (request()->routeIs('role.dashboard', 'dashboard')) aria-current="page" @endif
             :title="sidebarCollapsed ? 'Dashboard' : null"
         >
             @if (request()->routeIs('role.dashboard', 'dashboard'))
-                <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#B49155]"></span>
+                <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
             @endif
             <x-icon name="layout-dashboard" @class([
                 'h-[18px] w-[18px] shrink-0',
@@ -88,14 +88,14 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.inquiries.*'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.inquiries.*'),
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.inquiries.*'),
                 ])
                 @if (request()->routeIs('role.inquiries.*')) aria-current="page" @endif
                 :title="sidebarCollapsed ? 'Inquiries' : null"
             >
                 @if (request()->routeIs('role.inquiries.*'))
-                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#B49155]"></span>
+                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
                 @endif
                 <x-icon name="message-square" @class([
                     'h-[18px] w-[18px] shrink-0',
@@ -110,14 +110,14 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.agent-appointments.*'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.agent-appointments.*'),
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.agent-appointments.*'),
                 ])
                 @if (request()->routeIs('role.agent-appointments.*')) aria-current="page" @endif
                 :title="sidebarCollapsed ? 'Appointments' : null"
             >
                 @if (request()->routeIs('role.agent-appointments.*'))
-                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#B49155]"></span>
+                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
                 @endif
                 <x-icon name="calendar-check" @class([
                     'h-[18px] w-[18px] shrink-0',
@@ -137,14 +137,14 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.property-management', 'properties.index', 'properties.show', 'properties.edit'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.property-management', 'properties.index', 'properties.show', 'properties.edit'),
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.property-management', 'properties.index', 'properties.show', 'properties.edit'),
                 ])
                 @if (request()->routeIs('role.property-management', 'properties.index', 'properties.show', 'properties.edit')) aria-current="page" @endif
                 :title="sidebarCollapsed ? 'Properties' : null"
             >
                 @if (request()->routeIs('role.property-management', 'properties.index', 'properties.show', 'properties.edit'))
-                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#B49155]"></span>
+                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
                 @endif
                 <x-icon name="house" @class([
                     'h-[18px] w-[18px] shrink-0',
@@ -159,7 +159,7 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.owners.*'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.owners.*'),
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.owners.*'),
                 ])
                 @if (request()->routeIs('role.owners.*')) aria-current="page" @endif
@@ -183,7 +183,7 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#B49155]/30 bg-[#1E293B] text-white' => request()->routeIs('role.notifications.*'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.notifications.*'),
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.notifications.*'),
                 ])
                 @if (request()->routeIs('role.notifications.*')) aria-current="page" @endif

@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Appointment Details')
 @section('description', 'Review and respond to your assigned appointment.')
@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .agent-appointment-details { font-family: "Plus Jakarta Sans", sans-serif; }
+        .agent-appointment-details { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -60,7 +60,7 @@
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
                 <p class="mt-1 text-sm text-slate-500">Review the request, confirm its schedule, or respond with an alternative.</p>
             </div>
-            <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
                 </svg>
@@ -100,7 +100,7 @@
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status" value="{{ $nextStatus }}">
-                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 sm:w-auto">
+                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -168,7 +168,7 @@
                         rows="3"
                         maxlength="2000"
                         required
-                        class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >{{ old('reason') }}</textarea>
                     @error('reason')
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -222,7 +222,7 @@
                         rows="3"
                         maxlength="2000"
                         required
-                        class="mt-4 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="mt-4 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >{{ old('reason') }}</textarea>
                     @error('reason')
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -244,7 +244,7 @@
                         min="{{ now()->format('Y-m-d\TH:i') }}"
                         value="{{ old('proposed_datetime') }}"
                         required
-                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                     @error('proposed_datetime')
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -255,12 +255,12 @@
                         name="message"
                         rows="3"
                         maxlength="2000"
-                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >{{ old('message') }}</textarea>
                     @error('message')
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
                     @enderror
-                    <button type="submit" class="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2 sm:w-auto">
+                    <button type="submit" class="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
                         Send Alternative
                     </button>
                 </form>
@@ -385,7 +385,7 @@
                                         >
                                             @csrf
                                             <input type="hidden" name="decision" value="accepted">
-                                            <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                                            <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                                                 Approve Requested Time
                                             </button>
                                         </form>
@@ -411,7 +411,7 @@
                                             rows="3"
                                             maxlength="2000"
                                             required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                                         >{{ old('reason') }}</textarea>
                                         @error('reason')
                                             <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -442,7 +442,7 @@
                                             min="{{ now()->format('Y-m-d\TH:i') }}"
                                             value="{{ old('counter_datetime') }}"
                                             required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                                         >
                                         @error('counter_datetime')
                                             <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -456,12 +456,12 @@
                                             rows="3"
                                             maxlength="2000"
                                             required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                                         >{{ old('reason') }}</textarea>
                                         @error('reason')
                                             <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
                                         @enderror
-                                        <button type="submit" class="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                                        <button type="submit" class="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                                             Send Counter-proposal
                                         </button>
                                     </form>
@@ -525,7 +525,7 @@
             <div class="mt-5 space-y-5">
                 @forelse ($appointment->statusHistories as $history)
                     <article class="relative ml-2 border-l-2 border-[#E2E8F0] pb-1 pl-5">
-                        <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#B49155] ring-4 ring-white"></span>
+                        <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#C6A15B] ring-4 ring-white"></span>
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-sm font-semibold">
                                 {{ $history->previous_status ? \Illuminate\Support\Str::headline($history->previous_status) : 'Initial status' }}

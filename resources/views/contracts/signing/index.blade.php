@@ -29,7 +29,7 @@
                                     {{ \Illuminate\Support\Str::headline($contract->status) }}
                                 </p>
                             </div>
-                            <a href="{{ route('role.contract-signing.show', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                            <a href="{{ route('role.contract-signing.show', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                                 Review Contract
                             </a>
                         </article>

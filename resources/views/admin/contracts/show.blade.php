@@ -37,11 +37,11 @@
             <div class="flex flex-wrap gap-3">
                 <form method="POST" action="{{ route('role.contracts.amendments.store', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}">
                     @csrf
-                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         Create Amendment
                     </button>
                 </form>
-                <a href="{{ route('role.contracts.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                <a href="{{ route('role.contracts.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                     Back to Contracts
                 </a>
             </div>
@@ -77,10 +77,10 @@
                 @if (filled($contract->document_path))
                     <p class="text-sm text-slate-600">A PDF document is securely stored for this Contract.</p>
                     <div class="flex flex-wrap gap-3">
-                        <a href="{{ route('role.contracts.documents.view', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                        <a href="{{ route('role.contracts.documents.view', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                             View PDF
                         </a>
-                        <a href="{{ route('role.contracts.documents.download', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                        <a href="{{ route('role.contracts.documents.download', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                             Download PDF
                         </a>
                     </div>
@@ -89,13 +89,13 @@
                         @csrf
                         <label for="document" class="block flex-1">
                             <span class="mb-1.5 block text-sm font-medium text-[#0F172A]">Upload PDF</span>
-                            <input id="document" name="document" type="file" accept=".pdf,application/pdf" required class="block w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-sm text-slate-700 file:mr-3 file:border-0 file:bg-slate-100 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#B49155]">
+                            <input id="document" name="document" type="file" accept=".pdf,application/pdf" required class="block w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] text-sm text-slate-700 file:mr-3 file:border-0 file:bg-slate-100 file:px-3 file:py-2.5 file:text-sm file:font-semibold file:text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]">
                             <span class="mt-1.5 block text-xs text-slate-500">PDF only. Maximum file size: 10 MB. Documents cannot be replaced.</span>
                             @error('document')
                                 <span class="mt-1.5 block text-sm text-rose-700">{{ $message }}</span>
                             @enderror
                         </label>
-                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                             Upload Document
                         </button>
                     </form>
@@ -112,7 +112,7 @@
                 <div>
                     <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">Amends</h3>
                     @if ($contract->amendsContract)
-                        <a href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $contract->amendsContract->id]) }}" class="mt-1 inline-flex text-sm font-semibold text-[#0F172A] underline decoration-[#B49155] underline-offset-4 hover:text-[#9A7A40]">
+                        <a href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $contract->amendsContract->id]) }}" class="mt-1 inline-flex text-sm font-semibold text-[#0F172A] underline decoration-[#C6A15B] underline-offset-4 hover:text-[#9A7A40]">
                             {{ $contract->amendsContract->contract_number }} · Version {{ $contract->amendsContract->version_number }}
                         </a>
                     @else
@@ -125,7 +125,7 @@
                         <ul class="mt-1 space-y-2">
                             @foreach ($contract->amendments as $amendment)
                                 <li>
-                                    <a href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $amendment->id]) }}" class="text-sm font-semibold text-[#0F172A] underline decoration-[#B49155] underline-offset-4 hover:text-[#9A7A40]">
+                                    <a href="{{ route('role.contracts.show', ['roleSlug' => $roleSlug, 'contract' => $amendment->id]) }}" class="text-sm font-semibold text-[#0F172A] underline decoration-[#C6A15B] underline-offset-4 hover:text-[#9A7A40]">
                                         {{ $amendment->contract_number }} · Version {{ $amendment->version_number }}
                                     </a>
                                     <span class="ml-2 text-xs text-slate-500">{{ \Illuminate\Support\Str::headline($amendment->status) }}</span>

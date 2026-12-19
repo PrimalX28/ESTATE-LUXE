@@ -18,7 +18,7 @@ export default {
                     primary: '#0F172A',
                     secondary: '#1E293B',
                     bg: '#F8F9FA',
-                    accent: '#B49155',
+                    accent: '#C6A15B',
                     card: '#FFFFFF',
                     text: '#0F172A',
                     muted: '#64748B',

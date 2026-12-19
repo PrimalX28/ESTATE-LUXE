@@ -23,7 +23,7 @@
         ])
     >
         @if ($active)
-            <span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#B49155]"></span>
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#C6A15B]"></span>
         @endif
 
         {{ $slot }}

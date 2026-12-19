@@ -21,7 +21,7 @@
                 name="is_featured"
                 type="checkbox"
                 value="1"
-                class="mt-0.5 h-4 w-4 shrink-0 accent-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B49155] focus-visible:ring-offset-2"
+                class="mt-0.5 h-4 w-4 shrink-0 accent-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2"
                 @checked(filter_var($featuredValue, FILTER_VALIDATE_BOOLEAN))
                 aria-describedby="is_featured-error"
             >

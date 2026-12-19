@@ -39,13 +39,13 @@
                         name="search"
                         value="{{ $filters['search'] }}"
                         placeholder="Search Agent, property, or Deal ID"
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
                 </label>
 
                 <label class="lg:col-span-2">
                     <span class="mb-1.5 block text-xs font-semibold text-slate-700">Status</span>
-                    <select name="status" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select name="status" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         <option value="ALL" @selected($filters['status'] === 'ALL')>All Statuses</option>
                         @foreach (['pending', 'completed', 'cancelled'] as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \Illuminate\Support\Str::headline($status) }}</option>
@@ -55,7 +55,7 @@
 
                 <label class="lg:col-span-2">
                     <span class="mb-1.5 block text-xs font-semibold text-slate-700">Currency</span>
-                    <select name="currency" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select name="currency" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         <option value="ALL" @selected($filters['currency'] === 'ALL')>All Currencies</option>
                         @foreach (['USD', 'MMK', 'SGD', 'THB'] as $currency)
                             <option value="{{ $currency }}" @selected($filters['currency'] === $currency)>{{ $currency }}</option>
@@ -66,17 +66,17 @@
                 <div class="grid grid-cols-2 gap-2 lg:col-span-2">
                     <label>
                         <span class="mb-1.5 block text-xs font-semibold text-slate-700">From</span>
-                        <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                        <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                     </label>
                     <label>
                         <span class="mb-1.5 block text-xs font-semibold text-slate-700">To</span>
-                        <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                        <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                     </label>
                 </div>
 
                 <label class="lg:col-span-1">
                     <span class="mb-1.5 block text-xs font-semibold text-slate-700">Per page</span>
-                    <select name="per_page" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]">
+                    <select name="per_page" class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-2 py-2 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]">
                         @foreach ([10, 20, 50] as $pageSize)
                             <option value="{{ $pageSize }}" @selected($filters['per_page'] === $pageSize)>{{ $pageSize }}</option>
                         @endforeach
@@ -84,7 +84,7 @@
                 </label>
 
                 <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
-                    <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Filter</button>
+                    <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Filter</button>
                     <a href="{{ route('role.customer-deals.index', ['roleSlug' => $roleSlug]) }}" class="shrink-0 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50" aria-label="Reset filters">Reset</a>
                 </div>
             </div>

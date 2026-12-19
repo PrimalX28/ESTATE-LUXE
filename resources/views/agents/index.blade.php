@@ -7,7 +7,7 @@
         .agent-directory {
             --ad-navy: #0F172A;
             --ad-slate: #1E293B;
-            --ad-gold: #B49155;
+            --ad-gold: #C6A15B;
             --ad-background: #F8F9FA;
             --ad-border: #E2E8F0;
             background: var(--ad-background);
@@ -19,7 +19,7 @@
             overflow: hidden;
             border-bottom: 1px solid rgba(226, 232, 240, 0.9);
             background:
-                radial-gradient(ellipse at 82% 12%, rgba(180, 145, 85, 0.17), transparent 28%),
+                radial-gradient(ellipse at 82% 12%, rgba(198, 161, 91, 0.17), transparent 28%),
                 linear-gradient(112deg, #0F172A 0%, #111D32 66%, #1E293B 100%);
         }
 
@@ -74,7 +74,7 @@
             content: "";
             width: 26px;
             height: 1px;
-            background: #B49155;
+            background: #C6A15B;
         }
 
         .agent-directory .ad-title {
@@ -141,9 +141,9 @@
         }
 
         .agent-directory .ad-input:focus {
-            border-color: rgba(180, 145, 85, 0.72);
+            border-color: rgba(198, 161, 91, 0.72);
             background: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(180, 145, 85, 0.12);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.12);
         }
 
         .agent-directory .ad-search-button {
@@ -216,14 +216,14 @@
             height: 7px;
             border-radius: 50%;
             background: var(--ad-gold);
-            box-shadow: 0 0 0 3px rgba(180, 145, 85, 0.13);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.13);
         }
 
         .agent-directory .ad-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            align-items: stretch;
-            gap: 20px;
+            align-items: start;
+            gap: 22px;
         }
 
         .agent-directory .ad-grid-two {
@@ -241,13 +241,12 @@
         .agent-directory .ad-card {
             position: relative;
             display: flex;
-            min-height: 100%;
             flex-direction: column;
             overflow: hidden;
-            border: 1px solid var(--ad-border);
-            border-radius: 18px;
+            border: 1px solid rgba(203, 213, 225, 0.85);
+            border-radius: 20px;
             background: #FFFFFF;
-            box-shadow: 0 8px 26px -22px rgba(15, 23, 42, 0.42);
+            box-shadow: 0 12px 32px -26px rgba(15, 23, 42, 0.52), 0 2px 8px rgba(15, 23, 42, 0.025);
             cursor: pointer;
             transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
         }
@@ -266,9 +265,9 @@
         }
 
         .agent-directory .ad-card:hover {
-            transform: translateY(-3px);
-            border-color: rgba(180, 145, 85, 0.45);
-            box-shadow: 0 20px 44px -28px rgba(15, 23, 42, 0.48);
+            transform: translateY(-4px);
+            border-color: rgba(198, 161, 91, 0.58);
+            box-shadow: 0 24px 48px -30px rgba(15, 23, 42, 0.38), 0 5px 14px rgba(15, 23, 42, 0.045);
         }
 
         .agent-directory .ad-card:hover::before {
@@ -283,7 +282,7 @@
         }
 
         .agent-directory .ad-card-profile-overlay:focus-visible {
-            outline: 3px solid rgba(180, 145, 85, 0.48);
+            outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 3px;
         }
 
@@ -296,10 +295,11 @@
 
         .agent-directory .ad-card-header {
             display: grid;
-            grid-template-columns: 60px minmax(0, 1fr) 40px;
+            grid-template-columns: 56px minmax(0, 1fr) 36px;
             align-items: center;
             gap: 0.85rem;
-            padding: 22px 22px 18px;
+            padding: 17px 18px 14px;
+            background: linear-gradient(135deg, #FFFFFF 0%, #FBFAF7 100%);
         }
 
         .agent-directory .ad-avatar-wrap {
@@ -307,16 +307,16 @@
         }
 
         .agent-directory .ad-avatar {
-            width: 60px;
-            height: 60px;
+            width: 56px;
+            height: 56px;
             display: flex;
             align-items: center;
             justify-content: center;
             border-radius: 999px;
-            border: 1px solid rgba(180, 145, 85, 0.3);
+            border: 1px solid rgba(198, 161, 91, 0.38);
             background: linear-gradient(145deg, #FAF7F1, #F1F5F9);
             color: var(--ad-navy);
-            box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75);
+            box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 5px rgba(198, 161, 91, 0.16);
             object-fit: cover;
             font-size: 0.86rem;
             font-weight: 800;
@@ -346,24 +346,23 @@
         }
 
         .agent-directory .ad-mark {
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
             border: 1px solid #E8E3D8;
-            border-radius: 12px;
+            border-radius: 11px;
             background: #FAF8F3;
             color: #8C7041;
         }
 
         .agent-directory .ad-metrics {
             display: grid;
-            flex: 1;
             align-content: start;
-            gap: 0.65rem;
-            margin: 0 22px;
-            padding: 16px 0;
+            gap: 0.8rem;
+            margin: 0 18px;
+            padding: 12px 0 10px;
             border-top: 1px solid #F1F5F9;
             pointer-events: none;
         }
@@ -392,60 +391,21 @@
             font-size: 0.95rem;
         }
 
-        .agent-directory .ad-metric:last-child {
-            margin-top: 0.15rem;
-            border: 1px solid #E8EDF3;
-            border-radius: 11px;
-            background: #F8FAFC;
-            padding: 0.72rem 0.75rem;
-        }
-
-        .agent-directory .ad-metric:last-child > span {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            width: 100%;
-        }
-
-        .agent-directory .ad-representative-name {
-            display: flex;
-            min-width: 0;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .agent-directory .ad-representative-name > span {
-            color: #64748B;
-            font-size: 0.7rem;
-        }
-
-        .agent-directory .ad-view-profile {
-            color: var(--ad-navy);
-            font-weight: 800;
-            white-space: nowrap;
-            transition: color 160ms ease;
-        }
-
-        .agent-directory .ad-card:hover .ad-view-profile {
-            color: #8C7041;
-        }
-
         .agent-directory .ad-actions {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             gap: 8px;
-            padding: 0 22px 22px;
+            padding: 0 18px 16px;
         }
 
         .agent-directory .ad-action {
-            min-height: 44px;
+            min-height: 40px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.42rem;
             border: 1px solid #D8DEE8;
-            border-radius: 10px;
+            border-radius: 11px;
             background: #FFFFFF;
             color: var(--ad-navy);
             font-size: 0.75rem;
@@ -455,7 +415,7 @@
         }
 
         .agent-directory .ad-action:hover {
-            border-color: #B49155;
+            border-color: #C6A15B;
             background: #F8FAFC;
             color: #806332;
         }
@@ -466,15 +426,15 @@
         }
 
         .agent-directory .ad-contact-line {
-            min-height: 44px;
+            min-height: 40px;
             display: flex;
             align-items: center;
             gap: 0.45rem;
             min-width: 0;
             border: 1px solid #D8DEE8;
-            border-radius: 10px;
-            background: #FFFFFF;
-            padding: 0.55rem 0.75rem;
+            border-radius: 11px;
+            background: #FBFCFE;
+            padding: 0.45rem 0.65rem;
         }
 
         .agent-directory .ad-contact-line svg {
@@ -542,6 +502,11 @@
 
             .agent-directory .ad-card-header {
                 padding: 19px 18px 16px;
+            }
+
+            .agent-directory .ad-avatar {
+                width: 52px;
+                height: 52px;
             }
 
             .agent-directory .ad-metrics {
@@ -689,18 +654,6 @@
                                         <path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h3" />
                                     </svg>
                                     <span><strong>{{ $agent->property_assignments_count }}</strong> Active {{ \Illuminate\Support\Str::plural('Listing', $agent->property_assignments_count) }}</span>
-                                </div>
-                                <div class="ad-metric">
-                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                                        <path d="M20 12l-8 8-8-8 8-8 8 8zM8 12h8" />
-                                    </svg>
-                                    <span>
-                                        <span class="ad-representative-name">
-                                            <strong>Estate Luxe</strong>
-                                            <span>Representative</span>
-                                        </span>
-                                        <span class="ad-view-profile">View Profile →</span>
-                                    </span>
                                 </div>
                             </div>
 

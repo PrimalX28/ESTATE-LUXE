@@ -29,7 +29,7 @@
                     id="deal_id"
                     name="deal_id"
                     required
-                    class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5 text-sm focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                    class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5 text-sm focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     @disabled($deals->isEmpty())
                 >
                     <option value="">Select a Deal</option>

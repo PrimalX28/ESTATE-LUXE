@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Edit Appointment')
 @section('description', 'Update or reschedule an existing appointment.')
@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .appointment-management { font-family: "Plus Jakarta Sans", sans-serif; }
+        .appointment-management { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -29,7 +29,7 @@
                 <p class="mt-1 text-sm text-slate-500">Update appointment details or reschedule the visit. Inquiry, customer, and property information cannot be changed.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
                     </svg>
@@ -121,7 +121,7 @@
                                 type="datetime-local"
                                 value="{{ old('scheduled_at', $appointment->scheduled_at?->format('Y-m-d\TH:i')) }}"
                                 required
-                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                             >
                             @error('scheduled_at')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -137,7 +137,7 @@
                                 min="1"
                                 value="{{ old('duration_minutes', $appointment->duration_minutes ?? 60) }}"
                                 required
-                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                             >
                             @error('duration_minutes')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -155,7 +155,7 @@
                             value="{{ old('location', $appointment->location) }}"
                             placeholder="Property address or meeting location"
                             required
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >
                         @error('location')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -173,7 +173,7 @@
                             rows="4"
                             maxlength="2000"
                             placeholder="Add any relevant details for this appointment..."
-                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >{{ old('notes', $appointment->notes) }}</textarea>
                         @error('notes')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -191,7 +191,7 @@
                             rows="3"
                             maxlength="2000"
                             placeholder="Explain why the appointment schedule is changing..."
-                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >{{ old('reason') }}</textarea>
                         @error('reason')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -203,7 +203,7 @@
                     <p class="text-xs text-slate-500">Schedule changes require a reason and are recorded in appointment history. The current status is preserved.</p>
                     <div class="flex justify-end gap-2">
                         <a href="{{ route('role.appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</a>
-                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Save Changes</button>
+                        <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Save Changes</button>
                     </div>
                 </div>
             </form>

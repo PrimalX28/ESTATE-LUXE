@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .agent-deal-create { font-family: "Plus Jakarta Sans", sans-serif; }
+        .agent-deal-create { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -74,7 +74,7 @@
 
                     <div class="space-y-3">
                         @foreach ($eligibleInquiries as $inquiry)
-                            <label class="flex cursor-pointer gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm transition hover:border-[#B49155] has-[:checked]:border-[#B49155] has-[:checked]:ring-1 has-[:checked]:ring-[#B49155]">
+                            <label class="flex cursor-pointer gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm transition hover:border-[#C6A15B] has-[:checked]:border-[#C6A15B] has-[:checked]:ring-1 has-[:checked]:ring-[#C6A15B]">
                                 <input
                                     type="radio"
                                     name="inquiry_id"
@@ -115,7 +115,7 @@
                         id="notes"
                         name="notes"
                         rows="4"
-                        class="mt-2 w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#B49155] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                        class="mt-2 w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#C6A15B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         placeholder="Add any relevant notes"
                     >{{ old('notes') }}</textarea>
                     @error('notes')
@@ -128,7 +128,7 @@
                     <a href="{{ route('role.agent-deals.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50">
                         Cancel
                     </a>
-                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         Create Deal
                     </button>
                 </div>

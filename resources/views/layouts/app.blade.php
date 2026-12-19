@@ -287,5 +287,6 @@
     </div>
     @yield('scripts')
     @include('components.recaptcha-script')
+@include('components.property-card-gallery-script')
 </body>
 </html>

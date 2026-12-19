@@ -23,6 +23,12 @@
         @case('chevron-down')
             <path d="m6 9 6 6 6-6"/>
             @break
+        @case('chevron-left')
+            <path d="m15 18-6-6 6-6"/>
+            @break
+        @case('chevron-right')
+            <path d="m9 18 6-6-6-6"/>
+            @break
         @case('panel-left')
             <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
             @break

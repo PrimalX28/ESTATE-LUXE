@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Favorite extends BaseModel
 {
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'user_id',
         'property_id',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Favorite;
+use App\Models\Media;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -24,6 +25,12 @@ class CustomerWorkspaceController extends Controller
                     $query->with([
                         'category:id,name',
                         'address:id,address_line',
+                        'media' => fn ($mediaQuery) => $mediaQuery
+                            ->where('disk', 'private')
+                            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                            ->orderByDesc('is_primary')
+                            ->orderBy('sort_order')
+                            ->orderBy('id'),
                         'listings' => fn ($listingQuery) => $listingQuery->select(
                             'id',
                             'property_id',
@@ -117,23 +124,59 @@ class CustomerWorkspaceController extends Controller
         );
         $listing = $availableListing ?? $property->listings->first();
         $isAvailable = $property->approval_status === 'approved' && $availableListing !== null;
+        $images = $isAvailable
+            ? $property->media
+                ->map(fn (Media $media): array => [
+                    'id' => (int) $media->getKey(),
+                    'url' => route('role.properties.images.show', [
+                        'roleSlug' => $roleSlug,
+                        'property' => $property->getKey(),
+                        'media' => $media->getKey(),
+                    ]),
+                    'alt' => filled($media->alt_text) ? $media->alt_text : $property->title,
+                    'is_primary' => (bool) $media->is_primary,
+                ])
+                ->values()
+            : collect();
+        $primaryImage = $images->firstWhere('is_primary', true) ?? $images->first();
+        $listings = $property->listings
+            ->map(static fn ($listing): array => [
+                'purpose' => strtolower((string) $listing->purpose),
+                'price' => $listing->price,
+                'currency' => $listing->currency,
+            ])
+            ->values()
+            ->all();
 
         return [
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
             'location' => $property->address?->address_line ?: 'Location on request',
+            'image' => $primaryImage,
+            'images' => $images->all(),
             'bedrooms' => $property->bedrooms,
             'bathrooms' => $property->bathrooms,
+            'garage_spaces' => $property->garage_spaces,
             'land_area' => $property->land_area,
             'land_area_unit' => $property->land_area_unit,
             'floor_area' => $property->floor_area,
             'floor_area_unit' => $property->floor_area_unit,
+            'listings' => $listings,
+            'is_featured' => (bool) $property->is_featured,
             'purpose_label' => $this->purposeLabel($listing?->purpose),
             'price' => $listing?->price,
             'currency' => $listing?->currency ?? 'MMK',
             'is_available' => $isAvailable,
             'saved_at' => $favorite->created_at?->format('M j, Y'),
+            'favorite_url' => route('role.properties.favorites.store', [
+                'roleSlug' => $roleSlug,
+                'property' => $property->getKey(),
+            ]),
+            'unfavorite_url' => route('role.properties.favorites.destroy', [
+                'roleSlug' => $roleSlug,
+                'property' => $property->getKey(),
+            ]),
             'url' => $isAvailable
                 ? route('role.properties.show', [
                     'roleSlug' => $roleSlug,

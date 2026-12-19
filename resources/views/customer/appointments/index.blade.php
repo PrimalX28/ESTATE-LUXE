@@ -43,7 +43,7 @@
 
         .customer-workspace .cw-input:focus {
             border-color: var(--el-accent);
-            outline: 2px solid rgba(180, 145, 85, 0.35);
+            outline: 2px solid rgba(198, 161, 91, 0.35);
             outline-offset: 1px;
         }
 

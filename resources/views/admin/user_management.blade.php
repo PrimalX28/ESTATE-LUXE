@@ -97,7 +97,7 @@
               <span class="text-xs font-medium uppercase tracking-wider"
                 >Administrators</span
               >
-              <span class="w-2 h-2 rounded-full bg-[#B49155]"></span>
+              <span class="w-2 h-2 rounded-full bg-[#C6A15B]"></span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
@@ -404,7 +404,7 @@
                             class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
                           />
                         @else
-                          <span class="w-9 h-9 rounded-full bg-[#0F172A] text-[#B49155] border border-[#B49155]/40 font-semibold flex items-center justify-center shrink-0">
+                          <span class="w-9 h-9 rounded-full bg-[#0F172A] text-[#C6A15B] border border-[#C6A15B]/40 font-semibold flex items-center justify-center shrink-0">
                             {{ strtoupper(substr($user->name ?: $user->email, 0, 1)) }}
                           </span>
                         @endif
@@ -667,7 +667,7 @@
             @if ($user->profileImage())
               <img src="{{ route('profile.image', ['user' => $user]) }}" alt="{{ $user->name }}" class="w-14 h-14 rounded-full object-cover border border-slate-200" />
             @else
-              <span class="w-14 h-14 rounded-full bg-[#0F172A] text-[#B49155] border border-[#B49155]/40 font-semibold text-base flex items-center justify-center">
+              <span class="w-14 h-14 rounded-full bg-[#0F172A] text-[#C6A15B] border border-[#C6A15B]/40 font-semibold text-base flex items-center justify-center">
                 {{ strtoupper(substr($user->name ?: $user->email, 0, 1)) }}
               </span>
             @endif

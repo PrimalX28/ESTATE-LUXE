@@ -24,7 +24,7 @@
                     }
                 "
                 aria-label="Toggle navigation sidebar"
-                class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8F9FA] focus:outline-none focus:ring-2 focus:ring-[#B49155]/40 transition-colors shrink-0"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8F9FA] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/40 transition-colors shrink-0"
             >
                 <svg
                     class="w-[18px] h-[18px]"
@@ -78,7 +78,7 @@
                     @click="notificationsOpen = !notificationsOpen; userMenuOpen = false"
                     :aria-expanded="notificationsOpen.toString()"
                     aria-label="Notifications"
-                    class="relative inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA] border border-transparent hover:border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#B49155]/40 transition-colors"
+                    class="relative inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA] border border-transparent hover:border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/40 transition-colors"
                 >
                     <svg
                         class="w-[18px] h-[18px]"
@@ -93,7 +93,7 @@
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                     </svg>
-                    <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#B49155] ring-2 ring-white" aria-hidden="true"></span>
+                    <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#C6A15B] ring-2 ring-white" aria-hidden="true"></span>
                 </button>
 
                 <div
@@ -129,7 +129,7 @@
                     @click="userMenuOpen = !userMenuOpen; notificationsOpen = false"
                     :aria-expanded="userMenuOpen.toString()"
                     aria-haspopup="true"
-                    class="flex items-center gap-2 sm:gap-2.5 pl-1.5 pr-2 py-1 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#B49155]/40 transition-colors"
+                    class="flex items-center gap-2 sm:gap-2.5 pl-1.5 pr-2 py-1 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/40 transition-colors"
                 >
                     @if ($adminUser->profile_image ?? false)
                         <img
@@ -147,7 +147,7 @@
                         <span class="text-[13px] font-medium text-[#0F172A] max-w-[140px] truncate">
                             {{ $adminUser->name }}
                         </span>
-                        <span class="text-[11px] font-medium text-[#B49155]">
+                        <span class="text-[11px] font-medium text-[#C6A15B]">
                             Admin
                         </span>
                     </span>
@@ -184,7 +184,7 @@
                             {{ $adminUser->email }}
                         </p>
                         <span class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded text-[10px] font-medium bg-[#F8F9FA] text-[#0F172A] border border-[#E2E8F0]">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#B49155] mr-1.5"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#C6A15B] mr-1.5"></span>
                             Admin
                         </span>
                     </div>

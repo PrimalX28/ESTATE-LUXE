@@ -20,7 +20,7 @@
                             primary: '#0F172A',     // Deep Navy
                             secondary: '#1E293B',   // Slate Navy
                             bg: '#F8F9FA',          // Light Gray Background
-                            accent: '#B49155',      // Muted Executive Gold
+                            accent: '#C6A15B',      // Muted Executive Gold
                             card: '#FFFFFF',        // Pure White Card
                             text: '#0F172A',        // Main Text
                             muted: '#64748B',       // Secondary Text

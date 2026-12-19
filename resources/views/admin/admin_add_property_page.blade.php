@@ -24,7 +24,7 @@
               primary: '#0F172A',
               secondary: '#1E293B',
               bg: '#F8F9FA',
-              accent: '#B49155',
+              accent: '#C6A15B',
               accentHover: '#9D7B43',
               surface: '#FFFFFF',
               text: '#0F172A',
@@ -126,7 +126,7 @@
     }
 
     .feature-checkbox:focus-visible + .feature-card {
-      box-shadow: 0 0 0 3px rgba(180, 145, 85, 0.28);
+      box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.28);
     }
 
     /* Custom subtle scrollbar */

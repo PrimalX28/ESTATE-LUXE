@@ -1,4 +1,4 @@
-﻿  <!-- =====================================================================
+  <!-- =====================================================================
        1. NAVIGATION HEADER
        Floating glass pill: ESTATE LUXE wordmark, public links,
        Guest actions, or Customer account navigation.
@@ -158,7 +158,7 @@
             aria-hidden="true"
           >
             <rect x="2" y="3" width="12" height="18" stroke="currentColor" stroke-width="1.35" />
-            <line x1="14" y1="10" x2="22" y2="10" stroke="#B49155" stroke-width="1.35" />
+            <line x1="14" y1="10" x2="22" y2="10" stroke="#C6A15B" stroke-width="1.35" />
             <rect x="14" y="10" width="8" height="11" stroke="currentColor" stroke-width="1.35" />
           </svg>
         @endif

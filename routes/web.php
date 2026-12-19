@@ -215,6 +215,12 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                     ->whereNumber('property')
                     ->whereNumber('media')
                     ->name('images.show');
+                Route::post('/{property}/favorites', [CustomerPropertyController::class, 'storeFavorite'])
+                    ->whereNumber('property')
+                    ->name('favorites.store');
+                Route::delete('/{property}/favorites', [CustomerPropertyController::class, 'destroyFavorite'])
+                    ->whereNumber('property')
+                    ->name('favorites.destroy');
                 Route::get('/{property}', [CustomerPropertyController::class, 'show'])
                     ->whereNumber('property')
                     ->name('show');

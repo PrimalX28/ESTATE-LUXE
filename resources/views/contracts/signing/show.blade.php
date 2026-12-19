@@ -38,7 +38,7 @@
                 <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Review Contract</h1>
                 <p class="mt-2 text-sm leading-6 text-slate-500">{{ $contract->contract_number }}</p>
             </div>
-            <a href="{{ route('role.contract-signing.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            <a href="{{ route('role.contract-signing.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 Back to My Contracts
             </a>
         </section>
@@ -108,8 +108,8 @@
                 @if (filled($contract->document_path))
                     <p class="text-sm text-slate-600">Review the uploaded PDF before recording your acknowledgement.</p>
                     <div class="flex flex-wrap gap-3">
-                        <a href="{{ route('role.contract-signing.documents.view', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">View PDF</a>
-                        <a href="{{ route('role.contract-signing.documents.download', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">Download PDF</a>
+                        <a href="{{ route('role.contract-signing.documents.view', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">View PDF</a>
+                        <a href="{{ route('role.contract-signing.documents.download', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Download PDF</a>
                     </div>
                 @else
                     <p class="text-sm text-slate-600">A PDF must be uploaded before this Contract can be acknowledged.</p>
@@ -128,13 +128,13 @@
                 <form method="POST" action="{{ route('role.contract-signing.sign', ['roleSlug' => $roleSlug, 'contract' => $contract->id]) }}" class="mt-4 space-y-4">
                     @csrf
                     <label class="flex items-start gap-3 text-sm leading-6 text-slate-700">
-                        <input type="checkbox" name="acknowledgment" value="1" required class="mt-1 rounded border-slate-300 text-[#0F172A] focus:ring-[#B49155]">
+                        <input type="checkbox" name="acknowledgment" value="1" required class="mt-1 rounded border-slate-300 text-[#0F172A] focus:ring-[#C6A15B]">
                         <span>I have reviewed the uploaded Contract PDF and agree to record my electronic acknowledgement.</span>
                     </label>
                     @error('acknowledgment')
                         <p class="text-sm text-rose-700">{{ $message }}</p>
                     @enderror
-                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         Agree &amp; Sign Contract
                     </button>
                 </form>

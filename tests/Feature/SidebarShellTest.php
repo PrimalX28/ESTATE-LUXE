@@ -40,7 +40,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('aria-label="Inquiries"', false)
             ->assertSee('aria-label="Appointments"', false)
             ->assertSee('aria-label="Settings"', false)
-            ->assertSee('focus-visible:ring-2 focus-visible:ring-[#B49155]', false)
+            ->assertSee('focus-visible:ring-2 focus-visible:ring-[#C6A15B]', false)
             ->assertSee('href="'.$this->roleUrl('role.dashboard', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.property-management', 'admin').'"', false)
             ->assertSee('href="'.$this->roleUrl('role.owners.index', 'admin').'"', false)
@@ -78,7 +78,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$inquiriesUrl.'"', false)
             ->assertSee('aria-label="Inquiries"', false)
             ->assertSee('aria-current="page"', false)
-            ->assertSee('<svg class="w-4 h-4 shrink-0 text-[#B49155]"', false)
+            ->assertSee('<svg class="w-4 h-4 shrink-0 text-[#C6A15B]"', false)
             ->assertSee('>Inquiries</span>', false)
             ->assertDontSee('#sidebar a[aria-current="page"] > span:last-child', false);
     }
@@ -111,7 +111,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$centerUrl.'"', false)
             ->assertSeeInOrder([
                 'href="'.$centerUrl.'"',
-                'bg-[#1E293B] text-white font-medium border-l-2 border-[#B49155]',
+                'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]',
                 'aria-current="page"',
             ], false);
     }
@@ -195,7 +195,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$centerUrl.'"', false)
             ->assertSeeInOrder([
                 'href="'.$centerUrl.'"',
-                'border border-[#B49155]/30 bg-[#1E293B] text-white',
+                'border border-[#C6A15B]/30 bg-[#1E293B] text-white',
                 'aria-current="page"',
             ], false);
     }
@@ -212,7 +212,7 @@ class SidebarShellTest extends TestCase
             ->assertSee('href="'.$dealsUrl.'"', false)
             ->assertSeeInOrder([
                 'href="'.$dealsUrl.'"',
-                'border border-[#B49155]/30 bg-[#1E293B] text-white',
+                'border border-[#C6A15B]/30 bg-[#1E293B] text-white',
                 'aria-current="page"',
             ], false);
     }

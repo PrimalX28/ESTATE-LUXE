@@ -39,7 +39,7 @@
 @endpush
 
 @section('content')
-    <div class="inquiry-management-page space-y-6 bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#B49155]/20 selection:text-[#0F172A]">
+    <div class="inquiry-management-page space-y-6 bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#C6A15B]/20 selection:text-[#0F172A]">
 
                 <!-- Flash Alert Banner (Session Success / Validation Feedback) -->
                 <div id="flash-banner" class="hidden rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-all" role="status">
@@ -69,7 +69,7 @@
                 <div class="flex items-center justify-end gap-3">
                     @if ($isAdminInquiryView)
                         <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
-                            <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <svg class="w-3.5 h-3.5 text-[#C6A15B]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"/>
                             </svg>
                             <span id="empty-demo-label">Preview Empty State</span>
@@ -88,7 +88,7 @@
                             ['label' => 'Waiting for Customer', 'value' => $statistics['waiting_for_customer_inquiries'] ?? 0, 'status' => 'waiting_for_customer', 'icon' => 'mail', 'tone' => 'text-blue-700', 'iconTone' => 'bg-blue-50 text-blue-700'],
                             ['label' => 'Closed', 'value' => $statistics['closed_inquiries'] ?? 0, 'status' => 'closed', 'icon' => 'check-circle', 'tone' => 'text-emerald-700', 'iconTone' => 'bg-emerald-50 text-emerald-700'],
                         ] as $metric)
-                            <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#B49155]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#B49155]/30">
+                            <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#C6A15B]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/30">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <p class="text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
@@ -127,11 +127,11 @@
                             <p class="text-xs font-medium text-[#64748B]">New Inquiries</p>
                             <p id="stat-new" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['new_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#B49155]"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A15B]"></span>
                                 <span class="text-[11px] text-[#64748B]">Awaiting initial triage</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-lg bg-[#B49155]/10 text-[#B49155] flex items-center justify-center shrink-0">
+                        <div class="w-10 h-10 rounded-lg bg-[#C6A15B]/10 text-[#C6A15B] flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
@@ -427,7 +427,7 @@
                         <div class="flex items-center gap-2">
                             @if ($isAdminInquiryView)
                             <button type="button" id="drawer-assign-btn" onclick="openAssignModalFromDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition-colors">
-                                <svg class="w-3.5 h-3.5 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg class="w-3.5 h-3.5 text-[#C6A15B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                 </svg>
                                 <span id="drawer-assign-btn-label">Assign Agent</span>
@@ -453,7 +453,7 @@
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Customer Information</h3>
                             @if ($isAdminInquiryView && auth()->user()?->can('manage users'))
-                            <a id="drawer-customer-profile-link" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-customer-profile-link" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#C6A15B] inline-flex items-center gap-1 transition-colors">
                                 View Customer Profile
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -481,7 +481,7 @@
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Property Information</h3>
-                            <a id="drawer-property-details-link" href="#" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#B49155] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-property-details-link" href="#" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#C6A15B] inline-flex items-center gap-1 transition-colors">
                                 View Property Details
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -656,7 +656,7 @@
                         type="text"
                         maxlength="255"
                         required
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20"
+                        class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20"
                     >
                     @if (old('email_reply_form') === '1')
                         <x-input-error :messages="$errors->get('subject')" class="mt-1.5" />
@@ -671,7 +671,7 @@
                         rows="9"
                         maxlength="5000"
                         required
-                        class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm leading-6 text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-2 focus:ring-[#B49155]/20"
+                        class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm leading-6 text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20"
                     ></textarea>
                     @if (old('email_reply_form') === '1')
                         <x-input-error :messages="$errors->get('message')" class="mt-1.5" />
@@ -768,7 +768,7 @@
                     </div>
 
                     <!-- Selected Agent Preview Card -->
-                    <div id="selected-agent-preview" class="hidden p-3 rounded-lg border border-[#B49155]/40 bg-[#B49155]/5 flex items-center justify-between gap-3">
+                    <div id="selected-agent-preview" class="hidden p-3 rounded-lg border border-[#C6A15B]/40 bg-[#C6A15B]/5 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div id="selected-agent-initials" class="w-8 h-8 rounded-full bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center shrink-0">
                                 TA
@@ -1028,7 +1028,7 @@
                 encodeURIComponent(String(item.id))
             );
 
-            return `<a href="${escapeHtml(createUrl)}" title="Add appointment" aria-label="Create appointment for inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] text-[#8A6A32] transition-colors hover:bg-[#F4EBD8] focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+            return `<a href="${escapeHtml(createUrl)}" title="Add appointment" aria-label="Create appointment for inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] text-[#8A6A32] transition-colors hover:bg-[#F4EBD8] focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
                 </svg>
@@ -1049,7 +1049,7 @@
         // Status Badge Helper
         function renderStatusBadge(status) {
             const styles = {
-                'New': 'bg-[#B49155]/12 text-[#8E6F38] border-[#B49155]/35',
+                'New': 'bg-[#C6A15B]/12 text-[#8E6F38] border-[#C6A15B]/35',
                 'Assigned': 'bg-slate-100 text-[#0F172A] border-slate-300',
                 'Contacted': 'bg-teal-50 text-teal-700 border-teal-200',
                 'In Progress': 'bg-amber-50 text-[#D97706] border-amber-200',
@@ -1057,7 +1057,7 @@
                 'Closed': 'bg-emerald-50 text-[#16A34A] border-emerald-200'
             };
             const dots = {
-                'New': 'bg-[#B49155]',
+                'New': 'bg-[#C6A15B]',
                 'Assigned': 'bg-[#0F172A]',
                 'Contacted': 'bg-teal-600',
                 'In Progress': 'bg-[#D97706]',
@@ -1242,7 +1242,7 @@
                 return `
                     <tr class="hover:bg-[#F8F9FA] transition-colors group">
                         <td class="py-3.5 pl-5 pr-3 whitespace-nowrap">
-                            <button type="button" onclick="openDetailsDrawer(${item.id})" class="font-mono text-xs font-semibold text-[#0F172A] hover:text-[#B49155] transition-colors">
+                            <button type="button" onclick="openDetailsDrawer(${item.id})" class="font-mono text-xs font-semibold text-[#0F172A] hover:text-[#C6A15B] transition-colors">
                                 ${escapeHtml(item.reference)}
                             </button>
                         </td>
@@ -1717,7 +1717,7 @@
                 item.className = 'pl-5 relative';
 
                 const marker = document.createElement('span');
-                marker.className = `w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#B49155] ring-4 ring-[#B49155]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5`;
+                marker.className = `w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#C6A15B] ring-4 ring-[#C6A15B]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5`;
 
                 const header = document.createElement('div');
                 header.className = 'flex flex-wrap items-center justify-between gap-1';
@@ -2264,7 +2264,7 @@
                 icon.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
             } else {
                 banner.classList.add('bg-slate-100', 'border-slate-300', 'text-[#0F172A]');
-                icon.innerHTML = `<svg class="w-4 h-4 shrink-0 text-[#B49155]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                icon.innerHTML = `<svg class="w-4 h-4 shrink-0 text-[#C6A15B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
             }
 
             msg.textContent = text;

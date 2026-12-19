@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Models\User;
+use App\Models\Favorite;
 use App\Models\Media;
 use App\Models\PropertyAssignment;
+use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
@@ -168,7 +169,21 @@ class PublicAgentController
             ->paginate(12)
             ->withQueryString();
 
-        $properties->getCollection()->transform(static function (PropertyAssignment $assignment): array {
+        $propertyIds = $properties->getCollection()
+            ->map(static fn (PropertyAssignment $assignment): int => (int) $assignment->property_id);
+        $favoritePropertyIds = $isCustomer
+            ? Favorite::query()
+                ->where('user_id', $user->getKey())
+                ->whereIn('property_id', $propertyIds)
+                ->pluck('property_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : [];
+
+        $properties->getCollection()->transform(static function (PropertyAssignment $assignment) use (
+            $isCustomer,
+            $favoritePropertyIds
+        ): array {
             $property = $assignment->property;
 
             $primaryImage = $property->media
@@ -187,6 +202,20 @@ class PublicAgentController
                         : $property->title,
                 ]
                 : null;
+            $images = $property->media
+                ->map(fn (Media $media): array => [
+                    'id' => (int) $media->id,
+                    'url' => route('public.properties.images.show', [
+                        'property' => $property->id,
+                        'media' => $media->id,
+                    ]),
+                    'alt' => filled($media->alt_text)
+                        ? $media->alt_text
+                        : $property->title,
+                    'is_primary' => (bool) $media->is_primary,
+                ])
+                ->values()
+                ->all();
 
             return [
                 'id' => (int) $property->id,
@@ -195,6 +224,20 @@ class PublicAgentController
                 'location' => $property->address?->address_line
                     ?: 'Location available on request',
                 'image' => $image,
+                'images' => $images,
+                'is_favorite' => in_array((int) $property->getKey(), $favoritePropertyIds, true),
+                'favorite_url' => $isCustomer
+                    ? route('role.properties.favorites.store', [
+                        'roleSlug' => 'customer',
+                        'property' => $property->id,
+                    ])
+                    : null,
+                'unfavorite_url' => $isCustomer
+                    ? route('role.properties.favorites.destroy', [
+                        'roleSlug' => 'customer',
+                        'property' => $property->id,
+                    ])
+                    : null,
                 'bedrooms' => $property->bedrooms,
                 'bathrooms' => $property->bathrooms,
                 'garage_spaces' => $property->garage_spaces,

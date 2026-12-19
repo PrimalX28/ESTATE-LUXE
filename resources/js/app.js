@@ -22,7 +22,6 @@ document.querySelectorAll("[data-live-search]").forEach((form) => {
         new FormData(form).forEach((value, key) => {
             if (typeof value === "string" && value.trim() !== "") params.set(key, value);
         });
-
         url.search = params.toString();
         return url;
     };

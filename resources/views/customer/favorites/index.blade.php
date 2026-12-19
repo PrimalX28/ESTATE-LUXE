@@ -10,14 +10,6 @@
 @section('content')
     @php
         $roleSlug = request()->route('roleSlug');
-        $formatAreaUnit = static fn ($unit): string => match ($unit) {
-            'sqft' => 'sq ft',
-            'sqm' => 'sq m',
-            'acre' => 'acre',
-            'hectare' => 'hectare',
-            default => '',
-        };
-        $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
     @endphp
 
     <div class="customer-workspace">
@@ -57,82 +49,47 @@
                 </a>
             </div>
         @else
-            <div class="cw-meta">
-                <p>
-                    <strong>{{ number_format($favorites->total()) }}</strong>
-                    {{ \Illuminate\Support\Str::plural('saved residence', $favorites->total()) }}
-                </p>
-            </div>
-
-            <div class="cw-grid">
-                @foreach ($favorites as $favorite)
-                    <article class="cw-card">
-                        <div class="cw-card-visual" aria-hidden="true">
-                            <x-icon name="house" class="h-9 w-9" />
-                            @if ($favorite['purpose_label'])
-                                <span class="cw-card-badge">{{ $favorite['purpose_label'] }}</span>
-                            @endif
-                        </div>
-
-                        <div class="cw-card-body">
-                            <p class="cw-card-kicker">{{ $favorite['category'] }}</p>
-                            <h2 class="cw-card-title">
-                                @if ($favorite['url'])
-                                    <a href="{{ $favorite['url'] }}">{{ $favorite['title'] }}</a>
-                                @else
-                                    {{ $favorite['title'] }}
-                                @endif
-                            </h2>
-                            <p class="cw-muted">{{ $favorite['location'] }}</p>
-
-                            <ul class="cw-facts">
-                                @if ($favorite['bedrooms'] !== null)
-                                    <li>{{ $favorite['bedrooms'] }} bedrooms</li>
-                                @endif
-                                @if ($favorite['bathrooms'] !== null)
-                                    <li>{{ rtrim(rtrim(number_format((float) $favorite['bathrooms'], 1), '0'), '.') }} bathrooms</li>
-                                @endif
-                                @if ($favorite['land_area'] !== null)
-                                    <li>Land Area: {{ $formatAreaNumber($favorite['land_area']) }} {{ $formatAreaUnit($favorite['land_area_unit']) }}</li>
-                                @endif
-                                @if ($favorite['floor_area'] !== null)
-                                    <li>Floor Area: {{ $formatAreaNumber($favorite['floor_area']) }} {{ $formatAreaUnit($favorite['floor_area_unit']) }}</li>
-                                @endif
-                            </ul>
-
-                            <div class="cw-card-foot">
-                                <div>
-                                    @if ($favorite['price'] !== null)
-                                        <p class="cw-price">
-                                            {{ $favorite['currency'] }} {{ number_format((float) $favorite['price']) }}
-                                        </p>
-                                    @else
-                                        <p class="cw-price">Price on request</p>
-                                    @endif
-                                    <p class="cw-muted" style="margin-top: 0.25rem;">
-                                        Saved {{ $favorite['saved_at'] }}
-                                    </p>
-                                </div>
-
-                                @if ($favorite['url'])
-                                    <a href="{{ $favorite['url'] }}" class="cw-link">
-                                        View residence
-                                        <x-icon name="arrow-right" class="h-3.5 w-3.5" />
-                                    </a>
-                                @else
-                                    <x-customer.status-badge status="unavailable" />
-                                @endif
-                            </div>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-
-            @if ($favorites->hasPages())
-                <div class="cw-pagination">
-                    {{ $favorites->links() }}
+            <div class="mx-auto w-full max-w-[1280px]">
+                <div class="cw-meta">
+                    <p>
+                        <strong>{{ number_format($favorites->total()) }}</strong>
+                        {{ \Illuminate\Support\Str::plural('saved residence', $favorites->total()) }}
+                    </p>
                 </div>
-            @endif
+
+                <div class="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($favorites as $favorite)
+                        <x-property-card
+                            :title="$favorite['title']"
+                            :location="$favorite['location']"
+                            :category="$favorite['category']"
+                            :image="$favorite['image']"
+                            :images="$favorite['images']"
+                            :featured="$favorite['is_featured']"
+                            :bedrooms="$favorite['bedrooms']"
+                            :bathrooms="$favorite['bathrooms']"
+                            :garage-spaces="$favorite['garage_spaces']"
+                            :land-area="$favorite['land_area']"
+                            :land-area-unit="$favorite['land_area_unit']"
+                            :floor-area="$favorite['floor_area']"
+                            :floor-area-unit="$favorite['floor_area_unit']"
+                            :listings="$favorite['listings']"
+                            :is-favorite="true"
+                            :favorite-url="$favorite['favorite_url']"
+                            :unfavorite-url="$favorite['unfavorite_url']"
+                            :status-label="$favorite['is_available'] ? null : 'Unavailable'"
+                            :saved-at="$favorite['saved_at']"
+                            :view-url="$favorite['url']"
+                        />
+                    @endforeach
+                </div>
+
+                @if ($favorites->hasPages())
+                    <div class="cw-pagination">
+                        {{ $favorites->links() }}
+                    </div>
+                @endif
+            </div>
         @endif
     </div>
 @endsection

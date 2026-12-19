@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Requests\StoreCustomerInquiryRequest;
+use App\Models\Favorite;
 use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyCategory;
@@ -11,8 +12,10 @@ use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Services\InquiryService;
 use App\Services\PropertyService;
+use App\Support\CustomerRole;
 use App\Support\ReCaptcha;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -69,9 +72,19 @@ class CustomerPropertyController
             'sort' => $validated['sort'] ?? 'newest',
         ];
 
-        $properties = $this->propertyService
-            ->getAvailableCatalog($filters, 9)
-            ->through(fn (Property $property): array => $this->present($property, $roleSlug));
+        $catalog = $this->propertyService->getAvailableCatalog($filters, 9);
+        $favoritePropertyIds = Favorite::query()
+            ->where('user_id', $request->user()->getKey())
+            ->whereIn('property_id', collect($catalog->items())->pluck('id'))
+            ->pluck('property_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $properties = $catalog->through(fn (Property $property): array => $this->present(
+            $property,
+            $roleSlug,
+            false,
+            in_array((int) $property->getKey(), $favoritePropertyIds, true)
+        ));
 
         return view('customer.properties.index', [
             'properties' => $properties,
@@ -94,6 +107,49 @@ class CustomerPropertyController
         return view('customer.properties.show', [
             'property' => $this->present($record, $roleSlug, true),
         ]);
+    }
+
+    public function storeFavorite(
+        Request $request,
+        string $roleSlug,
+        string $property
+    ): RedirectResponse|JsonResponse
+    {
+        $this->ensureCustomer($request);
+
+        $record = $this->propertyService->findAvailableProperty((int) $property);
+        abort_if($record === null, 404);
+
+        Favorite::query()->firstOrCreate([
+            'user_id' => $request->user()->getKey(),
+            'property_id' => $record->getKey(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['is_favorite' => true]);
+        }
+
+        return redirect()->back();
+    }
+
+    public function destroyFavorite(
+        Request $request,
+        string $roleSlug,
+        string $property
+    ): RedirectResponse|JsonResponse
+    {
+        $this->ensureCustomer($request);
+
+        Favorite::query()
+            ->where('user_id', $request->user()->getKey())
+            ->where('property_id', (int) $property)
+            ->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['is_favorite' => false]);
+        }
+
+        return redirect()->back();
     }
 
     public function image(string $roleSlug, string $property, string $media)
@@ -162,7 +218,12 @@ class CustomerPropertyController
      *
      * @return array<string, mixed>
      */
-    private function present(Property $property, string $roleSlug, bool $withDetail = false): array
+    private function present(
+        Property $property,
+        string $roleSlug,
+        bool $withDetail = false,
+        bool $isFavorite = false
+    ): array
     {
         $listing = $property->listings->first();
         $purpose = strtolower((string) $listing?->purpose);
@@ -250,6 +311,15 @@ class CustomerPropertyController
             ]),
             'image' => $coverImage,
             'images' => $images,
+            'is_favorite' => $isFavorite,
+            'favorite_url' => route('role.properties.favorites.store', [
+                'roleSlug' => $roleSlug,
+                'property' => $property->id,
+            ]),
+            'unfavorite_url' => route('role.properties.favorites.destroy', [
+                'roleSlug' => $roleSlug,
+                'property' => $property->id,
+            ]),
             'assigned_agents' => $assignedAgents,
         ];
 
@@ -278,6 +348,14 @@ class CustomerPropertyController
         }
 
         return $data;
+    }
+
+    private function ensureCustomer(Request $request): void
+    {
+        abort_unless(
+            $request->attributes->get('activeRole')?->name === CustomerRole::NAME,
+            403
+        );
     }
 
     private function formatAddressLocation(Property $property): string

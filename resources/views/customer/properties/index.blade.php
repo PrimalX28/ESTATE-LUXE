@@ -14,7 +14,7 @@
                         primary: '#0F172A',
                         secondary: '#1E293B',
                         canvas: '#F8F9FA',
-                        accent: '#B49155',
+                        accent: '#C6A15B',
                         surface: '#FFFFFF',
                         muted: '#64748B',
                         hairline: '#E2E8F0',
@@ -87,8 +87,18 @@
         };
     @endphp
 
-    <section class="border-b border-[#E4E4E7] bg-[#FAFAFA]">
-        <div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-8 sm:py-16">
+    <section class="relative isolate overflow-hidden border-b border-[#E4E4E7] bg-[#FAFAFA]">
+        <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+            <img
+                src="{{ asset('images/property-collection-city.jpg') }}"
+                alt=""
+                class="h-full w-full object-cover object-center opacity-90"
+                loading="eager"
+                onerror="this.style.display='none';"
+            >
+            <div class="absolute inset-0 bg-gradient-to-r from-white/70 via-white/50 to-white/35"></div>
+        </div>
+        <div class="relative z-10 mx-auto max-w-[1280px] px-4 py-12 sm:px-8 sm:py-16">
             <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                 <div class="max-w-2xl">
                     <div class="mb-4 inline-flex items-center gap-2.5">
@@ -121,95 +131,10 @@
     </section>
 
     <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1280px] px-4 sm:px-8">
-        <form id="catalogFilters" method="GET" action="{{ route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="space-y-5 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card sm:p-7">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-                <div class="md:col-span-6">
-                    <label for="searchInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Location or Property Name</label>
-                    <div class="relative">
-                        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                        </svg>
-                        <input id="searchInput" name="search" type="search" value="{{ $search }}" placeholder="City, neighborhood, or property name" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] pl-10 pr-4 text-[13.5px] text-[#09090B] placeholder-[#71717A] transition-colors focus:border-[#111111] focus:bg-white focus:outline-none">
-                    </div>
-                </div>
-
-                <div class="md:col-span-3">
-                    <label for="typeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Property Type</label>
-                    <select id="typeSelect" name="category_id" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-                        <option value="">All Property Types</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="md:col-span-3">
-                    <label for="listingTypeSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Listing Type</label>
-                    <select id="listingTypeSelect" name="purpose" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-                        <option value="">All Available Listings</option>
-                        <option value="sale" @selected(($filters['purpose'] ?? '') === 'sale')>For Sale</option>
-                        <option value="rent" @selected(($filters['purpose'] ?? '') === 'rent')>For Rent</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="border-t border-[#E4E4E7]"></div>
-
-            <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-12">
-                <div class="lg:col-span-2">
-                    <label for="currencySelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Currency</label>
-                    <select id="currencySelect" name="currency" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-                        <option value="">All Currencies</option>
-                        @foreach ($currencies as $currency)
-                            <option value="{{ $currency }}" @selected(($filters['currency'] ?? '') === $currency)>{{ $currency }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="lg:col-span-2">
-                    <label for="minPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Minimum Price</label>
-                    <input id="minPriceInput" name="min_price" type="number" min="0" step="any" value="{{ $filters['min_price'] ?? '' }}" placeholder="No minimum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
-                </div>
-                <div class="lg:col-span-2">
-                    <label for="maxPriceInput" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Maximum Price</label>
-                    <input id="maxPriceInput" name="max_price" type="number" min="0" step="any" value="{{ $filters['max_price'] ?? '' }}" placeholder="No maximum" class="h-11 w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[13.5px] tabular-nums placeholder-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none">
-                </div>
-                <div class="lg:col-span-2">
-                    <label for="bedroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bedrooms</label>
-                    <select id="bedroomsSelect" name="min_bedrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-                        <option value="">Any Beds</option>
-                        @foreach (range(1, 6) as $bedrooms)
-                            <option value="{{ $bedrooms }}" @selected((string) ($filters['min_bedrooms'] ?? '') === (string) $bedrooms)>{{ $bedrooms }}+ Bedrooms</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="lg:col-span-2">
-                    <label for="bathroomsSelect" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">Bathrooms</label>
-                    <select id="bathroomsSelect" name="min_bathrooms" class="luxury-select h-11 w-full cursor-pointer rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 pr-9 text-[13.5px] font-medium tabular-nums text-[#09090B] focus:border-[#111111] focus:bg-white focus:outline-none">
-                        <option value="">Any Baths</option>
-                        @foreach (range(1, 5) as $bathrooms)
-                            <option value="{{ $bathrooms }}" @selected((string) ($filters['min_bathrooms'] ?? '') === (string) $bathrooms)>{{ $bathrooms }}+ Bathrooms</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
-                    <button type="submit" class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#111111] px-5 text-[13.5px] font-medium text-white shadow-subtle transition-colors hover:bg-[#27272A]">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                        </svg>
-                        Search
-                    </button>
-                    <a href="{{ route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="inline-flex h-11 items-center whitespace-nowrap rounded-xl border border-[#E4E4E7] bg-white px-4 text-[13px] font-medium text-[#52525B] transition-colors hover:border-[#111111] hover:bg-[#FAFAFA] hover:text-[#09090B]">Reset Filters</a>
-                </div>
-            </div>
-
-            @if ($errors->any())
-                <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            @endif
-        </form>
+        @include('components.public-property-search-form', [
+            'action' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]).'#propertiesCatalogGrid',
+            'resetUrl' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]),
+        ])
     </section>
 
     <main id="listingsAnchor" class="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-20 pt-10 sm:px-8">
@@ -248,13 +173,14 @@
                 <a href="{{ route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="mt-6 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#27272A]">Reset All Filters</a>
             </div>
         @else
-            <div class="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+            <div id="propertiesCatalogGrid" class="grid scroll-mt-28 grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($properties as $property)
                     <x-property-card
                         :title="$property['title']"
                         :location="$property['location']"
                         :category="$property['category']"
                         :image="$property['image']"
+                        :images="$property['images']"
                         :bedrooms="$property['bedrooms']"
                         :bathrooms="$property['bathrooms']"
                         :garage-spaces="$property['garage_spaces']"
@@ -266,6 +192,9 @@
                         :currency="$property['currency']"
                         :purpose="$property['purpose']"
                         :purpose-label="$property['purpose_label']"
+                        :favorite-url="$property['favorite_url']"
+                        :unfavorite-url="$property['unfavorite_url']"
+                        :is-favorite="$property['is_favorite']"
                         :view-url="$property['url']"
                     />
                 @endforeach
@@ -290,5 +219,6 @@
             </div>
         </div>
     </footer>
+@include('components.property-card-gallery-script')
 </body>
 </html>

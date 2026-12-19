@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Appointment Details')
 @section('description', 'Review the viewing request, customer, property, assignment, and history.')
@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .appointment-details { font-family: "Plus Jakarta Sans", sans-serif; }
+        .appointment-details { font-family: Inter, system-ui, sans-serif; }
     </style>
 @endpush
 
@@ -38,7 +38,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 @if ($canEditSchedule)
-                    <a href="{{ route('role.appointments.edit', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <a href="{{ route('role.appointments.edit', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         {{ in_array($appointment->status, [
                             \App\Models\Appointment::STATUS_CONFIRMED,
                             \App\Models\Appointment::STATUS_RESCHEDULED,
@@ -53,7 +53,7 @@
                         Cancel Appointment
                     </a>
                 @endif
-                <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
                     </svg>
@@ -235,7 +235,7 @@
                             id="agent-id"
                             name="agent_id"
                             required
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >
                             <option value="">Select an Agent</option>
                             @foreach ($agents as $agent)
@@ -248,7 +248,7 @@
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                         @enderror
                     </div>
-                    <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#B49155] focus:ring-offset-2">
+                    <button type="submit" class="rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                         Save Assignment
                     </button>
                 </form>
@@ -287,7 +287,7 @@
                             rows="3"
                             maxlength="2000"
                             required
-                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >{{ old('reason') }}</textarea>
                         @error('reason')
                             <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
@@ -327,7 +327,7 @@
                             maxlength="2000"
                             required
                             placeholder="Explain why this appointment is being cancelled..."
-                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#B49155] focus:outline-none focus:ring-1 focus:ring-[#B49155]"
+                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                         >{{ old('reason') }}</textarea>
                         @error('reason')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
@@ -353,7 +353,7 @@
             <div class="mt-5 space-y-5">
                 @forelse ($appointment->statusHistories as $history)
                     <article class="relative ml-2 border-l-2 border-[#E2E8F0] pb-1 pl-5">
-                        <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#B49155] ring-4 ring-white"></span>
+                        <span class="absolute -left-[7px] top-1 h-2.5 w-2.5 rounded-full bg-[#C6A15B] ring-4 ring-white"></span>
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-sm font-semibold">
                                 {{ $history->previous_status ? \Illuminate\Support\Str::headline($history->previous_status) : 'Initial status' }}

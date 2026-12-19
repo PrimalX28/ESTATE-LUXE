@@ -3,7 +3,7 @@
         --el-navy: #0F172A;
         --el-ink: #1E293B;
         --el-canvas: #F8F9FA;
-        --el-accent: #B49155;
+        --el-accent: #C6A15B;
         --el-text: #334155;
         --el-muted: #64748B;
         --el-line: #E2E8F0;
@@ -28,7 +28,7 @@
         justify-content: space-between;
         gap: 1.5rem;
         padding: clamp(1.5rem, 4vw, 2.5rem);
-        border: 1px solid rgba(180, 145, 85, 0.22);
+        border: 1px solid rgba(198, 161, 91, 0.22);
         border-radius: 1.25rem;
         background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
         color: #F8F9FA;
@@ -40,9 +40,9 @@
         right: -5rem;
         width: 18rem;
         height: 18rem;
-        border: 1px solid rgba(180, 145, 85, 0.28);
+        border: 1px solid rgba(198, 161, 91, 0.28);
         border-radius: 999px;
-        background: radial-gradient(circle at 30% 30%, rgba(180, 145, 85, 0.18), transparent 62%);
+        background: radial-gradient(circle at 30% 30%, rgba(198, 161, 91, 0.18), transparent 62%);
         content: "";
         pointer-events: none;
     }
@@ -168,7 +168,7 @@
         justify-content: center;
         background:
             linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.94)),
-            repeating-linear-gradient(45deg, transparent 0 12px, rgba(180, 145, 85, 0.12) 12px 13px);
+            repeating-linear-gradient(45deg, transparent 0 12px, rgba(198, 161, 91, 0.12) 12px 13px);
         color: var(--el-accent);
     }
 
@@ -412,7 +412,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 999px;
-        background: rgba(180, 145, 85, 0.12);
+        background: rgba(198, 161, 91, 0.12);
         color: var(--el-accent);
     }
 
