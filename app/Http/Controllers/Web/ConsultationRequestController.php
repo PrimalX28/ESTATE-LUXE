@@ -13,7 +13,7 @@ class ConsultationRequestController
     {
         ConsultationRequest::query()->create($request->validated());
 
-        $message = 'Thank you. Your consultation request has been received. Our advisory team will contact you shortly.';
+        $message = 'Thank you. Your inquiry has been saved.';
 
         if ($request->expectsJson()) {
             return response()->json([

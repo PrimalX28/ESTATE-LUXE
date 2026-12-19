@@ -309,7 +309,7 @@
       <!-- Full-bleed architectural imagery with fallback graphic -->
       <div class="absolute inset-0 z-0">
         <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85"
+          src="{{ asset('images/home-hero-main.avif') }}"
           alt="Minimalist architectural residence framed in glass, stone, and twilight"
           class="w-full h-full object-cover object-center opacity-75"
           onerror="this.style.display='none'; document.getElementById('heroFallbackGraphic').classList.remove('hidden');"
@@ -368,18 +368,18 @@
           </div>
         </div>
 
-        <aside aria-label="How we help you find a property" class="border border-white/25 bg-primary/80 p-6 backdrop-blur-sm sm:p-7 lg:col-span-5">
+        <aside aria-label="How we help you find a property" class="mx-auto w-full max-w-[560px] border border-white/25 bg-primary/80 p-5 backdrop-blur-sm sm:p-6 lg:col-span-5 lg:mx-0 lg:justify-self-end">
           <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">A clearer way to move</p>
-          <h2 class="mt-3 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">From first search to front door.</h2>
-          <div class="mt-5 divide-y divide-white/15 border-y border-white/15">
-            <div class="flex gap-4 py-4">
+          <h2 class="mt-2.5 font-display text-2xl font-semibold tracking-tight text-white">From first search to front door.</h2>
+          <div class="mt-4 divide-y divide-white/15 border-y border-white/15">
+            <div class="flex gap-4 py-3">
               <span class="text-xs font-semibold tabular-nums text-accent">01</span>
               <div>
                 <h3 class="text-sm font-semibold text-white">Explore with purpose</h3>
                 <p class="mt-1 text-sm leading-relaxed text-slate-100">Find available homes by location, price, and the features you need.</p>
               </div>
             </div>
-            <div class="flex gap-4 py-4">
+            <div class="flex gap-4 py-3">
               <span class="text-xs font-semibold tabular-nums text-accent">02</span>
               <div>
                 <h3 class="text-sm font-semibold text-white">Choose your next step</h3>
@@ -387,18 +387,18 @@
               </div>
             </div>
           </div>
-          <a href="#discover" class="editorial-link mt-4 min-h-11 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:text-accent">
+          <a href="#discover" class="editorial-link mt-3 min-h-10 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:text-accent">
             <span>See the collection</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
         </aside>
 
         </div>
-        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/20 pt-4 text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300 sm:mt-10 sm:text-[11px]">
+        <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/35 pt-4 text-xs font-semibold uppercase tracking-[0.12em] text-white/95 sm:mt-10 sm:text-sm">
           <span>Homes for sale</span>
-          <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
+          <span class="hidden h-1.5 w-1.5 rounded-full bg-accent sm:block"></span>
           <span>Homes for rent</span>
-          <span class="hidden h-1 w-1 rounded-full bg-accent sm:block"></span>
+          <span class="hidden h-1.5 w-1.5 rounded-full bg-accent sm:block"></span>
           <span>Personal guidance</span>
         </div>
 
@@ -610,8 +610,8 @@
               </div>
 
               <div class="border-l border-hairline pl-4">
-                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Studios</dt>
-                <dd data-about-metric="studio-properties" class="font-display text-2xl font-semibold text-primary mt-1 sm:text-3xl">{{ number_format($aboutMetrics['studio_properties']) }}</dd>
+                <dt class="text-[11px] uppercase tracking-[0.14em] text-muted">Property Types</dt>
+                <dd data-about-metric="property-types" class="font-display text-2xl font-semibold text-primary mt-1 sm:text-3xl">{{ number_format($aboutMetrics['property_types']) }}</dd>
               </div>
 
               <div class="border-l border-accent pl-4">
@@ -644,10 +644,27 @@
             </div>
 
             <h2 class="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] leading-snug max-w-lg">
-              Private inquiries for acquisition, lease, or architectural representation.
+              Questions about buying, renting, or listing a property?
             </h2>
+            <p class="max-w-lg text-sm leading-relaxed text-slate-300">Send a message and include the best way to reach you.</p>
 
-            <form id="footerContactForm" class="space-y-4 max-w-lg pt-1">
+            <form id="footerContactForm" method="POST" action="{{ route('consultation-requests.store') }}" class="space-y-4 max-w-lg pt-1">
+              @csrf
+              @if (session('consultation_request_success'))
+                <p class="border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100" role="status" aria-live="polite">
+                  {{ session('consultation_request_success') }}
+                </p>
+              @endif
+              @if ($errors->any())
+                <div class="border border-rose-300/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-100" role="alert">
+                  <p class="font-semibold">Please check your inquiry details:</p>
+                  <ul class="mt-1 list-inside list-disc">
+                    @foreach ($errors->all() as $error)
+                      <li>{{ $error }}</li>
+                    @endforeach
+                  </ul>
+                </div>
+              @endif
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="contactName" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">
@@ -656,36 +673,50 @@
                   <input
                     type="text"
                     id="contactName"
+                    name="name"
                     required
-                    placeholder="Clara Lindholm"
+                    maxlength="120"
+                    autocomplete="name"
+                    value="{{ old('name') }}"
+                    placeholder="Your full name"
                     class="w-full bg-secondary/70 border border-white/15 focus:border-accent text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-none focus:outline-none"
                   />
                 </div>
                 <div>
                   <label for="contactEmail" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">
-                    Email
+                    Email or phone
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     id="contactEmail"
+                    name="contact"
                     required
-                    placeholder="clara@studio-nord.se"
+                    maxlength="120"
+                    autocomplete="email"
+                    value="{{ old('contact') }}"
+                    placeholder="Your email address or phone"
                     class="w-full bg-secondary/70 border border-white/15 focus:border-accent text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-none focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label for="contactBrief" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">
-                  Brief
-                </label>
+                <label for="contactInterest" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">I am interested in</label>
+                <select id="contactInterest" name="interest_type" required class="mb-4 w-full bg-secondary/70 border border-white/15 focus:border-accent text-white text-sm px-3.5 py-2.5 rounded-none focus:outline-none">
+                  <option value="buy" @selected(old('interest_type') === 'buy')>Buying a property</option>
+                  <option value="rent" @selected(old('interest_type') === 'rent')>Renting a property</option>
+                  <option value="list_property" @selected(old('interest_type') === 'list_property')>Listing a property</option>
+                </select>
+                <label for="contactBrief" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">Message</label>
                 <textarea
                   id="contactBrief"
+                  name="message"
                   rows="3"
                   required
-                  placeholder="Location, preferred tenure, or viewing notes..."
+                  maxlength="2000"
+                  placeholder="Tell us what you are looking for."
                   class="w-full bg-secondary/70 border border-white/15 focus:border-accent text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-none focus:outline-none"
-                ></textarea>
+                >{{ old('message') }}</textarea>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
@@ -695,11 +726,11 @@
                 >
                   Send Inquiry
                 </button>
-                <span id="footerFormStatus" class="text-xs text-accent font-medium" role="status"></span>
               </div>
             </form>
           </div>
 
+          <div class="lg:col-span-6 min-w-0 space-y-8 lg:pl-10">
           @php
             $agencyEmail = $agencySetting?->email;
             $agencyPhone = $agencySetting?->phone;
@@ -718,8 +749,8 @@
             ]);
           @endphp
 
-          @if (filled($agencyEmail) || filled($agencyPhone) || $agencyAddressParts !== [])
-            <div class="mt-6 space-y-3 border-t border-white/15 pt-4 text-sm text-slate-300">
+            <div class="space-y-3 border-t border-white/15 pt-4 text-sm text-slate-300">
+              <h3 class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Contact details</h3>
               @if (filled($agencyEmail))
                 <div>
                   <span class="mr-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Email</span>
@@ -737,31 +768,25 @@
               @if ($agencyAddressParts !== [])
                 <address class="not-italic">
                   <span class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">Registered address</span>
-                  <span>{{ implode(', ', $agencyAddressParts) }}</span>
+                  <span class="block max-w-md leading-relaxed">{{ implode(', ', $agencyAddressParts) }}</span>
                 </address>
               @endif
+              @unless (filled($agencyEmail) || filled($agencyPhone) || $agencyAddressParts !== [])
+                <p>Contact details have not been configured yet. Please use the inquiry form.</p>
+              @endunless
+              <p class="text-xs text-slate-400">Administrators can update this information in Dashboard → System Settings.</p>
             </div>
-          @endif
 
-          <!-- Right Column: Desks & Streamlined Workflows (6 cols) -->
-          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:pl-10">
+          <!-- Explore and account links -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
             <div class="space-y-3">
               <h3 class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
-                Studios
+                Explore
               </h3>
               <ul class="space-y-3 text-sm text-slate-300">
-                <li>
-                  <div class="font-medium text-white">Zurich</div>
-                  <div class="text-xs text-slate-400 mt-0.5">Talstrasse 82 · +41 44 580 24 90</div>
-                </li>
-                <li>
-                  <div class="font-medium text-white">New York</div>
-                  <div class="text-xs text-slate-400 mt-0.5">458 Broome St · +1 212 555 0194</div>
-                </li>
-                <li>
-                  <div class="font-medium text-white">Kyoto</div>
-                  <div class="text-xs text-slate-400 mt-0.5">Nakagyo Ward · +81 75 555 0148</div>
-                </li>
+                <li><a href="#properties" class="transition-colors hover:text-white">Property search</a></li>
+                <li><a href="{{ route('agents.index') }}" class="transition-colors hover:text-white">Find an agent</a></li>
+                <li><a href="#about" class="transition-colors hover:text-white">About Estate Luxe</a></li>
               </ul>
             </div>
 
@@ -786,6 +811,7 @@
                 </button>
               </div>
             </div>
+          </div>
           </div>
         </div>
 
@@ -1407,85 +1433,8 @@
       const heroConsultationBtn = document.getElementById('heroConsultationBtn');
       if (heroConsultationBtn) {
         heroConsultationBtn.addEventListener('click', () => {
-          openModal({
-            eyebrow: 'Private Advisory',
-            title: 'Private Consultation',
-            htmlContent: `
-              <form id="consultationForm" class="space-y-4">
-                <p class="text-sm text-muted leading-relaxed">
-                  Request a private conversation regarding residential acquisition, lease, or valuation.
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label for="consultName" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
-                      Name
-                    </label>
-                    <input
-                      type="text"
-                      id="consultName"
-                      required
-                      placeholder="Mateo Alverez"
-                      class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label for="consultEmail" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      id="consultEmail"
-                      required
-                      placeholder="mateo@alverez.es"
-                      class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label for="consultTopic" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
-                    Focus
-                  </label>
-                  <select
-                    id="consultTopic"
-                    class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
-                  >
-                    <option value="Acquisition">Acquisition</option>
-                    <option value="Lease">Lease</option>
-                    <option value="Valuation">Valuation</option>
-                  </select>
-                </div>
-                <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="submit"
-                    class="px-6 py-2.5 bg-primary text-white hover:bg-secondary text-xs font-semibold uppercase tracking-[0.12em] rounded-none transition-colors"
-                  >
-                    Request Consultation
-                  </button>
-                  <span id="consultStatus" class="text-xs font-medium text-accent" role="status"></span>
-                </div>
-              </form>
-            `,
-          });
-
-          const consultForm = document.getElementById('consultationForm');
-          if (consultForm) {
-            consultForm.addEventListener('submit', (e) => {
-              e.preventDefault();
-              document.getElementById('consultStatus').textContent = 'Consultation request received.';
-              consultForm.reset();
-            });
-          }
-        });
-      }
-
-      // Footer Contact Form handling
-      const footerContactForm = document.getElementById('footerContactForm');
-      if (footerContactForm) {
-        footerContactForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const statusEl = document.getElementById('footerFormStatus');
-          statusEl.textContent = 'Inquiry sent to private advisory.';
-          footerContactForm.reset();
+          document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+          window.setTimeout(() => document.getElementById('contactName')?.focus({ preventScroll: true }), 350);
         });
       }
 

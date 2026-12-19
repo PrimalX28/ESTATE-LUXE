@@ -1,9 +1,9 @@
-<form id="catalogFilters" method="GET" action="{{ $action }}" class="mx-auto w-full max-w-[900px] rounded-3xl border border-[#E2E8F0] border-t-[3px] border-t-[#C6A15B] bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-6">
-    <div class="flex flex-col gap-3 sm:flex-row">
-        <div class="flex h-[60px] min-w-0 flex-1 items-stretch rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 transition-colors focus-within:border-[#C6A15B] focus-within:ring-2 focus-within:ring-[#C6A15B]/10">
-            <div class="relative h-full w-[112px] shrink-0 border-r border-[#E2E8F0]">
+<form id="catalogFilters" method="GET" action="{{ $action }}" class="mx-auto w-full max-w-[840px] rounded-2xl border border-[#E2E8F0] border-t-[3px] border-t-[#C6A15B] bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-4">
+    <div class="flex flex-col gap-2.5 sm:flex-row">
+        <div class="flex h-12 min-w-0 flex-1 items-stretch rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-3 transition-colors focus-within:border-[#C6A15B] focus-within:ring-2 focus-within:ring-[#C6A15B]/10">
+            <div class="relative h-full w-[100px] shrink-0 border-r border-[#E2E8F0]">
                 <label for="listingTypeSelect" class="sr-only">Listing type</label>
-                <select id="listingTypeSelect" name="purpose" class="h-full w-full cursor-pointer appearance-none border-0 bg-transparent pr-6 text-[14px] font-medium text-[#0F172A] focus:outline-none focus:ring-0">
+                <select id="listingTypeSelect" name="purpose" class="h-full w-full cursor-pointer appearance-none border-0 bg-transparent pr-6 text-[13px] font-medium text-[#0F172A] focus:outline-none focus:ring-0">
                     <option value="" @selected(empty($filters['purpose'] ?? ''))>All listings</option>
                     <option value="sale" @selected(($filters['purpose'] ?? '') === 'sale')>Sale</option>
                     <option value="rent" @selected(($filters['purpose'] ?? '') === 'rent')>Rent</option>
@@ -15,17 +15,17 @@
                     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                 </svg>
                 <label for="searchInput" class="sr-only">Location or property name</label>
-                <input id="searchInput" name="search" type="search" value="{{ $search }}" placeholder="Search by location, property, address or keywords" class="h-full w-full min-w-0 border-0 bg-transparent pl-8 pr-2 text-[14px] text-[#0F172A] placeholder-[#64748B] focus:outline-none focus:ring-0">
+                <input id="searchInput" name="search" type="search" value="{{ $search }}" placeholder="Search by location, property, address or keywords" class="h-full w-full min-w-0 border-0 bg-transparent pl-8 pr-2 text-[13px] text-[#0F172A] placeholder-[#64748B] focus:outline-none focus:ring-0">
             </div>
         </div>
-        <button type="submit" class="inline-flex h-[60px] shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0F172A] px-8 text-[15px] font-semibold text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 sm:min-w-[125px]">
+        <button type="submit" class="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0F172A] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#1E293B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 sm:min-w-[112px]">
             Search
         </button>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+    <div class="mt-3 flex flex-wrap items-center justify-center gap-2.5">
         <details class="group relative">
-            <summary class="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-5 text-[14px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
+            <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
                 Property type
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
@@ -41,7 +41,7 @@
         </details>
 
         <details class="group relative">
-            <summary class="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-5 text-[14px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
+            <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
                 Price range
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
@@ -67,7 +67,7 @@
         </details>
 
         <details class="group relative">
-            <summary class="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-5 text-[14px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
+            <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
                 Beds &amp; Baths
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
@@ -95,7 +95,7 @@
             </div>
         </details>
 
-        <a href="{{ $resetUrl }}" class="inline-flex h-11 items-center px-2 text-[13px] font-medium text-[#64748B] transition-colors hover:text-[#C6A15B]">Reset filters</a>
+        <a href="{{ $resetUrl }}" class="inline-flex h-10 items-center px-2 text-[12px] font-medium text-[#64748B] transition-colors hover:text-[#C6A15B]">Reset filters</a>
     </div>
 
     @if ($errors->any())

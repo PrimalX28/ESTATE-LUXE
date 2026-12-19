@@ -17,6 +17,7 @@ services:
       - ../resources:/var/www/html/backend/resources
       - ../tests:/var/www/html/backend/tests
       - ../storage:/var/www/html/backend/storage
+      - ../public/build:/var/www/html/backend/public/build:ro
       - ../bootstrap/app.php:/var/www/html/backend/bootstrap/app.php
       - ../bootstrap/providers.php:/var/www/html/backend/bootstrap/providers.php
       - ../artisan:/var/www/html/backend/artisan:ro
@@ -44,6 +45,8 @@ services:
       target: web
     ports:
       - "${APP_HTTP_PORT:?APP_HTTP_PORT must be set in project-root .env}:80"
+    volumes:
+      - ../public:/var/www/html/backend/public:ro
     depends_on:
       app:
         condition: service_started

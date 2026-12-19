@@ -87,28 +87,38 @@
         };
     @endphp
 
-    <section class="relative isolate overflow-hidden border-b border-[#E4E4E7] bg-[#FAFAFA]">
+    <section aria-label="Collection banner" class="relative isolate h-[220px] overflow-hidden bg-[#0F172A] sm:h-[270px]">
         <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
             <img
-                src="{{ asset('images/property-collection-city.jpg') }}"
+                src="{{ asset('images/sg_skyview.avif') }}"
                 alt=""
-                class="h-full w-full object-cover object-center opacity-90"
+                class="h-full w-full object-cover object-center opacity-95"
                 loading="eager"
                 onerror="this.style.display='none';"
             >
-            <div class="absolute inset-0 bg-gradient-to-r from-white/70 via-white/50 to-white/35"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0F172A]/30 via-[#0F172A]/5 to-transparent"></div>
         </div>
-        <div class="relative z-10 mx-auto max-w-[1280px] px-4 py-12 sm:px-8 sm:py-16">
+    </section>
+
+    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1280px] px-4 sm:px-8">
+        @include('components.public-property-search-form', [
+            'action' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]).'#propertiesCatalogGrid',
+            'resetUrl' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]),
+        ])
+    </section>
+
+    <section class="border-b border-[#E4E4E7] bg-[#FAFAFA]">
+        <div class="mx-auto max-w-[1280px] px-4 py-8 sm:px-8 sm:py-10">
             <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                 <div class="max-w-2xl">
                     <div class="mb-4 inline-flex items-center gap-2.5">
-                        <span class="h-px w-6 bg-[#111111]"></span>
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#52525B]">Explore our collection</span>
+                        <span class="h-px w-6 bg-[#C6A15B]"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8A6D3B]">Explore our collection</span>
                     </div>
                     <h1 class="font-display text-3xl font-semibold leading-tight tracking-tight text-[#09090B] sm:text-4xl lg:text-[44px]">
                         Discover Exceptional Properties
                     </h1>
-                    <p class="mt-4 text-[15px] leading-relaxed text-[#52525B] sm:text-base">
+                    <p class="mt-3 text-[15px] leading-relaxed text-[#52525B] sm:text-base">
                         Explore available properties suited to your lifestyle and investment goals.
                     </p>
                 </div>
@@ -128,13 +138,6 @@
                 </div>
             </div>
         </div>
-    </section>
-
-    <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1280px] px-4 sm:px-8">
-        @include('components.public-property-search-form', [
-            'action' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]).'#propertiesCatalogGrid',
-            'resetUrl' => route('role.properties.index', ['roleSlug' => request()->route('roleSlug')]),
-        ])
     </section>
 
     <main id="listingsAnchor" class="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-20 pt-10 sm:px-8">

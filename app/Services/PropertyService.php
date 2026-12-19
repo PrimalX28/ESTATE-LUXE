@@ -126,7 +126,7 @@ class PropertyService extends Common
      * @return array{
      *     listing_value_by_currency: array<int, array{currency: string, total: string}>,
      *     featured_listings: int,
-     *     studio_properties: int,
+     *     property_types: int,
      *     available_listings: int
      * }
      */

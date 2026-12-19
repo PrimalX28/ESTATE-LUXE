@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 @php
     $showPublicAuthNavigation = request()->routeIs('login', 'register');
+    $showCompactAccountForm = request()->routeIs('register.otp', 'password.request', 'password.reset');
 @endphp
 <head>
     <meta charset="utf-8">
@@ -45,6 +46,13 @@
                 <p>&copy; {{ date('Y') }} {{ $agencyName }}. A more considered move begins here.</p>
             </footer>
         </div>
+    @elseif ($showCompactAccountForm)
+        <main class="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 py-10 sm:px-8">
+            <div class="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_24px_70px_rgba(15,23,42,0.10)] sm:p-8">
+                {{ $slot }}
+            </div>
+            <p class="mt-8 text-center text-xs text-slate-500">Protected access - {{ $agencyName }}</p>
+        </main>
     @else
         <main class="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.82fr)]">
             <section class="relative hidden overflow-hidden bg-slate-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">

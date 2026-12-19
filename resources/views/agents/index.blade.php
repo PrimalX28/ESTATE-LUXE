@@ -17,46 +17,21 @@
         .agent-directory .ad-hero {
             position: relative;
             overflow: hidden;
+            min-height: 445px;
             border-bottom: 1px solid rgba(226, 232, 240, 0.9);
-            background:
-                radial-gradient(ellipse at 82% 12%, rgba(198, 161, 91, 0.17), transparent 28%),
-                linear-gradient(112deg, #0F172A 0%, #111D32 66%, #1E293B 100%);
-        }
-
-        .agent-directory .ad-hero::before {
-            content: "";
-            position: absolute;
-            top: -46%;
-            right: 9%;
-            width: 430px;
-            height: 430px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 50%;
-            background:
-                linear-gradient(90deg, transparent 49.8%, rgba(255, 255, 255, 0.06) 50%, transparent 50.2%),
-                linear-gradient(transparent 49.8%, rgba(255, 255, 255, 0.06) 50%, transparent 50.2%);
-            pointer-events: none;
-        }
-
-        .agent-directory .ad-hero::after {
-            content: "";
-            position: absolute;
-            right: 6%;
-            bottom: -62%;
-            width: 300px;
-            height: 150%;
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            transform: rotate(24deg);
-            box-shadow: -22px 0 0 rgba(255, 255, 255, 0.018), 22px 0 0 rgba(255, 255, 255, 0.018);
-            pointer-events: none;
+            background-color: #0F172A;
+            background-image:
+                linear-gradient(90deg, rgba(15, 23, 42, 0.30), rgba(15, 23, 42, 0.08)),
+                linear-gradient(0deg, rgba(15, 23, 42, 0.22), transparent 48%),
+                url('{{ asset('images/consultation-agent.avif') }}');
+            background-position: center, center, center 45%;
+            background-size: cover;
         }
 
         .agent-directory .ad-hero-inner {
-            position: relative;
-            z-index: 1;
             max-width: 1280px;
             margin-inline: auto;
-            padding: 76px 24px 112px;
+            padding: 0 24px;
         }
 
         .agent-directory .ad-kicker {
@@ -102,6 +77,25 @@
             max-width: 1280px;
             margin: -44px auto 0;
             padding-inline: 24px;
+        }
+
+        .agent-directory .ad-intro {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 8px 0 0;
+        }
+
+        .agent-directory .ad-intro .ad-kicker {
+            color: #8C7041;
+        }
+
+        .agent-directory .ad-intro .ad-title {
+            color: var(--ad-navy);
+            font-size: clamp(2rem, 3.5vw, 3rem);
+        }
+
+        .agent-directory .ad-intro .ad-subtitle {
+            color: #64748B;
         }
 
         .agent-directory .ad-filter-form {
@@ -168,7 +162,7 @@
         .agent-directory .ad-content {
             max-width: 1280px;
             margin-inline: auto;
-            padding: 52px 24px 88px;
+            padding: 24px 24px 88px;
         }
 
         .agent-directory .ad-toolbar {
@@ -470,8 +464,8 @@
         }
 
         @media (max-width: 640px) {
-            .agent-directory .ad-hero-inner {
-                padding: 52px 16px 82px;
+            .agent-directory .ad-hero {
+                min-height: 320px;
             }
 
             .agent-directory .ad-filter {
@@ -484,7 +478,11 @@
             }
 
             .agent-directory .ad-content {
-                padding: 40px 16px 60px;
+                padding: 20px 16px 60px;
+            }
+
+            .agent-directory .ad-intro {
+                padding: 8px 0 0;
             }
 
             .agent-directory .ad-grid {
@@ -521,13 +519,7 @@
 
     <main class="agent-directory">
         <section class="ad-hero">
-            <div class="ad-hero-inner">
-                <p class="ad-kicker">ESTATE LUXE ADVISORS</p>
-                <h1 class="ad-title">Find Your Property Expert</h1>
-                <p class="ad-subtitle">
-                    Connect with active Estate Luxe property professionals for buying, renting, and selling guidance.
-                </p>
-            </div>
+            <div class="ad-hero-inner" aria-hidden="true"></div>
         </section>
 
         <div class="ad-filter">
@@ -553,6 +545,14 @@
         </div>
 
         <section class="ad-content">
+            <header class="ad-intro">
+                <p class="ad-kicker">ESTATE LUXE ADVISORS</p>
+                <h1 class="ad-title">Find Your Property Expert</h1>
+                <p class="ad-subtitle">
+                    Connect with active Estate Luxe property professionals for buying, renting, and selling guidance.
+                </p>
+            </header>
+
             @if ($guestEmailSearchAttempt)
                 <div class="mb-6 max-w-xl rounded-xl border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
                     Email search is available after Customer login.

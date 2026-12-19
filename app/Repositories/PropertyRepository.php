@@ -201,7 +201,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
      * @return array{
      *     listing_value_by_currency: array<int, array{currency: string, total: string}>,
      *     featured_listings: int,
-     *     studio_properties: int,
+     *     property_types: int,
      *     available_listings: int
      * }
      */
@@ -233,20 +233,19 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             })
             ->count();
 
-        $studioProperties = Property::query()
+        $propertyTypes = Property::query()
             ->where('approval_status', 'approved')
-            ->whereHas('category', static function (Builder $categoryQuery): void {
-                $categoryQuery->whereRaw('LOWER(slug) = ?', ['studio']);
-            })
+            ->whereNotNull('category_id')
             ->whereHas('listings', static function (Builder $listingQuery): void {
                 $listingQuery->whereRaw('LOWER(listing_status) = ?', ['available']);
             })
-            ->count();
+            ->distinct()
+            ->count('category_id');
 
         return [
             'listing_value_by_currency' => $listingValueByCurrency,
             'featured_listings' => (int) $featuredListings,
-            'studio_properties' => (int) $studioProperties,
+            'property_types' => (int) $propertyTypes,
             'available_listings' => (int) $availableListings->count(),
         ];
     }
