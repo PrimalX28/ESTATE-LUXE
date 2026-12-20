@@ -255,6 +255,76 @@ class PropertyController extends Controller
         return back()->with('success', 'Property category created.');
     }
 
+    public function categoryManagement(Request $request)
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $categories = PropertyCategory::query()
+            ->withCount(['properties', 'propertyTypes'])
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.property_categories', compact('categories'));
+    }
+
+    public function updateCategory(Request $request, string $roleSlug, string $categoryId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $category = PropertyCategory::query()->findOrFail($categoryId);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', Rule::unique('property_categories', 'name')->ignore($category->id)],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $slug = Str::slug($validated['name']);
+        if ($slug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Enter a category name containing letters or numbers.',
+            ]);
+        }
+        if (PropertyCategory::query()->where('slug', $slug)->where('id', '!=', $category->id)->exists()) {
+            throw ValidationException::withMessages([
+                'name' => 'A property category with a similar name already exists.',
+            ]);
+        }
+
+        $category->update([
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        return back()->with('success', 'Property category updated.');
+    }
+
+    public function toggleCategory(Request $request, string $roleSlug, string $categoryId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $category = PropertyCategory::query()->findOrFail($categoryId);
+        $category->update(['is_active' => ! $category->is_active]);
+
+        return back()->with('success', $category->is_active
+            ? 'Property category activated.'
+            : 'Property category deactivated.');
+    }
+
     public function storeType(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -306,6 +376,96 @@ class PropertyController extends Controller
         ]);
 
         return back()->with('success', 'Property type created.');
+    }
+
+    public function typeManagement(Request $request)
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $types = PropertyType::query()
+            ->with('category:id,name')
+            ->withCount('properties')
+            ->orderBy('name')
+            ->get();
+        $categories = PropertyCategory::query()->orderBy('name')->get(['id', 'name', 'is_active']);
+        $activeCategories = $categories->where('is_active', true)->values();
+
+        return view('admin.property_types', compact('types', 'categories', 'activeCategories'));
+    }
+
+    public function updateType(Request $request, string $roleSlug, string $typeId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $type = PropertyType::query()->findOrFail($typeId);
+        $validated = $request->validate([
+            'property_category_id' => [
+                'required',
+                'integer',
+                Rule::exists('property_categories', 'id')->where(function ($query) use ($type): void {
+                    $query->where('is_active', true)->orWhere('id', $type->property_category_id);
+                }),
+            ],
+            'name' => [
+                'required', 'string', 'max:100',
+                Rule::unique('property_types', 'name')
+                    ->where('property_category_id', $request->input('property_category_id'))
+                    ->ignore($type->id),
+            ],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $slug = Str::slug($validated['name']);
+        if ($slug === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Enter a property type containing letters or numbers.',
+            ]);
+        }
+        if (PropertyType::query()
+            ->where('property_category_id', $validated['property_category_id'])
+            ->where('slug', $slug)
+            ->where('id', '!=', $type->id)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'name' => 'A property type with a similar name already exists in this category.',
+            ]);
+        }
+
+        $type->update([
+            'property_category_id' => $validated['property_category_id'],
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        return back()->with('success', 'Property type updated.');
+    }
+
+    public function toggleType(Request $request, string $roleSlug, string $typeId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $type = PropertyType::query()->findOrFail($typeId);
+        $type->update(['is_active' => ! $type->is_active]);
+
+        return back()->with('success', $type->is_active
+            ? 'Property type activated.'
+            : 'Property type deactivated.');
     }
 
 

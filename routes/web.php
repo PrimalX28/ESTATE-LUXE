@@ -191,6 +191,24 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/property-management', [PropertyController::class, 'management'])
             ->name('property-management');
 
+        Route::get('/property-categories', [PropertyController::class, 'categoryManagement'])
+            ->name('property-categories.index');
+        Route::put('/property-categories/{categoryId}', [PropertyController::class, 'updateCategory'])
+            ->whereNumber('categoryId')
+            ->name('property-categories.update');
+        Route::patch('/property-categories/{categoryId}/toggle', [PropertyController::class, 'toggleCategory'])
+            ->whereNumber('categoryId')
+            ->name('property-categories.toggle');
+
+        Route::get('/property-types', [PropertyController::class, 'typeManagement'])
+            ->name('property-types.index');
+        Route::put('/property-types/{typeId}', [PropertyController::class, 'updateType'])
+            ->whereNumber('typeId')
+            ->name('property-types.update');
+        Route::patch('/property-types/{typeId}/toggle', [PropertyController::class, 'toggleType'])
+            ->whereNumber('typeId')
+            ->name('property-types.toggle');
+
         Route::get('/add-property', [PropertyController::class, 'adminAddPropertyPage'])
             ->name('add-property');
 

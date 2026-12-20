@@ -772,12 +772,6 @@
             </ul>
           </div>
         @endif
-        @if (session('success'))
-          <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {{ session('success') }}
-          </div>
-        @endif
-
         <!-- 5. Page Header -->
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
           <div class="flex items-center gap-2.5 shrink-0">
@@ -795,26 +789,26 @@
             </button>
 
             @if (\App\Support\AdminDashboardAccess::hasActiveRole(auth()->user(), 'Admin'))
-              <button
-                type="button"
-                onclick="openPropertyCategoryModal()"
+              <a
+                href="{{ route('role.property-categories.index', ['roleSlug' => 'admin']) }}"
                 class="btn-secondary min-h-10 px-3.5 text-xs"
               >
-                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 8h8M8 12h8M8 16h5" />
                 </svg>
-                <span>Add Property Category</span>
-              </button>
-              <button
-                type="button"
-                onclick="openPropertyTypeModal()"
+                <span>Manage Property Categories</span>
+              </a>
+              <a
+                href="{{ route('role.property-types.index', ['roleSlug' => 'admin']) }}"
                 class="btn-secondary min-h-10 px-3.5 text-xs"
               >
-                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 8h8M8 12h8M8 16h5" />
                 </svg>
-                <span>Add Property Type</span>
-              </button>
+                <span>Manage Property Types</span>
+              </a>
             @endif
 
             <a

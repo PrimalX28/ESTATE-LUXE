@@ -3,7 +3,7 @@
 @php
     $isDashboardActive = request()->routeIs('dashboard', 'role.dashboard');
     $isNotificationsActive = request()->routeIs('role.notifications.*');
-    $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property');
+    $isPropertyManagementActive = request()->routeIs('role.property-management', 'role.add-property', 'role.property-categories.*', 'role.property-types.*');
     $isOwnerManagementActive = request()->routeIs('role.owners.*');
     $isUserManagementActive = request()->routeIs('role.user-management', 'role.users.*');
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');

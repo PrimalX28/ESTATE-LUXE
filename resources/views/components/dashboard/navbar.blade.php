@@ -64,7 +64,7 @@
                             <span class="truncate font-medium text-luxe-primary">{{ $dashboardPageTitle }}</span>
                         </nav>
                     @endunless
-                    @unless (request()->routeIs('role.property-management') || ($isAdminNavbar && request()->routeIs('role.inquiries.index', 'role.owners.index', 'role.appointments.index', 'role.users.index', 'role.user-management', 'role.notifications.index', 'role.settings.edit')))
+                    @unless (request()->routeIs('role.property-management', 'role.property-categories.*', 'role.property-types.*') || ($isAdminNavbar && request()->routeIs('role.inquiries.index', 'role.owners.index', 'role.appointments.index', 'role.users.index', 'role.user-management', 'role.notifications.index', 'role.settings.edit')))
                         <div class="flex min-w-0 items-center gap-3">
                             <h1 class="truncate font-heading text-[15px] font-semibold tracking-tight text-luxe-primary sm:text-base">
                                 {{ $dashboardPageTitle }}
