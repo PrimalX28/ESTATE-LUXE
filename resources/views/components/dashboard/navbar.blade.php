@@ -45,7 +45,11 @@
 
                 <div class="min-w-0">
                     @unless ($isAdminDashboardHome)
-                        <nav aria-label="Breadcrumb" class="hidden items-center gap-1.5 truncate text-xs text-luxe-muted sm:flex">
+                        <nav aria-label="Breadcrumb" @class([
+                            'hidden items-center gap-1.5 truncate text-luxe-muted sm:flex',
+                            'text-sm' => $isAdminNavbar,
+                            'text-xs' => ! $isAdminNavbar,
+                        ])>
                             @if ($activeRole ?? false)
                                 <a
                                     href="{{ route('role.dashboard', ['roleSlug' => $roleSlugs[$activeRole->id]]) }}"
@@ -60,15 +64,17 @@
                             <span class="truncate font-medium text-luxe-primary">{{ $dashboardPageTitle }}</span>
                         </nav>
                     @endunless
-                    <div class="flex min-w-0 items-center gap-3">
-                        <h1 class="truncate font-heading text-[15px] font-semibold tracking-tight text-luxe-primary sm:text-base">
-                            {{ $dashboardPageTitle }}
-                        </h1>
-                        @if ($pageDescription)
-                            <span class="hidden h-4 border-l border-luxe-border md:block"></span>
-                            <p class="hidden truncate text-sm text-luxe-muted md:block">{{ $pageDescription }}</p>
-                        @endif
-                    </div>
+                    @unless (request()->routeIs('role.property-management') || ($isAdminNavbar && request()->routeIs('role.inquiries.index', 'role.owners.index', 'role.appointments.index', 'role.users.index', 'role.user-management', 'role.notifications.index', 'role.settings.edit')))
+                        <div class="flex min-w-0 items-center gap-3">
+                            <h1 class="truncate font-heading text-[15px] font-semibold tracking-tight text-luxe-primary sm:text-base">
+                                {{ $dashboardPageTitle }}
+                            </h1>
+                            @if ($pageDescription)
+                                <span class="hidden h-4 border-l border-luxe-border md:block"></span>
+                                <p class="hidden truncate text-sm text-luxe-muted md:block">{{ $pageDescription }}</p>
+                            @endif
+                        </div>
+                    @endunless
                 </div>
             </div>
 

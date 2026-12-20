@@ -9,13 +9,52 @@
 @endpush
 
 @section('content')
-    <div class="space-y-8 font-sans selection:bg-luxe-accent/20 selection:text-luxe-primary">
-        <section aria-labelledby="dashboard-welcome-heading" class="flex flex-col gap-5 rounded-2xl border border-white/80 bg-white/75 p-5 shadow-sm shadow-slate-900/[0.03] backdrop-blur-sm sm:p-6 md:flex-row md:items-center md:justify-between">
+    <style>
+        .admin-command-dashboard { --dash-bg:#0b1427; --dash-panel:#172438; --dash-border:#2b3a50; --dash-muted:#9aabc0; color:#f8fafc; }
+        .admin-command-dashboard { --dash-card-gap:1.5rem; --dash-card-pad:1.5rem; }
+        .admin-command-dashboard h2,.admin-command-dashboard dt,.admin-command-dashboard dd { color:inherit; }
+        .admin-command-dashboard .dash-welcome { padding:var(--dash-card-pad); border-radius:1rem; background:linear-gradient(120deg,#172438,#111d31); border-color:var(--dash-border); }
+        .admin-command-dashboard .dash-welcome p { color:var(--dash-muted); }
+        .admin-command-dashboard .dash-kpis { column-gap:1.5rem; row-gap:1.5rem; }
+        .admin-command-dashboard .dash-kpis > div { position:relative; overflow:hidden; min-height:144px; padding:var(--dash-card-pad); border:1px solid var(--dash-border); border-radius:1rem; background:linear-gradient(145deg,#1b2a40,#142136); box-shadow:0 12px 30px #02061730; }
+        .admin-command-dashboard .dash-kpi-icon { position:absolute; top:1.25rem; right:1.25rem; display:grid; width:2.75rem; height:2.75rem; place-items:center; border:1px solid currentColor; border-radius:.85rem; background:rgba(255,255,255,.08); color:#f4c95d; }
+        .admin-command-dashboard .dash-kpi-icon svg { width:1.4rem; height:1.4rem; }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n+2) .dash-kpi-icon { color:#69aefb; }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n+3) .dash-kpi-icon { color:#55d6a6; }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n) .dash-kpi-icon { color:#c49aff; }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n+1) { border-color:#8c7545; background:linear-gradient(145deg,#393323,#222638); }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n+2) { border-color:#345d8d; background:linear-gradient(145deg,#1c385e,#17263f); }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n+3) { border-color:#287363; background:linear-gradient(145deg,#16463f,#172c3a); }
+        .admin-command-dashboard .dash-kpis > div:nth-child(4n) { border-color:#665092; background:linear-gradient(145deg,#392959,#24243e); }
+        .admin-command-dashboard .dash-kpis dt { border:0; padding:0; color:#c3cfdd; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+        .admin-command-dashboard .dash-kpis dd { margin:1rem 0 0; padding:0; color:#fff; font-size:2.1rem; }
+        .admin-command-dashboard .dash-section { padding:var(--dash-card-pad); border:1px solid var(--dash-border); border-radius:1rem; background:linear-gradient(145deg,#172438,#121e31); box-shadow:0 12px 30px #02061724; }
+        .admin-command-dashboard .dash-section h3 { margin:0; }
+        .admin-command-dashboard .dash-section h3 { color:#f8fafc; }
+        .admin-command-dashboard #recent-properties-heading,
+        .admin-command-dashboard #recent-registrations-heading,
+        .admin-command-dashboard #recent-inquiries-heading,
+        .admin-command-dashboard #upcoming-appointments-heading { color:#8C7041; }
+        .admin-command-dashboard .dash-section dl { column-gap:1.5rem; row-gap:.5rem; }
+        .admin-command-dashboard .dash-section dl > div { min-width:0; padding-block:.75rem; }
+        .admin-command-dashboard .dash-section dt { color:var(--dash-muted); }
+        .admin-command-dashboard .dash-section dd { color:#f8fafc; }
+        .admin-command-dashboard .dash-section dl > div { border-color:var(--dash-border); }
+        .admin-command-dashboard .dash-heading { color:#f8fafc; }
+        .admin-command-dashboard .dash-table { border-color:var(--dash-border); background:#142136; }
+        .admin-command-dashboard [aria-labelledby="agency-overview-heading"] { display:flex; flex-direction:column; gap:.75rem; }
+        .admin-command-dashboard #agency-overview-heading { margin:0; color:#0f172a; }
+        .admin-command-dashboard > .grid { gap:var(--dash-card-gap); }
+        .admin-command-dashboard [aria-labelledby^="recent-"] { border-radius:1rem; }
+        @media(max-width:640px) { .admin-command-dashboard { --dash-card-gap:1rem; --dash-card-pad:1rem; } .admin-command-dashboard .dash-kpis > div { min-height:125px; } .admin-command-dashboard .dash-kpis,.admin-command-dashboard .dash-section dl { column-gap:1rem; row-gap:.75rem; } }
+    </style>
+    <div class="admin-command-dashboard flex flex-col gap-6 font-sans selection:bg-luxe-accent/20 selection:text-white">
+        <section aria-labelledby="dashboard-welcome-heading" class="dash-welcome flex flex-col gap-5 border shadow-sm md:flex-row md:items-center md:justify-between">
             <div class="min-w-0">
-                <h2 id="dashboard-welcome-heading" class="font-heading text-2xl font-bold tracking-tight text-luxe-primary sm:text-3xl">
+                <h2 id="dashboard-welcome-heading" class="dash-heading font-heading text-2xl font-bold tracking-tight sm:text-3xl">
                     Welcome back, {{ $dashboardUser->name ?? 'Admin' }}
                 </h2>
-                <p class="mt-2 text-sm leading-6 text-luxe-muted">Here's an overview of your agency's activities.</p>
+                <p class="mt-2 text-sm leading-6">Agency overview and daily operations.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
@@ -41,11 +80,12 @@
         </section>
 
         @if ($propertyStatistics !== null || $userAdministrationSummary !== null || $inquiryStatistics !== null)
-            <section aria-labelledby="agency-overview-heading" class="space-y-4">
-                <h3 id="agency-overview-heading" class="font-heading text-base font-semibold text-luxe-primary">Agency overview</h3>
-                <dl data-kpi-group="admin-primary" class="grid grid-cols-1 gap-x-8 min-[375px]:grid-cols-2 xl:grid-cols-4">
+            <section aria-labelledby="agency-overview-heading">
+                <h3 id="agency-overview-heading" class="font-heading text-base font-semibold text-white">Agency Overview</h3>
+                <dl data-kpi-group="admin-primary" class="dash-kpis grid grid-cols-1 min-[375px]:grid-cols-2 xl:grid-cols-4">
                     @if ($propertyStatistics !== null)
                         <div class="py-4">
+                            <span class="dash-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></span>
                             <dt class="border-l-2 border-luxe-accent pl-3 text-sm font-medium leading-5 text-luxe-muted">Total Properties</dt>
                             <dd class="mt-2 pl-4 font-heading text-3xl font-bold leading-none tracking-tight text-luxe-primary">{{ number_format($propertyStatistics['total_properties']) }}</dd>
                         </div>
@@ -53,10 +93,12 @@
 
                     @if ($userAdministrationSummary !== null)
                         <div class="py-4">
+                            <span class="dash-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7m2 2.1a5 5 0 0 1 3.5 4.8V20"/></svg></span>
                             <dt class="border-l-2 border-luxe-accent pl-3 text-sm font-medium leading-5 text-luxe-muted">Total Agents</dt>
                             <dd class="mt-2 pl-4 font-heading text-3xl font-bold leading-none tracking-tight text-luxe-primary">{{ number_format($userAdministrationSummary['agents'] ?? 0) }}</dd>
                         </div>
                         <div class="py-4">
+                            <span class="dash-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5A5.5 5.5 0 0 1 10 13h4a5.5 5.5 0 0 1 5.5 5.5V20"/><path d="m16.5 4.8 1.2 1.2 2.3-2.3"/></svg></span>
                             <dt class="border-l-2 border-luxe-accent pl-3 text-sm font-medium leading-5 text-luxe-muted">Total Customers</dt>
                             <dd class="mt-2 pl-4 font-heading text-3xl font-bold leading-none tracking-tight text-luxe-primary">{{ number_format($userAdministrationSummary['customers'] ?? 0) }}</dd>
                         </div>
@@ -64,6 +106,7 @@
 
                     @if ($inquiryStatistics !== null)
                         <div class="py-4">
+                            <span class="dash-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2z"/><path d="M8 8h8M8 11.5h5"/></svg></span>
                             <dt class="border-l-2 border-luxe-accent pl-3 text-sm font-medium leading-5 text-luxe-muted">Total Inquiries</dt>
                             <dd class="mt-2 pl-4 font-heading text-3xl font-bold leading-none tracking-tight text-luxe-primary">{{ number_format($inquiryStatistics['total_inquiries']) }}</dd>
                         </div>
@@ -72,20 +115,20 @@
             </section>
         @endif
 
-        <div class="grid gap-8 xl:grid-cols-2">
+        <div class="grid gap-[var(--dash-card-gap)] xl:grid-cols-2">
             @if ($propertyStatistics !== null)
-                <section aria-labelledby="property-statistics-heading" class="space-y-3 border-t border-luxe-border pt-5">
-                    <h3 id="property-statistics-heading" class="font-heading text-base font-semibold text-luxe-primary">Property Status</h3>
+                <section aria-labelledby="property-statistics-heading" class="dash-section space-y-3">
+                    <h3 id="property-statistics-heading" class="font-heading text-base font-semibold">Property Status</h3>
                     <dl data-kpi-group="admin-property-status" class="grid grid-cols-1 gap-x-8 sm:grid-cols-3">
-                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3 sm:border-t-0">
+                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
                             <dt class="text-sm leading-5 text-luxe-muted">Pending Properties</dt>
                             <dd class="font-heading text-xl font-semibold tabular-nums text-luxe-primary">{{ number_format($propertyStatistics['pending_properties']) }}</dd>
                         </div>
-                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3 sm:border-t-0">
+                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
                             <dt class="text-sm leading-5 text-luxe-muted">Approved Properties</dt>
                             <dd class="font-heading text-xl font-semibold tabular-nums text-luxe-primary">{{ number_format($propertyStatistics['approved_properties']) }}</dd>
                         </div>
-                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3 sm:border-t-0">
+                        <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
                             <dt class="text-sm leading-5 text-luxe-muted">Available Listings</dt>
                             <dd class="font-heading text-xl font-semibold tabular-nums text-luxe-primary">{{ number_format($propertyStatistics['available_listings']) }}</dd>
                         </div>
@@ -94,8 +137,8 @@
             @endif
 
             @if ($inquiryStatistics !== null || $appointmentStatistics !== null)
-                <section aria-labelledby="workflow-statistics-heading" class="space-y-3 border-t border-luxe-border pt-5">
-                    <h3 id="workflow-statistics-heading" class="font-heading text-base font-semibold text-luxe-primary">Workflow</h3>
+                <section aria-labelledby="workflow-statistics-heading" class="dash-section space-y-3">
+                    <h3 id="workflow-statistics-heading" class="font-heading text-base font-semibold">Workflow &amp; Operations</h3>
                     <dl data-kpi-group="admin-workflow" class="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                         @if ($inquiryStatistics !== null)
                             <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
@@ -116,7 +159,7 @@
             @endif
 
             @if (count($stats))
-                <section aria-labelledby="administration-statistics-heading" class="space-y-3 border-t border-luxe-border pt-5 xl:col-span-2">
+                <section aria-labelledby="administration-statistics-heading" class="dash-section space-y-3 xl:col-span-2">
                     <h3 id="administration-statistics-heading" class="font-heading text-base font-semibold text-luxe-primary">Administration</h3>
                     <dl data-kpi-group="admin-administration" class="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-4">
                         @foreach ($stats as $stat)
@@ -135,7 +178,7 @@
                     <section aria-labelledby="recent-properties-heading" class="min-w-0 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm shadow-slate-900/[0.03]">
                         <div class="flex flex-col gap-3 border-b border-luxe-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                             <div>
-                                <h3 id="recent-properties-heading" class="font-heading text-base font-semibold text-luxe-primary sm:text-lg">Recent Property Submissions</h3>
+                                <h3 id="recent-properties-heading" class="font-heading text-base font-semibold text-[#8C7041] sm:text-lg">Recent Property Submissions</h3>
                                 <p class="mt-1 text-sm leading-5 text-luxe-muted">Latest property listings submitted for administrative review.</p>
                             </div>
                             <a href="{{ route('role.property-management', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-luxe-primary transition-colors hover:bg-luxe-bg hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">View All &rarr;</a>
@@ -190,7 +233,7 @@
                 @if ($canManageUsers)
                     <section aria-labelledby="recent-registrations-heading" class="min-w-0 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm shadow-slate-900/[0.03]">
                         <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
-                            <h3 id="recent-registrations-heading" class="font-heading text-base font-semibold text-luxe-primary sm:text-lg">Administrative activity</h3>
+                            <h3 id="recent-registrations-heading" class="font-heading text-base font-semibold text-[#8C7041] sm:text-lg">Administrative activity</h3>
                             <p class="mt-1 text-sm leading-5 text-luxe-muted">Recent registrations from your workspace, listed newest first.</p>
                         </div>
 
@@ -231,7 +274,7 @@
                             <section aria-labelledby="recent-inquiries-heading" class="min-w-0 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm shadow-slate-900/[0.03]">
                                 <div class="flex flex-col gap-3 border-b border-luxe-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                     <div>
-                                        <h3 id="recent-inquiries-heading" class="font-heading text-base font-semibold text-luxe-primary sm:text-lg">Recent Inquiries</h3>
+                                        <h3 id="recent-inquiries-heading" class="font-heading text-base font-semibold text-[#8C7041] sm:text-lg">Recent Inquiries</h3>
                                         <p class="mt-1 text-sm leading-5 text-luxe-muted">Latest customer property inquiries.</p>
                                     </div>
                                     <a href="{{ route('role.inquiries.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-luxe-primary transition-colors hover:bg-luxe-bg hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">View All &rarr;</a>
@@ -277,7 +320,16 @@
                                                             </span>
                                                         </td>
                                                         <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                                            <a href="{{ $inquiryUrl }}" class="rounded-sm text-sm font-medium text-luxe-primary transition-colors hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">{{ $inquiry->currentAssignment ? 'View' : 'Assign' }}</a>
+                                                            @if ($inquiry->currentAssignment)
+                                                                <a href="{{ $inquiryUrl }}" title="View inquiry" aria-label="View inquiry for {{ $inquiry->customer?->name ?? 'unknown customer' }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-luxe-border bg-white text-luxe-muted transition-colors hover:border-luxe-accent hover:bg-luxe-bg hover:text-luxe-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">
+                                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.25 9.75-6.25S21.75 12 21.75 12 18.25 18.25 12 18.25 2.25 12 2.25 12Z" />
+                                                                        <circle cx="12" cy="12" r="2.75" />
+                                                                    </svg>
+                                                                </a>
+                                                            @else
+                                                                <a href="{{ $inquiryUrl }}" class="rounded-sm text-sm font-medium text-luxe-primary transition-colors hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">Assign</a>
+                                                            @endif
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -292,7 +344,7 @@
                             <section aria-labelledby="upcoming-appointments-heading" class="min-w-0 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm shadow-slate-900/[0.03]">
                                 <div class="flex flex-col gap-3 border-b border-luxe-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                     <div>
-                                        <h3 id="upcoming-appointments-heading" class="font-heading text-base font-semibold text-luxe-primary sm:text-lg">Upcoming Appointments</h3>
+                                        <h3 id="upcoming-appointments-heading" class="font-heading text-base font-semibold text-[#8C7041] sm:text-lg">Upcoming Appointments</h3>
                                         <p class="mt-1 text-sm leading-5 text-luxe-muted">Scheduled property viewings and consultations.</p>
                                     </div>
                                     <a href="{{ route('role.appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium text-luxe-primary transition-colors hover:bg-luxe-bg hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">View All &rarr;</a>

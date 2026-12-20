@@ -38,6 +38,9 @@
         @case('check-circle')
             <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
             @break
+        @case('x-circle')
+            <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/>
+            @break
         @case('search')
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             @break

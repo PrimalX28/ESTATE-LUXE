@@ -201,6 +201,28 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+        <style>
+            .agent-kpi-dashboard [data-kpi-card] { min-height:132px; border:1px solid #35465c; border-radius:.85rem; background:linear-gradient(145deg,#1b2a40,#142136); padding:1rem 1.125rem; box-shadow:none; }
+            .agent-kpi-dashboard [data-agent-tone="gold"] { border-color:#9a8045; background:linear-gradient(145deg,#373126,#202638); }
+            .agent-kpi-dashboard [data-agent-tone="amber"] { border-color:#806632; background:linear-gradient(145deg,#332d23,#202638); }
+            .agent-kpi-dashboard [data-agent-tone="emerald"] { border-color:#287363; background:linear-gradient(145deg,#16463f,#172c3a); }
+            .agent-kpi-dashboard [data-agent-tone="sky"] { border-color:#345d8d; background:linear-gradient(145deg,#1c385e,#17263f); }
+            .agent-kpi-dashboard [data-agent-tone="violet"] { border-color:#665092; background:linear-gradient(145deg,#392959,#24243e); }
+            .agent-kpi-dashboard [data-agent-tone="rose"] { border-color:#7a4055; background:linear-gradient(145deg,#3b2436,#25243a); }
+            .agent-kpi-dashboard [data-agent-tone="indigo"] { border-color:#405778; background:linear-gradient(145deg,#1e304a,#17263b); }
+            .agent-kpi-dashboard [data-kpi-card] .text-\[\#0F172A\] { color:#fff; }
+            .agent-kpi-dashboard [data-kpi-card] .text-\[\#64748B\] { color:#edf3fb; }
+            .agent-kpi-dashboard [data-kpi-card] .agent-metric-description { color:#c0ccdc; font-size:.78rem; line-height:1.25rem; }
+            .agent-kpi-dashboard [data-kpi-card] .agent-metric-value { color:#fff; font-size:2rem; line-height:2.2rem; }
+            .agent-kpi-dashboard [data-kpi-card] span.inline-flex { border-color:#50627b; background:#263850; color:#dce8f7; }
+            .agent-kpi-dashboard [data-agent-tone="gold"] span.inline-flex { border-color:#9d8245; background:#5a4825; color:#ffe18b; }
+            .agent-kpi-dashboard [data-agent-tone="amber"] span.inline-flex { border-color:#9b7635; background:#59401e; color:#ffdc88; }
+            .agent-kpi-dashboard [data-agent-tone="emerald"] span.inline-flex { border-color:#27856d; background:#174b41; color:#8af0c8; }
+            .agent-kpi-dashboard [data-agent-tone="sky"] span.inline-flex { border-color:#3978b5; background:#1e4269; color:#9bceff; }
+            .agent-kpi-dashboard [data-agent-tone="violet"] span.inline-flex { border-color:#765ba7; background:#3a2d59; color:#d0b5ff; }
+            .agent-kpi-dashboard [data-agent-tone="rose"] span.inline-flex { border-color:#a54f5e; background:#542c39; color:#ffb1bd; }
+            @media(max-width:640px) { .agent-kpi-dashboard [data-kpi-card] { min-height:116px; padding:.9rem; } }
+        </style>
     @endpush
 
     @php
@@ -219,6 +241,22 @@
             'Waiting for Customer' => 'violet',
             'Closed' => 'emerald',
             'Cancelled' => 'rose',
+        ];
+        $agentMetricDescriptions = [
+            'My Properties' => 'Assigned properties',
+            'Pending Approval' => 'Awaiting review',
+            'Approved Properties' => 'Approved listings',
+            'Rejected Properties' => 'Needs attention',
+            'Total Assigned' => 'Appointments assigned to you',
+            'Pending' => 'Awaiting confirmation',
+            'Confirmed' => 'Confirmed appointments',
+            'Completed' => 'Completed appointments',
+            'Upcoming' => 'Scheduled ahead',
+            'Assigned' => 'Inquiries assigned to you',
+            'New' => 'Awaiting initial response',
+            'In Progress' => 'Active follow-up',
+            'Waiting for Customer' => 'Awaiting customer reply',
+            'Closed' => 'Resolved inquiries',
         ];
         $metricIconTones = [
             'indigo' => 'border-[#E2E8F0] bg-[#F8F9FA] text-[#475569]',
@@ -244,7 +282,7 @@
             ->values();
     @endphp
 
-    <section class="space-y-5 font-[Inter,sans-serif] text-[#0F172A]" aria-labelledby="welcome-heading">
+    <section class="agent-kpi-dashboard space-y-5 font-[Inter,sans-serif] text-[#0F172A]" aria-labelledby="welcome-heading">
         {{-- Welcome and primary action --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
@@ -269,12 +307,13 @@
                 </div>
                 <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
                     @if ($primaryPropertyStat)
-                        <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
+                        <article data-kpi-card="metric" data-agent-tone="gold" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
                             <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                             <div class="flex items-start justify-between gap-4 pl-1">
                                 <div>
-                                    <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryPropertyStat['label'] }}</p>
-                                    <p class="mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryPropertyStat['value']) }}</p>
+                                    <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $primaryPropertyStat['label'] }}</p>
+                                    <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryPropertyStat['value']) }}</p>
+                                    <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$primaryPropertyStat['label']] ?? 'Current total' }}</p>
                                 </div>
                                 <span @class([
                                     'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
@@ -291,10 +330,11 @@
                                 @php
                                     $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';
                                 @endphp
-                                <article data-kpi-card="metric" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
+                                <article data-kpi-card="metric" data-agent-tone="{{ $tone }}" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
                                     <div class="min-w-0">
-                                        <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
-                                        <p class="mt-4 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                        <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
+                                        <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                        <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$stat['label']] ?? 'Current total' }}</p>
                                     </div>
                                     <span @class([
                                         'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
@@ -312,7 +352,7 @@
 
         {{-- Appointment overview --}}
         <section aria-labelledby="appointment-summary-heading" data-kpi-group="agent-appointments" class="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
-            <div class="flex flex-col gap-3 border-b border-[#E2E8F0] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div class="flex flex-col gap-3 border-b border-[#E2E8F0] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div>
                     <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Scheduling</p>
                     <h3 id="appointment-summary-heading" class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Appointment overview</h3>
@@ -325,12 +365,13 @@
             </div>
             <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
                 @if ($primaryAppointmentStat)
-                    <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
+                    <article data-kpi-card="metric" data-agent-tone="gold" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
                         <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                         <div class="flex items-start justify-between gap-4 pl-1">
                             <div>
-                                <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryAppointmentStat['label'] }}</p>
-                                <p class="mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryAppointmentStat['value']) }}</p>
+                                <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $primaryAppointmentStat['label'] }}</p>
+                                <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryAppointmentStat['value']) }}</p>
+                                <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$primaryAppointmentStat['label']] ?? 'Current total' }}</p>
                             </div>
                             <span @class([
                                 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
@@ -346,10 +387,11 @@
                         @php
                             $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';
                         @endphp
-                        <article data-kpi-card="metric" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
+                        <article data-kpi-card="metric" data-agent-tone="{{ $tone }}" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
                             <div class="min-w-0">
-                                <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
-                                <p class="mt-4 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
+                                <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$stat['label']] ?? 'Current total' }}</p>
                             </div>
                             <span @class([
                                 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
@@ -381,12 +423,13 @@
                     <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Your assigned inquiries</h3>
                 </div>
                 <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
-                    <article data-kpi-card="metric" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
+                    <article data-kpi-card="metric" data-agent-tone="gold" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
                         <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                         <div class="flex items-start justify-between gap-4 pl-1">
                             <div>
-                                <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $primaryInquiryStat['label'] }}</p>
-                                <p class="mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryInquiryStat['value']) }}</p>
+                                <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $primaryInquiryStat['label'] }}</p>
+                                <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-4xl font-bold leading-none tracking-tight text-[#0F172A]">{{ number_format($primaryInquiryStat['value']) }}</p>
+                                <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$primaryInquiryStat['label']] ?? 'Current total' }}</p>
                             </div>
                             <span @class([
                                 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
@@ -401,10 +444,11 @@
                             @php
                                 $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';
                             @endphp
-                            <article data-kpi-card="metric" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
+                            <article data-kpi-card="metric" data-agent-tone="{{ $tone }}" class="flex min-h-[116px] items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-[#D8C59A]">
                                 <div class="min-w-0">
-                                    <p class="text-sm font-medium leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
-                                    <p class="mt-4 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                    <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
+                                    <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
+                                    <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$stat['label']] ?? 'Current total' }}</p>
                                 </div>
                                 <span @class([
                                     'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
@@ -482,7 +526,12 @@
                                         ])>{{ ucwords(str_replace('_', ' ', (string) $inquiry->status)) }}</span>
                                     </div>
                                 </div>
-                                <a href="{{ route('role.inquiries.show', ['roleSlug' => $agentRoleSlug, 'id' => $inquiry->id]) }}" class="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View</a>
+                                <a href="{{ route('role.inquiries.show', ['roleSlug' => $agentRoleSlug, 'id' => $inquiry->id]) }}" title="View inquiry" aria-label="View inquiry for {{ $inquiry->customer?->name ?? 'unknown customer' }}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors hover:border-[#C6A15B] hover:bg-[#FBF8F1] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.25 9.75-6.25S21.75 12 21.75 12 18.25 18.25 12 18.25 2.25 12 2.25 12Z" />
+                                        <circle cx="12" cy="12" r="2.75" />
+                                    </svg>
+                                </a>
                             </article>
                         @endforeach
                     </div>
@@ -559,7 +608,12 @@
                                             </span>
                                         </td>
                                         <td class="whitespace-nowrap px-5 py-3.5 text-right">
-                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="inline-flex min-h-8 items-center rounded-md border border-[#E2E8F0] px-3 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">View</a>
+                                            <a href="{{ route('properties.show', ['id' => $property->id]) }}" title="View property" aria-label="View {{ $property->title }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] transition-colors hover:border-[#C6A15B] hover:bg-[#FBF8F1] hover:text-[#8A6A32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.25 9.75-6.25S21.75 12 21.75 12 18.25 18.25 12 18.25 2.25 12 2.25 12Z" />
+                                                    <circle cx="12" cy="12" r="2.75" />
+                                                </svg>
+                                            </a>
                                         </td>
                                     </tr>
                                 @endforeach

@@ -276,7 +276,7 @@ class DashboardController extends Controller
             $stats[] = [
                 'label' => 'Pending Approval',
                 'value' => (clone $propertyQuery)->where('approval_status', 'pending')->count(),
-                'icon' => 'clock',
+                'icon' => 'clock-3',
                 'tone' => 'amber',
             ];
 
@@ -291,7 +291,7 @@ class DashboardController extends Controller
                 'label' => 'Rejected Properties',
                 'value' => (clone $propertyQuery)->where('approval_status', 'rejected')->count(),
                 'icon' => 'x-circle',
-                'tone' => 'violet',
+                'tone' => 'rose',
             ];
 
             $recentProperties = (clone $propertyQuery)

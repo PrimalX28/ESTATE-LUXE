@@ -39,6 +39,76 @@
         font-variant-numeric: tabular-nums;
       }
 
+      .admin-property-workspace {
+        --pm-bg: #ffffff;
+        --pm-panel: #ffffff;
+        --pm-border: #e2e8f0;
+        --pm-muted: #64748b;
+        border-radius: 1.25rem;
+        border: 1px solid #e2e8f0;
+        background: var(--pm-bg);
+        color: #0f172a;
+        padding: 1.5rem;
+      }
+      .admin-property-workspace h1,
+      .admin-property-workspace h2,
+      .admin-property-workspace h3 { color: #0f172a; }
+      .admin-property-workspace .admin-property-kpi {
+        position: relative;
+        min-height: 118px;
+        overflow: hidden;
+        border: 1px solid var(--pm-border);
+        border-radius: 1rem;
+        background: linear-gradient(145deg,#1b2a40,#142136);
+        padding: 1rem 1.1rem;
+        box-shadow: 0 12px 28px rgba(2,6,23,.24);
+      }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+1) { border-color:#8c7545; background:linear-gradient(145deg,#393323,#222638); }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+2) { border-color:#765f36; background:linear-gradient(145deg,#322d24,#222638); }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+3) { border-color:#287363; background:linear-gradient(145deg,#16463f,#172c3a); }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+4) { border-color:#345d8d; background:linear-gradient(145deg,#1c385e,#17263f); }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n) { border-color:#665092; background:linear-gradient(145deg,#392959,#24243e); }
+      .admin-property-workspace .admin-property-kpi > div:first-child { padding-right:2.7rem; }
+      .admin-property-workspace .admin-property-kpi .text-\[11px\] { font-size:.75rem; line-height:1.35rem; }
+      .admin-property-workspace .admin-property-kpi .text-2xl { font-size:2rem; line-height:2.25rem; }
+      .admin-property-workspace .admin-property-kpi .admin-property-kpi-icon {
+        position:absolute; top:1rem; right:1rem; display:grid; width:2rem; height:2rem;
+        place-items:center; border:1px solid currentColor; border-radius:.65rem;
+        background:rgba(255,255,255,.08); color:#f4c95d;
+      }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+2) .admin-property-kpi-icon { color:#f4c95d; }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+3) .admin-property-kpi-icon { color:#55d6a6; }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n+4) .admin-property-kpi-icon { color:#69aefb; }
+      .admin-property-workspace .admin-property-kpi:nth-child(5n) .admin-property-kpi-icon { color:#c49aff; }
+      .admin-property-workspace .admin-property-kpi .admin-property-kpi-icon svg { width:1rem; height:1rem; }
+      .admin-property-workspace .admin-property-kpi .text-semantic-text-muted { color:#c3cfdd; }
+      .admin-property-workspace .admin-property-kpi .text-luxe-primary,
+      .admin-property-workspace .admin-property-kpi .text-amber-700,
+      .admin-property-workspace .admin-property-kpi .text-emerald-700,
+      .admin-property-workspace .admin-property-kpi .text-blue-700 { color:#fff; }
+      .admin-property-workspace .admin-property-table { overflow:hidden; border:1px solid var(--pm-border); border-radius:1rem; background:var(--pm-panel); box-shadow:0 8px 24px rgba(15,23,42,.06); }
+      .admin-property-workspace .admin-property-table { font-size:.875rem; }
+      .admin-property-workspace .admin-property-table tbody .text-xs { font-size:.875rem; }
+      .admin-property-workspace .admin-property-table th { font-size:.7rem; }
+      .admin-property-workspace .admin-property-table [class~="text-[11px]"] { font-size:.75rem; line-height:1.25rem; }
+      .admin-property-workspace .admin-property-table .bg-semantic-page { background:#f1f5f9; }
+      .admin-property-workspace .admin-property-table .bg-semantic-page\/70 { background:#f8fafc; }
+      .admin-property-workspace .admin-property-table .bg-semantic-surface { background:#ffffff; }
+      .admin-property-workspace .admin-property-table .border-semantic-border,
+      .admin-property-workspace .admin-property-table .divide-semantic-border > :not([hidden]) ~ :not([hidden]) { border-color:var(--pm-border); }
+      .admin-property-workspace .admin-property-table .text-luxe-primary { color:#0f172a; }
+      .admin-property-workspace .admin-property-table .text-semantic-text-muted { color:var(--pm-muted); }
+      .admin-property-workspace .admin-property-table .text-slate-400 { color:#64748b; }
+      .admin-property-workspace .admin-property-table .hover\:bg-semantic-page:hover { background:#f8fafc; }
+      .admin-property-workspace .admin-property-table input,
+      .admin-property-workspace .admin-property-table select { border-color:var(--pm-border); background:#ffffff; color:#0f172a; }
+      .admin-property-workspace .admin-property-table input::placeholder { color:#94a3b8; }
+      .admin-property-workspace .admin-property-table .input-control { border-color:var(--pm-border); background:#ffffff; color:#0f172a; }
+      .admin-property-workspace .admin-property-table .input-control:focus { border-color:#c6a15b; }
+      .admin-property-workspace .admin-property-table #paginationBar { color:var(--pm-muted); }
+      .admin-property-workspace .admin-property-table #emptyState { background:#ffffff; }
+      @media (max-width: 767px) { .admin-property-workspace { padding:1rem; } }
+
       /* Precision scrollbars */
       .property-management-page ::-webkit-scrollbar {
         width: 5px;
@@ -692,7 +762,7 @@
     @endphp
 
     <!-- Main Operational Content -->
-    <div class="w-full space-y-6">
+    <div class="admin-property-workspace w-full space-y-6">
         @if ($errors->any())
           <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <ul class="list-inside list-disc space-y-1">
@@ -761,16 +831,16 @@
         </div>
 
         <!-- Compact Statistics Overview (5 Informative KPI Strip Cards) -->
-        <section aria-label="Property Portfolio Metrics" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <section aria-label="Property Portfolio Metrics" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <!-- 1. Total Properties -->
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'ALL')"
-            class="surface-card text-left hover:border-slate-300 p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus focus-visible:ring-offset-2"
+            class="admin-property-kpi text-left transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Total Properties</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-luxe-primary"></span>
+              <span class="admin-property-kpi-icon" aria-hidden="true"><x-icon name="house" /></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricTotal" class="font-heading text-2xl font-bold text-luxe-primary tabular-nums">{{ $statistics['total_properties'] }}</span>
@@ -782,11 +852,11 @@
           <button
             type="button"
             onclick="quickFilterMetric('Pending Approval', 'ALL')"
-            class="surface-card text-left hover:border-amber-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-amber-600"
+            class="admin-property-kpi text-left transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Pending Approval</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span class="admin-property-kpi-icon" aria-hidden="true"><x-icon name="clock-3" /></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricPending" class="font-heading text-2xl font-bold text-amber-700 tabular-nums">{{ $statistics['pending_properties'] }}</span>
@@ -798,11 +868,11 @@
           <button
             type="button"
             onclick="quickFilterMetric('Approved', 'ALL')"
-            class="surface-card text-left hover:border-emerald-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            class="admin-property-kpi text-left transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Approved Properties</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              <span class="admin-property-kpi-icon" aria-hidden="true"><x-icon name="check-circle" /></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricApproved" class="font-heading text-2xl font-bold text-emerald-700 tabular-nums">{{ $statistics['approved_properties'] }}</span>
@@ -814,11 +884,11 @@
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'Available')"
-            class="surface-card text-left hover:border-blue-300 p-4 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-600"
+            class="admin-property-kpi text-left transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
           >
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Available Listings</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+              <span class="admin-property-kpi-icon" aria-hidden="true"><x-icon name="layers" /></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricAvailable" class="font-heading text-2xl font-bold text-blue-700 tabular-nums">{{ $statistics['available_listings'] }}</span>
@@ -830,11 +900,11 @@
           <button
             type="button"
             onclick="quickFilterMetric('ALL', 'SOLD_OR_RENTED')"
-            class="col-span-2 sm:col-span-1 surface-card text-left hover:border-slate-400 p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus focus-visible:ring-offset-2"
+            class="admin-property-kpi col-span-2 text-left transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 sm:col-span-1"
           >
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-semantic-text-muted">Sold / Rented</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+              <span class="admin-property-kpi-icon" aria-hidden="true"><x-icon name="handshake" /></span>
             </div>
             <div class="mt-2.5 flex items-baseline justify-between">
               <span id="metricClosed" class="font-heading text-2xl font-bold text-luxe-primary tabular-nums">{{ $statistics['closed_listings'] }}</span>
@@ -844,7 +914,7 @@
         </section>
 
         <!-- Primary Operational Surface: Filtering Toolbar + Property Table -->
-        <section class="surface-card overflow-hidden">
+        <section class="admin-property-table surface-card overflow-hidden">
           <!-- Search and 6-Dimension Filtering Toolbar -->
           <form id="propertyFiltersForm" method="GET" action="{{ route('role.property-management') }}">
           <div class="p-4 border-b border-semantic-border bg-semantic-page/70 space-y-3">

@@ -4,20 +4,29 @@
 @section('description', 'Manage the people and organizations associated with property records.')
 
 @section('content')
-<section aria-labelledby="owners-heading" class="space-y-5">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h2 id="owners-heading" class="text-xl font-semibold tracking-tight text-slate-900">Owners</h2>
-            <p class="mt-1 text-sm text-slate-500">{{ number_format($owners->total()) }} owner records</p>
-        </div>
+<style>
+    .owner-management { --owner-border:#2b3a50; --owner-muted:#9aabc0; border-radius:1.25rem; background:#0b1427; padding:1.5rem; color:#f8fafc; }
+    .owner-management .owner-panel { overflow:hidden; border:1px solid var(--owner-border); border-radius:1rem; background:linear-gradient(145deg,#172438,#121e31); box-shadow:0 12px 28px rgba(2,6,23,.22); }
+    .owner-management .owner-panel thead { background:#1d2b41; color:#c3cfdd; }
+    .owner-management .owner-panel tbody { color:#e2e8f0; }
+    .owner-management .owner-panel tbody tr { border-color:var(--owner-border); }
+    .owner-management .owner-panel tbody tr:hover { background:#1d2b41; }
+    .owner-management .owner-panel .owner-primary { color:#f8fafc; }
+    .owner-management .owner-panel .owner-muted { color:var(--owner-muted); }
+    .owner-management .owner-panel .owner-property-count { border:1px solid #315782; background:#1b385c; color:#a9d1ff; }
+    @media(max-width:640px) { .owner-management { padding:1rem; } }
+</style>
+
+<section class="owner-management space-y-6">
+    <div class="flex flex-wrap items-center justify-end gap-4">
         <a href="{{ route('role.owners.create') }}" class="btn-primary">
             <x-icon name="plus" class="h-4 w-4" />
-            Add owner
+            Add Owner
         </a>
     </div>
 
     @if ($errors->any())
-        <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div role="alert" class="rounded-xl border border-rose-300/30 bg-rose-950/40 px-4 py-3 text-sm text-rose-100">
             <ul class="list-inside list-disc space-y-1">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -27,43 +36,44 @@
     @endif
 
     @if (($activeRole ?? null)?->name === 'Agent')
-        <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p class="rounded-xl border border-amber-300/30 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
             Owners can be created and viewed by Agents. Editing is Admin-only because the current owner records do not identify their creator.
         </p>
     @endif
 
-    <div class="surface-card overflow-hidden">
+    <section aria-labelledby="owner-records-heading" class="owner-panel">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 px-5 py-4">
+            <div>
+                <h3 id="owner-records-heading" class="font-heading text-base font-semibold text-white">Owner Records</h3>
+                <p class="mt-1 text-sm text-slate-400">Contact details and property associations.</p>
+            </div>
+            <span class="rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">{{ number_format($owners->total()) }} total</span>
+        </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[42rem] text-left text-sm">
-                <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <table class="w-full min-w-[48rem] text-left text-sm">
+                <thead class="border-b border-slate-700 text-xs uppercase tracking-wider">
                     <tr>
-                        <th scope="col" class="px-5 py-3">Owner</th>
-                        <th scope="col" class="px-5 py-3">Phone</th>
-                        <th scope="col" class="px-5 py-3">Email</th>
-                        <th scope="col" class="px-5 py-3">Properties</th>
-                        <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                        <th scope="col" class="px-5 py-3.5">Owner Details</th>
+                        <th scope="col" class="px-5 py-3.5">Phone</th>
+                        <th scope="col" class="px-5 py-3.5">Email</th>
+                        <th scope="col" class="px-5 py-3.5">Owned Properties</th>
+                        <th scope="col" class="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-700/80">
                     @forelse ($owners as $owner)
-                        <tr>
-                            <th scope="row" class="px-5 py-4 font-medium text-slate-900">{{ $owner->name }}</th>
-                            <td class="px-5 py-4 text-slate-600">{{ $owner->phone ?: '—' }}</td>
-                            <td class="px-5 py-4 text-slate-600">{{ $owner->email ?: '—' }}</td>
-                            <td class="px-5 py-4 text-slate-600">{{ $owner->properties_count }}</td>
+                        <tr class="transition-colors">
+                            <th scope="row" class="owner-primary px-5 py-4 font-semibold">{{ $owner->name }}</th>
+                            <td class="owner-muted px-5 py-4">{{ $owner->phone ?: '—' }}</td>
+                            <td class="owner-muted px-5 py-4">{{ $owner->email ?: '—' }}</td>
                             <td class="px-5 py-4">
-                                <div class="flex items-center justify-end gap-3">
+                                <span class="owner-property-count inline-flex min-w-10 items-center justify-center rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">{{ number_format($owner->properties_count) }}</span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="flex items-center justify-end gap-2">
                                     @can('update', $owner)
-                                        <a
-                                            href="{{ route('role.owners.edit', ['owner' => $owner]) }}"
-                                            title="Edit"
-                                            aria-label="Edit"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 transition-colors hover:bg-blue-100"
-                                        >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 1 1 3 3l-1.651 1.651m-3-3 3 3M3.75 21l3.75-.75 11.25-11.25-3-3L4.5 17.25 3.75 21Z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5v5.25A2.25 2.25 0 0 1 17.25 21H6.75A2.25 2.25 0 0 1 4.5 18.75V6.75A2.25 2.25 0 0 1 6.75 4.5H12" />
-                                            </svg>
+                                        <a href="{{ route('role.owners.edit', ['owner' => $owner]) }}" title="Edit" aria-label="Edit {{ $owner->name }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-amber-300/30 bg-amber-400/10 text-amber-200 transition-colors hover:bg-amber-400/20">
+                                            <x-icon name="pencil" class="h-4 w-4" />
                                         </a>
                                     @endcan
                                     @can('delete', $owner)
@@ -71,15 +81,8 @@
                                             <form method="POST" action="{{ route('role.owners.destroy', ['owner' => $owner]) }}" onsubmit="return confirm('Delete this owner record?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button
-                                                    type="submit"
-                                                    title="Delete owner"
-                                                    aria-label="Delete {{ $owner->name }}"
-                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"
-                                                >
-                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5m-14.25 0 .75 13.5h10.5l.75-13.5m-8.25 0V4.5h4.5v2.25m-3 3.75v6m3-6v6" />
-                                                    </svg>
+                                                <button type="submit" title="Delete owner" aria-label="Delete {{ $owner->name }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-300/30 bg-rose-400/10 text-rose-200 transition-colors hover:bg-rose-400/20">
+                                                    <x-icon name="trash-2" class="h-4 w-4" />
                                                 </button>
                                             </form>
                                         @else
@@ -91,15 +94,15 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-12 text-center text-slate-500">No owners have been added yet.</td>
+                            <td colspan="5" class="px-5 py-12 text-center text-slate-400">No owners have been added yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if ($owners->hasPages())
-            <div class="border-t border-slate-100 px-5 py-4">{{ $owners->links() }}</div>
+            <div class="border-t border-slate-700 px-5 py-4">{{ $owners->links() }}</div>
         @endif
-    </div>
+    </section>
 </section>
 @endsection
