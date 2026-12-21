@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\PublicHomeController;
 use App\Http\Controllers\Web\ConsultationRequestController;
+use App\Http\Controllers\Web\PropertyMandateSubmissionController;
 use App\Http\Controllers\Web\PublicAgentImageController;
 use App\Http\Controllers\Web\AgencyProfileImageController;
 use App\Http\Controllers\Web\PublicPropertyImageController;
@@ -66,6 +67,9 @@ Route::get('/agency/profile-image', AgencyProfileImageController::class)
 Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
     ->name('consultation-requests.store')
     ->middleware('throttle:10,1');
+Route::post('/property-mandate-submissions', [PropertyMandateSubmissionController::class, 'store'])
+    ->name('property-mandate-submissions.store')
+    ->middleware('throttle:5,1');
 
 Route::get('/public/properties/{property}/images/{media}', [PublicPropertyImageController::class, 'show'])
     ->whereNumber('property')

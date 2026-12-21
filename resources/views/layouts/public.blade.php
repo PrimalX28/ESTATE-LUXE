@@ -36,13 +36,17 @@
             @yield('content')
         </main>
 
-        <footer class="border-t border-slate-200 bg-slate-50">
-            <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-                <p class="font-medium text-slate-700">{{ $agencyName }}</p>
-                <p>User management and role-based access control.</p>
-                <p>&copy; {{ now()->year }} {{ $agencyName }}</p>
-            </div>
-        </footer>
+        @hasSection('public-footer')
+            @yield('public-footer')
+        @else
+            <footer class="border-t border-slate-200 bg-slate-50">
+                <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+                    <p class="font-medium text-slate-700">{{ $agencyName }}</p>
+                    <p>User management and role-based access control.</p>
+                    <p>&copy; {{ now()->year }} {{ $agencyName }}</p>
+                </div>
+            </footer>
+        @endif
     </div>
 @include('components.property-card-gallery-script')
 </body>

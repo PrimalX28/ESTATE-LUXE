@@ -32,7 +32,7 @@
         <div class="flex flex-wrap items-center gap-4" x-data="{ preview: null }">
             @php
                 $profileMedia = $user->profileImage();
-                $imageVersion = $profileMedia ? sha1($profileMedia->url) : null;
+                $imageVersion = $profileMedia ? sha1($profileMedia->file_path) : null;
             @endphp
 
             @if ($profileMedia)

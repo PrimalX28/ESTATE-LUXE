@@ -1090,6 +1090,7 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get($assignUrl)
             ->assertOk()
             ->assertSee($assignStoreUrl, false)
+            ->assertSee($managementUrl, false)
             ->assertSee($firstAgent->email);
 
         $this->actingAs($admin)
@@ -1165,7 +1166,9 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee('name="_method" value="PUT"', false)
             ->assertSee('name="images[]"', false)
             ->assertSee('id="property-image-dropzone"', false)
+            ->assertSee('id="additional-property-image-previews"', false)
             ->assertSee('Drag and drop property images here')
+            ->assertSee('click Save changes below to add them')
             ->assertSee('Browse Files')
             ->assertDontSee('name="image"', false)
             ->assertDontSee('New Image Preview')
@@ -2650,7 +2653,7 @@ class PropertyCreationWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])
             ->delete(route('properties.assign.destroy', ['id' => $propertyA->id]))
-            ->assertRedirect();
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
 
         $this->actingAs($agentA)
             ->withSession(['active_role_id' => $agentARole->id])

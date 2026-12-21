@@ -376,6 +376,12 @@
         color: #047857;
     }
 
+    .customer-workspace .cw-badge-info {
+        border-color: #BFDBFE;
+        background: #EFF6FF;
+        color: #1D4ED8;
+    }
+
     .customer-workspace .cw-badge-warning {
         border-color: #FDE68A;
         background: #FFFBEB;

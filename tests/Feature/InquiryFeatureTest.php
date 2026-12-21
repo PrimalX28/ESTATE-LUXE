@@ -12,9 +12,11 @@ use App\Models\InquiryMessage;
 use App\Models\InquiryStatusHistory;
 use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
+use App\Models\PropertyType;
 use App\Models\Role;
 use App\Models\State;
 use App\Models\Township;
@@ -205,12 +207,31 @@ class InquiryFeatureTest extends TestCase
         $agent = $this->createUserWithRole('Agent');
         $customer = $this->createUserWithRole(CustomerRole::NAME);
         $otherCustomer = $this->createUserWithRole(CustomerRole::NAME);
+        $agent->update(['phone' => '555-0199']);
         $customer->update(['phone' => '555-0134']);
         Storage::fake('private');
 
         $assignedInquiry = $this->createInquiry($customer);
         $property = $assignedInquiry->propertyListing->property;
+        $propertyType = PropertyType::create([
+            'property_category_id' => $property->category_id,
+            'name' => 'Condominium',
+            'slug' => 'condominium-' . Str::lower(Str::random(6)),
+            'is_active' => true,
+        ]);
+        $property->update([
+            'property_type_id' => $propertyType->id,
+            'floor_area' => 1800,
+            'floor_area_unit' => 'sqft',
+        ]);
         $property->update(['created_by' => $agent->id]);
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
         Storage::disk('private')->put('uploads/agent-inquiry.webp', 'test image');
         $property->media()->create([
             'disk' => 'private',
@@ -242,6 +263,17 @@ class InquiryFeatureTest extends TestCase
         $this->assertStringContainsString($customer->name, $content);
         $this->assertStringContainsString($property->title, $content);
         $this->assertStringContainsString($property->address->address_line, $content);
+        $this->assertStringContainsString('"propertyType":"Condominium"', $content);
+        $this->assertStringContainsString('"propertyPrice":"MMK 250,000.00"', $content);
+        $this->assertStringContainsString('"propertyBedrooms":"3"', $content);
+        $this->assertStringContainsString('"propertyBathrooms":"2.5"', $content);
+        $this->assertStringContainsString('"propertyPurpose":"For Sale"', $content);
+        $this->assertStringContainsString('"propertyArea":"1800.00 sqft"', $content);
+        $this->assertStringContainsString('"agentName":"'.$agent->name.'"', $content);
+        $this->assertStringContainsString('"agentEmail":"'.$agent->email.'"', $content);
+        $this->assertStringContainsString('"agentPhone":"555-0199"', $content);
+        $this->assertStringContainsString('**Property Details**', $content);
+        $this->assertStringContainsString('**Your Property Agent\'s Contact Information**', $content);
         $this->assertStringContainsString('555-0134', $content);
         $this->assertStringContainsString('I would like to schedule a property viewing.', $content);
         $this->assertStringContainsString('id="inquiry-customer-reply-modal"', $content);
@@ -657,7 +689,7 @@ class InquiryFeatureTest extends TestCase
         ]);
 
         $subject = 'Re: Property availability';
-        $message = "Dear {$owner->name},\n\nThank you for your interest in our property.\n\nBest regards,\nEstate Luxe Team";
+        $message = "Dear {$owner->name},\n\n**Property Details**\n\nThank you for your interest in our property.\n\nBest regards,\n**Estate Luxe Team**";
 
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
@@ -678,6 +710,7 @@ class InquiryFeatureTest extends TestCase
             return $mail->hasTo($owner->email)
                 && $mail->replySubject === $subject
                 && $mail->replyMessage === $message
+                && str_contains($html, '<strong>Property Details</strong>')
                 && str_contains($html, 'ESTATE')
                 && str_contains($html, 'LUXE')
                 && str_contains($html, e("Dear {$owner->name},"))

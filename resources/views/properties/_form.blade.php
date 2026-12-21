@@ -582,8 +582,14 @@
                         Browse Files
                     </button>
                 </div>
+                <div
+                    id="additional-property-image-previews"
+                    class="hidden grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+                    role="list"
+                    aria-label="Selected property image previews"
+                ></div>
                 <p id="additional-property-images-help" class="text-xs text-semantic-text-muted" role="status" aria-live="polite">
-                    Add up to {{ $galleryRemainingSlots }} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.
+                    Add up to {{ $galleryRemainingSlots }} additional JPG, PNG, or WebP images, up to 5 MB each. Previews appear here; click Save changes below to add them. Existing gallery images will be kept.
                 </p>
                 <div id="additional-property-images-errors" @class(['space-y-1 text-sm text-rose-600', 'hidden' => ! $galleryUploadHasErrors]) role="alert">
                     @foreach ($errors->getMessages() as $field => $messages)

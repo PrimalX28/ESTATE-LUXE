@@ -1333,7 +1333,13 @@
           eyebrow: 'Mandate Submission',
           title: 'List Your Property',
           htmlContent: `
-            <form id="listPropertyForm" class="space-y-4">
+            <form
+              id="listPropertyForm"
+              method="POST"
+              action="{{ route('property-mandate-submissions.store') }}"
+              class="space-y-4"
+            >
+              @csrf
               <p class="text-sm text-muted leading-relaxed">
                 Submit an architectural residence for sale or lease review.
               </p>
@@ -1345,8 +1351,10 @@
                   <input
                     type="text"
                     id="propCity"
+                    name="location"
                     required
-                    placeholder="Lugano, Switzerland"
+                    maxlength="160"
+                    placeholder="Yangon, Myanmar"
                     class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
                   />
                 </div>
@@ -1356,11 +1364,13 @@
                   </label>
                   <select
                     id="propMandateType"
+                    name="tenure"
+                    required
                     class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
                   >
-                    <option value="Sale">Buy / Sale</option>
-                    <option value="Lease">Rent / Lease</option>
-                    <option value="Off-Market">Off-Market</option>
+                    <option value="sale">Buy / Sale</option>
+                    <option value="lease">Rent / Lease</option>
+                    <option value="off_market">Off-Market</option>
                   </select>
                 </div>
               </div>
@@ -1372,7 +1382,9 @@
                   <input
                     type="text"
                     id="propArchitect"
-                    placeholder="Studio Gigon / Guyer"
+                    name="architect"
+                    maxlength="160"
+                    placeholder="Yangon-based architecture firm"
                     class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
                   />
                 </div>
@@ -1383,8 +1395,10 @@
                   <input
                     type="email"
                     id="ownerContact"
+                    name="contact_email"
                     required
-                    placeholder="owner@residence.ch"
+                    maxlength="255"
+                    placeholder="owner@example.com"
                     class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
                   />
                 </div>
@@ -1395,8 +1409,10 @@
                 </label>
                 <textarea
                   id="propNotes"
+                  name="notes"
                   rows="3"
                   required
+                  maxlength="2000"
                   placeholder="Materials, floor area, completion year..."
                   class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
                 ></textarea>
@@ -1408,7 +1424,7 @@
                 >
                   Submit Property
                 </button>
-                <span id="listPropertyStatus" class="text-xs font-medium text-accent" role="status"></span>
+                <span id="listPropertyStatus" class="text-xs font-medium text-accent" role="status" aria-live="polite"></span>
               </div>
             </form>
           `,
@@ -1416,10 +1432,47 @@
 
         const listForm = document.getElementById('listPropertyForm');
         if (listForm) {
-          listForm.addEventListener('submit', (e) => {
+          listForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            document.getElementById('listPropertyStatus').textContent = 'Property submitted for editorial review.';
-            listForm.reset();
+            const status = document.getElementById('listPropertyStatus');
+            const submitButton = listForm.querySelector('button[type="submit"]');
+            status.classList.remove('text-red-600');
+            status.classList.add('text-accent');
+            status.textContent = 'Sending your property submission...';
+            submitButton.disabled = true;
+
+            try {
+              const response = await fetch(listForm.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new FormData(listForm),
+              });
+
+              let result;
+              try {
+                result = await response.json();
+              } catch {
+                throw new Error('Unable to send your submission right now. Please try again.');
+              }
+
+              if (!response.ok) {
+                const validationErrors = Object.values(result.errors || {}).flat();
+                throw new Error(
+                  validationErrors[0] || result.message || 'Unable to send your submission right now.'
+                );
+              }
+
+              status.textContent = result.message;
+              listForm.reset();
+            } catch (error) {
+              status.classList.remove('text-accent');
+              status.classList.add('text-red-600');
+              status.textContent = error instanceof Error
+                ? error.message
+                : 'Unable to send your submission right now. Please try again.';
+            } finally {
+              submitButton.disabled = false;
+            }
           });
         }
       }

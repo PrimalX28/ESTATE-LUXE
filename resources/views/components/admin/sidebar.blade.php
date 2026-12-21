@@ -25,7 +25,7 @@
     <x-slot:header>
         <a href="{{ \App\Support\AdminDashboardAccess::dashboardUrlFor(auth()->user()) }}" aria-label="{{ $agencyName }} Admin Dashboard" class="flex items-center gap-3">
             @if (($agencySetting ?? null)?->profile_image_path)
-                <img src="{{ route('agency.profile-image') }}" alt="" class="h-8 w-8 rounded border border-[#C6A15B]/50 object-cover" aria-hidden="true">
+                <img src="{{ route('agency.profile-image') }}" alt="" class="h-8 w-8 rounded border border-[#C6A15B]/50 bg-white p-0.5 object-contain" aria-hidden="true">
             @else
                 <div class="w-8 h-8 rounded bg-[#1E293B] border border-[#C6A15B]/50 flex items-center justify-center text-[#C6A15B] font-heading font-bold text-sm">
                     EL

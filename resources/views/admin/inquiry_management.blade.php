@@ -668,7 +668,7 @@
                     <textarea
                         id="customer-reply-message"
                         name="message"
-                        rows="9"
+                        rows="17"
                         maxlength="5000"
                         required
                         class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm leading-6 text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20"
@@ -919,6 +919,11 @@
                 $year = $createdAt?->format('Y') ?? now()->format('Y');
                 $purpose = strtolower((string) ($listing?->purpose ?? ''));
                 $propertyLocation = trim((string) ($property?->address?->address_line ?? ''));
+                $propertyArea = $property?->floor_area !== null
+                    ? trim((string) $property->floor_area . ' ' . (string) $property->floor_area_unit)
+                    : ($property?->land_area !== null
+                        ? trim((string) $property->land_area . ' ' . (string) $property->land_area_unit)
+                        : 'Not specified');
                 $canViewProperty = $property && auth()->user()?->can('view', $property);
                 $hasPropertyImage = $canViewProperty && ($property?->media?->isNotEmpty() ?? false);
                 return [
@@ -936,6 +941,7 @@
                             ])
                             : null,
                     'propertyTitle' => $property?->title ?? 'Property unavailable',
+                    'propertyType' => $property?->propertyType?->name ?? $property?->category?->name ?? 'Not specified',
                     'propertyDetailsUrl' => $canViewProperty
                         ? route('properties.show', ['id' => $property->id])
                         : null,
@@ -943,10 +949,18 @@
                         ? $propertyLocation
                         : ($isAdminInquiryView ? 'Location unavailable' : ''),
                     'propertyPurpose' => $purpose === 'rent' ? 'For Rent' : ($purpose === 'sale' ? 'For Sale' : ''),
+                    'propertyPrice' => $listing && $listing->price !== null
+                        ? trim(($listing->currency ?: '') . ' ' . number_format((float) $listing->price, 2))
+                        : 'Not specified',
+                    'propertyBedrooms' => $property?->bedrooms !== null ? (string) $property->bedrooms : 'Not specified',
+                    'propertyBathrooms' => $property?->bathrooms !== null ? (string) $property->bathrooms : 'Not specified',
+                    'propertyArea' => $propertyArea,
                     'propertyImage' => $hasPropertyImage ? route('properties.image', $property->id) : null,
                     'listingCurrency' => $listing?->currency ?? 'MMK',
                     'agentId' => $inquiry->currentAssignment?->agent_id,
                     'agentName' => $inquiry->currentAssignment?->agent?->name,
+                    'agentEmail' => $inquiry->currentAssignment?->agent?->email,
+                    'agentPhone' => $inquiry->currentAssignment?->agent?->phone,
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
                     'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
                     'activeAppointmentId' => $activeAppointment?->id,
@@ -1857,7 +1871,7 @@
                 : defaultSubject.slice(0, 255);
             messageInput.value = preserveDraft
                 ? @json(old('message', ''))
-                : `Dear ${inquiry.customerName || 'Customer'},\n\nThank you for your interest in our property.\n\nBest regards,\nEstate Luxe Team`;
+                : `Dear ${inquiry.customerName || 'Customer'},\n\nThank you for your interest in our property!\n\nWe are pleased to provide you with the property information below:\n\n**Property Details**\n- Property Name: ${inquiry.propertyTitle || 'Property unavailable'}\n- Property Type: ${inquiry.propertyType || 'Not specified'}\n- Location: ${inquiry.propertyLocation || 'Not specified'}\n- Price: ${inquiry.propertyPrice || 'Not specified'}\n- Bedrooms: ${inquiry.propertyBedrooms || 'Not specified'}\n- Bathrooms: ${inquiry.propertyBathrooms || 'Not specified'}\n- Area: ${inquiry.propertyArea || 'Not specified'}\n- Property Status: ${inquiry.propertyPurpose || 'Not specified'}\n\nIf you would like to know more about this property, arrange a viewing, or have any questions, please feel free to contact our property agent directly.\n\n**Your Property Agent's Contact Information**\n- Agent Name: ${inquiry.agentName || 'Not assigned'}\n- Email: ${inquiry.agentEmail || 'Not available'}\n- Phone: ${inquiry.agentPhone || 'Not available'}\n\nOur agent will be happy to assist you and provide any additional information you need.\n\nThank you for choosing Estate Luxe. We look forward to assisting you!\n\nBest regards,\n**Estate Luxe Team**`;
             inquiryIdInput.value = String(inquiry.id);
             form.action = inquiryCustomerReplyUrl.replace('__INQUIRY_ID__', inquiry.id);
 

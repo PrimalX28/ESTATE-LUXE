@@ -524,7 +524,7 @@ class PropertyController extends Controller
         $this->service->unassignAgent($id);
 
         return redirect()
-            ->route('properties.index')
+            ->route('role.property-management', ['roleSlug' => 'admin'])
             ->with('success', 'Agent unassigned successfully.');
     }
 

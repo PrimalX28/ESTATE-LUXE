@@ -76,6 +76,10 @@ class CustomerAppointmentManagementTest extends TestCase
             'appointment_type' => 'virtual_tour',
             'status' => 'pending',
         ]);
+        $completedAppointment = $this->createAppointment($ownInquiry, [
+            'appointment_type' => 'viewing',
+            'status' => 'completed',
+        ]);
 
         $otherInquiry = $this->createInquiry($otherCustomer, 'Mountain Lodge');
         $this->createAppointment($otherInquiry, [
@@ -93,10 +97,19 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('Not yet assigned')
             ->assertDontSee('Mountain Lodge');
 
+        $this->assertMatchesRegularExpression(
+            '~<span class="cw-badge cw-badge-info">\s*Confirmed\s*</span>~',
+            $response->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '~<span class="cw-badge cw-badge-success">\s*Completed\s*</span>~',
+            $response->getContent()
+        );
+
         $listedIds = $response->viewData('appointments')->pluck('id')->sort()->values()->all();
 
         $this->assertSame(
-            collect([$assignedAppointment->id, $unassignedAppointment->id])->sort()->values()->all(),
+            collect([$assignedAppointment->id, $unassignedAppointment->id, $completedAppointment->id])->sort()->values()->all(),
             $listedIds
         );
     }

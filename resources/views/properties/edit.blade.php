@@ -423,23 +423,94 @@
     (() => {
         const additionalImagesInput = document.getElementById('additional-property-images');
         const additionalImagesHelp = document.getElementById('additional-property-images-help');
+        const additionalImagePreviews = document.getElementById('additional-property-image-previews');
         const imageDropzone = document.getElementById('property-image-dropzone');
         const browseImagesButton = document.getElementById('browse-property-images');
 
         if (additionalImagesInput && additionalImagesHelp) {
             const remainingSlots = Number(additionalImagesInput.dataset.remainingSlots || 0);
+            let previewUrls = [];
+
+            const renderAdditionalImagePreviews = () => {
+                previewUrls.forEach((url) => URL.revokeObjectURL(url));
+                previewUrls = [];
+                additionalImagePreviews?.replaceChildren();
+
+                const files = Array.from(additionalImagesInput.files || []);
+                if (!additionalImagePreviews || files.length === 0) {
+                    additionalImagePreviews?.classList.add('hidden');
+                    return;
+                }
+
+                additionalImagePreviews.classList.remove('hidden');
+
+                files.forEach((file, fileIndex) => {
+                    const card = document.createElement('figure');
+                    card.className = 'overflow-hidden rounded-lg border border-semantic-border bg-white';
+                    card.setAttribute('role', 'listitem');
+
+                    const frame = document.createElement('div');
+                    frame.className = 'relative aspect-[4/3] bg-slate-100';
+
+                    const image = document.createElement('img');
+                    const fallback = document.createElement('div');
+                    const previewUrl = URL.createObjectURL(file);
+
+                    image.src = previewUrl;
+                    image.alt = `Preview of ${file.name}`;
+                    image.className = 'h-full w-full object-cover';
+                    previewUrls.push(previewUrl);
+
+                    fallback.className = 'hidden h-full w-full items-center justify-center p-3 text-center text-xs text-semantic-text-muted';
+                    fallback.textContent = 'Preview unavailable';
+                    image.addEventListener('error', () => {
+                        image.classList.add('hidden');
+                        fallback.classList.remove('hidden');
+                        fallback.classList.add('flex');
+                    }, { once: true });
+
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md border border-semantic-border bg-white/95 text-semantic-text-primary shadow-sm transition-colors hover:bg-rose-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-rose-400';
+                    removeButton.setAttribute('aria-label', `Remove ${file.name}`);
+                    removeButton.textContent = '×';
+                    removeButton.addEventListener('click', () => {
+                        const transfer = new DataTransfer();
+                        Array.from(additionalImagesInput.files || []).forEach((selectedFile, index) => {
+                            if (index !== fileIndex) {
+                                transfer.items.add(selectedFile);
+                            }
+                        });
+
+                        additionalImagesInput.files = transfer.files;
+                        additionalImagesInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+
+                    frame.append(image, fallback, removeButton);
+
+                    const caption = document.createElement('figcaption');
+                    caption.className = 'truncate px-3 py-2 text-xs text-semantic-text-muted';
+                    caption.textContent = file.name;
+                    caption.title = file.name;
+
+                    card.append(frame, caption);
+                    additionalImagePreviews.append(card);
+                });
+            };
 
             additionalImagesInput.addEventListener('change', () => {
+                renderAdditionalImagePreviews();
+
                 const selectedCount = additionalImagesInput.files?.length || 0;
 
                 if (selectedCount > remainingSlots) {
-                    additionalImagesHelp.textContent = `You selected ${selectedCount} images, but only ${remainingSlots} gallery slot${remainingSlots === 1 ? '' : 's'} remain. Remove some selections before saving.`;
+                    additionalImagesHelp.textContent = `You selected ${selectedCount} images, but only ${remainingSlots} gallery slot${remainingSlots === 1 ? '' : 's'} remain. Select fewer images before saving.`;
                     return;
                 }
 
                 additionalImagesHelp.textContent = selectedCount > 0
-                    ? `${selectedCount} image${selectedCount === 1 ? '' : 's'} selected. Existing gallery images will be kept.`
-                    : `Add up to ${remainingSlots} additional JPG, PNG, or WebP images. Each file may be up to 5 MB. Existing gallery images will be kept.`;
+                    ? `${selectedCount} image${selectedCount === 1 ? '' : 's'} selected. Previews appear above; click Save changes below to add them. Existing gallery images will be kept.`
+                    : `Add up to ${remainingSlots} additional JPG, PNG, or WebP images, up to 5 MB each. Previews appear here; click Save changes below to add them. Existing gallery images will be kept.`;
             });
 
             if (imageDropzone && browseImagesButton && !additionalImagesInput.disabled) {

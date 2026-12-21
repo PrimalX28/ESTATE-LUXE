@@ -160,6 +160,8 @@ class SystemSettingsTest extends TestCase
         $this->get(route('role.settings.edit', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee('src="'.route('agency.profile-image').'"', false)
+            ->assertSee('class="h-8 w-8 rounded border border-[#C6A15B]/50 bg-white p-0.5 object-contain"', false)
+            ->assertSee('data-agency-information-logo', false)
             ->assertSee('alt="Current agency profile"', false);
 
         auth()->logout();

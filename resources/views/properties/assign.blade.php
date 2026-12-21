@@ -10,7 +10,7 @@
     <x-crud.page-heading
         title="Assign agent"
         description="Choose an agent to manage this property."
-        :back-url="route('properties.index')"
+        :back-url="route('role.property-management', ['roleSlug' => 'admin'])"
         back-label="Back to properties"
     />
 
@@ -69,7 +69,7 @@
             </div>
 
             <div class="mt-6 flex justify-end gap-3">
-                <a href="{{ route('properties.index') }}" class="btn-secondary">
+                <a href="{{ route('role.property-management', ['roleSlug' => 'admin']) }}" class="btn-secondary">
                     Cancel
                 </a>
 

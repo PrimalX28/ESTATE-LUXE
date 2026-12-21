@@ -14,7 +14,7 @@
     <x-slot:header>
         <a href="{{ route('role.dashboard', ['roleSlug' => $agentRoleSlug]) }}" class="flex min-w-0 items-center gap-3" aria-label="{{ $agencyName }} Agent Dashboard">
             @if (($agencySetting ?? null)?->profile_image_path)
-                <img src="{{ route('agency.profile-image') }}" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-[#C6A15B]/50 object-cover" aria-hidden="true">
+                <img src="{{ route('agency.profile-image') }}" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-[#C6A15B]/50 bg-white p-0.5 object-contain" aria-hidden="true">
             @else
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#C6A15B]/50 bg-[#1E293B] font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-sm font-bold text-[#D2B77E]">EL</span>
             @endif

@@ -59,9 +59,18 @@
                 <div class="absolute -right-36 -top-32 h-[28rem] w-[28rem] rounded-full border border-white/[0.06]"></div>
                 <div class="absolute -right-20 -top-16 h-[22rem] w-[22rem] rounded-full border border-white/[0.08]"></div>
                 <a href="{{ route('home') }}" class="relative z-10 inline-flex w-fit items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500">
-                        <x-icon name="layers" class="h-5 w-5" />
-                    </span>
+                    @if ($agencySetting?->profile_image_path)
+                        <img
+                            src="{{ route('agency.profile-image') }}"
+                            alt=""
+                            aria-hidden="true"
+                            class="h-9 w-9 shrink-0 rounded-lg bg-white p-1 object-contain"
+                        >
+                    @else
+                        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500">
+                            <x-icon name="layers" class="h-5 w-5" />
+                        </span>
+                    @endif
                     <span class="text-sm font-semibold tracking-wide">{{ $agencyName }}</span>
                 </a>
                 <div class="relative z-10 max-w-xl">
@@ -74,9 +83,18 @@
 
             <section class="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
                 <a href="{{ route('home') }}" class="mb-8 inline-flex items-center gap-2.5 lg:hidden">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                        <x-icon name="layers" class="h-[18px] w-[18px]" />
-                    </span>
+                    @if ($agencySetting?->profile_image_path)
+                        <img
+                            src="{{ route('agency.profile-image') }}"
+                            alt=""
+                            aria-hidden="true"
+                            class="h-8 w-8 shrink-0 rounded-lg bg-white p-1 object-contain"
+                        >
+                    @else
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                            <x-icon name="layers" class="h-[18px] w-[18px]" />
+                        </span>
+                    @endif
                     <span class="text-sm font-semibold">{{ $agencyName }}</span>
                 </a>
                 <div class="w-full max-w-[25rem]">

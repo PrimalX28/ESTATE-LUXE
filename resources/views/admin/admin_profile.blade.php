@@ -79,7 +79,7 @@
                             <!-- Admin Avatar -->
                             @if ($profileMedia)
                                 <img
-                                    src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->url) }}"
+                                    src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->file_path) }}"
                                     alt="{{ $user->name }}"
                                     class="w-16 h-16 rounded-full object-cover border-2 border-luxe-accent/60 shrink-0"
                                 >
@@ -134,7 +134,7 @@
                     <div class="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
                         @if ($profileMedia)
                             <img
-                                src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->url) }}"
+                                src="{{ route('profile.image', ['user' => $user]) }}?v={{ sha1($profileMedia->file_path) }}"
                                 alt="{{ $user->name }}"
                                 class="h-20 w-20 shrink-0 rounded-full border-2 border-luxe-accent/60 object-cover"
                             >

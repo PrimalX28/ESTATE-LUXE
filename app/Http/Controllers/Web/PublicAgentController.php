@@ -8,16 +8,20 @@ use App\Models\PropertyAssignment;
 use App\Models\User;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
+use App\Services\AgencySettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class PublicAgentController
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, AgencySettingService $agencySettingService): View
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
         ]);
+
+        $agencySetting = $agencySettingService->get();
+        $request->attributes->set('_public_agency_setting', $agencySetting);
 
         $search = trim((string) ($validated['search'] ?? ''));
         $user = $request->user();
@@ -96,6 +100,7 @@ class PublicAgentController
         return view('agents.index', [
             'agents' => $agents,
             'search' => $search,
+            'agencySetting' => $agencySetting,
             'isGuest' => $isGuest,
             'isCustomer' => $isCustomer,
             'guestEmailSearchAttempt' => $guestEmailSearchAttempt,

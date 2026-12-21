@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
-use App\Models\Appointment;
 use App\Models\AgencySetting;
+use App\Models\Appointment;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
@@ -41,6 +41,69 @@ class PublicAgencyBrandingTest extends TestCase
             ->assertDontSee('ΓÇ', false)
             ->assertDontSee('┬╖', false)
             ->assertDontSee('ΓåÆ', false);
+    }
+
+    public function test_saved_agency_logo_is_used_on_role_recovery_page(): void
+    {
+        $this->saveAgencySetting('Riverside Realty');
+        AgencySetting::query()->whereKey(1)->update([
+            'profile_image_path' => 'agency-profile/agency-logo.png',
+        ]);
+        [$admin] = $this->createUserWithRole('Admin');
+        [$agent] = $this->createUserWithRole('Agent');
+        $agent->forceFill(['is_active' => true])->save();
+
+        $this->actingAs($admin)
+            ->get(route('active-role.recovery'))
+            ->assertOk()
+            ->assertSee('src="'.route('agency.profile-image').'"', false)
+            ->assertSee('Riverside Realty');
+
+        $agentDirectory = $this->get(route('agents.index'))
+            ->assertOk()
+            ->assertSee('src="'.route('agency.profile-image').'"', false)
+            ->assertDontSee('M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6');
+
+        $this->assertSame(
+            3,
+            substr_count($agentDirectory->getContent(), 'src="'.route('agency.profile-image').'"')
+        );
+    }
+
+    public function test_public_navigation_uses_a_fresh_url_for_the_current_profile_image(): void
+    {
+        $customer = User::factory()->create();
+        $profileImage = $customer->media()->create([
+            'disk' => 'private',
+            'file_path' => 'uploads/customer-avatar-old.png',
+            'original_name' => 'customer-avatar-old.png',
+            'mime_type' => 'image/png',
+            'file_size' => 100,
+            'uploaded_by' => $customer->id,
+        ]);
+
+        $oldVersion = sha1($profileImage->file_path);
+        $profileImage->update(['file_path' => 'uploads/customer-avatar-current.png']);
+        $profileImage = $profileImage->fresh();
+        $this->assertNotSame($oldVersion, sha1($profileImage->file_path));
+        $customerRole = Role::query()->firstOrCreate([
+            'name' => 'Customer',
+            'guard_name' => 'web',
+        ]);
+        $customer->assignRole($customerRole);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('agents.index'))
+            ->assertOk()
+            ->assertSee(
+                route('profile.image', ['user' => $customer]).'?v='.sha1($profileImage->file_path),
+                false
+            )
+            ->assertDontSee(
+                route('profile.image', ['user' => $customer]).'?v='.$oldVersion,
+                false
+            );
     }
 
     public function test_public_branding_falls_back_when_agency_settings_are_missing(): void

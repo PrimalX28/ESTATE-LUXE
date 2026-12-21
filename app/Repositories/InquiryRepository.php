@@ -43,13 +43,17 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 
         $query->with([
             'customer:' . (in_array($role, ['Admin', 'Agent'], true) ? 'id,name,email,phone' : 'id,name,email'),
-            'propertyListing.property:' . (in_array($role, ['Admin', 'Agent'], true) ? 'id,title,address_id' : 'id,title'),
-            'currentAssignment.agent:id,name,email',
+            'propertyListing.property:' . (in_array($role, ['Admin', 'Agent'], true)
+                ? 'id,title,address_id,category_id,property_type_id,bedrooms,bathrooms,land_area,land_area_unit,floor_area,floor_area_unit'
+                : 'id,title'),
+            'currentAssignment.agent:id,name,email,phone',
         ]);
 
         if (in_array($role, ['Admin', 'Agent'], true)) {
             $query->with([
                 'propertyListing.property.address:id,address_line',
+                'propertyListing.property.category:id,name',
+                'propertyListing.property.propertyType:id,name',
                 'propertyListing.property.media',
                 'messages' => function ($messageQuery): void {
                     $messageQuery

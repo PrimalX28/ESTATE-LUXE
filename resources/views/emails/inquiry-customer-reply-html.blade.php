@@ -22,7 +22,7 @@
                             <p style="margin:0 0 10px; color:#9A7740; font-size:11px; font-weight:700; letter-spacing:1.4px;">A PERSONAL RESPONSE</p>
                             <h1 style="margin:0 0 22px; color:#111827; font-size:24px; font-weight:600; line-height:1.35;">Thank you for reaching out</h1>
                             <div style="padding:20px 22px; border:1px solid #E7EAF0; border-left:3px solid #C6A15B; border-radius:8px; background-color:#FAFBFC; color:#334155; font-size:15px; line-height:1.75;">
-                                {!! nl2br(e($replyMessage)) !!}
+                                {!! nl2br(preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', e($replyMessage))) !!}
                             </div>
                         </td>
                     </tr>

@@ -12,6 +12,22 @@ class PublicAgentDirectoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_agent_directory_uses_its_luxury_footer(): void
+    {
+        $this->get(route('agents.index'))
+            ->assertOk()
+            ->assertSee('agent-directory-footer', false)
+            ->assertSee('ESTATE LUXE NETWORK • Premium Realty')
+            ->assertSee('Authorized Member Network • Secure access')
+            ->assertSee('PRIVACY POLICY')
+            ->assertSee('TERMS OF SERVICE')
+            ->assertSee('Back to Top')
+            ->assertSee('aria-label="LinkedIn"', false)
+            ->assertSee('aria-label="Instagram"', false)
+            ->assertSee('aria-label="Contact Estate Luxe"', false)
+            ->assertDontSee('User management and role-based access control.');
+    }
+
     public function test_agent_directory_displays_profile_image_and_falls_back_to_initials(): void
     {
         Storage::fake('private');

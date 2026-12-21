@@ -351,6 +351,12 @@
             color: #8C7041;
         }
 
+        .agent-directory .ad-mark img {
+            width: 25px;
+            height: 25px;
+            object-fit: contain;
+        }
+
         .agent-directory .ad-metrics {
             display: grid;
             align-content: start;
@@ -457,6 +463,118 @@
             text-decoration: underline;
         }
 
+        .agent-directory-footer {
+            border-top: 1px solid #E6E1D8;
+            background: #FAF8F4;
+            color: #475569;
+        }
+
+        .agent-directory-footer .ad-footer-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .agent-directory-footer .ad-footer-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: #1E293B;
+            text-decoration: none;
+        }
+
+        .agent-directory-footer .ad-footer-brand img {
+            width: auto;
+            max-width: 2.75rem;
+            height: 1.75rem;
+            object-fit: contain;
+            color: #A98243;
+        }
+
+        .agent-directory-footer .ad-footer-wordmark {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 0.92rem;
+            letter-spacing: 0.18em;
+        }
+
+        .agent-directory-footer .ad-footer-subtitle,
+        .agent-directory-footer .ad-footer-label {
+            margin: 0.45rem 0 0;
+            color: #817B70;
+            font-size: 0.65rem;
+            letter-spacing: 0.045em;
+        }
+
+        .agent-directory-footer .ad-footer-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.55rem 1rem;
+        }
+
+        .agent-directory-footer .ad-footer-nav a {
+            color: #5F5B54;
+            font-size: 0.61rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-decoration: none;
+            transition: color 160ms ease;
+        }
+
+        .agent-directory-footer .ad-footer-nav a:hover,
+        .agent-directory-footer .ad-footer-nav a:focus-visible,
+        .agent-directory-footer .ad-footer-socials a:hover,
+        .agent-directory-footer .ad-footer-socials a:focus-visible {
+            color: #A98243;
+        }
+
+        .agent-directory-footer .ad-footer-center {
+            text-align: center;
+        }
+
+        .agent-directory-footer .ad-footer-right {
+            display: grid;
+            justify-items: end;
+            gap: 0.4rem;
+        }
+
+        .agent-directory-footer .ad-footer-copyright {
+            margin: 0;
+            color: #817B70;
+            font-size: 0.59rem;
+            letter-spacing: 0.09em;
+            text-align: right;
+        }
+
+        .agent-directory-footer .ad-footer-back-to-top {
+            border: 0;
+            background: transparent;
+            color: #6B6253;
+            padding: 0;
+            font: inherit;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: color 160ms ease;
+        }
+
+        .agent-directory-footer .ad-footer-back-to-top:hover,
+        .agent-directory-footer .ad-footer-back-to-top:focus-visible {
+            color: #A98243;
+        }
+
+        .agent-directory-footer .ad-footer-socials {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .agent-directory-footer .ad-footer-socials a {
+            display: inline-flex;
+            color: #777166;
+            transition: color 160ms ease;
+        }
+
         @media (max-width: 980px) {
             .agent-directory .ad-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -513,6 +631,25 @@
 
             .agent-directory .ad-actions {
                 padding: 0 18px 18px;
+            }
+
+            .agent-directory-footer .ad-footer-grid {
+                grid-template-columns: 1fr;
+                justify-items: center;
+                gap: 1.15rem;
+                text-align: center;
+            }
+
+            .agent-directory-footer .ad-footer-right {
+                justify-items: center;
+            }
+
+            .agent-directory-footer .ad-footer-copyright {
+                text-align: center;
+            }
+
+            .agent-directory-footer .ad-footer-nav {
+                gap: 0.7rem 1rem;
             }
         }
     </style>
@@ -642,9 +779,13 @@
                                 </div>
 
                                 <span class="ad-mark" aria-label="Estate Luxe agency">
-                                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                                        <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" />
-                                    </svg>
+                                    @if ($agencySetting?->profile_image_path)
+                                        <img src="{{ route('agency.profile-image') }}" alt="" aria-hidden="true">
+                                    @else
+                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                            <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" />
+                                        </svg>
+                                    @endif
                                 </span>
                             </div>
 
@@ -703,4 +844,64 @@
             @endif
         </section>
     </main>
+@endsection
+
+@section('public-footer')
+    <footer class="agent-directory-footer">
+        <div class="mx-auto max-w-6xl px-6 py-6">
+            <div class="ad-footer-grid">
+                <div>
+                    <a href="{{ route('home') }}" class="ad-footer-brand" aria-label="Estate Luxe home">
+                        @if ($agencySetting?->profile_image_path)
+                            <img src="{{ route('agency.profile-image') }}" alt="" aria-hidden="true">
+                        @endif
+                        <span class="ad-footer-wordmark">ESTATE LUXE</span>
+                    </a>
+                    <p class="ad-footer-subtitle">ESTATE LUXE NETWORK • Premium Realty</p>
+                </div>
+
+                <div class="ad-footer-center">
+                    <nav class="ad-footer-nav" aria-label="Footer navigation">
+                        <a href="{{ route('agents.index') }}">AGENTS</a>
+                        <a href="{{ route('home') }}#properties">PROPERTIES</a>
+                        <a href="{{ route('home') }}#about">RESOURCES</a>
+                        <a href="{{ route('home') }}#privacy-policy">PRIVACY POLICY</a>
+                        <a href="{{ route('home') }}#terms-of-service">TERMS OF SERVICE</a>
+                        <a href="{{ route('home') }}#contact">CONTACT</a>
+                    </nav>
+                    <p class="ad-footer-label">Authorized Member Network • Secure access</p>
+                </div>
+
+                <div class="ad-footer-right">
+                    <p class="ad-footer-copyright">© 2026 ESTATE LUXE NETWORK. ALL RIGHTS RESERVED.</p>
+                    <button
+                        type="button"
+                        class="ad-footer-back-to-top"
+                        onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+                    >Back to Top ↑</button>
+                    <div class="ad-footer-socials" aria-label="Social and contact links">
+                        <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 9v11M4 4.5v.1M9 20v-6.2a4 4 0 0 1 8 0V20M9 10v10" />
+                                <circle cx="4" cy="4.5" r="1" />
+                            </svg>
+                        </a>
+                        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="5" />
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M17.5 6.5h.01" />
+                            </svg>
+                        </a>
+                        <a href="{{ route('home') }}#contact" aria-label="Contact Estate Luxe">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                <path d="m4 7 8 6 8-6" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
 @endsection

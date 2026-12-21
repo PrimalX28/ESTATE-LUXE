@@ -82,10 +82,20 @@
         <section id="agency-profile" class="scroll-mt-28 overflow-hidden rounded-xl border border-luxe-border bg-luxe-card shadow-sm">
             <div class="border-b border-luxe-border px-5 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-luxe-border bg-luxe-primary text-luxe-accent shadow-sm">
-                        <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1" />
-                        </svg>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center text-luxe-accent">
+                        @if ($setting->profile_image_path)
+                            <img
+                                data-agency-information-logo
+                                src="{{ route('agency.profile-image') }}"
+                                alt=""
+                                aria-hidden="true"
+                                class="h-10 w-10 object-contain"
+                            >
+                        @else
+                            <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1M9 13h1m4 0h1M9 17h1m4 0h1" />
+                            </svg>
+                        @endif
                     </span>
                     <div>
                         <h2 class="font-heading text-base font-semibold text-luxe-primary">Agency Information</h2>

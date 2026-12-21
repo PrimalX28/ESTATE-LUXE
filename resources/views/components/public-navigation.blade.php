@@ -5,6 +5,7 @@
   ====================================================================== -->
   @php
     $navbarUser = auth()->user();
+    $navbarProfileImage = $navbarUser?->profileImage();
     $navbarActiveRole = isset($activeRole) && $activeRole instanceof \App\Models\Role
         ? $activeRole
         : ($navbarUser
@@ -195,8 +196,8 @@
                 class="flex cursor-pointer list-none items-center gap-1 rounded-full p-1 text-primary transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-primary/15 bg-primary/[0.04] text-primary">
-                  @if ($navbarUser->profileImage())
-                    <img src="{{ route('profile.image', ['user' => $navbarUser]) }}" alt="" class="h-full w-full object-cover" aria-hidden="true">
+                  @if ($navbarProfileImage)
+                      <img src="{{ route('profile.image', ['user' => $navbarUser]) }}?v={{ sha1($navbarProfileImage->file_path) }}" alt="" class="h-full w-full object-cover" aria-hidden="true">
                   @else
                     <x-icon name="user-round" class="h-5 w-5" />
                   @endif
