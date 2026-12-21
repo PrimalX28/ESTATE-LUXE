@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\AgencySetting;
 use App\Models\Country;
 use App\Models\District;
+use App\Models\Feature;
 use App\Models\Media;
 use App\Models\Property;
 use App\Models\PropertyAssignment;
@@ -34,6 +35,40 @@ use Tests\TestCase;
 class PropertyCreationWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_active_features_render_in_the_add_form_and_are_saved_with_the_property(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $this->createUserWithRoles('Agent');
+        $feature = Feature::query()->create([
+            'name' => 'EV Charging',
+            'description' => 'Dedicated electric vehicle charging.',
+            'is_active' => true,
+        ]);
+        $addPropertyUrl = route('role.add-property', ['roleSlug' => 'admin']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($addPropertyUrl)
+            ->assertOk()
+            ->assertSee('name="features[]"', false)
+            ->assertSee('value="'.$feature->id.'"', false)
+            ->assertSee('EV Charging');
+
+        $payload = $this->validPayload();
+        $payload['features'] = [$feature->id];
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect(route('role.property-management', ['roleSlug' => 'admin']));
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $this->assertDatabaseHas('property_features', [
+            'property_id' => $property->id,
+            'feature_id' => $feature->id,
+        ]);
+    }
 
     public function test_agent_creation_uses_server_controlled_values_and_listing_details(): void
     {

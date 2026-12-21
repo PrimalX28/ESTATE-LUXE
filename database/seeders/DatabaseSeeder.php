@@ -9,6 +9,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(CustomerRoleSeeder::class);
+        $this->call(PropertyFeatureSeeder::class);
 
         if (app()->environment(['local', 'testing'])) {
             $this->call(LocalRbacSeeder::class);

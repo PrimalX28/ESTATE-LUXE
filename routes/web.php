@@ -204,6 +204,15 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->whereNumber('categoryId')
             ->name('property-categories.toggle');
 
+        Route::get('/property-features', [PropertyController::class, 'featureManagement'])
+            ->name('property-features.index');
+        Route::put('/property-features/{featureId}', [PropertyController::class, 'updateFeature'])
+            ->whereNumber('featureId')
+            ->name('property-features.update');
+        Route::patch('/property-features/{featureId}/toggle', [PropertyController::class, 'toggleFeature'])
+            ->whereNumber('featureId')
+            ->name('property-features.toggle');
+
         Route::get('/property-types', [PropertyController::class, 'typeManagement'])
             ->name('property-types.index');
         Route::put('/property-types/{typeId}', [PropertyController::class, 'updateType'])
@@ -476,6 +485,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
 Route::post('/property-categories', [PropertyController::class, 'storeCategory'])
     ->middleware(['auth', 'active.account', 'share.active.role'])
     ->name('property-categories.store');
+
+Route::post('/property-features', [PropertyController::class, 'storeFeature'])
+    ->middleware(['auth', 'active.account', 'share.active.role'])
+    ->name('property-features.store');
 
 Route::post('/property-types', [PropertyController::class, 'storeType'])
     ->middleware(['auth', 'active.account', 'share.active.role'])

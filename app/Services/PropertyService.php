@@ -428,6 +428,7 @@ class PropertyService extends Common
             'currency',
             'listing_status',
         ]);
+        $featureIds = Arr::pull($data, 'features', []);
         unset(
             $data['purpose'],
             $data['price'],
@@ -514,6 +515,7 @@ class PropertyService extends Common
                 $images,
                 $primaryImageIndex,
                 $listingData,
+                $featureIds,
                 &$storedImagePaths,
             ) {
                 $usesInlineAddress = ($isAdmin || $isAgent)
@@ -530,6 +532,7 @@ class PropertyService extends Common
 
                 /** @var Property $property */
                 $property = $this->propertyRepository->create($data);
+                $property->features()->sync($featureIds);
 
                 if ($images !== []) {
                     $storedImagePaths = $this->saveMediaBatch(
@@ -607,6 +610,7 @@ class PropertyService extends Common
         $listingPrices = Arr::pull($data, 'listing_prices', []);
         $submittedMediaIds = Arr::pull($data, 'media_ids');
         $submittedPositions = Arr::pull($data, 'positions', []);
+        $featureIds = Arr::pull($data, 'features');
 
         if (! is_array($images)) {
             throw ValidationException::withMessages([
@@ -643,6 +647,7 @@ class PropertyService extends Common
                 $images,
                 $listingPrices,
                 $galleryOrder,
+                $featureIds,
                 $user,
                 &$storedImagePaths
             ) {
@@ -744,6 +749,9 @@ class PropertyService extends Common
 
                 /** @var Property $updatedProperty */
                 $updatedProperty = parent::update($id, $data);
+                if ($featureIds !== null) {
+                    $updatedProperty->features()->sync($featureIds);
+                }
                 $this->updateListingPrices($property, $listingPrices);
 
                 if ($galleryOrder !== null) {

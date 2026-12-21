@@ -817,6 +817,15 @@
 
             @if (\App\Support\AdminDashboardAccess::hasActiveRole(auth()->user(), 'Admin'))
               <a
+                href="{{ route('role.property-features.index', ['roleSlug' => 'admin']) }}"
+                class="btn-secondary min-h-10 px-3.5 text-xs"
+              >
+                <svg class="w-3.5 h-3.5 text-luxe-accent" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 14.6 9l5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2L9.4 9 12 3.5Z" />
+                </svg>
+                <span>Manage Property Features</span>
+              </a>
+              <a
                 href="{{ route('role.property-categories.index', ['roleSlug' => 'admin']) }}"
                 class="btn-secondary min-h-10 px-3.5 text-xs"
               >

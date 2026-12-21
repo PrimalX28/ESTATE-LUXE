@@ -79,6 +79,7 @@ return [
         'category' => ['label' => 'name'],
         'owner' => ['label' => 'name'],
         'address' => ['label' => 'address_line'],
+        'features' => ['label' => 'name'],
         'eager_load' => [
             'category:id,name',
             'owner:id,name',

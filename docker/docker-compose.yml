@@ -17,6 +17,7 @@ services:
       - ../resources:/var/www/html/backend/resources
       - ../tests:/var/www/html/backend/tests
       - ../storage:/var/www/html/backend/storage
+      - framework_views:/var/www/html/backend/storage/framework/views
       - ../public/build:/var/www/html/backend/public/build:ro
       - ../bootstrap/app.php:/var/www/html/backend/bootstrap/app.php
       - ../bootstrap/providers.php:/var/www/html/backend/bootstrap/providers.php
@@ -120,6 +121,7 @@ services:
 
 volumes:
   db_data:
+  framework_views:
   redis_data:
 
 networks:

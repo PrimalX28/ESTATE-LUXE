@@ -124,6 +124,14 @@ class PropertyServiceRequest extends FormRequest
                 'integer',
                 'min:0',
             ],
+
+            'features' => ['sometimes', 'array'],
+
+            'features.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('features', 'id')->where('is_active', true),
+            ],
         ];
 
         if ($this->isInlineAddressSubmission()) {

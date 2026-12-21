@@ -298,6 +298,7 @@
       ->unique()
       ->sort()
       ->values();
+    $featuredProjects = collect($featuredProperties)->take(2);
     $hasActiveSearchFilters = collect($filters)->contains(fn ($value) => $value !== '' && $value !== null);
   @endphp
 
@@ -417,6 +418,91 @@
         'resetUrl' => route('home') . '#properties',
       ])
     </section>
+
+    @if ($featuredProjects->isNotEmpty())
+      <section id="featuredProjects" class="bg-white py-12 sm:py-16" aria-labelledby="featuredProjectsHeading">
+        <div class="arch-container">
+          <h2 id="featuredProjectsHeading" class="font-display text-2xl font-semibold tracking-[-0.025em] text-primary sm:text-3xl">
+            Featured projects
+          </h2>
+
+          <div class="mt-7 grid grid-cols-1 gap-7 md:grid-cols-2 lg:mx-auto lg:max-w-[1132px]">
+            @foreach ($featuredProjects as $project)
+              @php
+                $projectListings = collect($project['listings'] ?? []);
+                $projectListing = $projectListings->first();
+                $projectPurposes = $projectListings
+                  ->pluck('purpose')
+                  ->filter()
+                  ->map(fn ($purpose) => match (strtolower((string) $purpose)) {
+                    'sale' => 'For sale',
+                    'rent' => 'For rent',
+                    default => $purposeLabel((string) $purpose),
+                  })
+                  ->unique()
+                  ->implode(' · ');
+                $projectPrice = isset($projectListing['price']) && $projectListing['price'] !== ''
+                  ? trim(($projectListing['currency'] ?? '').' '.$formatMetricAmount($projectListing['price']))
+                  : 'Price on request';
+                $projectFacts = collect([
+                  ! empty($project['bedrooms'])
+                    ? $formatPropertyNumber($project['bedrooms']).((float) $project['bedrooms'] === 1.0 ? ' bedroom' : ' bedrooms')
+                    : null,
+                  ! empty($project['bathrooms'])
+                    ? $formatPropertyNumber($project['bathrooms']).((float) $project['bathrooms'] === 1.0 ? ' bathroom' : ' bathrooms')
+                    : null,
+                  ! empty($project['floor_area'])
+                    ? $formatPropertyNumber($project['floor_area']).' '.$formatAreaUnit($project['floor_area_unit'] ?? null)
+                    : null,
+                ])->filter()->implode(' · ');
+                $projectImage = $project['image'] ?? null;
+              @endphp
+
+              <article data-featured-project-card class="overflow-hidden rounded-2xl bg-white shadow-[0_10px_28px_rgba(15,23,42,0.14)] transition-shadow hover:shadow-[0_16px_36px_rgba(15,23,42,0.18)]">
+                <a
+                  href="{{ route('role.properties.show', ['roleSlug' => 'customer', 'property' => $project['property_id']]) }}"
+                  class="group block h-full text-primary no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent"
+                  aria-label="View {{ $project['title'] }}"
+                >
+                  <div class="aspect-[1.94/1] overflow-hidden bg-slate-100 lg:aspect-[2.1/1]">
+                    @if (is_array($projectImage) && filled($projectImage['url'] ?? null))
+                      <img
+                        src="{{ $projectImage['url'] }}"
+                        alt="{{ $projectImage['alt'] ?? $project['title'] }}"
+                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        loading="lazy"
+                        decoding="async"
+                      >
+                    @else
+                      <div class="flex h-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-sm font-medium text-slate-500">
+                        Property image unavailable
+                      </div>
+                    @endif
+                  </div>
+
+                  <div class="p-5 sm:p-6">
+                    <h3 class="font-display text-xl font-semibold leading-snug text-primary sm:text-2xl">
+                      {{ $project['title'] }}
+                    </h3>
+                    <p class="mt-1.5 text-sm text-slate-500">{{ $propertyLocation($project) }}</p>
+                    <p class="mt-2 text-[15px] leading-relaxed text-primary">
+                      {{ $project['category'] ?? 'Property' }}@if ($projectPurposes) · {{ $projectPurposes }}@endif
+                    </p>
+                    <p class="text-[15px] leading-relaxed text-primary">{{ $projectPrice }}</p>
+                    @if ($projectFacts !== '')
+                      <p class="text-[15px] leading-relaxed text-primary">{{ $projectFacts }}</p>
+                    @endif
+                    <p class="mt-3 text-sm leading-relaxed text-slate-500">
+                      Explore photos, pricing, and property details for this home in Myanmar.
+                    </p>
+                  </div>
+                </a>
+              </article>
+            @endforeach
+          </div>
+        </div>
+      </section>
+    @endif
 
     <!-- =====================================================================
          3. MINIMALIST ASYMMETRIC ARCHITECTURAL PORTFOLIO ("DISCOVER PROPERTIES")

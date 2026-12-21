@@ -659,115 +659,33 @@
               </div>
 
               <div class="p-5 sm:p-6">
-                <!-- Blade loop: @@foreach($features as $feature) -->
+                @php
+                  $selectedFeatureIds = array_map('strval', (array) old('features', []));
+                @endphp
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="1" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Air Conditioning</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="2" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Parking</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="3" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Swimming Pool</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="4" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Garden</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="5" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">24/7 Security</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="6" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Balcony</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="7" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Elevator</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="8" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Backup Generator</span>
-                    </div>
-                  </label>
-
-                  <label class="cursor-pointer select-none">
-                    <input type="checkbox" value="9" class="sr-only feature-checkbox" />
-                    <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
-                      <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
-                        <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <span class="text-sm font-medium text-luxe-text">Furnished</span>
-                    </div>
-                  </label>
+                  @forelse ($features as $feature)
+                    <label class="cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        name="features[]"
+                        value="{{ $feature->id }}"
+                        @checked(in_array((string) $feature->id, $selectedFeatureIds, true))
+                        class="sr-only feature-checkbox"
+                      />
+                      <div class="feature-card flex items-center gap-3 p-3.5 rounded-lg border border-luxe-border hover:border-slate-300 transition-colors">
+                        <span class="feature-check-box w-4 h-4 rounded border border-slate-300 flex items-center justify-center shrink-0 transition-colors">
+                          <svg class="w-3 h-3 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        </span>
+                        <span class="text-sm font-medium text-luxe-text">{{ $feature->name }}</span>
+                      </div>
+                    </label>
+                  @empty
+                    <p class="text-sm text-luxe-muted sm:col-span-2 lg:col-span-3">
+                      No active property features yet. An Admin can add features from Property Management.
+                    </p>
+                  @endforelse
                 </div>
               </div>
             </section>

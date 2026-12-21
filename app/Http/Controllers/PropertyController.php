@@ -9,6 +9,7 @@ use App\Models\PropertyType;
 use App\Models\AgencySetting;
 use App\Models\Address;
 use App\Models\Country;
+use App\Models\Feature;
 use App\Models\Media;
 use App\Models\User;
 use App\Services\PropertyService;
@@ -130,6 +131,10 @@ class PropertyController extends Controller
                 ->all() : [],
 
             'countries' => Country::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'features' => Feature::query()
+                ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ]);
@@ -323,6 +328,83 @@ class PropertyController extends Controller
         return back()->with('success', $category->is_active
             ? 'Property category activated.'
             : 'Property category deactivated.');
+    }
+
+    public function storeFeature(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', 'unique:features,name'],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        Feature::query()->create([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Property feature created.');
+    }
+
+    public function featureManagement(Request $request)
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $features = Feature::query()
+            ->withCount('properties')
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.property_features', compact('features'));
+    }
+
+    public function updateFeature(Request $request, string $roleSlug, string $featureId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $feature = Feature::query()->findOrFail($featureId);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', Rule::unique('features', 'name')->ignore($feature->id)],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $feature->update($validated);
+
+        return back()->with('success', 'Property feature updated.');
+    }
+
+    public function toggleFeature(Request $request, string $roleSlug, string $featureId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User
+            && AdminDashboardAccess::hasActiveRole($user, 'Admin'),
+            403
+        );
+
+        $feature = Feature::query()->findOrFail($featureId);
+        $feature->update(['is_active' => ! $feature->is_active]);
+
+        return back()->with('success', $feature->is_active
+            ? 'Property feature activated.'
+            : 'Property feature deactivated.');
     }
 
     public function storeType(Request $request): RedirectResponse
