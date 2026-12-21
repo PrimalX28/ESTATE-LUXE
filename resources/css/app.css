@@ -819,3 +819,136 @@ html[data-theme="dark"] body {
         text-align: center;
     }
 }
+
+.estate-network-footer {
+    border-top: 1px solid #E6E1D8;
+    background: #FAF8F4;
+    color: #475569;
+}
+
+.network-footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.network-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: #1E293B;
+    text-decoration: none;
+}
+
+.network-footer-brand img {
+    width: auto;
+    max-width: 2.75rem;
+    height: 1.75rem;
+    object-fit: contain;
+    color: #A98243;
+}
+
+.network-footer-wordmark {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.92rem;
+    letter-spacing: 0.18em;
+}
+
+.network-footer-subtitle,
+.network-footer-label {
+    margin: 0.45rem 0 0;
+    color: #817B70;
+    font-size: 0.65rem;
+    letter-spacing: 0.045em;
+}
+
+.network-footer-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.55rem 1rem;
+}
+
+.network-footer-nav a {
+    color: #5F5B54;
+    font-size: 0.61rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    transition: color 160ms ease;
+}
+
+.network-footer-nav a:hover,
+.network-footer-nav a:focus-visible,
+.network-footer-socials a:hover,
+.network-footer-socials a:focus-visible {
+    color: #A98243;
+}
+
+.network-footer-center {
+    text-align: center;
+}
+
+.network-footer-right {
+    display: grid;
+    justify-items: end;
+    gap: 0.4rem;
+}
+
+.network-footer-copyright {
+    margin: 0;
+    color: #817B70;
+    font-size: 0.59rem;
+    letter-spacing: 0.09em;
+    text-align: right;
+}
+
+.network-footer-back-to-top {
+    border: 0;
+    background: transparent;
+    color: #6B6253;
+    padding: 0;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: color 160ms ease;
+}
+
+.network-footer-back-to-top:hover,
+.network-footer-back-to-top:focus-visible {
+    color: #A98243;
+}
+
+.network-footer-socials {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.network-footer-socials a {
+    display: inline-flex;
+    color: #777166;
+    transition: color 160ms ease;
+}
+
+@media (max-width: 640px) {
+    .network-footer-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 1.15rem;
+        text-align: center;
+    }
+
+    .network-footer-right {
+        justify-items: center;
+    }
+
+    .network-footer-copyright {
+        text-align: center;
+    }
+
+    .network-footer-nav {
+        gap: 0.7rem 1rem;
+    }
+}

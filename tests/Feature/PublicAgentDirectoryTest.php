@@ -16,7 +16,7 @@ class PublicAgentDirectoryTest extends TestCase
     {
         $this->get(route('agents.index'))
             ->assertOk()
-            ->assertSee('agent-directory-footer', false)
+            ->assertSee('estate-network-footer', false)
             ->assertSee('ESTATE LUXE NETWORK • Premium Realty')
             ->assertSee('Authorized Member Network • Secure access')
             ->assertSee('PRIVACY POLICY')
@@ -24,7 +24,7 @@ class PublicAgentDirectoryTest extends TestCase
             ->assertSee('Back to Top')
             ->assertSee('aria-label="LinkedIn"', false)
             ->assertSee('aria-label="Instagram"', false)
-            ->assertSee('aria-label="Contact Estate Luxe"', false)
+            ->assertSee('aria-label="Contact ESTATE LUXE"', false)
             ->assertDontSee('User management and role-based access control.');
     }
 
