@@ -285,6 +285,7 @@
             </main>
         </div>
     </div>
+    @yield('page-footer')
     @yield('scripts')
     @include('components.recaptcha-script')
 @include('components.property-card-gallery-script')

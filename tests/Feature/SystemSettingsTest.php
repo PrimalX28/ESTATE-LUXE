@@ -51,7 +51,9 @@ class SystemSettingsTest extends TestCase
             ->get(route('role.settings.edit', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee('System Settings')
-            ->assertSee('Agency Name');
+            ->assertSee('Agency Name')
+            ->assertSee("@click=\"activeSettingsSection = 'contact-information'\"", false)
+            ->assertSee(":class=\"activeSettingsSection === 'contact-information' ? 'bg-luxe-accent' : 'border border-luxe-border'\"", false);
     }
 
     public function test_missing_settings_uses_estate_luxe_for_the_form_and_document_title(): void

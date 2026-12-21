@@ -1321,6 +1321,147 @@
                 justify-content: center;
             }
         }
+
+        .property-detail-footer {
+            border-top: 1px solid #E6E1D8;
+            background: #FAF8F4;
+            color: #57534e;
+        }
+
+        .property-detail-footer__grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+            align-items: start;
+            gap: 2rem;
+        }
+
+        .property-detail-footer__brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #292524;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+
+        .property-detail-footer__logo {
+            width: 2.75rem;
+            height: 2.75rem;
+            flex: 0 0 auto;
+            object-fit: contain;
+        }
+
+        .property-detail-footer__label,
+        .property-detail-footer__sub-label {
+            margin-top: 0.65rem;
+            color: #78716c;
+            font-size: 0.72rem;
+            letter-spacing: 0.04em;
+            line-height: 1.6;
+        }
+
+        .property-detail-footer__nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem 1.1rem;
+        }
+
+        .property-detail-footer a,
+        .property-detail-footer button {
+            color: inherit;
+            transition: color 160ms ease;
+        }
+
+        .property-detail-footer a:hover,
+        .property-detail-footer button:hover {
+            color: #a77c32;
+        }
+
+        .property-detail-footer__nav a {
+            color: #44403c;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-decoration: none;
+        }
+
+        .property-detail-footer__sub-label {
+            text-align: center;
+        }
+
+        .property-detail-footer__contact {
+            text-align: right;
+        }
+
+        .property-detail-footer__contact-title {
+            color: #292524;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .property-detail-footer__contact p,
+        .property-detail-footer__contact a {
+            display: block;
+            margin-top: 0.45rem;
+            color: #78716c;
+            font-size: 0.75rem;
+            line-height: 1.55;
+            text-decoration: none;
+        }
+
+        .property-detail-footer__bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #E6E1D8;
+            color: #78716c;
+            font-size: 0.65rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .property-detail-footer__top {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+        }
+
+        @media (max-width: 700px) {
+            .property-detail-footer__grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+                text-align: center;
+            }
+
+            .property-detail-footer__brand {
+                justify-content: center;
+            }
+
+            .property-detail-footer__contact {
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .property-detail-footer__bottom {
+                align-items: center;
+                flex-direction: column;
+                text-align: center;
+            }
+        }
     </style>
 @endpush
 
@@ -1800,6 +1941,81 @@
             </dialog>
         @endif
     </div>
+@endsection
+
+@section('page-footer')
+    @php
+        $footerAddress = $agencySetting?->address;
+        $footerAddressParts = array_filter([
+            $footerAddress?->address_line,
+            $footerAddress?->house_number ? 'No. '.$footerAddress->house_number : null,
+            $footerAddress?->building_name,
+            $footerAddress?->unit ? 'Unit '.$footerAddress->unit : null,
+            $footerAddress?->postal_code,
+            $footerAddress?->ward?->name,
+            $footerAddress?->ward?->township?->name,
+            $footerAddress?->ward?->township?->district?->name,
+            $footerAddress?->ward?->township?->district?->stateRegion?->name,
+            $footerAddress?->ward?->township?->district?->stateRegion?->country?->name,
+        ]);
+        $footerPhone = $agencySetting?->phone;
+        $footerPhoneLink = $footerPhone ? preg_replace('/[\s().-]/', '', $footerPhone) : null;
+        $footerRoleSlug = (string) request()->route('roleSlug');
+    @endphp
+    <footer class="property-detail-footer">
+        <div class="mx-auto max-w-6xl px-6 py-6">
+            <div class="property-detail-footer__grid">
+                <div>
+                    <div class="property-detail-footer__brand">
+                        @if ($agencySetting?->profile_image_path)
+                            <img
+                                src="{{ route('agency.profile-image') }}"
+                                alt="{{ $agencyName }} logo"
+                                class="property-detail-footer__logo"
+                            >
+                        @endif
+                        <span>{{ $agencyName }}</span>
+                    </div>
+                    <p class="property-detail-footer__label">Property collection</p>
+                </div>
+
+                <div>
+                    <nav class="property-detail-footer__nav" aria-label="Footer navigation">
+                        <a href="{{ route('home') }}">HOME</a>
+                        <a href="{{ route('role.properties.index', ['roleSlug' => $footerRoleSlug]) }}">PROPERTIES</a>
+                        <a href="{{ route('agents.index') }}">AGENTS</a>
+                        <a href="#property-detail-contact">CONTACT</a>
+                    </nav>
+                    <p class="property-detail-footer__sub-label">Property details and agency contact information</p>
+                </div>
+
+                <div class="property-detail-footer__contact" id="property-detail-contact">
+                    <h2 class="property-detail-footer__contact-title">Contact</h2>
+                    @if (filled($agencySetting?->email))
+                        <a href="mailto:{{ $agencySetting->email }}">{{ $agencySetting->email }}</a>
+                    @endif
+                    @if ($footerPhone && $footerPhoneLink)
+                        <a href="tel:{{ $footerPhoneLink }}">{{ $footerPhone }}</a>
+                    @endif
+                    @if ($footerAddressParts !== [])
+                        <p>{{ implode(', ', $footerAddressParts) }}</p>
+                    @endif
+                    @unless (filled($agencySetting?->email) || $footerPhone || $footerAddressParts !== [])
+                        <p>Agency contact details are not configured.</p>
+                    @endunless
+                </div>
+            </div>
+
+            <div class="property-detail-footer__bottom">
+                <span>© {{ now()->year }} {{ strtoupper($agencyName) }}. ALL RIGHTS RESERVED.</span>
+                <button
+                    type="button"
+                    class="property-detail-footer__top"
+                    onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+                >Back to Top ↑</button>
+            </div>
+        </div>
+    </footer>
 @endsection
 
 @section('scripts')

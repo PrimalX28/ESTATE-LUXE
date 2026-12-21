@@ -49,26 +49,26 @@
         </div>
     @endif
 
-    <form action="{{ route('role.settings.update') }}" method="POST" enctype="multipart/form-data" class="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]" x-data="{ submitting: false }" @submit="submitting = true">
+    <form action="{{ route('role.settings.update') }}" method="POST" enctype="multipart/form-data" class="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]" x-data="{ submitting: false, activeSettingsSection: 'agency-profile' }" @submit="submitting = true">
         @csrf
         @method('PUT')
 
         <aside class="lg:sticky lg:top-24">
             <nav class="overflow-hidden rounded-xl border border-luxe-border bg-luxe-card p-2 shadow-sm" aria-label="Settings sections">
-                <a href="#agency-profile" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-luxe-primary transition-colors hover:bg-luxe-bg">
-                    <span class="h-2 w-2 rounded-full bg-luxe-accent"></span>
+                <a href="#agency-profile" @click="activeSettingsSection = 'agency-profile'" :aria-current="activeSettingsSection === 'agency-profile' ? 'location' : null" :class="activeSettingsSection === 'agency-profile' ? 'font-semibold text-luxe-primary' : 'font-medium text-luxe-muted'" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full" :class="activeSettingsSection === 'agency-profile' ? 'bg-luxe-accent' : 'border border-luxe-border'"></span>
                     Agency
                 </a>
-                <a href="#contact-information" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
-                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                <a href="#contact-information" @click="activeSettingsSection = 'contact-information'" :aria-current="activeSettingsSection === 'contact-information' ? 'location' : null" :class="activeSettingsSection === 'contact-information' ? 'font-semibold text-luxe-primary' : 'font-medium text-luxe-muted'" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full" :class="activeSettingsSection === 'contact-information' ? 'bg-luxe-accent' : 'border border-luxe-border'"></span>
                     Contact
                 </a>
-                <a href="#agency-address" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
-                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                <a href="#agency-address" @click="activeSettingsSection = 'agency-address'" :aria-current="activeSettingsSection === 'agency-address' ? 'location' : null" :class="activeSettingsSection === 'agency-address' ? 'font-semibold text-luxe-primary' : 'font-medium text-luxe-muted'" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full" :class="activeSettingsSection === 'agency-address' ? 'bg-luxe-accent' : 'border border-luxe-border'"></span>
                     Address
                 </a>
-                <a href="#regional-preferences" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-luxe-muted transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
-                    <span class="h-2 w-2 rounded-full border border-luxe-border"></span>
+                <a href="#regional-preferences" @click="activeSettingsSection = 'regional-preferences'" :aria-current="activeSettingsSection === 'regional-preferences' ? 'location' : null" :class="activeSettingsSection === 'regional-preferences' ? 'font-semibold text-luxe-primary' : 'font-medium text-luxe-muted'" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-luxe-bg hover:text-luxe-primary">
+                    <span class="h-2 w-2 rounded-full" :class="activeSettingsSection === 'regional-preferences' ? 'bg-luxe-accent' : 'border border-luxe-border'"></span>
                     Regional
                 </a>
             </nav>

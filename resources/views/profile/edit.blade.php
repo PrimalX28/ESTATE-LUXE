@@ -4,9 +4,9 @@
 
 @section('content')
 @php
-    $collapseAgentSecurityFields = ($roleDashboard ?? false)
+    $collapseRoleSecurityFields = ($roleDashboard ?? false)
         && isset($activeRole)
-        && $activeRole->name === 'Agent';
+        && in_array($activeRole->name, ['Agent', \App\Support\CustomerRole::NAME], true);
 @endphp
 
 <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
@@ -100,7 +100,7 @@
         </section>
         <section class="surface-card p-5 sm:p-6">
             @include('profile.partials.update-password-form', [
-                'collapsible' => $collapseAgentSecurityFields,
+                'collapsible' => $collapseRoleSecurityFields,
             ])
         </section>
         @if (
@@ -108,7 +108,7 @@
             && isset($activeRole)
             && in_array($activeRole->name, ['Agent', \App\Support\CustomerRole::NAME], true)
         )
-            @if ($collapseAgentSecurityFields)
+            @if ($collapseRoleSecurityFields)
                 <details
                     class="group surface-card overflow-hidden border border-amber-200"
                     @if ($errors->has('current_password') || $errors->has('confirmation')) open @endif
@@ -178,7 +178,7 @@
 
                         <x-danger-button>{{ __('Deactivate my account') }}</x-danger-button>
                     </form>
-            @if ($collapseAgentSecurityFields)
+            @if ($collapseRoleSecurityFields)
                     </div>
                 </details>
             @else

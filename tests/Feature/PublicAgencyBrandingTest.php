@@ -264,6 +264,45 @@ class PublicAgencyBrandingTest extends TestCase
             ->assertSee('ESTATE LUXE. All rights reserved.');
     }
 
+    public function test_customer_property_detail_footer_uses_saved_agency_contact_details(): void
+    {
+        [$customer, $customerRole] = $this->createUserWithRole('Customer');
+        $address = $this->saveAgencySetting(
+            'Riverside Realty',
+            'contact@riverside.example',
+            '+95 (9) 123-456'
+        );
+        $address->update([
+            'address_line' => 'Golden Avenue',
+            'house_number' => '12',
+            'unit' => '2A',
+            'postal_code' => '11220',
+        ]);
+        AgencySetting::query()->whereKey(1)->update([
+            'profile_image_path' => 'agency-profile/agency-logo.png',
+        ]);
+        $property = $this->createCustomerProperty($customer, $address);
+
+        $response = $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]));
+
+        $response->assertOk()
+            ->assertSee('property-detail-footer', false)
+        ->assertSee('src="'.route('agency.profile-image').'"', false)
+            ->assertSee('Riverside Realty')
+            ->assertSee('href="mailto:contact@riverside.example"', false)
+            ->assertSee('href="tel:+959123456"', false)
+            ->assertSee('Golden Avenue')
+            ->assertSee('No. 12')
+        ->assertSee('Unit 2A')
+        ->assertSee('11220')
+            ->assertSee('Back to Top');
+    }
+
     public function test_customer_appointment_copy_uses_saved_agency_name_and_fallbacks(): void
     {
         [$customer, $customerRole] = $this->createUserWithRole('Customer');

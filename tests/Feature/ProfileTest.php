@@ -94,7 +94,7 @@ class ProfileTest extends TestCase
 
         $deactivationUrl = $this->roleRoute('role.profile.deactivation', 'customer');
 
-        $this->actingAs($customer)
+        $response = $this->actingAs($customer)
             ->withSession(['active_role_id' => $role->id])
             ->get($this->roleRoute('role.profile', 'customer'))
             ->assertOk()
@@ -107,6 +107,19 @@ class ProfileTest extends TestCase
             ->assertSee('name="_method" value="DELETE"', false)
             ->assertSee('name="current_password"', false)
             ->assertSee('name="confirmation"', false);
+
+        preg_match_all('/<details\b([^>]*)>(.*?)<\/details>/is', $response->getContent(), $details, PREG_SET_ORDER);
+        $securityDetails = array_values(array_filter(
+            $details,
+            static fn (array $detail): bool => str_contains(strip_tags($detail[2]), 'Update Password')
+                || str_contains(strip_tags($detail[2]), 'Deactivate account')
+        ));
+
+        $this->assertCount(2, $securityDetails);
+        $this->assertSame([], array_filter(
+            $securityDetails,
+            static fn (array $detail): bool => preg_match('/(?:^|\s)open(?:\s|$)/i', $detail[1]) === 1
+        ));
     }
 
     public function test_deactivation_validation_errors_render_on_the_role_profile(): void
