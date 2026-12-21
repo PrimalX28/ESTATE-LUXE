@@ -10,6 +10,7 @@
         </script>
 
         <title>@yield('title')</title>
+        <link rel="icon" type="image/webp" href="{{ asset('images/estate_luxe_logo.webp') }}?v=2">
 
         <!-- Styles -->
         <style>

@@ -804,22 +804,23 @@
             transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
         }
 
-        .customer-property .cpd-button-gold {
-            border-color: #C6A15B;
-            background: #C6A15B;
-            color: #172033;
-        }
-
-        .customer-property .cpd-button-gold:hover {
-            border-color: #B88A22;
-            background: #C49A2C;
-            color: #C6A15B;
-        }
-
         .customer-property .cpd-button:hover {
             background: #1F2937;
             border-color: #1F2937;
             transform: translateY(-1px);
+        }
+
+        .customer-property .cpd-button-primary {
+            border-color: #172033;
+            background: #172033;
+            color: #FFFFFF;
+            box-shadow: 0 6px 16px rgba(23, 32, 51, 0.14);
+        }
+
+        .customer-property .cpd-button-primary:hover {
+            border-color: #263650;
+            background: #263650;
+            color: #FFFFFF;
         }
 
         .customer-property .cpd-inquiry-form {
@@ -1132,9 +1133,24 @@
             box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
         }
 
+        .customer-property #property-inquiry-modal {
+            width: min(48rem, calc(100vw - 2rem));
+            padding: clamp(1.35rem, 4vw, 2.5rem);
+            border: 1px solid #E8E0D2;
+            border-top: 3px solid var(--el-accent);
+            border-radius: 1.4rem;
+            background: linear-gradient(145deg, #FFFEFC 0%, #FFFFFF 72%);
+            box-shadow: 0 32px 90px rgba(15, 23, 42, 0.26);
+        }
+
         .customer-property .cpd-modal::backdrop {
             background: rgba(15, 23, 42, 0.58);
             backdrop-filter: blur(3px);
+        }
+
+        .customer-property #property-inquiry-modal::backdrop {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(6px);
         }
 
         .customer-property .cpd-modal-header {
@@ -1144,11 +1160,24 @@
             gap: 1rem;
         }
 
+        .customer-property .cpd-inquiry-eyebrow {
+            margin: 0 0 0.45rem;
+            color: #94723D;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.19em;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
         .customer-property .cpd-modal-title {
             margin: 0;
             color: var(--el-navy);
-            font-size: 1.25rem;
-            font-weight: 700;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(1.45rem, 3vw, 1.8rem);
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
         }
 
         .customer-property .cpd-modal-description {
@@ -1156,6 +1185,54 @@
             color: var(--el-muted);
             font-size: 0.88rem;
             line-height: 1.6;
+        }
+
+        .customer-property .cpd-inquiry-property {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-top: 1.35rem;
+            padding: 0.8rem 1rem;
+            border: 1px solid #EEE7DB;
+            border-radius: 0.9rem;
+            background: #FAF8F4;
+        }
+
+        .customer-property .cpd-inquiry-property-mark {
+            display: grid;
+            width: 2.5rem;
+            height: 2.5rem;
+            flex: 0 0 2.5rem;
+            place-items: center;
+            border: 1px solid rgba(198, 161, 91, 0.32);
+            border-radius: 0.75rem;
+            background: #FFFFFF;
+            color: #94723D;
+        }
+
+        .customer-property .cpd-inquiry-property-mark img {
+            width: 1.75rem;
+            height: 1.75rem;
+            object-fit: contain;
+        }
+
+        .customer-property .cpd-inquiry-property-label {
+            margin: 0;
+            color: #8A8174;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
+        .customer-property .cpd-inquiry-property-title {
+            margin: 0.15rem 0 0;
+            color: var(--el-navy);
+            font-size: 0.88rem;
+            font-weight: 700;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
         }
 
         .customer-property .cpd-modal-close {
@@ -1173,13 +1250,187 @@
             cursor: pointer;
         }
 
+        .customer-property .cpd-inquiry-modal .cpd-modal-close {
+            border-color: #E8E0D2;
+            background: #FAF8F4;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-modal-close:hover {
+            border-color: rgba(198, 161, 91, 0.55);
+            background: #F3EBDD;
+            color: #806332;
+        }
+
         .customer-property .cpd-modal-close:focus-visible {
             outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 2px;
         }
 
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-form {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1.15rem;
+            margin-top: 1.1rem;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-label {
+            margin-bottom: 0.55rem;
+            color: #394354;
+            font-size: 0.69rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-control {
+            min-height: 3.25rem;
+            padding: 0.85rem 0.95rem;
+            border-color: #E7E1D7;
+            border-radius: 0.85rem;
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-control:focus {
+            outline: none;
+            border-color: #B9965C;
+            box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
+        }
+
+        .customer-property .cpd-inquiry-modal textarea.cpd-inquiry-control {
+            min-height: 10rem;
+            resize: vertical;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-submit-row {
+            gap: 1.1rem;
+            margin-top: 0.2rem;
+            padding-top: 1.15rem;
+            border-top: 1px solid #EEE7DB;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-submit-row .cpd-button {
+            min-width: 12.5rem;
+            min-height: 3.4rem;
+            border-color: #172033;
+            border-radius: 0.85rem;
+            background: #172033;
+            box-shadow: 0 8px 18px rgba(23, 32, 51, 0.14);
+            letter-spacing: 0.01em;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-submit-row .cpd-button:hover {
+            border-color: #263650;
+            background: #263650;
+        }
+
+        .customer-property .cpd-inquiry-modal .cpd-inquiry-submit-row p {
+            color: #79756E;
+            font-size: 0.74rem;
+        }
+
+        .customer-property #property-viewing-modal {
+            width: min(48rem, calc(100vw - 2rem));
+            padding: clamp(1.35rem, 4vw, 2.5rem);
+            border: 1px solid #E8E0D2;
+            border-top: 3px solid var(--el-accent);
+            border-radius: 1.4rem;
+            background: linear-gradient(145deg, #FFFEFC 0%, #FFFFFF 72%);
+            box-shadow: 0 32px 90px rgba(15, 23, 42, 0.26);
+        }
+
+        .customer-property #property-viewing-modal::backdrop {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(6px);
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-modal-close {
+            border-color: #E8E0D2;
+            background: #FAF8F4;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-modal-close:hover {
+            border-color: rgba(198, 161, 91, 0.55);
+            background: #F3EBDD;
+            color: #806332;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-form {
+            gap: 1rem;
+            margin-top: 1.1rem;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-property {
+            margin-top: 0;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-label {
+            margin-bottom: 0.55rem;
+            color: #394354;
+            font-size: 0.69rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-control {
+            border-color: #E7E1D7;
+            border-radius: 0.85rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-control:focus {
+            outline: none;
+            border-color: #B9965C;
+            box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
+        }
+
+        .customer-property .cpd-viewing-modal textarea.cpd-inquiry-control {
+            min-height: 7.5rem;
+            resize: vertical;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row {
+            gap: 1rem;
+            margin-top: 0.2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #EEE7DB;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row .cpd-button {
+            width: auto;
+            min-width: 0;
+            min-height: 2.85rem;
+            flex: 0 0 auto;
+            padding: 0.65rem 1rem;
+            border-color: #172033;
+            border-radius: 0.8rem;
+            background: #172033;
+            box-shadow: 0 6px 14px rgba(23, 32, 51, 0.12);
+            font-size: 0.82rem;
+            line-height: 1.35;
+            white-space: nowrap;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row .cpd-button:hover {
+            border-color: #263650;
+            background: #263650;
+        }
+
+        .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row p {
+            color: #79756E;
+            font-size: 0.74rem;
+        }
+
         .customer-property .cpd-modal .cpd-inquiry-form {
             margin-top: 1.25rem;
+        }
+
+        .customer-property #property-inquiry-modal .cpd-inquiry-form {
+            margin-top: 1.1rem;
         }
 
         @media (max-width: 900px) {
@@ -1279,6 +1530,32 @@
 
             .customer-property .cpd-inquiry-submit-row .cpd-button {
                 width: 100%;
+            }
+
+            .customer-property #property-inquiry-modal .cpd-inquiry-submit-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .customer-property #property-inquiry-modal .cpd-inquiry-submit-row .cpd-button {
+                width: 100%;
+            }
+
+            .customer-property .cpd-inquiry-property {
+                margin-top: 1.1rem;
+            }
+
+            .customer-property .cpd-inquiry-modal .cpd-inquiry-submit-row {
+                padding-top: 1rem;
+            }
+
+            .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row {
+                align-items: flex-start;
+            }
+
+            .customer-property .cpd-viewing-modal .cpd-inquiry-submit-row .cpd-button {
+                align-self: flex-start;
+                width: auto;
             }
 
             .customer-property .cpd-title {
@@ -1545,7 +1822,7 @@
                 @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
                     <button
                         type="button"
-                        class="cpd-button cpd-button-gold"
+                        class="cpd-button cpd-button-primary"
                         data-modal-open="property-viewing-modal"
                     >
                         Schedule a viewing
@@ -1602,7 +1879,7 @@
                             </dl>
                             <button
                                 type="button"
-                                class="cpd-button cpd-button-gold"
+                                class="cpd-button cpd-button-primary"
                                 data-modal-open="property-inquiry-modal"
                                 aria-label="Contact {{ $assignedAgent['name'] }}"
                             >
@@ -1617,13 +1894,27 @@
             </div>
         </section>
 
-        <dialog id="property-inquiry-modal" class="cpd-modal" aria-labelledby="inquiry-heading">
+        <dialog id="property-inquiry-modal" class="cpd-modal cpd-inquiry-modal" aria-labelledby="inquiry-heading">
             <div class="cpd-modal-header">
                 <div>
+                    <p class="cpd-inquiry-eyebrow">Estate Luxe · Private Inquiry</p>
                     <h3 id="inquiry-heading" class="cpd-modal-title">Contact the Agent</h3>
                     <p class="cpd-modal-description">Send a message about this property. Viewing requests are submitted separately.</p>
                 </div>
                 <button type="button" class="cpd-modal-close" data-modal-close aria-label="Close contact form">&times;</button>
+            </div>
+            <div class="cpd-inquiry-property">
+                <span class="cpd-inquiry-property-mark" aria-hidden="true">
+                    @if (($agencySetting ?? null)?->profile_image_path)
+                        <img src="{{ route('agency.profile-image') }}" alt="" class="h-7 w-7 rounded object-contain" aria-hidden="true">
+                    @else
+                        <x-icon name="house" class="h-5 w-5" />
+                    @endif
+                </span>
+                <div class="min-w-0">
+                    <p class="cpd-inquiry-property-label">Property of interest</p>
+                    <p class="cpd-inquiry-property-title">{{ $property['title'] }}</p>
+                </div>
             </div>
             <form
                 id="property-inquiry-form"
@@ -1694,9 +1985,10 @@
         </dialog>
 
         @if (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME)
-            <dialog id="property-viewing-modal" class="cpd-modal" aria-labelledby="viewing-heading">
+            <dialog id="property-viewing-modal" class="cpd-modal cpd-viewing-modal" aria-labelledby="viewing-heading">
                 <div class="cpd-modal-header">
                     <div>
+                        <p class="cpd-inquiry-eyebrow">Estate Luxe · Private Viewing</p>
                         <h3 id="viewing-heading" class="cpd-modal-title">Request a Property Viewing</h3>
                         <p class="cpd-modal-description">Choose your preferred date and time. The property's assigned Agent will review your request; if no Agent is assigned, an Admin will assign one to the property.</p>
                     </div>
@@ -1712,13 +2004,22 @@
                     <input type="hidden" name="recaptcha_token" value="">
                     <input type="hidden" name="property_id" value="{{ $property['id'] }}">
 
-                    <div class="sm:col-span-2">
-                        <span class="cpd-inquiry-label">Property</span>
-                        <p class="cpd-copy">{{ $property['title'] }}</p>
-                        @error('property_id')
-                            <p class="cpd-inquiry-error" role="alert">{{ $message }}</p>
-                        @enderror
+                    <div class="cpd-inquiry-property cpd-viewing-property sm:col-span-2">
+                        <span class="cpd-inquiry-property-mark" aria-hidden="true">
+                            @if (($agencySetting ?? null)?->profile_image_path)
+                                <img src="{{ route('agency.profile-image') }}" alt="" class="h-7 w-7 rounded object-contain" aria-hidden="true">
+                            @else
+                                <x-icon name="house" class="h-5 w-5" />
+                            @endif
+                        </span>
+                        <div class="min-w-0">
+                            <p class="cpd-inquiry-property-label">Property of interest</p>
+                            <p class="cpd-inquiry-property-title">{{ $property['title'] }}</p>
+                        </div>
                     </div>
+                    @error('property_id')
+                        <p class="cpd-inquiry-error" role="alert">{{ $message }}</p>
+                    @enderror
 
                     <div>
                         <label for="viewing-preferred-date" class="cpd-inquiry-label">Preferred date</label>
@@ -1793,7 +2094,7 @@
                     @enderror
 
                     <div class="cpd-inquiry-submit-row">
-                        <button type="submit" class="cpd-button">Submit Viewing Request →</button>
+                        <button type="submit" class="cpd-button">Request Viewing →</button>
                         <p>Your Agent can confirm the requested time, suggest another time, or reject the request with a reason.</p>
                     </div>
                 </form>

@@ -225,6 +225,14 @@
                   <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <x-icon name="bell" class="h-5 w-5 text-primary/70" />
                     <span>Notifications</span>
+                    <span
+                      @if ($initialUnreadNotificationCount === 0) hidden @endif
+                      x-bind:hidden="unreadNotificationCount === 0"
+                      x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                      data-customer-unread-badge
+                      class="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-luxe-accent px-1 text-[10px] font-semibold leading-none text-white"
+                      aria-label="Unread notifications"
+                    >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
                   </a>
                   <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-primary/[0.04] hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                     <x-icon name="heart" class="h-5 w-5 text-primary/70" />
@@ -262,7 +270,7 @@
                   x-bind:hidden="unreadNotificationCount === 0"
                   x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
                   data-customer-unread-badge
-                  class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
+                  class="absolute -right-1 -top-1 z-10 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-luxe-accent px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white shadow-sm"
                   aria-label="Unread notifications"
                 >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
               </button>
@@ -420,7 +428,7 @@
                   x-bind:hidden="unreadNotificationCount === 0"
                   x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
                   data-customer-unread-badge
-                  class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
+                  class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-luxe-accent px-1 text-[10px] font-semibold leading-none text-white"
                   aria-label="Unread notifications"
                 >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
               </button>
@@ -446,8 +454,16 @@
               <a href="{{ route('role.customer-appointments.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.customer-appointments.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Appointments
               </a>
-              <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
-                Notifications
+              <a href="{{ $customerNotificationsUrl }}" @if(request()->routeIs('role.notifications.*')) aria-current="page" @endif class="mobile-nav-link flex items-center justify-between py-3 transition-colors hover:text-accent">
+                <span>Notifications</span>
+                <span
+                  @if ($initialUnreadNotificationCount === 0) hidden @endif
+                  x-bind:hidden="unreadNotificationCount === 0"
+                  x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                  data-customer-unread-badge
+                  class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-luxe-accent px-1 text-[10px] font-semibold leading-none text-white"
+                  aria-label="Unread notifications"
+                >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
               </a>
               <a href="{{ route('role.favorites.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.favorites.*')) aria-current="page" @endif class="mobile-nav-link py-3 transition-colors hover:text-accent">
                 My Favorites

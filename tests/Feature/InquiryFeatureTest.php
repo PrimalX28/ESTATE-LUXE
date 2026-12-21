@@ -103,9 +103,13 @@ class InquiryFeatureTest extends TestCase
             [$agent, 'agent'],
             [$customer, 'customer'],
         ] as [$user, $slug]) {
-            $this->actingAs($user)
+            $response = $this->actingAs($user)
                 ->get(route('role.inquiries.index', ['roleSlug' => $slug]))
                 ->assertOk();
+
+            if ($slug === 'customer') {
+                $response->assertSee(asset('images/inquiry-bg.jpg'), false);
+            }
         }
 
         $this->actingAs($unsupported)

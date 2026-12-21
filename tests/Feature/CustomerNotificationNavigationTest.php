@@ -13,7 +13,7 @@ class CustomerNotificationNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unread_notification_count_is_server_rendered_in_the_customer_bell_badges(): void
+    public function test_unread_notification_count_is_server_rendered_in_customer_navigation_badges(): void
     {
         [$customer, $role] = $this->createUserWithRole(CustomerRole::NAME);
         AppNotification::query()->create([
@@ -30,8 +30,8 @@ class CustomerNotificationNavigationTest extends TestCase
             ->assertSee('data-initial-unread-count="1"', false)
             ->getContent();
 
-        $this->assertSame(2, substr_count($html, 'data-customer-unread-badge'));
-        $this->assertSame(2, substr_count($html, '>1</span>'));
+        $this->assertSame(4, substr_count($html, 'data-customer-unread-badge'));
+        $this->assertSame(4, substr_count($html, '>1</span>'));
     }
 
     public function test_customer_sees_desktop_and_mobile_notification_controls(): void

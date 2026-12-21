@@ -892,6 +892,35 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertDontSee('Location on request');
     }
 
+    public function test_property_modals_show_the_property_and_configured_logo(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(['title' => 'Inquiry Residence']);
+        $address = $this->createAddress();
+        AgencySetting::create([
+            'id' => 1,
+            'agency_name' => 'Configured Realty',
+            'profile_image_path' => 'agency/configured-logo.webp',
+            'address_id' => $address->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee('<dialog id="property-inquiry-modal" class="cpd-modal cpd-inquiry-modal"', false)
+            ->assertSee('<p class="cpd-inquiry-property-label">Property of interest</p>', false)
+            ->assertSee('<p class="cpd-inquiry-property-title">Inquiry Residence</p>', false)
+            ->assertSee(
+                '<img src="'.route('agency.profile-image').'" alt="" class="h-7 w-7 rounded object-contain" aria-hidden="true">',
+                false
+            )
+            ->assertSee('<dialog id="property-viewing-modal" class="cpd-modal cpd-viewing-modal"', false)
+            ->assertSee('Request Viewing', false);
+    }
+
     public function test_customer_can_submit_an_inquiry_for_the_property_in_the_route(): void
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
