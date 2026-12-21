@@ -113,6 +113,29 @@ class InquiryFeatureTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_agent_inquiry_summary_omits_waiting_for_customer_card(): void
+    {
+        $agent = $this->createUserWithRole('Agent');
+        $response = $this->actingAs($agent)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk();
+        $content = $response->getContent();
+
+        preg_match('/<section aria-label="My Inquiry Summary"[^>]*>(.*?)<\/section>/s', $content, $summary);
+
+        $this->assertArrayHasKey(1, $summary);
+        $this->assertStringContainsString('Assigned Inquiries', $summary[1]);
+        $this->assertStringContainsString('Closed', $summary[1]);
+        $this->assertSame(4, substr_count($summary[1], 'data-kpi-tone='));
+        $this->assertStringNotContainsString('Waiting for Customer', $summary[1]);
+        preg_match('/<select id="drawer-status-select"[^>]*>(.*?)<\/select>/s', $content, $statusOptions);
+        $this->assertArrayHasKey(1, $statusOptions);
+        $this->assertStringNotContainsString('Waiting for Customer', $statusOptions[1]);
+        preg_match('/<select\b[^>]*\bid="filter-status"[^>]*>(.*?)<\/select>/s', $content, $filterOptions);
+        $this->assertArrayHasKey(1, $filterOptions);
+        $this->assertStringNotContainsString('Waiting for Customer', $filterOptions[1]);
+    }
+
     public function test_admin_inquiry_list_renders_related_property_location_and_image_or_missing_image_state(): void
     {
         $admin = $this->createUserWithRole('Admin');

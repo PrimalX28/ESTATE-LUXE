@@ -2034,19 +2034,25 @@ class AppointmentManagementTest extends TestCase
             ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
             ->assertOk()
             ->assertViewIs('agent.appointments.index')
+            ->assertViewHas('appointmentSummary')
             ->assertSee('Own Customer')
             ->assertSee('Own Assigned Property')
+            ->assertSee('aria-label="Appointment statistics"', false)
+            ->assertSee('Total Assigned')
+            ->assertSee('Upcoming')
             ->assertDontSee('Other Agent Customer')
             ->assertDontSee('Other Agent Property')
-            ->assertSee('#'.$ownAppointment->id)
-            ->assertDontSee('#'.$otherAppointment->id)
-            ->assertDontSee('#'.$unassignedAppointment->id)
-            ->assertDontSee('#'.$noAssignmentAppointment->id);
+            ->assertSee('aria-label="View appointment #'.$ownAppointment->id.' details"', false)
+            ->assertDontSee('aria-label="View appointment #'.$otherAppointment->id.' details"', false)
+            ->assertDontSee('aria-label="View appointment #'.$unassignedAppointment->id.' details"', false)
+            ->assertDontSee('aria-label="View appointment #'.$noAssignmentAppointment->id.' details"', false);
 
         $this->assertSame(
             [$ownAppointment->id],
             $response->viewData('appointments')->pluck('id')->all()
         );
+        $this->assertSame(1, $response->viewData('appointmentSummary')['total']);
+        $this->assertSame(5, substr_count($response->getContent(), 'data-testid="agent-appointment-kpi"'));
     }
 
     public function test_agent_appointment_list_renders_required_responsive_card_details(): void

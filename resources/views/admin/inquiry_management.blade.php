@@ -35,6 +35,77 @@
             background: rgba(15, 23, 42, 0.58);
             backdrop-filter: blur(3px);
         }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] {
+            border-color: #35465c;
+            background: linear-gradient(145deg, #1b2a40, #142136);
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.18);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="gold"] {
+            border-color: #8c7545;
+            background: linear-gradient(145deg, #393323, #222638);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="sky"] {
+            border-color: #345d8d;
+            background: linear-gradient(145deg, #1c385e, #17263f);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="emerald"] {
+            border-color: #287363;
+            background: linear-gradient(145deg, #16463f, #172c3a);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="rose"] {
+            border-color: #7a4055;
+            background: linear-gradient(145deg, #3b2436, #25243a);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone]:hover {
+            filter: brightness(1.1);
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] .admin-inquiry-kpi-label {
+            color: #c3cfdd;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] .admin-inquiry-kpi-value {
+            color: #fff;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] .admin-inquiry-kpi-note {
+            color: #c0ccdc;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] .admin-inquiry-kpi-icon {
+            border: 1px solid currentColor;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f4c95d;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="sky"] .admin-inquiry-kpi-icon,
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="sky"] .admin-inquiry-kpi-dot {
+            color: #69aefb;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="emerald"] .admin-inquiry-kpi-icon,
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="emerald"] .admin-inquiry-kpi-dot {
+            color: #55d6a6;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="rose"] .admin-inquiry-kpi-icon,
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="rose"] .admin-inquiry-kpi-dot {
+            color: #ff8ea1;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone="gold"] .admin-inquiry-kpi-dot {
+            color: #f4c95d;
+        }
+
+        .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] .admin-inquiry-kpi-dot {
+            background: currentColor;
+        }
     </style>
 @endpush
 
@@ -80,21 +151,20 @@
                 </div>
 
                 @if ($isAgentInquiryView)
-                    <section aria-label="My Inquiry Summary" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    <section aria-label="My Inquiry Summary" class="inquiry-kpi-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         @foreach ([
-                            ['label' => 'Assigned Inquiries', 'value' => $statistics['total_inquiries'] ?? 0, 'status' => null, 'icon' => 'layers', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#F8F9FA] text-[#64748B]'],
-                            ['label' => 'New', 'value' => $statistics['new_inquiries'] ?? 0, 'status' => 'new', 'icon' => 'clock-3', 'tone' => 'text-[#8A6A32]', 'iconTone' => 'bg-[#FBF8F1] text-[#8A6A32]'],
-                            ['label' => 'In Progress', 'value' => $statistics['in_progress_inquiries'] ?? 0, 'status' => 'in_progress', 'icon' => 'message-square', 'tone' => 'text-amber-700', 'iconTone' => 'bg-amber-50 text-amber-700'],
-                            ['label' => 'Waiting for Customer', 'value' => $statistics['waiting_for_customer_inquiries'] ?? 0, 'status' => 'waiting_for_customer', 'icon' => 'mail', 'tone' => 'text-blue-700', 'iconTone' => 'bg-blue-50 text-blue-700'],
-                            ['label' => 'Closed', 'value' => $statistics['closed_inquiries'] ?? 0, 'status' => 'closed', 'icon' => 'check-circle', 'tone' => 'text-emerald-700', 'iconTone' => 'bg-emerald-50 text-emerald-700'],
+                            ['label' => 'Assigned Inquiries', 'value' => $statistics['total_inquiries'] ?? 0, 'status' => null, 'icon' => 'layers', 'kpiTone' => 'gold'],
+                            ['label' => 'New', 'value' => $statistics['new_inquiries'] ?? 0, 'status' => 'new', 'icon' => 'clock-3', 'kpiTone' => 'sky'],
+                            ['label' => 'In Progress', 'value' => $statistics['in_progress_inquiries'] ?? 0, 'status' => 'in_progress', 'icon' => 'message-square', 'kpiTone' => 'emerald'],
+                            ['label' => 'Closed', 'value' => $statistics['closed_inquiries'] ?? 0, 'status' => 'closed', 'icon' => 'check-circle', 'kpiTone' => 'rose'],
                         ] as $metric)
-                            <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#C6A15B]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/30">
+                            <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" data-kpi-tone="{{ $metric['kpiTone'] }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#C6A15B]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/30">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
-                                        <p class="mt-2 font-heading text-2xl font-bold tabular-nums {{ $metric['tone'] }}">{{ number_format((int) $metric['value']) }}</p>
+                                        <p class="admin-inquiry-kpi-label text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
+                                        <p class="admin-inquiry-kpi-value mt-2 font-heading text-2xl font-bold tabular-nums">{{ number_format((int) $metric['value']) }}</p>
                                     </div>
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $metric['iconTone'] }}">
+                                    <span class="admin-inquiry-kpi-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                                         <x-icon :name="$metric['icon']" class="h-[18px] w-[18px]" />
                                     </span>
                                 </div>
@@ -103,18 +173,21 @@
                     </section>
                 @else
                 <!-- 4B. SUMMARY CARDS (Admin KPI Cards) -->
-                <section aria-label="Inquiry Summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <section aria-label="Inquiry Summary" @class([
+                    'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4',
+                    'inquiry-kpi-summary' => $isAdminInquiryView,
+                ])>
                     <!-- Card 1: Total Inquiries -->
-                    <button type="button" onclick="quickFilterSummary('all')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
+                    <button type="button" data-kpi-tone="gold" onclick="quickFilterSummary('all')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-medium text-[#64748B]">Total Inquiries</p>
-                            <p id="stat-total" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['total_inquiries'] ?? 0) }}</p>
+                            <p class="admin-inquiry-kpi-label text-xs font-medium text-[#64748B]">Total Inquiries</p>
+                            <p id="stat-total" class="admin-inquiry-kpi-value font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['total_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#0F172A]"></span>
-                                <span class="text-[11px] text-[#64748B]">All recorded requests</span>
+                                <span class="admin-inquiry-kpi-dot w-1.5 h-1.5 rounded-full"></span>
+                                <span class="admin-inquiry-kpi-note text-[11px] text-[#64748B]">All recorded requests</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-lg bg-slate-100 text-[#0F172A] flex items-center justify-center shrink-0 group-hover:bg-[#0F172A] group-hover:text-white transition-colors">
+                        <div class="admin-inquiry-kpi-icon w-10 h-10 rounded-lg bg-slate-100 text-[#0F172A] flex items-center justify-center shrink-0 transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                             </svg>
@@ -122,16 +195,16 @@
                     </button>
 
                     <!-- Card 2: New Inquiries -->
-                    <button type="button" onclick="quickFilterSummary('New')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
+                    <button type="button" data-kpi-tone="sky" onclick="quickFilterSummary('New')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-medium text-[#64748B]">New Inquiries</p>
-                            <p id="stat-new" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['new_inquiries'] ?? 0) }}</p>
+                            <p class="admin-inquiry-kpi-label text-xs font-medium text-[#64748B]">New Inquiries</p>
+                            <p id="stat-new" class="admin-inquiry-kpi-value font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['new_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#C6A15B]"></span>
-                                <span class="text-[11px] text-[#64748B]">Awaiting initial triage</span>
+                                <span class="admin-inquiry-kpi-dot w-1.5 h-1.5 rounded-full"></span>
+                                <span class="admin-inquiry-kpi-note text-[11px] text-[#64748B]">Awaiting initial triage</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-lg bg-[#C6A15B]/10 text-[#C6A15B] flex items-center justify-center shrink-0">
+                        <div class="admin-inquiry-kpi-icon w-10 h-10 rounded-lg bg-[#C6A15B]/10 text-[#C6A15B] flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
@@ -139,16 +212,16 @@
                     </button>
 
                     <!-- Card 3: In Progress -->
-                    <button type="button" onclick="quickFilterSummary('In Progress')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
+                    <button type="button" data-kpi-tone="emerald" onclick="quickFilterSummary('In Progress')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-medium text-[#64748B]">In Progress</p>
-                            <p id="stat-progress" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['in_progress_inquiries'] ?? 0) }}</p>
+                            <p class="admin-inquiry-kpi-label text-xs font-medium text-[#64748B]">In Progress</p>
+                            <p id="stat-progress" class="admin-inquiry-kpi-value font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['in_progress_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
-                                <span class="text-[11px] text-[#64748B]">Active agent follow-up</span>
+                                <span class="admin-inquiry-kpi-dot w-1.5 h-1.5 rounded-full"></span>
+                                <span class="admin-inquiry-kpi-note text-[11px] text-[#64748B]">Active agent follow-up</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-lg bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
+                        <div class="admin-inquiry-kpi-icon w-10 h-10 rounded-lg bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                             </svg>
@@ -156,16 +229,16 @@
                     </button>
 
                     <!-- Card 4: Unassigned Inquiries -->
-                    <button type="button" onclick="quickFilterSummary('unassigned')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
+                    <button type="button" data-kpi-tone="rose" onclick="quickFilterSummary('unassigned')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
-                            <p class="text-xs font-medium text-[#64748B]">Unassigned Inquiries</p>
-                            <p id="stat-unassigned" class="font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['unassigned_inquiries'] ?? 0) }}</p>
+                            <p class="admin-inquiry-kpi-label text-xs font-medium text-[#64748B]">Unassigned Inquiries</p>
+                            <p id="stat-unassigned" class="admin-inquiry-kpi-value font-heading text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{{ (int) ($statistics['unassigned_inquiries'] ?? 0) }}</p>
                             <div class="mt-2 flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
-                                <span class="text-[11px] text-[#64748B]">Requires agent allocation</span>
+                                <span class="admin-inquiry-kpi-dot w-1.5 h-1.5 rounded-full"></span>
+                                <span class="admin-inquiry-kpi-note text-[11px] text-[#64748B]">Requires agent allocation</span>
                             </div>
                         </div>
-                        <div class="w-10 h-10 rounded-lg bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
+                        <div class="admin-inquiry-kpi-icon w-10 h-10 rounded-lg bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
                             </svg>
@@ -220,7 +293,9 @@
                                 <option value="new" @selected(($filters['status'] ?? '') === 'new')>New</option>
                                 <option value="contacted" @selected(($filters['status'] ?? '') === 'contacted')>Contacted</option>
                                 <option value="in_progress" @selected(($filters['status'] ?? '') === 'in_progress')>In Progress</option>
-                                <option value="waiting_for_customer" @selected(($filters['status'] ?? '') === 'waiting_for_customer')>Waiting for Customer</option>
+                                @unless ($isAgentInquiryView)
+                                    <option value="waiting_for_customer" @selected(($filters['status'] ?? '') === 'waiting_for_customer')>Waiting for Customer</option>
+                                @endunless
                                 <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Closed</option>
                             </select>
                         </div>
@@ -442,7 +517,9 @@
                                 <option value="new">New</option>
                                 <option value="contacted">Contacted</option>
                                 <option value="in_progress">In Progress</option>
-                                <option value="waiting_for_customer">Waiting for Customer</option>
+                                @unless ($isAgentInquiryView)
+                                    <option value="waiting_for_customer">Waiting for Customer</option>
+                                @endunless
                                 <option value="closed">Closed</option>
                             </select>
                         </div>

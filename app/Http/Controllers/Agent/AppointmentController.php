@@ -39,9 +39,11 @@ class AppointmentController extends Controller
         ]);
 
         $listing = $this->appointmentService->getAgentListing($agent, $filters);
+        $appointmentSummary = $this->appointmentService->getAgentAppointmentSummary($agent);
 
         return view('agent.appointments.index', [
             'appointments' => $listing['appointments'],
+            'appointmentSummary' => $appointmentSummary,
             'statuses' => $listing['statuses'],
             'hasActiveFilters' => collect($filters)->filter(
                 static fn ($value): bool => $value !== null && $value !== ''

@@ -5,15 +5,28 @@
 
 @section('content')
 <style>
-    .owner-management { --owner-border:#2b3a50; --owner-muted:#9aabc0; border-radius:1.25rem; background:#0b1427; padding:1.5rem; color:#f8fafc; }
-    .owner-management .owner-panel { overflow:hidden; border:1px solid var(--owner-border); border-radius:1rem; background:linear-gradient(145deg,#172438,#121e31); box-shadow:0 12px 28px rgba(2,6,23,.22); }
-    .owner-management .owner-panel thead { background:#1d2b41; color:#c3cfdd; }
-    .owner-management .owner-panel tbody { color:#e2e8f0; }
-    .owner-management .owner-panel tbody tr { border-color:var(--owner-border); }
-    .owner-management .owner-panel tbody tr:hover { background:#1d2b41; }
-    .owner-management .owner-panel .owner-primary { color:#f8fafc; }
-    .owner-management .owner-panel .owner-muted { color:var(--owner-muted); }
-    .owner-management .owner-panel .owner-property-count { border:1px solid #315782; background:#1b385c; color:#a9d1ff; }
+    .owner-management {
+        --owner-border: #e2e8f0;
+        --owner-muted: #64748b;
+        border-radius: 1.25rem;
+        background: #fff;
+        padding: 1.5rem;
+        color: #0f172a;
+    }
+    .owner-management .owner-panel {
+        overflow: hidden;
+        border: 1px solid var(--owner-border);
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .06);
+    }
+    .owner-management .owner-panel thead { background: #f8fafc; color: #475569; }
+    .owner-management .owner-panel tbody { color: #334155; }
+    .owner-management .owner-panel tbody tr { border-color: var(--owner-border); }
+    .owner-management .owner-panel tbody tr:hover { background: #f8fafc; }
+    .owner-management .owner-panel .owner-primary { color: #0f172a; }
+    .owner-management .owner-panel .owner-muted { color: var(--owner-muted); }
+    .owner-management .owner-panel .owner-property-count { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; }
     @media(max-width:640px) { .owner-management { padding:1rem; } }
 </style>
 
@@ -42,16 +55,16 @@
     @endif
 
     <section aria-labelledby="owner-records-heading" class="owner-panel">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 px-5 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
             <div>
-                <h3 id="owner-records-heading" class="font-heading text-base font-semibold text-white">Owner Records</h3>
-                <p class="mt-1 text-sm text-slate-400">Contact details and property associations.</p>
+                <h3 id="owner-records-heading" class="font-heading text-base font-semibold text-slate-900">Owner Records</h3>
+                <p class="mt-1 text-sm text-slate-500">Contact details and property associations.</p>
             </div>
-            <span class="rounded-full border border-slate-600 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">{{ number_format($owners->total()) }} total</span>
+            <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">{{ number_format($owners->total()) }} total</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full min-w-[48rem] text-left text-sm">
-                <thead class="border-b border-slate-700 text-xs uppercase tracking-wider">
+                <thead class="border-b border-slate-200 text-xs uppercase tracking-wider">
                     <tr>
                         <th scope="col" class="px-5 py-3.5">Owner Details</th>
                         <th scope="col" class="px-5 py-3.5">Phone</th>
@@ -60,7 +73,7 @@
                         <th scope="col" class="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-700/80">
+                <tbody class="divide-y divide-slate-200">
                     @forelse ($owners as $owner)
                         <tr class="transition-colors">
                             <th scope="row" class="owner-primary px-5 py-4 font-semibold">{{ $owner->name }}</th>
@@ -86,7 +99,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-xs text-slate-400" title="This owner is linked to a property">In use</span>
+                                            <span class="text-xs text-slate-500" title="This owner is linked to a property">In use</span>
                                         @endif
                                     @endcan
                                 </div>
@@ -94,14 +107,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-12 text-center text-slate-400">No owners have been added yet.</td>
+                            <td colspan="5" class="px-5 py-12 text-center text-slate-500">No owners have been added yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if ($owners->hasPages())
-            <div class="border-t border-slate-700 px-5 py-4">{{ $owners->links() }}</div>
+            <div class="border-t border-slate-200 px-5 py-4">{{ $owners->links() }}</div>
         @endif
     </section>
 </section>

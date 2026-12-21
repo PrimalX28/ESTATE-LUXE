@@ -238,7 +238,6 @@
             'Upcoming' => 'indigo',
             'New' => 'sky',
             'In Progress' => 'sky',
-            'Waiting for Customer' => 'violet',
             'Closed' => 'emerald',
             'Cancelled' => 'rose',
         ];
@@ -255,7 +254,6 @@
             'Assigned' => 'Inquiries assigned to you',
             'New' => 'Awaiting initial response',
             'In Progress' => 'Active follow-up',
-            'Waiting for Customer' => 'Awaiting customer reply',
             'Closed' => 'Resolved inquiries',
         ];
         $metricIconTones = [
@@ -411,7 +409,6 @@
                     ['label' => 'Assigned', 'value' => $agentInquiryStatistics['total_inquiries'], 'icon' => 'message-square', 'tone' => 'indigo'],
                     ['label' => 'New', 'value' => $agentInquiryStatistics['new_inquiries'], 'icon' => 'mail', 'tone' => 'amber'],
                     ['label' => 'In Progress', 'value' => $agentInquiryStatistics['in_progress_inquiries'], 'icon' => 'activity', 'tone' => 'sky'],
-                    ['label' => 'Waiting for Customer', 'value' => $agentInquiryStatistics['waiting_for_customer_inquiries'], 'icon' => 'clock-3', 'tone' => 'violet'],
                     ['label' => 'Closed', 'value' => $agentInquiryStatistics['closed_inquiries'], 'icon' => 'check-circle', 'tone' => 'emerald'],
                 ];
                 $primaryInquiryStat = $inquiryStats[0];
@@ -439,7 +436,7 @@
                             </span>
                         </div>
                     </article>
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($secondaryInquiryStats as $stat)
                             @php
                                 $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';

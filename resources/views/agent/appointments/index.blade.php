@@ -9,6 +9,42 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         .agent-appointments { font-family: Inter, system-ui, sans-serif; }
+        .agent-appointments .agent-appointment-kpi {
+            min-height: 112px;
+            border: 1px solid #35465c;
+            border-radius: .85rem;
+            background: linear-gradient(145deg, #1b2a40, #142136);
+            padding: 1rem;
+            box-shadow: 0 8px 20px rgba(2, 6, 23, .12);
+            transition: filter .18s ease;
+        }
+        .agent-appointments .agent-appointment-kpi:hover { filter: brightness(1.08); }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="gold"] { border-color: #8c7545; background: linear-gradient(145deg, #393323, #222638); }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="amber"] { border-color: #765f36; background: linear-gradient(145deg, #322d24, #222638); }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="emerald"] { border-color: #287363; background: linear-gradient(145deg, #16463f, #172c3a); }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="sky"] { border-color: #345d8d; background: linear-gradient(145deg, #1c385e, #17263f); }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="violet"] { border-color: #665092; background: linear-gradient(145deg, #392959, #24243e); }
+        .agent-appointments .agent-appointment-kpi-label { color: #c3cfdd; }
+        .agent-appointments .agent-appointment-kpi-value { color: #fff; }
+        .agent-appointments .agent-appointment-kpi-detail { color: #c0ccdc; }
+        .agent-appointments .agent-appointment-kpi-icon {
+            display: grid;
+            width: 2rem;
+            height: 2rem;
+            flex: 0 0 auto;
+            place-items: center;
+            border: 1px solid currentColor;
+            border-radius: .65rem;
+            background: rgba(255, 255, 255, .08);
+            color: #f4c95d;
+        }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="emerald"] .agent-appointment-kpi-icon { color: #55d6a6; }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="sky"] .agent-appointment-kpi-icon { color: #69aefb; }
+        .agent-appointments .agent-appointment-kpi[data-kpi-tone="violet"] .agent-appointment-kpi-icon { color: #c49aff; }
+        .agent-appointments .agent-appointment-kpi-icon svg { width: 1rem; height: 1rem; }
+        @media (max-width: 640px) {
+            .agent-appointments .agent-appointment-kpi { min-height: 104px; padding: .875rem; }
+        }
     </style>
 @endpush
 
@@ -24,6 +60,29 @@
                 {{ number_format($appointments->total()) }} assigned
             </span>
         </div>
+
+        <section aria-label="Appointment statistics" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+            @foreach ([
+                ['label' => 'Total Assigned', 'value' => $appointmentSummary['total'], 'detail' => 'Active assignments', 'icon' => 'calendar-check', 'tone' => 'gold'],
+                ['label' => 'Pending', 'value' => $appointmentSummary['pending'], 'detail' => 'Awaiting confirmation', 'icon' => 'clock-3', 'tone' => 'amber'],
+                ['label' => 'Confirmed', 'value' => $appointmentSummary['confirmed'], 'detail' => 'Agreed appointments', 'icon' => 'check-circle', 'tone' => 'emerald'],
+                ['label' => 'Completed', 'value' => $appointmentSummary['completed'], 'detail' => 'Appointments completed', 'icon' => 'check', 'tone' => 'sky'],
+                ['label' => 'Upcoming', 'value' => $appointmentSummary['upcoming'], 'detail' => 'Future open appointments', 'icon' => 'arrow-up-right', 'tone' => 'violet'],
+            ] as $metric)
+                <article data-testid="agent-appointment-kpi" data-kpi-tone="{{ $metric['tone'] }}" class="agent-appointment-kpi">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="agent-appointment-kpi-label text-xs font-medium">{{ $metric['label'] }}</p>
+                            <p class="agent-appointment-kpi-value mt-2 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums">{{ number_format($metric['value']) }}</p>
+                            <p class="agent-appointment-kpi-detail mt-2 text-[11px] leading-4">{{ $metric['detail'] }}</p>
+                        </div>
+                        <span class="agent-appointment-kpi-icon" aria-hidden="true">
+                            <x-icon :name="$metric['icon']" />
+                        </span>
+                    </div>
+                </article>
+            @endforeach
+        </section>
 
         <form method="GET" action="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
             <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-2 lg:grid-cols-12">

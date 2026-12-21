@@ -227,7 +227,6 @@ class AgentDashboardTest extends TestCase
             ->assertSee('Assigned')
             ->assertSee('New')
             ->assertSee('In Progress')
-            ->assertSee('Waiting for Customer')
             ->assertSee('Closed')
             ->assertSee('Total Deals')
             ->assertSee('Cancelled')
@@ -254,7 +253,12 @@ class AgentDashboardTest extends TestCase
             ->assertViewHas('appointmentSummary', fn (array $summary): bool => $summary['total'] === 0)
             ->assertViewHas('recentProperties', fn ($properties): bool => $properties->isEmpty());
 
-        $this->assertSame(18, substr_count($response->getContent(), 'data-kpi-card="metric"'));
+        $content = $response->getContent();
+        $this->assertSame(17, substr_count($content, 'data-kpi-card="metric"'));
+        preg_match('/<section aria-label="Assigned inquiry statistics"[^>]*>(.*?)<\/section>/s', $content, $inquirySummary);
+        $this->assertArrayHasKey(1, $inquirySummary);
+        $this->assertSame(4, substr_count($inquirySummary[1], 'data-kpi-card="metric"'));
+        $this->assertStringNotContainsString('Waiting for Customer', $inquirySummary[1]);
     }
 
     public function test_agent_property_management_renders_a_separate_row_for_each_assigned_listing(): void
@@ -285,6 +289,9 @@ class AgentDashboardTest extends TestCase
             ->get(route('role.property-management', ['roleSlug' => 'agent']))
             ->assertOk()
             ->assertSee('Sale and Rent Property')
+            ->assertSee('class="agent-property-kpi rounded-xl p-4 sm:p-5"', false)
+            ->assertSee('data-kpi-tone="emerald"', false)
+            ->assertSee('data-kpi-tone="violet"', false)
             ->assertSee('href="'.route('role.add-property', ['roleSlug' => 'agent']).'"', false)
             ->assertSee('data-listing-id="'.$saleListing->id.'"', false)
             ->assertSee('data-listing-id="'.$rentListing->id.'"', false)

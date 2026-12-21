@@ -86,6 +86,33 @@
       .admin-property-workspace .admin-property-kpi .text-amber-700,
       .admin-property-workspace .admin-property-kpi .text-emerald-700,
       .admin-property-workspace .admin-property-kpi .text-blue-700 { color:#fff; }
+      .property-management-page .agent-property-kpi {
+        min-height:118px;
+        overflow:hidden;
+        border:1px solid #35465c;
+        border-radius:1rem;
+        background:linear-gradient(145deg,#1b2a40,#142136);
+        padding:1rem;
+        box-shadow:0 12px 28px rgba(2,6,23,.18);
+        transition:filter .18s ease;
+      }
+      .property-management-page .agent-property-kpi[data-kpi-tone="gold"] { border-color:#8c7545; background:linear-gradient(145deg,#393323,#222638); }
+      .property-management-page .agent-property-kpi[data-kpi-tone="amber"] { border-color:#765f36; background:linear-gradient(145deg,#322d24,#222638); }
+      .property-management-page .agent-property-kpi[data-kpi-tone="emerald"] { border-color:#287363; background:linear-gradient(145deg,#16463f,#172c3a); }
+      .property-management-page .agent-property-kpi[data-kpi-tone="sky"] { border-color:#345d8d; background:linear-gradient(145deg,#1c385e,#17263f); }
+      .property-management-page .agent-property-kpi[data-kpi-tone="violet"] { border-color:#665092; background:linear-gradient(145deg,#392959,#24243e); }
+      .property-management-page .agent-property-kpi:hover { filter:brightness(1.08); }
+      .property-management-page .agent-property-kpi-label { color:#c3cfdd; }
+      .property-management-page .agent-property-kpi-value { color:#fff; }
+      .property-management-page .agent-property-kpi-icon {
+        border:1px solid currentColor;
+        background:rgba(255,255,255,.08);
+        color:#f4c95d;
+      }
+      .property-management-page .agent-property-kpi[data-kpi-tone="emerald"] .agent-property-kpi-icon { color:#55d6a6; }
+      .property-management-page .agent-property-kpi[data-kpi-tone="sky"] .agent-property-kpi-icon { color:#69aefb; }
+      .property-management-page .agent-property-kpi[data-kpi-tone="violet"] .agent-property-kpi-icon { color:#c49aff; }
+      @media (max-width: 767px) { .property-management-page .agent-property-kpi { min-height:108px; } }
       .admin-property-workspace .admin-property-table { overflow:hidden; border:1px solid var(--pm-border); border-radius:1rem; background:var(--pm-panel); box-shadow:0 8px 24px rgba(15,23,42,.06); }
       .admin-property-workspace .admin-property-table { font-size:.875rem; }
       .admin-property-workspace .admin-property-table tbody .text-xs { font-size:.875rem; }
@@ -407,19 +434,19 @@
 
             <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Property portfolio statistics">
               @foreach ([
-                ['label' => 'My Properties', 'value' => $statistics['total_properties'], 'icon' => 'house', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#F8F9FA] text-[#64748B]'],
-                ['label' => 'Pending Approval', 'value' => $statistics['pending_properties'], 'icon' => 'clock-3', 'tone' => 'text-amber-700', 'iconTone' => 'bg-amber-50 text-amber-700'],
-                ['label' => 'Approved', 'value' => $statistics['approved_properties'], 'icon' => 'check-circle', 'tone' => 'text-emerald-700', 'iconTone' => 'bg-emerald-50 text-emerald-700'],
-                ['label' => 'Available Listings', 'value' => $statistics['available_listings'], 'icon' => 'key-round', 'tone' => 'text-blue-700', 'iconTone' => 'bg-blue-50 text-blue-700'],
-                ['label' => 'Sold / Rented', 'value' => $statistics['closed_listings'], 'icon' => 'check', 'tone' => 'text-[#0F172A]', 'iconTone' => 'bg-[#FBF8F1] text-[#9A7A40]'],
+                ['label' => 'My Properties', 'value' => $statistics['total_properties'], 'icon' => 'house', 'kpiTone' => 'gold'],
+                ['label' => 'Pending Approval', 'value' => $statistics['pending_properties'], 'icon' => 'clock-3', 'kpiTone' => 'amber'],
+                ['label' => 'Approved', 'value' => $statistics['approved_properties'], 'icon' => 'check-circle', 'kpiTone' => 'emerald'],
+                ['label' => 'Available Listings', 'value' => $statistics['available_listings'], 'icon' => 'key-round', 'kpiTone' => 'sky'],
+                ['label' => 'Sold / Rented', 'value' => $statistics['closed_listings'], 'icon' => 'check', 'kpiTone' => 'violet'],
               ] as $metric)
-                <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-5">
+                <article data-kpi-tone="{{ $metric['kpiTone'] }}" class="agent-property-kpi rounded-xl p-4 sm:p-5">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="text-xs font-medium text-[#64748B]">{{ $metric['label'] }}</p>
-                      <p class="mt-2 font-heading text-2xl font-bold tabular-nums {{ $metric['tone'] }}">{{ number_format($metric['value']) }}</p>
+                      <p class="agent-property-kpi-label text-xs font-medium">{{ $metric['label'] }}</p>
+                      <p class="agent-property-kpi-value mt-2 font-heading text-2xl font-bold tabular-nums">{{ number_format($metric['value']) }}</p>
                     </div>
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $metric['iconTone'] }}">
+                    <span class="agent-property-kpi-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                       <x-icon :name="$metric['icon']" class="h-[18px] w-[18px]" />
                     </span>
                   </div>

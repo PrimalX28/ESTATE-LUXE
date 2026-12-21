@@ -10,6 +10,43 @@
     <style>
         [x-cloak] { display: none !important; }
         .appointment-management { font-family: Inter, system-ui, sans-serif; }
+        .appointment-management [data-appointment-kpi] {
+            border-color: #35465c;
+            background: linear-gradient(145deg, #1b2a40, #142136);
+            box-shadow: 0 12px 30px rgba(2, 6, 23, 0.18);
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="slate"] {
+            border-color: #8c7545;
+            background: linear-gradient(145deg, #393323, #222638);
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="amber"] {
+            border-color: #806632;
+            background: linear-gradient(145deg, #332d23, #202638);
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="blue"] {
+            border-color: #345d8d;
+            background: linear-gradient(145deg, #1c385e, #17263f);
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="emerald"] {
+            border-color: #287363;
+            background: linear-gradient(145deg, #16463f, #172c3a);
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="rose"] {
+            border-color: #7a4055;
+            background: linear-gradient(145deg, #3b2436, #25243a);
+        }
+        .appointment-management [data-appointment-kpi] .appointment-kpi-label { color: #c3cfdd; }
+        .appointment-management [data-appointment-kpi] .appointment-kpi-value { color: #fff; }
+        .appointment-management [data-appointment-kpi] .appointment-kpi-note { color: #c0ccdc; }
+        .appointment-management [data-appointment-kpi] .appointment-kpi-icon {
+            border: 1px solid currentColor;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f4c95d;
+        }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="blue"] .appointment-kpi-icon { color: #69aefb; }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="emerald"] .appointment-kpi-icon { color: #55d6a6; }
+        .appointment-management [data-appointment-kpi][data-kpi-tone="rose"] .appointment-kpi-icon { color: #ff8ea1; }
+        .appointment-management [data-appointment-kpi]:hover { filter: brightness(1.1); }
     </style>
 @endpush
 
@@ -42,18 +79,18 @@
                         'rose' => 'bg-rose-50 text-rose-600',
                     ][$card['tone']];
                 @endphp
-                <div class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition hover:border-slate-300">
+                <div data-appointment-kpi data-kpi-tone="{{ $card['tone'] }}" class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition hover:border-slate-300">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $card['label'] }}</span>
-                        <span class="flex h-9 w-9 items-center justify-center rounded-lg {{ $toneClasses }}">
+                        <span class="appointment-kpi-label text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $card['label'] }}</span>
+                        <span class="appointment-kpi-icon flex h-9 w-9 items-center justify-center rounded-lg {{ $toneClasses }}">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $card['icon'] }}" />
                             </svg>
                         </span>
                     </div>
                     <div class="mt-3 flex items-baseline justify-between">
-                        <p class="text-2xl font-bold text-[#0F172A]">{{ number_format($card['value']) }}</p>
-                        <span class="text-xs text-slate-500">{{ $card['note'] }}</span>
+                        <p class="appointment-kpi-value text-2xl font-bold text-[#0F172A]">{{ number_format($card['value']) }}</p>
+                        <span class="appointment-kpi-note text-xs text-slate-500">{{ $card['note'] }}</span>
                     </div>
                 </div>
             @endforeach
