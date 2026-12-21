@@ -5,8 +5,6 @@
         <p class="mt-2 text-sm leading-6 text-semantic-text-secondary">Sign in to continue to your property journey.</p>
     </div>
 
-    <x-auth-session-status class="mb-5" :status="session('status')" />
-
     @if ($errors->has('oauth'))
         <div role="alert" class="mb-5 rounded-xl border border-status-danger-border bg-status-danger-background px-4 py-3 text-sm text-status-danger-foreground">
             {{ $errors->first('oauth') }}

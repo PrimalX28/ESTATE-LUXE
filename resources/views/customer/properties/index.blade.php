@@ -211,17 +211,12 @@
         @endif
     </main>
 
-    <footer id="siteFooter" class="border-t border-[#27272A] bg-[#09090B] text-white">
-        <div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-8">
-            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                <div>
-                    <p class="font-display text-sm font-bold uppercase tracking-[0.18em]">{{ $agencyName }}</p>
-                    <p class="mt-2 text-sm text-[#A1A1AA]">Explore approved property listings currently available.</p>
-                </div>
-                <p class="text-xs text-[#71717A]">© {{ now()->year }} {{ $agencyName }}. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
+    <x-customer-footer
+        :agency-setting="$agencySetting"
+        :agency-name="$agencyName"
+        label="Property collection"
+        sub-label="Property details and agency contact information"
+    />
 @include('components.property-card-gallery-script')
 </body>
 </html>

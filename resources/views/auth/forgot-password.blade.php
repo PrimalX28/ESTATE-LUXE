@@ -5,8 +5,6 @@
         <p class="mt-2 text-sm leading-6 text-slate-500">{{ __('Enter the email address associated with your account and we will send you a reset link.') }}</p>
     </div>
 
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
     <form method="POST" action="{{ route('password.email') }}" data-recaptcha-action="forgot_password">
         @csrf
         <input type="hidden" name="recaptcha_token" value="">

@@ -25,12 +25,6 @@
             </div>
         </div>
 
-        @if (session('status'))
-            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
-
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             @foreach ([
                 ['label' => 'Total Appointments', 'value' => $statistics['total'], 'note' => 'All appointment records', 'tone' => 'slate', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],

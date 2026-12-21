@@ -16,18 +16,6 @@
         <p class="mt-2 text-sm text-slate-500">View and update your personal information and security settings.</p>
     </div>
 
-    @if (session('status') === 'profile-image-updated')
-        <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            <x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0" />
-            <p>Profile image updated successfully.</p>
-        </div>
-    @elseif (session('status') === 'profile-image-removed')
-        <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            <x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0" />
-            <p>Profile image removed successfully.</p>
-        </div>
-    @endif
-
     <div class="mb-6 surface-card p-5 sm:p-6">
         <div class="flex flex-wrap items-center gap-4" x-data="{ preview: null }">
             @php

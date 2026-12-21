@@ -23,16 +23,6 @@
         @include('components.public-navigation')
 
         <main class="flex-1">
-            @if (session('success'))
-                <div role="status" class="mx-auto mt-5 flex max-w-7xl items-start gap-3 px-4 sm:px-6 lg:px-8">
-                    <p class="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</p>
-                </div>
-            @endif
-            @if (session('status') === 'profile-updated')
-                <div role="status" class="mx-auto mt-5 max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <p class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your profile was updated.</p>
-                </div>
-            @endif
             @yield('content')
         </main>
 
@@ -48,6 +38,7 @@
             </footer>
         @endif
     </div>
+@include('components.toast-notifications')
 @include('components.property-card-gallery-script')
 </body>
 </html>

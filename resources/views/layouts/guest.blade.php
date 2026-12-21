@@ -104,6 +104,7 @@
             </section>
         </main>
     @endif
+    @include('components.toast-notifications')
     @include('components.recaptcha-script')
 </body>
 </html>

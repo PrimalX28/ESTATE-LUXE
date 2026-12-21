@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toast Notifications</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    .toast { animation: toast-in .45s cubic-bezier(.21,1.02,.73,1) both; }
+    .toast.leaving { animation: toast-out .3s ease-in forwards; }
+    .from-left .toast { --x: -110%; }
+    .toast-progress { transform-origin: left; animation: shrink linear forwards; }
+    .toast:hover .toast-progress, .toast:focus-within .toast-progress { animation-play-state: paused; }
+
+    @keyframes toast-in  { from { opacity: 0; transform: translateX(var(--x, 110%)) scale(.92); } }
+    @keyframes toast-out { to   { opacity: 0; transform: translateX(var(--x, 110%)) scale(.92); } }
+    @keyframes shrink    { to   { transform: scaleX(0); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast, .toast.leaving { --x: 0%; animation-duration: .01s; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-slate-900 antialiased grid place-items-center p-6">
+
+  <main class="w-full max-w-md text-center">
+    <h1 class="text-3xl font-semibold tracking-tight">Toast Notifications</h1>
+    <p class="mt-2 text-sm text-slate-500">Hover a toast to pause its timer.</p>
+
+    <div class="mt-8 grid grid-cols-2 gap-3 text-sm font-medium">
+      <button data-demo="success" class="rounded-xl bg-white py-3 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50 cursor-pointer">Success</button>
+      <button data-demo="error"   class="rounded-xl bg-white py-3 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50 cursor-pointer">Error</button>
+      <button data-demo="warning" class="rounded-xl bg-white py-3 text-amber-700 ring-1 ring-amber-200 hover:bg-amber-50 cursor-pointer">Warning</button>
+      <button data-demo="info"    class="rounded-xl bg-white py-3 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50 cursor-pointer">Info</button>
+      <button data-demo="loading" class="col-span-2 rounded-xl bg-white py-3 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 cursor-pointer">Loading → Success</button>
+    </div>
+
+    <label class="mt-6 flex items-center justify-center gap-2 text-sm text-slate-500">
+      Position
+      <select id="position" class="rounded-lg bg-white px-3 py-1.5 text-slate-700 ring-1 ring-slate-200">
+        <option value="top-right">Top right</option>
+        <option value="top-left">Top left</option>
+        <option value="bottom-right">Bottom right</option>
+        <option value="bottom-left">Bottom left</option>
+      </select>
+    </label>
+  </main>
+
+  <!-- Toast container -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <script>
+    const container = document.getElementById('toasts');
+    const BASE = 'fixed z-50 flex w-[calc(100%-2rem)] max-w-sm gap-3 pointer-events-none';
+    const POSITIONS = {
+      'top-right':    'top-4 right-4 flex-col-reverse',
+      'top-left':     'top-4 left-4 flex-col-reverse from-left',
+      'bottom-right': 'bottom-4 right-4 flex-col',
+      'bottom-left':  'bottom-4 left-4 flex-col from-left',
+    };
+    const setPosition = (p) => container.className = `${BASE} ${POSITIONS[p]}`;
+
+    const icon = (path, extra = '') =>
+      `<svg class="size-5 ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+
+    const TYPES = {
+      success: { badge: 'bg-emerald-50 text-emerald-600', bar: 'bg-emerald-500', icon: icon('<path d="M20 6 9 17l-5-5"/>') },
+      error:   { badge: 'bg-rose-50 text-rose-600',       bar: 'bg-rose-500',    icon: icon('<path d="M18 6 6 18M6 6l12 12"/>') },
+      warning: { badge: 'bg-amber-50 text-amber-600',     bar: 'bg-amber-500',   icon: icon('<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>') },
+      info:    { badge: 'bg-indigo-50 text-indigo-600',   bar: 'bg-indigo-500',  icon: icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>') },
+      loading: { badge: 'bg-slate-100 text-slate-600',          bar: '',               icon: icon('<path d="M21 12a9 9 0 1 1-6.2-8.6"/>', 'animate-spin') },
+    };
+
+    function dismiss(el) {
+      if (el.classList.contains('leaving')) return;
+      el.classList.add('leaving');
+      el.addEventListener('animationend', (e) => e.animationName === 'toast-out' && el.remove());
+    }
+
+    /** toast({ type, title, message, duration, action: { label, onClick } }) */
+    function toast({ type = 'info', title, message = '', duration = 5000, action }) {
+      const t = TYPES[type];
+      if (type === 'loading') duration = 0; // stays until dismissed
+
+      const el = document.createElement('div');
+      el.className = 'toast pointer-events-auto relative overflow-hidden rounded-2xl bg-white p-4 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200';
+      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      el.innerHTML = `
+        <div class="flex items-start gap-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl ${t.badge}">${t.icon}</span>
+          <div class="min-w-0 flex-1 text-left">
+            <p data-title class="text-sm font-semibold text-slate-900"></p>
+            <p data-message class="mt-0.5 text-sm text-slate-500"></p>
+            <button data-action type="button" class="mt-2 text-sm font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer" hidden></button>
+          </div>
+          <button data-close type="button" aria-label="Dismiss notification" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+            ${icon('<path d="M18 6 6 18M6 6l12 12"/>')}
+          </button>
+        </div>
+        ${duration ? `<span class="toast-progress absolute bottom-0 left-0 h-0.5 w-full ${t.bar}" style="animation-duration:${duration}ms"></span>` : ''}`;
+
+      // textContent keeps user-supplied strings from being parsed as HTML
+      el.querySelector('[data-title]').textContent = title;
+      el.querySelector('[data-message]').textContent = message;
+      el.querySelector('[data-close]').onclick = () => dismiss(el);
+
+      if (action) {
+        const btn = el.querySelector('[data-action]');
+        btn.hidden = false;
+        btn.textContent = action.label;
+        btn.onclick = () => { action.onClick?.(); dismiss(el); };
+      }
+
+      el.querySelector('.toast-progress')?.addEventListener('animationend', () => dismiss(el));
+      container.appendChild(el);
+
+      // Keep at most 4 on screen
+      const open = container.querySelectorAll('.toast:not(.leaving)');
+      if (open.length > 4) dismiss(open[0]);
+
+      return el;
+    }
+
+    const DEMOS = {
+      success: () => toast({ type: 'success', title: 'Changes saved', message: 'Your profile has been updated.' }),
+      error:   () => toast({ type: 'error', title: 'Upload failed', message: 'The file is larger than 10 MB.', action: { label: 'Try again', onClick: () => DEMOS.loading() } }),
+      warning: () => toast({ type: 'warning', title: 'Session expiring', message: 'You will be signed out in 2 minutes.' }),
+      info:    () => toast({ type: 'info', title: 'New update available', message: 'Version 2.4 is ready to install.' }),
+      loading: () => {
+        const pending = toast({ type: 'loading', title: 'Uploading…', message: 'Please wait a moment.' });
+        setTimeout(() => {
+          if (!pending.isConnected || pending.classList.contains('leaving')) return;
+          dismiss(pending);
+          toast({ type: 'success', title: 'Upload complete', message: 'report.pdf is now available.' });
+        }, 2000);
+      },
+    };
+
+    document.querySelectorAll('[data-demo]').forEach((b) => b.onclick = () => DEMOS[b.dataset.demo]());
+    document.getElementById('position').onchange = (e) => setPosition(e.target.value);
+
+    setPosition('top-right');
+    DEMOS.success();
+  </script>
+</body>
+</html>

@@ -28,20 +28,6 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900 shadow-sm" role="status" aria-live="polite">
-            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.25" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-            </span>
-            <div>
-                <p class="font-semibold">Settings updated</p>
-                <p class="mt-0.5 text-emerald-800">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
-
     @if ($errors->any())
         <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-900 shadow-sm" role="alert">
             <p class="font-semibold">Please review the highlighted fields</p>

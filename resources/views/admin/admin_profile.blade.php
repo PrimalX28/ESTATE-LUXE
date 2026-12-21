@@ -39,34 +39,14 @@
 
 @section('content')
     <div class="mx-auto w-full max-w-6xl space-y-6 font-sans selection:bg-luxe-accent/20 selection:text-luxe-primary">
-        @if (session('status') === 'profile-updated')
-            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                Profile information updated successfully.
-            </div>
-        @endif
-
         @if ($errors->has('name') || $errors->has('email') || $errors->has('phone'))
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 Please correct the highlighted profile information and try again.
             </div>
         @endif
-        @if (session('status') === 'password-updated')
-            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                Password updated successfully.
-            </div>
-        @endif
         @if ($errors->updatePassword->isNotEmpty())
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 Please correct the password fields and try again.
-            </div>
-        @endif
-        @if (session('status') === 'profile-image-updated')
-            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                Profile photo uploaded successfully.
-            </div>
-        @elseif (session('status') === 'profile-image-removed')
-            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                Profile photo removed successfully.
             </div>
         @endif
         @php

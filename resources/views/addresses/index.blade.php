@@ -5,9 +5,6 @@
 
 @section('content')
 <div class="mx-auto max-w-5xl space-y-5">
-    @if (session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
-    @endif
     <div class="flex justify-end">
         <a href="{{ route('addresses.create') }}" class="btn-primary">Add address</a>
     </div>

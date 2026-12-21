@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use App\Models\AgencySetting;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Favorite;
@@ -66,14 +67,16 @@ class CustomerPropertyCatalogTest extends TestCase
 
         $this->actingAs($customer)
             ->get(route('role.properties.index', ['roleSlug' => 'customer']))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('class="customer-footer"', false);
 
         $this->actingAs($customer)
             ->get(route('role.properties.show', [
                 'roleSlug' => 'customer',
                 'property' => $property->id,
             ]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('class="customer-footer"', false);
 
         // The legacy super-admin role is intentionally not an exposed business
         // role slug, so it resolves as an unknown route rather than a role URL.
@@ -230,6 +233,32 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('id="mainHeader"', false)
             ->assertSee('id="mobileMenuToggle"', false);
+    }
+
+    public function test_catalog_footer_uses_configured_agency_brand_and_contact_details(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $address = $this->createAddress();
+        $address->update(['address_line' => '12 Golden Avenue']);
+        AgencySetting::create([
+            'id' => 1,
+            'agency_name' => 'Configured Realty',
+            'profile_image_path' => 'agency/configured-logo.webp',
+            'email' => 'hello@example.test',
+            'phone' => '+1 (555) 010-1234',
+            'address_id' => $address->id,
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('class="customer-footer"', false)
+            ->assertSee('Configured Realty')
+            ->assertSee(route('agency.profile-image'), false)
+            ->assertSee('mailto:hello@example.test', false)
+            ->assertSee('tel:+15550101234', false)
+            ->assertSee('12 Golden Avenue')
+            ->assertSee('Back to Top');
     }
 
     public function test_customer_can_save_and_remove_a_property_from_my_favorites(): void

@@ -36,15 +36,6 @@
         @endif
     </div>
 
-    @if (session('status') == 'verification-link-sent')
-        <div
-            role="status"
-            class="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-800"
-        >
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-        </div>
-    @endif
-
     <div class="space-y-3">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf

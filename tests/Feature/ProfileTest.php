@@ -26,6 +26,52 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_flash_feedback_is_serialized_for_the_global_toast_host(): void
+    {
+        $role = Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        $customer = User::factory()->create();
+        $customer->assignRole($role);
+
+        $response = $this->actingAs($customer)
+            ->withSession([
+                'active_role_id' => $role->id,
+                'success' => 'Profile changes saved.',
+                'error' => 'The upload failed.',
+                'status' => 'profile-updated',
+            ])
+            ->get($this->roleRoute('role.profile', 'customer'))
+            ->assertOk()
+            ->assertSee('id="estate-luxe-toasts"', false);
+
+        preg_match('/data-initial-toasts="([^"]*)"/', $response->getContent(), $match);
+        $this->assertArrayHasKey(1, $match);
+
+        $toasts = json_decode(
+            html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame([
+            [
+                'type' => 'success',
+                'title' => 'Success',
+                'message' => 'Profile changes saved.',
+            ],
+            [
+                'type' => 'error',
+                'title' => 'Error',
+                'message' => 'The upload failed.',
+            ],
+            [
+                'type' => 'success',
+                'title' => 'Profile updated',
+                'message' => 'Your profile was updated.',
+            ],
+        ], $toasts);
+    }
+
     public function test_agent_role_profile_renders_deactivation_form_and_assignment_notice(): void
     {
         $role = Role::create(['name' => 'Agent', 'guard_name' => 'web']);

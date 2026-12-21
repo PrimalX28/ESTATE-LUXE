@@ -265,19 +265,6 @@
                 'max-w-7xl py-4 sm:py-6 lg:py-8' => $isEstateLuxeAdmin,
                 'max-w-[1440px] py-6 sm:py-8' => ! $isEstateLuxeAdmin,
             ])>
-                @if (session('success'))
-                    <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                        <x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0" />
-                        <p>{{ session('success') }}</p>
-                    </div>
-                @endif
-
-                @if (session('error'))
-                    <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                        {{ session('error') }}
-                    </div>
-                @endif
-
                 @yield('content')
                 @isset($slot)
                     {{ $slot }}
@@ -285,8 +272,18 @@
             </main>
         </div>
     </div>
-    @yield('page-footer')
+    @if ($isCustomerWorkspace)
+        <x-customer-footer
+            :agency-setting="$agencySetting ?? null"
+            :agency-name="$agencyName ?? 'ESTATE LUXE'"
+            :label="trim($__env->yieldContent('footer-label')) ?: 'Customer services'"
+            :sub-label="trim($__env->yieldContent('footer-sub-label')) ?: 'Agency contact information'"
+        />
+    @else
+        @yield('page-footer')
+    @endif
     @yield('scripts')
+    @include('components.toast-notifications')
     @include('components.recaptcha-script')
 @include('components.property-card-gallery-script')
 </body>
