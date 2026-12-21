@@ -230,6 +230,139 @@
       background: #CBD5E1;
       border-radius: 0px;
     }
+
+    .home-luxury-footer {
+      border-top: 1px solid #E6E1D8;
+      background: #FAF8F4;
+      color: #475569;
+    }
+
+    .home-luxury-footer .ad-footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .home-luxury-footer .ad-footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #1E293B;
+      text-decoration: none;
+    }
+
+    .home-luxury-footer .ad-footer-brand img {
+      width: auto;
+      max-width: 2.75rem;
+      height: 1.75rem;
+      object-fit: contain;
+      color: #A98243;
+    }
+
+    .home-luxury-footer .ad-footer-wordmark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.92rem;
+      letter-spacing: 0.18em;
+    }
+
+    .home-luxury-footer .ad-footer-subtitle,
+    .home-luxury-footer .ad-footer-label {
+      margin: 0.45rem 0 0;
+      color: #817B70;
+      font-size: 0.65rem;
+      letter-spacing: 0.045em;
+    }
+
+    .home-luxury-footer .ad-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem 1rem;
+    }
+
+    .home-luxury-footer .ad-footer-nav a {
+      color: #5F5B54;
+      font-size: 0.61rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .home-luxury-footer .ad-footer-nav a:hover,
+    .home-luxury-footer .ad-footer-nav a:focus-visible,
+    .home-luxury-footer .ad-footer-socials a:hover,
+    .home-luxury-footer .ad-footer-socials a:focus-visible {
+      color: #A98243;
+    }
+
+    .home-luxury-footer .ad-footer-center {
+      text-align: center;
+    }
+
+    .home-luxury-footer .ad-footer-right {
+      display: grid;
+      justify-items: end;
+      gap: 0.4rem;
+    }
+
+    .home-luxury-footer .ad-footer-copyright {
+      margin: 0;
+      color: #817B70;
+      font-size: 0.59rem;
+      letter-spacing: 0.09em;
+      text-align: right;
+    }
+
+    .home-luxury-footer .ad-footer-back-to-top {
+      border: 0;
+      background: transparent;
+      color: #6B6253;
+      padding: 0;
+      font: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: color 160ms ease;
+    }
+
+    .home-luxury-footer .ad-footer-back-to-top:hover,
+    .home-luxury-footer .ad-footer-back-to-top:focus-visible {
+      color: #A98243;
+    }
+
+    .home-luxury-footer .ad-footer-socials {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .home-luxury-footer .ad-footer-socials a {
+      display: inline-flex;
+      color: #777166;
+      transition: color 160ms ease;
+    }
+
+    @media (max-width: 640px) {
+      .home-luxury-footer .ad-footer-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 1.15rem;
+        text-align: center;
+      }
+
+      .home-luxury-footer .ad-footer-right {
+        justify-items: center;
+      }
+
+      .home-luxury-footer .ad-footer-copyright {
+        text-align: center;
+      }
+
+      .home-luxury-footer .ad-footer-nav {
+        gap: 0.7rem 1rem;
+      }
+    }
   </style>
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -631,7 +764,7 @@
     <!-- =====================================================================
          5. STREAMLINED PRIVATE ADVISORY & CONTACT / FOOTER
     ====================================================================== -->
-    <footer id="contact" class="bg-primary text-white arch-section-pad pb-12">
+    <section id="contact" class="bg-primary text-white arch-section-pad pb-12">
       <div class="arch-container">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-white/15">
           <!-- Left Column: Direct Private Inquiry (6 cols) -->
@@ -815,15 +948,61 @@
           </div>
         </div>
 
-        <!-- Bottom Legal & Copyright Strip -->
-        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div class="flex items-center gap-3">
-            <span class="font-display font-semibold tracking-[0.2em] text-white uppercase">{{ $agencyName }}</span>
-            <span>·</span>
-            <span>Architectural Real Estate</span>
-          </div>
+      </div>
+    </section>
+    <footer class="home-luxury-footer">
+      <div class="mx-auto max-w-6xl px-6 py-6">
+        <div class="ad-footer-grid">
           <div>
-            &copy; <span id="currentYear">2026</span> {{ $agencyName }}. All rights reserved.
+            <a href="{{ route('home') }}" class="ad-footer-brand" aria-label="Estate Luxe home">
+              @if ($agencySetting?->profile_image_path)
+                <img src="{{ route('agency.profile-image') }}" alt="" aria-hidden="true">
+              @endif
+              <span class="ad-footer-wordmark">ESTATE LUXE</span>
+            </a>
+            <p class="ad-footer-subtitle">ESTATE LUXE NETWORK • Premium Realty</p>
+          </div>
+
+          <div class="ad-footer-center">
+            <nav class="ad-footer-nav" aria-label="Footer navigation">
+              <a href="{{ route('agents.index') }}">AGENTS</a>
+              <a href="{{ route('home') }}#properties">PROPERTIES</a>
+              <a href="{{ route('home') }}#about">RESOURCES</a>
+              <a href="{{ route('home') }}#privacy-policy">PRIVACY POLICY</a>
+              <a href="{{ route('home') }}#terms-of-service">TERMS OF SERVICE</a>
+              <a href="{{ route('home') }}#contact">CONTACT</a>
+            </nav>
+            <p class="ad-footer-label">Authorized Member Network • Secure access</p>
+          </div>
+
+          <div class="ad-footer-right">
+            <p class="ad-footer-copyright">© {{ now()->year }} ESTATE LUXE NETWORK. ALL RIGHTS RESERVED.</p>
+            <button
+              type="button"
+              class="ad-footer-back-to-top"
+              onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            >Back to Top ↑</button>
+            <div class="ad-footer-socials" aria-label="Social and contact links">
+              <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 9v11M4 4.5v.1M9 20v-6.2a4 4 0 0 1 8 0V20M9 10v10" />
+                  <circle cx="4" cy="4.5" r="1" />
+                </svg>
+              </a>
+              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M17.5 6.5h.01" />
+                </svg>
+              </a>
+              <a href="{{ route('home') }}#contact" aria-label="Contact Estate Luxe">
+                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m4 7 8 6 8-6" />
+                </svg>
+              </a>
+            </div>
           </div>
         </div>
       </div>
