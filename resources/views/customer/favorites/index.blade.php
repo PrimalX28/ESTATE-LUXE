@@ -5,6 +5,13 @@
 
 @push('head')
     @include('customer.partials.workspace-styles')
+    <style>
+        .customer-favorites-workspace {
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -12,7 +19,7 @@
         $roleSlug = request()->route('roleSlug');
     @endphp
 
-    <div class="customer-workspace">
+    <div class="customer-workspace customer-favorites-workspace">
         <section class="cw-hero" aria-labelledby="favorites-heading">
             <div>
                 <p class="cw-eyebrow">

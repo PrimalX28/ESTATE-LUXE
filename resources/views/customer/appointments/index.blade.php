@@ -68,6 +68,12 @@
             border-color: var(--el-accent);
             background: #FBFCFE;
         }
+
+        .customer-appointment-workspace {
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
+        }
     </style>
 @endpush
 
@@ -77,7 +83,7 @@
         $hasFilters = $hasFilters ?? false;
     @endphp
 
-    <div class="customer-workspace">
+    <div class="customer-workspace customer-appointment-workspace">
         <section class="cw-hero" aria-labelledby="appointments-heading">
             <div>
                 <p class="cw-eyebrow">

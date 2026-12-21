@@ -1637,6 +1637,48 @@ class CustomerAppointmentManagementTest extends TestCase
         $this->assertSame(AppointmentProposal::STATUS_PENDING, $proposal->fresh()->status);
     }
 
+    public function test_removed_property_disables_appointment_actions_and_rejects_customer_cancellation(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $appointment = $this->createStandaloneAppointment(
+            $customer,
+            $property,
+            Appointment::STATUS_CONFIRMED
+        );
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
+
+        $this->asRole($admin, 'Admin');
+        app(\App\Services\PropertyService::class)->delete($property->id);
+
+        $showRoute = route('role.customer-appointments.show', [
+            'roleSlug' => 'customer',
+            'appointment' => $appointment->id,
+        ]);
+        $this->asRole($customer, 'Customer');
+        $this->actingAs($customer)
+            ->get($showRoute)
+            ->assertOk()
+            ->assertSee('Property unavailable')
+            ->assertSee('Appointment actions are unavailable because this property is no longer available.')
+            ->assertDontSee('Request appointment cancellation')
+            ->assertDontSee('Request Cancellation');
+
+        $this->actingAs($customer)
+            ->patch(route('role.customer-appointments.cancel', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]), ['reason' => 'I can no longer attend.'])
+            ->assertRedirect($showRoute)
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+        $this->assertDatabaseCount('appointment_history', 0);
+    }
+
     public function test_customer_can_submit_a_new_reschedule_request_after_agent_rejects_one(): void
     {
         $admin = $this->createUserWithRole('Admin');

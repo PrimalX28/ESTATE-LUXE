@@ -289,9 +289,7 @@ class CustomerPropertyController
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
-            'location' => $withDetail
-                ? $this->formatAddressLocation($property)
-                : ($property->address?->address_line ?: 'Location on request'),
+            'location' => $this->formatAddressLocation($property),
             'bedrooms' => $property->bedrooms,
             'bathrooms' => $property->bathrooms,
             'garage_spaces' => $property->garage_spaces,

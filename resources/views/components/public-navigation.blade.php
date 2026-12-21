@@ -258,12 +258,13 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
                 </svg>
                 <span
-                  x-cloak
-                  x-show="unreadNotificationCount > 0"
+                  @if ($initialUnreadNotificationCount === 0) hidden @endif
+                  x-bind:hidden="unreadNotificationCount === 0"
                   x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                  data-customer-unread-badge
                   class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
                   aria-label="Unread notifications"
-                ></span>
+                >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
               </button>
               <div
                 id="customerNotificationsDesktop"
@@ -415,12 +416,13 @@
                   Notifications
                 </span>
                 <span
-                  x-cloak
-                  x-show="unreadNotificationCount > 0"
+                  @if ($initialUnreadNotificationCount === 0) hidden @endif
+                  x-bind:hidden="unreadNotificationCount === 0"
                   x-text="unreadNotificationCount > 99 ? '99+' : unreadNotificationCount"
+                  data-customer-unread-badge
                   class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white"
                   aria-label="Unread notifications"
-                ></span>
+                >{{ $initialUnreadNotificationCount > 99 ? '99+' : $initialUnreadNotificationCount }}</span>
               </button>
               <div
                 id="customerNotificationsMobile"

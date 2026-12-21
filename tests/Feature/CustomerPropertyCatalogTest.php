@@ -399,6 +399,7 @@ class CustomerPropertyCatalogTest extends TestCase
             'title' => 'Address Match Residence',
         ]);
         $addressMatch->address()->update(['address_line' => '88 Riverside Boulevard']);
+        $addressMatch->address->ward->township->update(['name' => 'Mayangone Township']);
         $this->createProperty(['title' => 'Unrelated Search Residence']);
 
         $this->actingAs($customer)
@@ -416,6 +417,16 @@ class CustomerPropertyCatalogTest extends TestCase
             ->get(route('role.properties.index', [
                 'roleSlug' => 'customer',
                 'search' => 'Riverside Boulevard',
+            ]))
+            ->assertOk()
+            ->assertSee('Address Match Residence')
+            ->assertDontSee('Property Code Match Residence')
+            ->assertDontSee('Unrelated Search Residence');
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'search' => 'Mayangone',
             ]))
             ->assertOk()
             ->assertSee('Address Match Residence')
@@ -872,6 +883,12 @@ class CustomerPropertyCatalogTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('12 Bahan Road, Ngal House, Unit 5A, Block 2')
+            ->assertDontSee('Location on request');
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee($property->address->ward->township->name)
             ->assertDontSee('Location on request');
     }
 

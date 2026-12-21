@@ -6,6 +6,12 @@
 @push('head')
     @include('customer.partials.workspace-styles')
     <style>
+        .customer-workspace {
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
+        }
+
         .customer-workspace .cw-detail-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
@@ -123,6 +129,9 @@
     @php
         $roleSlug = $roleSlug ?? request()->route('roleSlug');
         $property = $appointment->propertyForDisplay();
+        $hasLinkedProperty = $appointment->property_id !== null
+            || $appointment->inquiry?->propertyListing?->property_id !== null;
+        $propertyUnavailable = $hasLinkedProperty && $property === null;
         $agent = $appointment->assignedAgent();
         $activeAgentId = (int) ($appointment->assignedAgentId() ?? 0);
         $pendingProposal = $appointment->pendingProposal;
@@ -137,14 +146,16 @@
                     && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
                     && (int) $proposal->proposed_by === $activeAgentId
             );
-        $canRequestCancellation = in_array($appointment->status, [
-            \App\Models\Appointment::STATUS_CONFIRMED,
-            \App\Models\Appointment::STATUS_RESCHEDULED,
-        ], true);
-        $canRequestReschedule = in_array($appointment->status, [
-            \App\Models\Appointment::STATUS_CONFIRMED,
-            \App\Models\Appointment::STATUS_RESCHEDULED,
-        ], true)
+        $canRequestCancellation = ! $propertyUnavailable
+            && in_array($appointment->status, [
+                    \App\Models\Appointment::STATUS_CONFIRMED,
+                    \App\Models\Appointment::STATUS_RESCHEDULED,
+                ], true);
+        $canRequestReschedule = ! $propertyUnavailable
+            && in_array($appointment->status, [
+                    \App\Models\Appointment::STATUS_CONFIRMED,
+                    \App\Models\Appointment::STATUS_RESCHEDULED,
+                ], true)
             && $appointment->scheduled_at?->isFuture()
             && $agent !== null
             && (bool) $agent->is_active
@@ -316,6 +327,13 @@
                 </div>
             @endif
         </div>
+
+        @if ($propertyUnavailable)
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
+                Appointment actions are unavailable because this property is no longer available. Contact
+                {{ $agencyName }} if you need assistance.
+            </div>
+        @endif
 
         @if ($hasAppointmentActions)
             <div class="grid gap-4 lg:grid-cols-2">
@@ -560,6 +578,7 @@
                                     || (int) $proposal->proposed_by !== $activeAgentId
                                 );
                             $canRespondToCounterProposal = $isAgentCounterProposal
+                                && ! $propertyUnavailable
                                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
                                 && $pendingProposal?->is($proposal)
                                 && in_array($appointment->status, [
@@ -656,7 +675,11 @@
 
                             @if ($isCustomerRescheduleRequest && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING)
                                 <p class="mt-3 text-sm font-medium text-blue-700">
-                                    Waiting for your assigned Agent to review this request.
+                                    @if ($propertyUnavailable)
+                                        This request cannot be reviewed because the property is no longer available.
+                                    @else
+                                        Waiting for your assigned Agent to review this request.
+                                    @endif
                                 </p>
                             @endif
 
@@ -679,6 +702,7 @@
 
                             @if (
                                 $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_AGENT
+                                && ! $propertyUnavailable
                                 &&
                                 $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
                                 && $appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION

@@ -275,6 +275,7 @@ class AppointmentService
                 $appointmentId
             );
             abort_if($appointment === null, 404);
+            $this->ensureCustomerAppointmentPropertyAvailable($appointment);
 
             if (! in_array($appointment->status, [
                 Appointment::STATUS_CONFIRMED,
@@ -349,6 +350,7 @@ class AppointmentService
                 $appointmentId
             );
             abort_if($appointment === null, 404);
+            $this->ensureCustomerAppointmentPropertyAvailable($appointment);
 
             if (! in_array($appointment->status, [
                 Appointment::STATUS_CONFIRMED,
@@ -1875,6 +1877,7 @@ class AppointmentService
                 $appointmentId
             );
             abort_if($appointment === null, 404);
+            $this->ensureCustomerAppointmentPropertyAvailable($appointment);
 
             if (!in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_PENDING_CONFIRMATION, Appointment::STATUS_ASSIGNED, Appointment::STATUS_REQUESTED], true)) {
                 throw ValidationException::withMessages([
@@ -2046,6 +2049,7 @@ class AppointmentService
                 $appointmentId
             );
             abort_if($appointment === null, 404);
+            $this->ensureCustomerAppointmentPropertyAvailable($appointment);
 
             if (! in_array($appointment->status, [
                 Appointment::STATUS_CONFIRMED,
@@ -2254,6 +2258,18 @@ class AppointmentService
             && $user->can('manage appointments'),
             403
         );
+    }
+
+    private function ensureCustomerAppointmentPropertyAvailable(Appointment $appointment): void
+    {
+        $hasLinkedProperty = $appointment->property_id !== null
+            || $appointment->inquiry?->propertyListing?->property_id !== null;
+
+        if ($hasLinkedProperty && $appointment->propertyForDisplay() === null) {
+            throw ValidationException::withMessages([
+                'status' => 'This appointment cannot be changed because its property is no longer available.',
+            ]);
+        }
     }
 
     private function authorizeAgentAppointmentCreation(User $agent): void

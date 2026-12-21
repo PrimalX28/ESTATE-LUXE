@@ -319,30 +319,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
         $query = $this->availableCatalogQuery($filters);
-
-        if (!empty($filters['search'])) {
-            $search = trim((string) $filters['search']);
-
-            $query->where(function (Builder $searchQuery) use ($search): void {
-                $searchQuery->where('title', 'like', "%{$search}%")
-                    ->orWhere('property_code', 'like', "%{$search}%")
-                    ->orWhereHas('address', function (Builder $addressQuery) use ($search): void {
-                        $addressQuery->where('address_line', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        if (!empty($filters['category_id'])) {
-            $query->where('category_id', (int) $filters['category_id']);
-        }
-
-        if (!empty($filters['min_bedrooms'])) {
-            $query->where('bedrooms', '>=', (int) $filters['min_bedrooms']);
-        }
-
-        if (!empty($filters['min_bathrooms'])) {
-            $query->where('bathrooms', '>=', (float) $filters['min_bathrooms']);
-        }
+        $this->applyPublicPropertyFilters($query, $filters);
 
         if (in_array($filters['sort'] ?? 'newest', ['price-asc', 'price-desc'], true)) {
             $priceQuery = PropertyListing::query()
@@ -435,6 +412,11 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
         return $query->with([
             'category:id,name',
             'address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+            'address.ward:id,township_id,name',
+            'address.ward.township:id,district_id,name',
+            'address.ward.township.district:id,state_region_id,name',
+            'address.ward.township.district.stateRegion:id,country_id,name',
+            'address.ward.township.district.stateRegion.country:id,name',
             'listings' => function ($listingQuery) use ($filters): void {
                 $this->applyAvailableListingFilters($listingQuery, $filters);
                 $listingQuery->orderBy('price');

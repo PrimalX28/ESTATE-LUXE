@@ -16,6 +16,9 @@
             --el-line: #E2E8F0;
             font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
             color: var(--el-text);
+            width: 100%;
+            max-width: 1280px;
+            margin-inline: auto;
         }
 
         .customer-dashboard h1,
