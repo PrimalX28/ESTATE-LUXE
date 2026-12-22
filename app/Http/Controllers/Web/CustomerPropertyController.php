@@ -56,7 +56,7 @@ class CustomerPropertyController
             'max_price' => ['nullable', 'numeric', 'min:0', 'gte:min_price'],
             'min_bedrooms' => ['nullable', 'integer', 'min:0', 'max:20'],
             'min_bathrooms' => ['nullable', 'numeric', 'min:0', 'max:20'],
-            'sort' => ['nullable', Rule::in(['newest', 'price-asc', 'price-desc'])],
+            'sort' => ['nullable', Rule::in(['newest', 'oldest', 'price-asc', 'price-desc'])],
         ]);
 
         $search = trim((string) ($validated['search'] ?? ''));

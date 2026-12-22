@@ -90,7 +90,8 @@ class OwnerManagementTest extends TestCase
             ->withSession(['active_role_id' => $agentRole->id])
             ->get(route('role.owners.index', ['roleSlug' => 'agent']))
             ->assertOk()
-            ->assertDontSee($editUrl);
+            ->assertDontSee($editUrl)
+            ->assertSee('View only');
 
         $this->actingAs($agent)
             ->withSession(['active_role_id' => $agentRole->id])
@@ -108,7 +109,7 @@ class OwnerManagementTest extends TestCase
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('role.owners.index', ['roleSlug' => 'admin']))
             ->assertOk()
-            ->assertSee('aria-label="Edit"', false);
+            ->assertSee('aria-label="Edit Shared owner"', false);
 
         $this->actingAs($admin)
             ->withSession(['active_role_id' => $adminRole->id])

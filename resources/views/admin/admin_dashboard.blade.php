@@ -15,9 +15,9 @@
         .admin-command-dashboard h2,.admin-command-dashboard dt,.admin-command-dashboard dd { color:inherit; }
         .admin-command-dashboard .dash-welcome { padding:var(--dash-card-pad); border-radius:1rem; background:linear-gradient(120deg,#172438,#111d31); border-color:var(--dash-border); }
         .admin-command-dashboard .dash-welcome p { color:var(--dash-muted); }
-        .admin-command-dashboard .dash-kpis { column-gap:1.5rem; row-gap:1.5rem; }
-        .admin-command-dashboard .dash-kpis > div { position:relative; overflow:hidden; min-height:144px; padding:var(--dash-card-pad); border:1px solid var(--dash-border); border-radius:1rem; background:linear-gradient(145deg,#1b2a40,#142136); box-shadow:0 12px 30px #02061730; }
-        .admin-command-dashboard .dash-kpi-icon { position:absolute; top:1.25rem; right:1.25rem; display:grid; width:2.75rem; height:2.75rem; place-items:center; border:1px solid currentColor; border-radius:.85rem; background:rgba(255,255,255,.08); color:#f4c95d; }
+        .admin-command-dashboard .dash-kpis { column-gap:1rem; row-gap:1rem; }
+        .admin-command-dashboard .dash-kpis > div { position:relative; overflow:hidden; min-height:120px; padding:1.125rem; border:1px solid var(--dash-border); border-radius:1rem; background:linear-gradient(145deg,#1b2a40,#142136); box-shadow:0 12px 30px #02061730; }
+        .admin-command-dashboard .dash-kpi-icon { position:absolute; top:1rem; right:1rem; display:grid; width:2.5rem; height:2.5rem; place-items:center; border:1px solid currentColor; border-radius:.85rem; background:rgba(255,255,255,.08); color:#f4c95d; }
         .admin-command-dashboard .dash-kpi-icon svg { width:1.4rem; height:1.4rem; }
         .admin-command-dashboard .dash-kpis > div:nth-child(4n+2) .dash-kpi-icon { color:#69aefb; }
         .admin-command-dashboard .dash-kpis > div:nth-child(4n+3) .dash-kpi-icon { color:#55d6a6; }
@@ -27,7 +27,7 @@
         .admin-command-dashboard .dash-kpis > div:nth-child(4n+3) { border-color:#287363; background:linear-gradient(145deg,#16463f,#172c3a); }
         .admin-command-dashboard .dash-kpis > div:nth-child(4n) { border-color:#665092; background:linear-gradient(145deg,#392959,#24243e); }
         .admin-command-dashboard .dash-kpis dt { border:0; padding:0; color:#c3cfdd; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
-        .admin-command-dashboard .dash-kpis dd { margin:1rem 0 0; padding:0; color:#fff; font-size:2.1rem; }
+        .admin-command-dashboard .dash-kpis dd { margin:.75rem 0 0; padding:0; color:#fff; font-size:1.9rem; }
         .admin-command-dashboard .dash-section { padding:var(--dash-card-pad); border:1px solid var(--dash-border); border-radius:1rem; background:linear-gradient(145deg,#172438,#121e31); box-shadow:0 12px 30px #02061724; }
         .admin-command-dashboard .dash-section h3 { margin:0; }
         .admin-command-dashboard .dash-section h3 { color:#f8fafc; }
@@ -46,7 +46,7 @@
         .admin-command-dashboard #agency-overview-heading { margin:0; color:#0f172a; }
         .admin-command-dashboard > .grid { gap:var(--dash-card-gap); }
         .admin-command-dashboard [aria-labelledby^="recent-"] { border-radius:1rem; }
-        @media(max-width:640px) { .admin-command-dashboard { --dash-card-gap:1rem; --dash-card-pad:1rem; } .admin-command-dashboard .dash-kpis > div { min-height:125px; } .admin-command-dashboard .dash-kpis,.admin-command-dashboard .dash-section dl { column-gap:1rem; row-gap:.75rem; } }
+        @media(max-width:640px) { .admin-command-dashboard { --dash-card-gap:1rem; --dash-card-pad:1rem; } .admin-command-dashboard .dash-kpis > div { min-height:110px; padding:1rem; } .admin-command-dashboard .dash-kpis,.admin-command-dashboard .dash-section dl { column-gap:1rem; row-gap:.75rem; } }
     </style>
     <div class="admin-command-dashboard flex flex-col gap-6 font-sans selection:bg-luxe-accent/20 selection:text-white">
         <section aria-labelledby="dashboard-welcome-heading" class="dash-welcome flex flex-col gap-5 border shadow-sm md:flex-row md:items-center md:justify-between">
@@ -219,7 +219,15 @@
                                                 </span>
                                             </td>
                                             <td class="whitespace-nowrap px-5 py-4 text-right">
-                                                <a href="{{ route('properties.show', ['id' => $property->id]) }}" class="rounded-sm text-sm font-medium text-luxe-primary underline underline-offset-4 transition-colors hover:text-luxe-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">{{ $property->approval_status === 'pending' ? 'Review' : 'View' }}</a>
+                                                <a href="{{ route('properties.show', ['id' => $property->id]) }}"
+                                                    title="{{ $property->approval_status === 'pending' ? 'Review property' : 'View property' }}"
+                                                    aria-label="{{ $property->approval_status === 'pending' ? 'Review property' : 'View property' }}: {{ $property->title }}"
+                                                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-luxe-border bg-white text-luxe-muted transition-colors hover:border-luxe-accent hover:bg-luxe-bg hover:text-luxe-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent focus-visible:ring-offset-2">
+                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.25 9.75-6.25S21.75 12 21.75 12 18.25 18.25 12 18.25 2.25 12 2.25 12Z" />
+                                                        <circle cx="12" cy="12" r="2.75" />
+                                                    </svg>
+                                                </a>
                                             </td>
                                         </tr>
                                         @endforeach

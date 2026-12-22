@@ -687,8 +687,8 @@ class AdminDashboardTest extends TestCase
     {
         $admin = $this->createAdminUser('Admin', [AdminDashboardAccess::SYSTEM_ADMIN_PERMISSION]);
 
-        $this->createPropertyFixture('pending');
-        $this->createPropertyFixture('approved', [
+        $pendingProperty = $this->createPropertyFixture('pending');
+        $approvedProperty = $this->createPropertyFixture('approved', [
             ['purpose' => 'sale', 'listing_status' => 'available'],
         ]);
         $this->createPropertyFixture('approved', [
@@ -703,7 +703,9 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Approved Properties')
             ->assertSee('Available Listings')
             ->assertSee('data-kpi-group="admin-primary"', false)
-            ->assertSee('data-kpi-group="admin-property-status"', false);
+            ->assertSee('data-kpi-group="admin-property-status"', false)
+            ->assertSee('aria-label="Review property: '.$pendingProperty->title.'"', false)
+            ->assertSee('aria-label="View property: '.$approvedProperty->title.'"', false);
 
         $response->assertViewHas('propertyStatistics', function (array $statistics): bool {
             return $statistics['total_properties'] === 3

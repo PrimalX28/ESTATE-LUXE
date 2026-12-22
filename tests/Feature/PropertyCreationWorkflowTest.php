@@ -2840,6 +2840,20 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee($assigned->title);
     }
 
+    public function test_property_detail_back_link_returns_to_history_with_management_fallback(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.show', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('href="'.route('role.property-management', ['roleSlug' => 'admin']).'"', false)
+            ->assertSee('window.history.back()', false)
+            ->assertDontSee('href="'.route('properties.index').'"', false);
+    }
+
     private function assertAgentEditDenied(User $agent, Role $activeRole, Property $property): void
     {
         $this->actingAs($agent)

@@ -1664,6 +1664,10 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Property unavailable')
             ->assertSee('Appointment actions are unavailable because this property is no longer available.')
+            ->assertSeeInOrder([
+                'Appointment actions are unavailable because this property is no longer available.',
+                'Current Appointment',
+            ])
             ->assertDontSee('Request appointment cancellation')
             ->assertDontSee('Request Cancellation');
 

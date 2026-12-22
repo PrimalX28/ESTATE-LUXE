@@ -208,6 +208,13 @@
             </div>
         @endif
 
+        @if ($propertyUnavailable)
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
+                Appointment actions are unavailable because this property is no longer available. Contact
+                {{ $agencyName }} if you need assistance.
+            </div>
+        @endif
+
         <div class="cw-panel">
             <div class="cw-panel-head">
                 <div>
@@ -327,13 +334,6 @@
                 </div>
             @endif
         </div>
-
-        @if ($propertyUnavailable)
-            <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
-                Appointment actions are unavailable because this property is no longer available. Contact
-                {{ $agencyName }} if you need assistance.
-            </div>
-        @endif
 
         @if ($hasAppointmentActions)
             <div class="grid gap-4 lg:grid-cols-2">

@@ -338,6 +338,14 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 ->withQueryString();
         }
 
+        if (($filters['sort'] ?? 'newest') === 'oldest') {
+            return $query
+                ->orderBy($this->model->getQualifiedCreatedAtColumn())
+                ->orderBy($this->model->getQualifiedKeyName())
+                ->paginate($perPage)
+                ->withQueryString();
+        }
+
         return $query->latest()->paginate($perPage)->withQueryString();
     }
 

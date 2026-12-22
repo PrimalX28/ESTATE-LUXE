@@ -664,7 +664,7 @@ class CustomerPropertyCatalogTest extends TestCase
             ->from($indexUrl)
             ->get(route('role.properties.index', [
                 'roleSlug' => 'customer',
-                'sort' => 'oldest',
+                'sort' => 'invalid',
             ]))
             ->assertSessionHasErrors('sort');
     }
@@ -717,9 +717,49 @@ class CustomerPropertyCatalogTest extends TestCase
                 'sort' => 'price-asc',
             ]))
             ->assertOk()
+            ->assertSee('<option value="price-asc"', false)
+            ->assertSee('<option value="price-desc"', false)
             ->assertSeeInOrder([
                 'Lower Priced Residence',
                 'Higher Priced Residence',
+            ]);
+    }
+
+    public function test_catalog_shows_sort_choices_and_requires_currency_for_price_sorting(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('<option value="newest"', false)
+            ->assertSee('<option value="oldest"', false)
+            ->assertSee('<option value="price-asc" disabled>', false)
+            ->assertSee('<option value="price-desc" disabled>', false);
+    }
+
+    public function test_catalog_can_sort_listings_from_oldest_to_newest(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $olderProperty = $this->createProperty([
+            'title' => 'Older Residence',
+        ]);
+        $newerProperty = $this->createProperty([
+            'title' => 'Newer Residence',
+            'category_id' => $olderProperty->category_id,
+        ]);
+        $olderProperty->forceFill(['created_at' => now()->subDay()])->save();
+        $newerProperty->forceFill(['created_at' => now()])->save();
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.index', [
+                'roleSlug' => 'customer',
+                'sort' => 'oldest',
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Older Residence',
+                'Newer Residence',
             ]);
     }
 

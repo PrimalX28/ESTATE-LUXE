@@ -8,6 +8,11 @@
     @php
         $property = $data;
         $status = data_get($property, 'approval_status', 'pending');
+        $activeRole = $activeRole ?? null;
+        $roleSlug = $activeRole
+            ? ($roleSlugs[$activeRole->id] ?? \App\Support\AdminDashboardAccess::slugFor($activeRole))
+            : 'admin';
+        $propertiesUrl = route('role.property-management', ['roleSlug' => $roleSlug]);
         $landArea = data_get($property, 'land_area');
         $floorArea = data_get($property, 'floor_area');
         $formatAreaUnit = static fn ($unit): string => match ($unit) {
@@ -25,7 +30,8 @@
         {{-- Page Heading --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <a href="{{ route('properties.index') }}"
+                <a href="{{ $propertiesUrl }}"
+                    onclick="if (window.history.length > 1) { window.history.back(); return false; }"
                     class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
                     ← Back to properties
                 </a>

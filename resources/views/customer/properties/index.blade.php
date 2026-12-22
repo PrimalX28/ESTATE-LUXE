@@ -157,9 +157,13 @@
                 <label for="sortSelect" class="whitespace-nowrap text-[12.5px] font-medium text-[#71717A]">Sort by:</label>
                 <select id="sortSelect" name="sort" form="catalogFilters" onchange="this.form.submit()" class="luxury-select h-10 cursor-pointer rounded-lg border border-[#E4E4E7] bg-white pl-3.5 pr-9 text-[13px] font-medium text-[#09090B] focus:border-[#111111] focus:outline-none">
                     <option value="newest" @selected(($filters['sort'] ?? 'newest') === 'newest')>Newest</option>
+                    <option value="oldest" @selected(($filters['sort'] ?? '') === 'oldest')>Oldest</option>
                     @if (!empty($filters['currency']))
                         <option value="price-asc" @selected(($filters['sort'] ?? '') === 'price-asc')>Price: Low to High</option>
                         <option value="price-desc" @selected(($filters['sort'] ?? '') === 'price-desc')>Price: High to Low</option>
+                    @else
+                        <option value="price-asc" disabled>Price: Low to High (select currency)</option>
+                        <option value="price-desc" disabled>Price: High to Low (select currency)</option>
                     @endif
                 </select>
             </div>
