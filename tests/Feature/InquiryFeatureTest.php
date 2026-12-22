@@ -149,6 +149,10 @@ class InquiryFeatureTest extends TestCase
         $this->assertStringNotContainsString('id="drawer-status-select"', $content);
         preg_match('/<select\b[^>]*\bid="filter-status"[^>]*>(.*?)<\/select>/s', $content, $filterOptions);
         $this->assertArrayHasKey(1, $filterOptions);
+        $this->assertStringContainsString('>New</option>', $filterOptions[1]);
+        $this->assertStringContainsString('>Contacted</option>', $filterOptions[1]);
+        $this->assertStringNotContainsString('In Progress', $filterOptions[1]);
+        $this->assertStringNotContainsString('Closed', $filterOptions[1]);
         $this->assertStringNotContainsString('Waiting for Customer', $filterOptions[1]);
     }
 
@@ -162,6 +166,9 @@ class InquiryFeatureTest extends TestCase
 
         $this->assertStringContainsString('id="drawer-make-appointment-btn"', $content);
         $this->assertStringContainsString('Make Appointment', $content);
+        $this->assertStringContainsString('id="drawer-appointment-notice"', $content);
+        $this->assertStringContainsString('An active appointment already exists for this inquiry', $content);
+        $this->assertStringContainsString('Appointments can be created for New, Assigned, or Contacted inquiries.', $content);
         $this->assertStringContainsString('makeAppointmentButton.href = agentAppointmentCreateUrl.replace(', $content);
         $this->assertStringContainsString('id="drawer-reply-to-customer-btn"', $content);
         $this->assertStringNotContainsString('id="drawer-message-history"', $content);

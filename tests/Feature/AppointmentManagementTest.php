@@ -2058,6 +2058,132 @@ class AppointmentManagementTest extends TestCase
         $this->assertSame(5, substr_count($response->getContent(), 'data-testid="agent-appointment-kpi"'));
     }
 
+    public function test_agent_reschedule_appointments_shows_only_pending_customer_requests_for_the_agent(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer', ['name' => 'Reschedule Customer']);
+        $otherCustomer = $this->createUserWithRole('Customer', ['name' => 'Other Reschedule Customer']);
+        $agent = $this->createActiveAgent();
+        $otherAgent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $otherInquiry = $this->createInquiry($otherCustomer);
+
+        $customerRequestAppointment = $this->createAssignedAppointment(
+            $inquiry,
+            $agent,
+            $admin,
+            ['status' => Appointment::STATUS_CONFIRMED]
+        );
+        $customerRequest = $this->createCustomerRescheduleProposal(
+            $customerRequestAppointment,
+            $customer,
+            now()->addDays(5)->setTime(14, 0),
+            'Please change the appointment time.'
+        );
+        $appointmentWithoutRequest = $this->createAssignedAppointment(
+            $inquiry,
+            $agent,
+            $admin,
+            ['status' => Appointment::STATUS_CONFIRMED]
+        );
+        $agentCounterProposalAppointment = $this->createAssignedAppointment(
+            $inquiry,
+            $agent,
+            $admin,
+            ['status' => Appointment::STATUS_PENDING_CONFIRMATION]
+        );
+        AppointmentProposal::query()->create([
+            'appointment_id' => $agentCounterProposalAppointment->id,
+            'direction' => AppointmentProposal::DIRECTION_AGENT,
+            'proposed_by' => $agent->id,
+            'proposed_datetime' => now()->addDays(6)->setTime(14, 0),
+            'message' => 'Agent suggested an alternative.',
+            'status' => AppointmentProposal::STATUS_PENDING,
+        ]);
+        $this->createCustomerRescheduleProposal(
+            $this->createAssignedAppointment(
+                $otherInquiry,
+                $otherAgent,
+                $admin,
+                ['status' => Appointment::STATUS_CONFIRMED]
+            ),
+            $otherCustomer,
+            now()->addDays(7)->setTime(14, 0),
+            'This request belongs to another agent.'
+        );
+
+        $rescheduleListUrl = route('role.agent-appointments.index', [
+            'roleSlug' => 'agent',
+            'reschedule_requests' => 1,
+        ]);
+        $response = $this->actingAs($agent)
+            ->get($rescheduleListUrl)
+            ->assertOk()
+            ->assertViewIs('agent.appointments.index')
+            ->assertSee('Reschedule Appointments')
+            ->assertSee('Customer-requested schedule changes waiting for your response.')
+            ->assertSee('Request Reschedule')
+            ->assertSee($customer->name)
+            ->assertSee('Reschedule Appointments', false)
+            ->assertSee('href="'.$rescheduleListUrl.'"', false)
+            ->assertDontSee('aria-label="Appointment statistics"', false)
+            ->assertDontSee('Other Reschedule Customer')
+            ->assertDontSee('Agent suggested an alternative.');
+
+        $this->assertSame(
+            [$customerRequestAppointment->id],
+            $response->viewData('appointments')->pluck('id')->all()
+        );
+
+        $allAppointmentsResponse = $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertViewIs('agent.appointments.index');
+        $allAppointmentIds = $allAppointmentsResponse
+            ->viewData('appointments')
+            ->getCollection()
+            ->modelKeys();
+        $this->assertCount(3, $allAppointmentIds);
+        $this->assertContains($customerRequestAppointment->id, $allAppointmentIds);
+        $this->assertContains($appointmentWithoutRequest->id, $allAppointmentIds);
+        $this->assertContains($agentCounterProposalAppointment->id, $allAppointmentIds);
+
+        $showUrl = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $customerRequestAppointment->id,
+        ]).'?reschedule_requests=1';
+        $response->assertSee($showUrl, false);
+
+        $this->actingAs($agent)
+            ->get($showUrl)
+            ->assertOk()
+            ->assertSee('Back to Reschedule Appointments');
+
+        $this->assertSame(AppointmentProposal::STATUS_PENDING, $customerRequest->fresh()->status);
+    }
+
+    public function test_agent_appointment_status_filter_shows_all_supported_statuses(): void
+    {
+        $agent = $this->createActiveAgent();
+
+        $response = $this->actingAs($agent)
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertViewIs('agent.appointments.index');
+
+        foreach (Appointment::STATUSES as $status) {
+            $this->assertStringContainsString(
+                '<option value="'.$status.'"',
+                $response->getContent()
+            );
+        }
+
+        $this->assertStringNotContainsString(
+            '<option value="'.Appointment::STATUS_LEGACY_PENDING.'"',
+            $response->getContent()
+        );
+    }
+
     public function test_agent_appointment_list_renders_required_responsive_card_details(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -3236,6 +3362,9 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('Approve Requested Time')
             ->assertSee('Reject Request')
             ->assertSee('Send Counter-proposal')
+            ->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('agent-decline-request-modal-'.$proposal->id, false)
+            ->assertSee('agent-counter-proposal-modal-'.$proposal->id, false)
             ->assertSee('Request Reschedule')
             ->assertDontSee('Current status:');
         $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
@@ -3318,8 +3447,17 @@ class AppointmentManagementTest extends TestCase
             ->post($route, [
                 'decision' => 'declined',
                 'reason' => '   ',
+                'proposal_response_form' => 'decline-'.$proposal->id,
             ])
+            ->assertRedirect($showRoute)
             ->assertSessionHasErrors('reason');
+
+        $this->actingAs($agent)
+            ->get($showRoute)
+            ->assertOk()
+            ->assertSee('agent-decline-request-modal-'.$proposal->id, false)
+            ->assertSee("document.getElementById('agent-decline-request-modal-".$proposal->id."').showModal()", false)
+            ->assertSee('Please correct the following errors:');
 
         $this->actingAs($agent)
             ->post($route, [

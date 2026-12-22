@@ -110,21 +110,43 @@
                 @click="sidebarOpen = false"
                 @class([
                     'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
-                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.agent-appointments.*'),
-                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.agent-appointments.*'),
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.agent-appointments.*') && ! request()->boolean('reschedule_requests'),
+                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.agent-appointments.*') || request()->boolean('reschedule_requests'),
                 ])
-                @if (request()->routeIs('role.agent-appointments.*')) aria-current="page" @endif
+                @if (request()->routeIs('role.agent-appointments.*') && ! request()->boolean('reschedule_requests')) aria-current="page" @endif
                 :title="sidebarCollapsed ? 'Appointments' : null"
             >
-                @if (request()->routeIs('role.agent-appointments.*'))
+                @if (request()->routeIs('role.agent-appointments.*') && ! request()->boolean('reschedule_requests'))
                     <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
                 @endif
                 <x-icon name="calendar-check" @class([
                     'h-[18px] w-[18px] shrink-0',
-                    'text-[#D2B77E]' => request()->routeIs('role.agent-appointments.*'),
-                    'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('role.agent-appointments.*'),
+                    'text-[#D2B77E]' => request()->routeIs('role.agent-appointments.*') && ! request()->boolean('reschedule_requests'),
+                    'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('role.agent-appointments.*') || request()->boolean('reschedule_requests'),
                 ]) />
                 <span :class="{ 'lg:hidden': sidebarCollapsed }">Appointments</span>
+            </a>
+
+            <a
+                href="{{ route('role.agent-appointments.index', ['roleSlug' => $agentRoleSlug, 'reschedule_requests' => 1]) }}"
+                @click="sidebarOpen = false"
+                @class([
+                    'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
+                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->boolean('reschedule_requests') || ! request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
+                ])
+                @if (request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show')) aria-current="page" @endif
+                :title="sidebarCollapsed ? 'Reschedule Appointments' : null"
+            >
+                @if (request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'))
+                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
+                @endif
+                <x-icon name="clock-3" @class([
+                    'h-[18px] w-[18px] shrink-0',
+                    'text-[#D2B77E]' => request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
+                    'text-slate-400 group-hover:text-slate-200' => ! request()->boolean('reschedule_requests') || ! request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
+                ]) />
+                <span :class="{ 'lg:hidden': sidebarCollapsed }">Reschedule Appointments</span>
             </a>
         </div>
     </div>

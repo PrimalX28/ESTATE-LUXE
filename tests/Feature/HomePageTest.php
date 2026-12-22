@@ -127,6 +127,30 @@ class HomePageTest extends TestCase
         );
     }
 
+    public function test_homepage_future_projects_are_static_and_not_clickable(): void
+    {
+        $html = $this->get(route('home'))
+            ->assertOk()
+            ->getContent();
+
+        $sectionStart = strpos($html, '<section id="futureProjects"');
+        $this->assertNotFalse($sectionStart);
+        $sectionEnd = strpos($html, '</section>', $sectionStart);
+        $this->assertNotFalse($sectionEnd);
+        $section = substr($html, $sectionStart, $sectionEnd - $sectionStart);
+
+        $this->assertStringContainsString('Future projects', $section);
+        $this->assertStringContainsString('The Canopy Estate - Modern Nature Villa', $section);
+        $this->assertStringContainsString('Oak Garden Residences &amp; Community Hub', $section);
+        $this->assertStringContainsString(asset('images/467846db10da78efa0a23a68a5c1270d.jpg'), $section);
+        $this->assertStringContainsString(asset('images/f4c7041790926d5510b9cb7524fc2c9a.jpg'), $section);
+        $this->assertStringContainsString('future-project-card', $section);
+        $this->assertStringContainsString('future-project-card__image', $section);
+        $this->assertStringNotContainsString('<a ', $section);
+        $this->assertStringNotContainsString('href=', $section);
+        $this->assertStringNotContainsString('Featured projects', $section);
+    }
+
     public function test_homepage_property_cards_show_controls_for_multiple_photos(): void
     {
         $property = $this->createProperty('Gallery Residence');

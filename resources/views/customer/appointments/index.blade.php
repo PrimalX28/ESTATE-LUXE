@@ -519,6 +519,7 @@
                                     <td>
                                         <x-customer.status-badge
                                             :status="$appointment->hasPendingCustomerRescheduleRequest() ? 'request_reschedule' : $appointment->status"
+                                            :appointment="true"
                                         />
                                     </td>
                                     <td class="cw-nowrap text-right">

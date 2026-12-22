@@ -291,11 +291,13 @@
                                 <option value="" @selected(in_array(($filters['status'] ?? 'ALL'), ['ALL', ''], true))>All Statuses</option>
                                 <option value="new" @selected(($filters['status'] ?? '') === 'new')>New</option>
                                 <option value="contacted" @selected(($filters['status'] ?? '') === 'contacted')>Contacted</option>
-                                <option value="in_progress" @selected(($filters['status'] ?? '') === 'in_progress')>In Progress</option>
+                                @unless ($isAgentInquiryView)
+                                    <option value="in_progress" @selected(($filters['status'] ?? '') === 'in_progress')>In Progress</option>
+                                @endunless
                                 @unless ($isAgentInquiryView)
                                     <option value="waiting_for_customer" @selected(($filters['status'] ?? '') === 'waiting_for_customer')>Waiting for Customer</option>
+                                    <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Closed</option>
                                 @endunless
-                                <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>Closed</option>
                             </select>
                         </div>
 
@@ -638,6 +640,11 @@
                                                 Reply to customer
                                             </button>
                                         </div>
+                                        <p
+                                            id="drawer-appointment-notice"
+                                            role="status"
+                                            class="hidden basis-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800"
+                                        ></p>
                                     @endif
                                 </div>
                                 @if ($isAdminInquiryView)
@@ -1843,8 +1850,9 @@
             document.getElementById('drawer-status-badge').innerHTML = renderStatusBadge(item.status);
             const makeAppointmentButton = document.getElementById('drawer-make-appointment-btn');
             if (makeAppointmentButton) {
-                const canMakeAppointment = !item.activeAppointmentId
-                    && ['New', 'Assigned', 'Contacted'].includes(item.status);
+                const hasActiveAppointment = Boolean(item.activeAppointmentId);
+                const statusAllowsAppointment = ['New', 'Assigned', 'Contacted'].includes(item.status);
+                const canMakeAppointment = !hasActiveAppointment && statusAllowsAppointment;
                 makeAppointmentButton.classList.toggle('hidden', !canMakeAppointment);
 
                 if (canMakeAppointment) {
@@ -1854,6 +1862,14 @@
                     );
                 } else {
                     makeAppointmentButton.removeAttribute('href');
+                }
+
+                const appointmentNotice = document.getElementById('drawer-appointment-notice');
+                if (appointmentNotice) {
+                    appointmentNotice.textContent = hasActiveAppointment
+                        ? 'An active appointment already exists for this inquiry, so another cannot be created.'
+                        : `An appointment cannot be created while this inquiry is ${item.status}. Appointments can be created for New, Assigned, or Contacted inquiries.`;
+                    appointmentNotice.classList.toggle('hidden', canMakeAppointment);
                 }
             }
             const statusSelect = document.getElementById('drawer-status-select');

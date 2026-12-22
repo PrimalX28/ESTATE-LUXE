@@ -400,6 +400,64 @@
         color: #475569;
     }
 
+    .customer-workspace .cw-appointment-status[data-appointment-status="requested"],
+    .customer-workspace .cw-appointment-status[data-appointment-status="pending_confirmation"],
+    .customer-workspace .cw-appointment-status[data-appointment-status="cancellation_pending"],
+    .customer-workspace .cw-appointment-status[data-appointment-status="request_reschedule"] {
+        border-color: #FDE68A;
+        background: #FFFBEB;
+        color: #B45309;
+    }
+
+    .customer-workspace .cw-appointment-status {
+        border-color: #E2E8F0;
+        background: #F8FAFC;
+        color: #334155;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="assigned"] {
+        border-color: #C7D2FE;
+        background: #EEF2FF;
+        color: #4338CA;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="confirmed"] {
+        border-color: #BFDBFE;
+        background: #EFF6FF;
+        color: #1D4ED8;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="in_progress"] {
+        border-color: #A5F3FC;
+        background: #ECFEFF;
+        color: #0E7490;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="completed"] {
+        border-color: #A7F3D0;
+        background: #ECFDF5;
+        color: #047857;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="cancelled"],
+    .customer-workspace .cw-appointment-status[data-appointment-status="rejected"] {
+        border-color: #FECDD3;
+        background: #FFF1F2;
+        color: #BE123C;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="rescheduled"] {
+        border-color: #E9D5FF;
+        background: #FAF5FF;
+        color: #7E22CE;
+    }
+
+    .customer-workspace .cw-appointment-status[data-appointment-status="no_show"] {
+        border-color: #CBD5E1;
+        background: #F1F5F9;
+        color: #334155;
+    }
+
     .customer-workspace .cw-empty {
         display: grid;
         justify-items: center;

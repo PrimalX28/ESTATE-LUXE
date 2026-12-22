@@ -26,7 +26,7 @@ interface AppointmentRepositoryInterface
         int $perPage = 10
     ): LengthAwarePaginator;
 
-    public function getAgentAppointmentStatuses(int $agentId): Collection;
+    public function getAgentAppointmentStatuses(): Collection;
 
     /**
      * @return array{total: int, pending: int, confirmed: int, completed: int, upcoming: int}

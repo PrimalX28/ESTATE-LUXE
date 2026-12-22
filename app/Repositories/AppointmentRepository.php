@@ -148,6 +148,15 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             $query->where('status', $filters['status']);
         }
 
+        if (! empty($filters['reschedule_requests'])) {
+            $query
+                ->whereIn('status', [
+                    Appointment::STATUS_CONFIRMED,
+                    Appointment::STATUS_RESCHEDULED,
+                ])
+                ->whereHas('pendingCustomerRescheduleRequest');
+        }
+
         if (($filters['date'] ?? '') !== '') {
             $query->whereDate('scheduled_at', $filters['date']);
         }
@@ -159,13 +168,9 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->withQueryString();
     }
 
-    public function getAgentAppointmentStatuses(int $agentId): Collection
+    public function getAgentAppointmentStatuses(): Collection
     {
-        return $this->agentAppointmentsQuery($agentId)
-            ->select('status')
-            ->distinct()
-            ->orderBy('status')
-            ->pluck('status');
+        return collect(Appointment::STATUSES)->sort()->values();
     }
 
     /**

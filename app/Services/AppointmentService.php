@@ -96,7 +96,7 @@ class AppointmentService
 
         return [
             'appointments' => $this->appointmentRepository->getPaginatedAgentAppointments($agentId, $filters),
-            'statuses' => $this->appointmentRepository->getAgentAppointmentStatuses($agentId),
+            'statuses' => $this->appointmentRepository->getAgentAppointmentStatuses(),
         ];
     }
 

@@ -34,7 +34,6 @@ class PublicHomeController
 
         if ($isCustomer) {
             $propertyIds = collect($properties['catalog'])
-                ->concat($properties['featured'])
                 ->pluck('property_id')
                 ->filter()
                 ->unique()
@@ -46,28 +45,25 @@ class PublicHomeController
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
 
-            foreach (['catalog', 'featured'] as $collection) {
-                $properties[$collection] = array_map(
-                    function (array $property) use ($favoritePropertyIds): array {
-                        $propertyId = (int) $property['property_id'];
-                        $roleParameters = [
-                            'roleSlug' => 'customer',
-                            'property' => $propertyId,
-                        ];
+            $properties['catalog'] = array_map(
+                function (array $property) use ($favoritePropertyIds): array {
+                    $propertyId = (int) $property['property_id'];
+                    $roleParameters = [
+                        'roleSlug' => 'customer',
+                        'property' => $propertyId,
+                    ];
 
-                        return array_merge($property, [
-                            'is_favorite' => in_array($propertyId, $favoritePropertyIds, true),
-                            'favorite_url' => route('role.properties.favorites.store', $roleParameters),
-                            'unfavorite_url' => route('role.properties.favorites.destroy', $roleParameters),
-                        ]);
-                    },
-                    $properties[$collection]
-                );
-            }
+                    return array_merge($property, [
+                        'is_favorite' => in_array($propertyId, $favoritePropertyIds, true),
+                        'favorite_url' => route('role.properties.favorites.store', $roleParameters),
+                        'unfavorite_url' => route('role.properties.favorites.destroy', $roleParameters),
+                    ]);
+                },
+                $properties['catalog']
+            );
         }
 
         return view('home', [
-            'featuredProperties' => $properties['featured'],
             'catalogProperties' => $properties['catalog'],
             'isCustomer' => $isCustomer,
             'aboutMetrics' => $propertyService->getPublicAboutMetrics(),

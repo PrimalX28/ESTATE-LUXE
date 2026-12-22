@@ -127,6 +127,32 @@
       transform: scale(1.02);
     }
 
+    .future-project-card {
+      border: 1px solid #E2E8F0;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .future-project-card:hover {
+      border-color: rgba(198, 161, 91, 0.75);
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.10);
+      transform: translateY(-2px);
+    }
+
+    .future-project-card__image {
+      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .future-project-card:hover .future-project-card__image {
+      transform: scale(1.025);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .future-project-card,
+      .future-project-card__image {
+        transition: none;
+      }
+    }
+
     /* Equal-height flex-column architectural card */
     .arch-card {
       display: flex;
@@ -292,7 +318,6 @@
         return $property;
       })
       ->values();
-    $featuredProjects = collect($featuredProperties)->take(2);
     $hasActiveSearchFilters = collect($filters)->contains(fn ($value) => $value !== '' && $value !== null);
     $initialTenure = match (strtolower((string) ($filters['purpose'] ?? ''))) {
       'sale' => 'BUY',
@@ -418,90 +443,73 @@
       ])
     </section>
 
-    @if ($featuredProjects->isNotEmpty())
-      <section id="featuredProjects" class="bg-white py-12 sm:py-16" aria-labelledby="featuredProjectsHeading">
-        <div class="arch-container">
-          <h2 id="featuredProjectsHeading" class="font-display text-2xl font-semibold tracking-[-0.025em] text-primary sm:text-3xl">
-            Featured projects
+    @php
+      $futureProjects = [
+        [
+          'image' => asset('images/467846db10da78efa0a23a68a5c1270d.jpg'),
+          'image_alt' => 'Modern nature villa set among mature trees and landscaped gardens',
+          'title' => 'The Canopy Estate - Modern Nature Villa',
+          'location' => 'Bahan, Yangon (Upcoming)',
+          'category' => 'Luxury Eco-Residential · Upcoming Launch',
+          'plan' => 'Planned: 5 bedrooms · 6 bathrooms · 8,500 sq ft',
+          'features' => 'Signature features: Cantilevered concrete terraces, floor-to-ceiling glass, private landscaped grounds, sustainable luxury design.',
+        ],
+        [
+          'image' => asset('images/f4c7041790926d5510b9cb7524fc2c9a.jpg'),
+          'image_alt' => 'Future mixed-use residential community with apartments, shops, and landscaped public spaces',
+          'title' => 'Oak Garden Residences & Community Hub',
+          'location' => 'Mayangone, Yangon (Upcoming)',
+          'category' => 'Mixed-Use Community · Upcoming Masterplan',
+          'plan' => 'Planned: 1 to 3 bedroom premium apartments, retail promenade, pedestrian plaza, parklands.',
+          'features' => 'Signature features: Walkable community spaces, ground-floor cafes and dining, modern urban apartments, green courtyards.',
+        ],
+      ];
+    @endphp
+
+    <section id="futureProjects" class="bg-canvas py-12 sm:py-16" aria-labelledby="futureProjectsHeading">
+      <div class="arch-container">
+        <div class="max-w-2xl">
+          <h2 id="futureProjectsHeading" class="font-display text-3xl font-semibold tracking-[-0.025em] text-primary sm:text-4xl">
+            Future projects
           </h2>
-
-          <div class="mt-7 grid grid-cols-1 gap-7 md:grid-cols-2 lg:mx-auto lg:max-w-[1132px]">
-            @foreach ($featuredProjects as $project)
-              @php
-                $projectListings = collect($project['listings'] ?? []);
-                $projectListing = $projectListings->first();
-                $projectPurposes = $projectListings
-                  ->pluck('purpose')
-                  ->filter()
-                  ->map(fn ($purpose) => match (strtolower((string) $purpose)) {
-                    'sale' => 'For sale',
-                    'rent' => 'For rent',
-                    default => $purposeLabel((string) $purpose),
-                  })
-                  ->unique()
-                  ->implode(' · ');
-                $projectPrice = isset($projectListing['price']) && $projectListing['price'] !== ''
-                  ? trim(($projectListing['currency'] ?? '').' '.$formatMetricAmount($projectListing['price']))
-                  : 'Price on request';
-                $projectFacts = collect([
-                  ! empty($project['bedrooms'])
-                    ? $formatPropertyNumber($project['bedrooms']).((float) $project['bedrooms'] === 1.0 ? ' bedroom' : ' bedrooms')
-                    : null,
-                  ! empty($project['bathrooms'])
-                    ? $formatPropertyNumber($project['bathrooms']).((float) $project['bathrooms'] === 1.0 ? ' bathroom' : ' bathrooms')
-                    : null,
-                  ! empty($project['floor_area'])
-                    ? $formatPropertyNumber($project['floor_area']).' '.$formatAreaUnit($project['floor_area_unit'] ?? null)
-                    : null,
-                ])->filter()->implode(' · ');
-                $projectImage = $project['image'] ?? null;
-              @endphp
-
-              <article data-featured-project-card class="overflow-hidden rounded-2xl bg-white shadow-[0_10px_28px_rgba(15,23,42,0.14)] transition-shadow hover:shadow-[0_16px_36px_rgba(15,23,42,0.18)]">
-                <a
-                  href="{{ route('role.properties.show', ['roleSlug' => 'customer', 'property' => $project['property_id']]) }}"
-                  class="group block h-full text-primary no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent"
-                  aria-label="View {{ $project['title'] }}"
-                >
-                  <div class="aspect-[1.94/1] overflow-hidden bg-slate-100 lg:aspect-[2.1/1]">
-                    @if (is_array($projectImage) && filled($projectImage['url'] ?? null))
-                      <img
-                        src="{{ $projectImage['url'] }}"
-                        alt="{{ $projectImage['alt'] ?? $project['title'] }}"
-                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        loading="lazy"
-                        decoding="async"
-                      >
-                    @else
-                      <div class="flex h-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-sm font-medium text-slate-500">
-                        Property image unavailable
-                      </div>
-                    @endif
-                  </div>
-
-                  <div class="p-5 sm:p-6">
-                    <h3 class="font-display text-xl font-semibold leading-snug text-primary sm:text-2xl">
-                      {{ $project['title'] }}
-                    </h3>
-                    <p class="mt-1.5 text-sm text-slate-500">{{ $propertyLocation($project) }}</p>
-                    <p class="mt-2 text-[15px] leading-relaxed text-primary">
-                      {{ $project['category'] ?? 'Property' }}@if ($projectPurposes) · {{ $projectPurposes }}@endif
-                    </p>
-                    <p class="text-[15px] leading-relaxed text-primary">{{ $projectPrice }}</p>
-                    @if ($projectFacts !== '')
-                      <p class="text-[15px] leading-relaxed text-primary">{{ $projectFacts }}</p>
-                    @endif
-                    <p class="mt-3 text-sm leading-relaxed text-slate-500">
-                      Explore photos, pricing, and property details for this home in Myanmar.
-                    </p>
-                  </div>
-                </a>
-              </article>
-            @endforeach
-          </div>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            Upcoming developments coming soon to Myanmar. Explore our vision for premium living and community spaces.
+          </p>
         </div>
-      </section>
-    @endif
+
+        <div class="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:mx-auto lg:max-w-[1210px] lg:gap-7">
+          @foreach ($futureProjects as $project)
+            <article class="future-project-card overflow-hidden rounded-2xl bg-white shadow-[0_10px_28px_rgba(15,23,42,0.12)]">
+              <div class="aspect-[1.98/1] overflow-hidden bg-slate-100">
+                <img
+                  src="{{ $project['image'] }}"
+                  alt="{{ $project['image_alt'] }}"
+                  class="future-project-card__image h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </div>
+
+              <div class="p-5 sm:p-6">
+                <p class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                  Future Project · Coming Soon
+                </p>
+                <h3 class="mt-2.5 font-display text-xl font-semibold leading-snug text-primary sm:text-2xl">
+                  {{ $project['title'] }}
+                </h3>
+                <p class="mt-1 text-sm text-slate-500">{{ $project['location'] }}</p>
+                <p class="mt-2 text-sm leading-relaxed text-primary">{{ $project['category'] }}</p>
+                <p class="mt-1 text-sm leading-relaxed text-primary">{{ $project['plan'] }}</p>
+                <p class="mt-1 text-sm leading-relaxed text-primary">{{ $project['features'] }}</p>
+                <p class="mt-3 text-sm leading-relaxed text-slate-500">
+                  Register early interest · Preview details coming soon.
+                </p>
+              </div>
+            </article>
+          @endforeach
+        </div>
+      </div>
+    </section>
 
     <!-- =====================================================================
          3. MINIMALIST ASYMMETRIC ARCHITECTURAL PORTFOLIO ("DISCOVER PROPERTIES")

@@ -97,14 +97,9 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('Not yet assigned')
             ->assertDontSee('Mountain Lodge');
 
-        $this->assertMatchesRegularExpression(
-            '~<span class="cw-badge cw-badge-info">\s*Confirmed\s*</span>~',
-            $response->getContent()
-        );
-        $this->assertMatchesRegularExpression(
-            '~<span class="cw-badge cw-badge-success">\s*Completed\s*</span>~',
-            $response->getContent()
-        );
+        $response->assertSee('class="cw-badge cw-appointment-status"', false)
+            ->assertSee('data-appointment-status="confirmed"', false)
+            ->assertSee('data-appointment-status="completed"', false);
 
         $listedIds = $response->viewData('appointments')->pluck('id')->sort()->values()->all();
 
@@ -1502,7 +1497,8 @@ class CustomerAppointmentManagementTest extends TestCase
         $this->actingAs($customer)
             ->get($showRoute)
             ->assertOk()
-            ->assertSee('Request Reschedule');
+            ->assertSee('Request Reschedule')
+            ->assertSee('data-appointment-status="request_reschedule"', false);
 
         $proposal = AppointmentProposal::query()
             ->where('appointment_id', $appointment->id)

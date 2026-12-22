@@ -1,4 +1,4 @@
-@props(['status'])
+@props(['status', 'appointment' => false])
 
 @php
     $value = strtolower((string) $status);
@@ -12,6 +12,9 @@
     };
 @endphp
 
-<span {{ $attributes->class(['cw-badge', "cw-badge-{$tone}"]) }}>
+<span
+    {{ $attributes->class($appointment ? ['cw-badge', 'cw-appointment-status'] : ['cw-badge', "cw-badge-{$tone}"]) }}
+    @if ($appointment) data-appointment-status="{{ $value }}" @endif
+>
     {{ \Illuminate\Support\Str::headline($status ?: 'Unknown') }}
 </span>

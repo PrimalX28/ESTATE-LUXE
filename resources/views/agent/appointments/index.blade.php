@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Appointments')
+@section('title', $showRescheduleRequests ? 'Reschedule Appointments' : 'My Appointments')
 @section('description', 'Review the appointments assigned to you.')
 
 @push('head')
@@ -52,16 +52,24 @@
     <div class="agent-appointments space-y-6 text-[#0F172A]">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-[#0F172A]">My Appointments</h2>
-                <p class="mt-1 text-sm text-slate-500">Appointments currently assigned to you. Only your active assignments are shown.</p>
+                <h2 class="text-2xl font-bold tracking-tight text-[#0F172A]">{{ $showRescheduleRequests ? 'Reschedule Appointments' : 'My Appointments' }}</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    {{ $showRescheduleRequests
+                        ? 'Customer-requested schedule changes waiting for your response.'
+                        : 'Appointments currently assigned to you. Only your active assignments are shown.' }}
+                </p>
             </div>
             <span class="inline-flex w-fit items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-slate-500">
                 <span class="h-2 w-2 rounded-full bg-[#C6A15B]"></span>
-                {{ number_format($appointments->total()) }} assigned
+                {{ number_format($appointments->total()) }}
+                {{ $showRescheduleRequests
+                    ? \Illuminate\Support\Str::plural('request', $appointments->total())
+                    : 'assigned' }}
             </span>
         </div>
 
-        <section aria-label="Appointment statistics" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        @unless ($showRescheduleRequests)
+            <section aria-label="Appointment statistics" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             @foreach ([
                 ['label' => 'Total Assigned', 'value' => $appointmentSummary['total'], 'detail' => 'Active assignments', 'icon' => 'calendar-check', 'tone' => 'gold'],
                 ['label' => 'Pending', 'value' => $appointmentSummary['pending'], 'detail' => 'Awaiting confirmation', 'icon' => 'clock-3', 'tone' => 'amber'],
@@ -82,9 +90,13 @@
                     </div>
                 </article>
             @endforeach
-        </section>
+            </section>
+        @endunless
 
         <form method="GET" action="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+            @if ($showRescheduleRequests)
+                <input type="hidden" name="reschedule_requests" value="1">
+            @endif
             <div class="grid grid-cols-1 items-end gap-3 md:grid-cols-2 lg:grid-cols-12">
                 <div class="relative lg:col-span-4">
                     <label for="agent-appointment-search" class="mb-1.5 block text-xs font-semibold text-slate-700">Search</label>
@@ -122,7 +134,9 @@
                 </div>
                 <div class="flex items-center gap-2 lg:col-span-4">
                     <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">Filter</button>
-                    <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" title="Reset Filters" aria-label="Reset filters" class="shrink-0 rounded-lg border border-[#E2E8F0] p-2 text-slate-500 transition hover:bg-slate-50 hover:text-[#0F172A]">
+                    <a href="{{ $showRescheduleRequests
+                        ? route('role.agent-appointments.index', ['roleSlug' => $roleSlug, 'reschedule_requests' => 1])
+                        : route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" title="Reset Filters" aria-label="Reset filters" class="shrink-0 rounded-lg border border-[#E2E8F0] p-2 text-slate-500 transition hover:bg-slate-50 hover:text-[#0F172A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
@@ -139,7 +153,11 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5v12a2 2 0 002 2z" />
                         </svg>
                     </div>
-                    @if ($hasActiveFilters)
+                    @if ($showRescheduleRequests)
+                        <p class="text-sm font-semibold text-[#0F172A]">No pending reschedule requests</p>
+                        <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">Customer-requested appointment changes assigned to you will appear here.</p>
+                        <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="mt-4 inline-flex rounded-lg border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50">View all appointments</a>
+                    @elseif ($hasActiveFilters)
                         <p class="text-sm font-semibold text-[#0F172A]">No appointments match your filters</p>
                         <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">Try a different search or filter to find an assigned appointment.</p>
                         <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="mt-4 inline-flex rounded-lg border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50">Clear all filters</a>
@@ -214,7 +232,7 @@
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                     <a
-                                        href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                                        href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}{{ $showRescheduleRequests ? '?reschedule_requests=1' : '' }}"
                                         title="View Details"
                                         aria-label="View appointment #{{ $appointment->id }} details"
                                         class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
@@ -234,7 +252,9 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                         </svg>
                                     </div>
-                                    @if ($hasActiveFilters)
+                                    @if ($showRescheduleRequests)
+                                        <p class="text-sm font-semibold text-[#0F172A]">No pending reschedule requests</p>
+                                    @elseif ($hasActiveFilters)
                                         <p class="text-sm font-semibold text-[#0F172A]">No appointments match your filters</p>
                                         <p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">Try a different search or filter to find an assigned appointment.</p>
                                         <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="mt-4 inline-flex rounded-lg border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50">Clear all filters</a>
@@ -303,7 +323,7 @@
 
                         <div class="mt-4 flex justify-end">
                             <a
-                                href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                                href="{{ route('role.agent-appointments.show', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}{{ $showRescheduleRequests ? '?reschedule_requests=1' : '' }}"
                                 title="View Details"
                                 aria-label="View appointment #{{ $appointment->id }} details"
                                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2"

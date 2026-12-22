@@ -242,11 +242,10 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-semibold text-slate-600">Appointment Status</span>
-                    @if ($showPendingRescheduleStatus)
-                        <span class="cw-badge cw-badge-warning">{{ $displayStatusLabel }}</span>
-                    @else
-                        <x-customer.status-badge :status="$appointment->status" />
-                    @endif
+                    <x-customer.status-badge
+                        :status="$showPendingRescheduleStatus ? 'request_reschedule' : $appointment->status"
+                        :appointment="true"
+                    />
                 </div>
             </div>
 

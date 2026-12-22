@@ -122,6 +122,10 @@ class SidebarShellTest extends TestCase
         $dashboardUrl = $this->roleUrl('role.dashboard', 'agent');
         $inquiriesUrl = $this->roleUrl('role.inquiries.index', 'agent');
         $appointmentsUrl = $this->roleUrl('role.agent-appointments.index', 'agent');
+        $rescheduleAppointmentsUrl = route('role.agent-appointments.index', [
+            'roleSlug' => 'agent',
+            'reschedule_requests' => 1,
+        ]);
         $propertiesUrl = $this->roleUrl('role.property-management', 'agent');
         $ownersUrl = $this->roleUrl('role.owners.index', 'agent');
         $notificationsUrl = $this->roleUrl('role.notifications.index', 'agent');
@@ -147,6 +151,7 @@ class SidebarShellTest extends TestCase
             ->assertDontSee('href="'.route('properties.create').'"', false)
             ->assertSee('href="'.$inquiriesUrl.'"', false)
             ->assertSee('href="'.$appointmentsUrl.'"', false)
+            ->assertSee('href="'.$rescheduleAppointmentsUrl.'"', false)
             ->assertSee('href="'.$ownersUrl.'"', false)
             ->assertSee('href="'.$notificationsUrl.'"', false)
             ->assertSeeInOrder([
@@ -155,6 +160,7 @@ class SidebarShellTest extends TestCase
                 '>Clients</p>',
                 '>Inquiries</span>',
                 '>Appointments</span>',
+                '>Reschedule Appointments</span>',
                 '>Properties</p>',
                 '>Properties</span>',
                 '>Owners</span>',
@@ -165,6 +171,7 @@ class SidebarShellTest extends TestCase
                 'href="'.$dashboardUrl.'"',
                 'href="'.$inquiriesUrl.'"',
                 'href="'.$appointmentsUrl.'"',
+                'href="'.$rescheduleAppointmentsUrl.'"',
                 'href="'.$propertiesUrl.'"',
                 'href="'.$ownersUrl.'"',
                 'href="'.$notificationsUrl.'"',
@@ -181,6 +188,28 @@ class SidebarShellTest extends TestCase
         $this->assertStringNotContainsString($agent->email, $sidebarHtml);
         $this->assertSame(1, substr_count($html, 'href="'.$this->roleUrl('role.profile', 'agent').'"'));
         $this->assertSame(1, substr_count($html, 'action="'.route('logout').'"'));
+    }
+
+    public function test_agent_sidebar_marks_reschedule_appointments_as_the_active_link(): void
+    {
+        [$agent, $role] = $this->createUser('Agent');
+        $rescheduleAppointmentsUrl = route('role.agent-appointments.index', [
+            'roleSlug' => 'agent',
+            'reschedule_requests' => 1,
+        ]);
+
+        $response = $this->actingAs($agent)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get($rescheduleAppointmentsUrl)
+            ->assertOk()
+            ->assertSee('href="'.$rescheduleAppointmentsUrl.'"', false)
+            ->assertSeeInOrder([
+                'href="'.$rescheduleAppointmentsUrl.'"',
+                'border border-[#C6A15B]/30 bg-[#1E293B] text-white',
+                'aria-current="page"',
+            ], false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'aria-current="page"'));
     }
 
     public function test_agent_sidebar_marks_the_notification_center_as_the_active_link(): void

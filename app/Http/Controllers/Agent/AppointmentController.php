@@ -36,7 +36,13 @@ class AppointmentController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:30'],
             'date' => ['nullable', 'date_format:Y-m-d'],
+            'reschedule_requests' => ['sometimes', 'boolean'],
         ]);
+        $showRescheduleRequests = filter_var(
+            $filters['reschedule_requests'] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
+        $filters['reschedule_requests'] = $showRescheduleRequests;
 
         $listing = $this->appointmentService->getAgentListing($agent, $filters);
         $appointmentSummary = $this->appointmentService->getAgentAppointmentSummary($agent);
@@ -45,13 +51,15 @@ class AppointmentController extends Controller
             'appointments' => $listing['appointments'],
             'appointmentSummary' => $appointmentSummary,
             'statuses' => $listing['statuses'],
-            'hasActiveFilters' => collect($filters)->filter(
+            'showRescheduleRequests' => $showRescheduleRequests,
+            'hasActiveFilters' => collect($filters)->except('reschedule_requests')->filter(
                 static fn ($value): bool => $value !== null && $value !== ''
             )->isNotEmpty(),
             'filters' => [
                 'search' => $filters['search'] ?? '',
                 'status' => $filters['status'] ?? '',
                 'date' => $filters['date'] ?? '',
+                'reschedule_requests' => $showRescheduleRequests,
             ],
             'roleSlug' => $roleSlug,
         ]);
@@ -107,6 +115,7 @@ class AppointmentController extends Controller
 
         return view('agent.appointments.show', [
             'appointment' => $appointmentModel,
+            'showRescheduleRequests' => $request->boolean('reschedule_requests'),
             'roleSlug' => $roleSlug,
         ]);
     }
@@ -244,12 +253,17 @@ class AppointmentController extends Controller
             'declined' => 'Customer reschedule request rejected.',
             'countered' => 'Counter-proposal sent to the Customer.',
         };
+        $showRescheduleRequests = $request->boolean('reschedule_requests');
+        $routeParameters = [
+            'roleSlug' => $roleSlug,
+            'appointment' => $appointment,
+        ];
+        if ($showRescheduleRequests) {
+            $routeParameters['reschedule_requests'] = 1;
+        }
 
         return redirect()
-            ->route('role.agent-appointments.show', [
-                'roleSlug' => $roleSlug,
-                'appointment' => $appointment,
-            ])
+            ->route('role.agent-appointments.show', $routeParameters)
             ->with('status', $message);
     }
 

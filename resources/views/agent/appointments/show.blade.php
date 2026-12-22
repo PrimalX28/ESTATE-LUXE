@@ -8,8 +8,42 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .agent-appointment-details { font-family: Inter, system-ui, sans-serif; }
-        dialog#agent-cancel-appointment-modal[open] {
+        .agent-appointment-details {
+            font-family: Inter, system-ui, sans-serif;
+        }
+
+        .agent-appointment-details .appointment-surface {
+            border-color: #E2E8F0;
+            border-radius: 1rem;
+            background: #FFFFFF;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
+        }
+
+        .agent-appointment-details .appointment-detail-item {
+            min-width: 0;
+            border: 1px solid #E2E8F0;
+            border-radius: 0.75rem;
+            background: #F8FAFC;
+            padding: 0.9rem 1rem;
+        }
+
+        .agent-appointment-details .appointment-detail-item dt {
+            color: #64748B;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.035em;
+        }
+
+        .agent-appointment-details .appointment-detail-item dd {
+            margin-top: 0.35rem;
+            color: #0F172A;
+            font-size: 0.875rem;
+            font-weight: 600;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .agent-appointment-details dialog.appointment-centered-modal[open] {
             position: fixed;
             inset: 50% auto auto 50%;
             margin: 0;
@@ -70,19 +104,21 @@
         };
     @endphp
 
-    <div class="agent-appointment-details space-y-6 text-[#0F172A]">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="agent-appointment-details mx-auto max-w-7xl space-y-6 text-[#0F172A]">
+        <div class="flex flex-col gap-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Appointment #{{ $appointment->id }}</p>
-                <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
-                <p class="mt-1 text-sm text-slate-500">Review the request, confirm its schedule, or respond with an alternative.</p>
+                <p class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-600">
+                    Appointment #{{ $appointment->id }}
+                </p>
+                <h2 class="mt-3 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">Appointment Details</h2>
+                <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">Review the appointment, confirm its schedule, or respond with an alternative time.</p>
             </div>
             <div class="flex w-fit flex-col gap-2 sm:items-end">
-                <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
+                <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}{{ ($showRescheduleRequests ?? false) ? '?reschedule_requests=1' : '' }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
                     </svg>
-                    Back to My Appointments
+                    {{ ($showRescheduleRequests ?? false) ? 'Back to Reschedule Appointments' : 'Back to My Appointments' }}
                 </a>
                 @if ($appointment->isCancellable())
                     <button
@@ -104,7 +140,7 @@
                 id="agent-cancel-appointment-modal"
                 aria-labelledby="agent-cancel-appointment-heading"
                 aria-describedby="agent-cancel-appointment-description"
-                class="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-rose-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/50"
+                class="appointment-centered-modal max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-rose-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/50"
             >
                 <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-5 py-4">
                     <div>
@@ -172,49 +208,49 @@
             </div>
         @endif
 
-        <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
+        <section class="appointment-surface overflow-hidden border">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] bg-slate-50/80 px-5 py-4 sm:px-6">
                 <div>
-                    <h3 class="text-sm font-bold text-[#0F172A]">Appointment Information</h3>
-                    <p class="mt-1 text-xs text-slate-500">Scheduled for {{ $appointment->scheduled_at?->format('l, F j, Y g:i A') ?? 'an unconfirmed time' }}.</p>
+                    <h3 class="text-base font-bold text-[#0F172A]">Appointment Information</h3>
+                    <p class="mt-1 text-sm text-slate-500">Scheduled for {{ $appointment->scheduled_at?->format('l, F j, Y g:i A') ?? 'an unconfirmed time' }}.</p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
+                <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold capitalize {{ $statusClasses }}">
                     <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
                     {{ $displayStatusLabel }}
                 </span>
             </div>
 
-            <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Scheduled Date &amp; Time</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}</dd>
+            <dl class="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+                <div class="appointment-detail-item">
+                    <dt>Scheduled Date &amp; Time</dt>
+                    <dd>{{ $appointment->scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}</dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Duration</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
+                <div class="appointment-detail-item">
+                    <dt>Duration</dt>
+                    <dd>{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Viewing Location</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->location ?: 'Not specified' }}</dd>
+                <div class="appointment-detail-item">
+                    <dt>Viewing Location</dt>
+                    <dd>{{ $appointment->location ?: 'Not specified' }}</dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Status</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $displayStatusLabel }}</dd>
+                <div class="appointment-detail-item">
+                    <dt>Status</dt>
+                    <dd>{{ $displayStatusLabel }}</dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Created</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->created_at?->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
+                <div class="appointment-detail-item">
+                    <dt>Created</dt>
+                    <dd>{{ $appointment->created_at?->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
                 </div>
             </dl>
 
             @if ($appointment->customer_message)
-                <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
+                <div class="border-t border-[#E2E8F0] bg-amber-50/40 px-5 py-4 sm:px-6">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer message</h4>
-                    <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $appointment->customer_message }}</p>
+                    <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $appointment->customer_message }}</p>
                 </div>
             @endif
 
-            <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
+            <div class="border-t border-[#E2E8F0] bg-slate-50/60 px-5 py-4 sm:px-6">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     @if ($nextStatus !== null && $nextStatusLabel !== null)
                         <div class="flex flex-wrap gap-2">
@@ -367,11 +403,11 @@
         @endif
 
         @if ($appointment->proposals->isNotEmpty())
-            <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
+            <section class="appointment-surface overflow-hidden border">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-slate-50/80 px-5 py-4 sm:px-6">
                     <div>
-                        <h3 class="text-sm font-bold text-[#0F172A]">Reschedule Requests</h3>
-                        <p class="mt-1 text-xs text-slate-500">Review requested times and respond to the Customer.</p>
+                        <h3 class="text-base font-bold text-[#0F172A]">Reschedule Requests</h3>
+                        <p class="mt-1 text-sm text-slate-500">Review requested times and respond to the Customer.</p>
                     </div>
                     <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
                         {{ number_format($appointment->proposals->count()) }}
@@ -474,13 +510,54 @@
                                                     <p class="mt-1 text-xs leading-5 text-emerald-800">The appointment will be updated to the date and time shown above.</p>
                                                 </div>
                                                 <input type="hidden" name="decision" value="accepted">
+                                                @if ($showRescheduleRequests ?? false)
+                                                    <input type="hidden" name="reschedule_requests" value="1">
+                                                @endif
                                                 <button type="submit" class="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 sm:w-auto">
                                                     Approve Requested Time
                                                 </button>
                                             </form>
                                         @endif
 
-                                        <div class="grid gap-4 xl:grid-cols-2">
+                                        <div class="grid gap-3 sm:grid-cols-2">
+                                            <button
+                                                type="button"
+                                                aria-haspopup="dialog"
+                                                aria-controls="agent-decline-request-modal-{{ $proposal->id }}"
+                                                onclick="document.getElementById('agent-decline-request-modal-{{ $proposal->id }}').showModal()"
+                                                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300"
+                                            >
+                                                Reject Request
+                                            </button>
+                                            <button
+                                                type="button"
+                                                aria-haspopup="dialog"
+                                                aria-controls="agent-counter-proposal-modal-{{ $proposal->id }}"
+                                                onclick="document.getElementById('agent-counter-proposal-modal-{{ $proposal->id }}').showModal()"
+                                                class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2"
+                                            >
+                                                Send Counter-proposal
+                                            </button>
+                                        </div>
+
+                                        <dialog
+                                            id="agent-decline-request-modal-{{ $proposal->id }}"
+                                            aria-labelledby="agent-decline-request-heading-{{ $proposal->id }}"
+                                            aria-describedby="agent-decline-request-description-{{ $proposal->id }}"
+                                            class="appointment-centered-modal max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-rose-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/55"
+                                        >
+                                            <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+                                                <div>
+                                                    <h4 id="agent-decline-request-heading-{{ $proposal->id }}" class="text-lg font-bold text-slate-900">Reject Reschedule Request</h4>
+                                                    <p id="agent-decline-request-description-{{ $proposal->id }}" class="mt-1 text-sm leading-5 text-slate-500">Explain why the requested time cannot be accepted.</p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onclick="document.getElementById('agent-decline-request-modal-{{ $proposal->id }}').close()"
+                                                    aria-label="Close reject request dialog"
+                                                    class="rounded-lg p-2 text-xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                                                >&times;</button>
+                                            </div>
                                             <form
                                                 method="POST"
                                                 action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
@@ -488,31 +565,63 @@
                                                     'appointment' => $appointment->id,
                                                     'proposal' => $proposal->id,
                                                 ]) }}"
-                                                class="rounded-xl border border-rose-200 bg-white p-4 sm:p-5"
+                                                class="space-y-4 p-5 sm:p-6"
                                             >
                                                 @csrf
                                                 <input type="hidden" name="decision" value="declined">
-                                                <h4 class="text-sm font-semibold text-slate-900">Decline request</h4>
-                                                <p class="mt-1 text-xs leading-5 text-slate-500">Give the Customer a reason for declining.</p>
-                                                <label for="decline-reason-{{ $proposal->id }}" class="mt-4 block text-xs font-semibold text-slate-700">
-                                                    Decline reason
-                                                </label>
-                                                <textarea
-                                                    id="decline-reason-{{ $proposal->id }}"
-                                                    name="reason"
-                                                    rows="3"
-                                                    maxlength="2000"
-                                                    required
-                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                                >{{ old('reason') }}</textarea>
-                                                @error('reason')
-                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                                @enderror
-                                                <button type="submit" class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
-                                                    Reject Request
-                                                </button>
+                                                <input type="hidden" name="proposal_response_form" value="decline-{{ $proposal->id }}">
+                                                @if ($showRescheduleRequests ?? false)
+                                                    <input type="hidden" name="reschedule_requests" value="1">
+                                                @endif
+                                                <div>
+                                                    <label for="decline-reason-{{ $proposal->id }}" class="block text-sm font-semibold text-slate-700">
+                                                        Decline reason
+                                                    </label>
+                                                    <textarea
+                                                        id="decline-reason-{{ $proposal->id }}"
+                                                        name="reason"
+                                                        rows="4"
+                                                        maxlength="2000"
+                                                        required
+                                                        class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm leading-6 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                                                    >{{ old('proposal_response_form') === ('decline-'.$proposal->id) ? old('reason') : '' }}</textarea>
+                                                    @if (old('proposal_response_form') === ('decline-'.$proposal->id))
+                                                        @error('reason')
+                                                            <p class="mt-1 text-sm text-rose-700">{{ $message }}</p>
+                                                        @enderror
+                                                    @endif
+                                                </div>
+                                                <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                                    <button
+                                                        type="button"
+                                                        onclick="document.getElementById('agent-decline-request-modal-{{ $proposal->id }}').close()"
+                                                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                                                    >Keep Request</button>
+                                                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                                        Reject Request
+                                                    </button>
+                                                </div>
                                             </form>
+                                        </dialog>
 
+                                        <dialog
+                                            id="agent-counter-proposal-modal-{{ $proposal->id }}"
+                                            aria-labelledby="agent-counter-proposal-heading-{{ $proposal->id }}"
+                                            aria-describedby="agent-counter-proposal-description-{{ $proposal->id }}"
+                                            class="appointment-centered-modal max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-0 shadow-2xl backdrop:bg-slate-950/55"
+                                        >
+                                            <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+                                                <div>
+                                                    <h4 id="agent-counter-proposal-heading-{{ $proposal->id }}" class="text-lg font-bold text-slate-900">Send Counter-proposal</h4>
+                                                    <p id="agent-counter-proposal-description-{{ $proposal->id }}" class="mt-1 text-sm leading-5 text-slate-500">Suggest a different time for the Customer to review.</p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onclick="document.getElementById('agent-counter-proposal-modal-{{ $proposal->id }}').close()"
+                                                    aria-label="Close counter-proposal dialog"
+                                                    class="rounded-lg p-2 text-xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                                                >&times;</button>
+                                            </div>
                                             <form
                                                 method="POST"
                                                 action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
@@ -520,46 +629,73 @@
                                                     'appointment' => $appointment->id,
                                                     'proposal' => $proposal->id,
                                                 ]) }}"
-                                                class="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5"
+                                                class="space-y-4 p-5 sm:p-6"
                                             >
                                                 @csrf
                                                 <input type="hidden" name="decision" value="countered">
-                                                <h4 class="text-sm font-semibold text-slate-900">Suggest another time</h4>
-                                                <p class="mt-1 text-xs leading-5 text-slate-500">Send an alternative for the Customer to review.</p>
-                                                <label for="counter-datetime-{{ $proposal->id }}" class="mt-4 block text-xs font-semibold text-slate-700">
-                                                    Alternative date and time
-                                                </label>
-                                                <input
-                                                    id="counter-datetime-{{ $proposal->id }}"
-                                                    name="counter_datetime"
-                                                    type="datetime-local"
-                                                    min="{{ now()->format('Y-m-d\TH:i') }}"
-                                                    value="{{ old('counter_datetime') }}"
-                                                    required
-                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                                >
-                                                @error('counter_datetime')
-                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                                @enderror
-                                                <label for="counter-reason-{{ $proposal->id }}" class="mt-3 block text-xs font-semibold text-slate-700">
-                                                    Message to the Customer
-                                                </label>
-                                                <textarea
-                                                    id="counter-reason-{{ $proposal->id }}"
-                                                    name="reason"
-                                                    rows="3"
-                                                    maxlength="2000"
-                                                    required
-                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                                >{{ old('reason') }}</textarea>
-                                                @error('reason')
-                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                                @enderror
-                                                <button type="submit" class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
-                                                    Send Counter-proposal
-                                                </button>
+                                                <input type="hidden" name="proposal_response_form" value="counter-{{ $proposal->id }}">
+                                                @if ($showRescheduleRequests ?? false)
+                                                    <input type="hidden" name="reschedule_requests" value="1">
+                                                @endif
+                                                <div>
+                                                    <label for="counter-datetime-{{ $proposal->id }}" class="block text-sm font-semibold text-slate-700">
+                                                        Alternative date and time
+                                                    </label>
+                                                    <input
+                                                        id="counter-datetime-{{ $proposal->id }}"
+                                                        name="counter_datetime"
+                                                        type="datetime-local"
+                                                        min="{{ now()->format('Y-m-d\TH:i') }}"
+                                                        value="{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? old('counter_datetime') : '' }}"
+                                                        required
+                                                        class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-amber-100"
+                                                    >
+                                                    @if (old('proposal_response_form') === ('counter-'.$proposal->id))
+                                                        @error('counter_datetime')
+                                                            <p class="mt-1 text-sm text-rose-700">{{ $message }}</p>
+                                                        @enderror
+                                                    @endif
+                                                </div>
+                                                <div>
+                                                    <label for="counter-reason-{{ $proposal->id }}" class="block text-sm font-semibold text-slate-700">
+                                                        Message to the Customer
+                                                    </label>
+                                                    <textarea
+                                                        id="counter-reason-{{ $proposal->id }}"
+                                                        name="reason"
+                                                        rows="4"
+                                                        maxlength="2000"
+                                                        required
+                                                        class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm leading-6 focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-amber-100"
+                                                    >{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? old('reason') : '' }}</textarea>
+                                                    @if (old('proposal_response_form') === ('counter-'.$proposal->id))
+                                                        @error('reason')
+                                                            <p class="mt-1 text-sm text-rose-700">{{ $message }}</p>
+                                                        @enderror
+                                                    @endif
+                                                </div>
+                                                <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                                    <button
+                                                        type="button"
+                                                        onclick="document.getElementById('agent-counter-proposal-modal-{{ $proposal->id }}').close()"
+                                                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                                                    >Cancel</button>
+                                                    <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
+                                                        Send Counter-proposal
+                                                    </button>
+                                                </div>
                                             </form>
-                                        </div>
+                                        </dialog>
+
+                                        @if (old('proposal_response_form') === ('decline-'.$proposal->id))
+                                            <script>
+                                                document.getElementById('agent-decline-request-modal-{{ $proposal->id }}').showModal();
+                                            </script>
+                                        @elseif (old('proposal_response_form') === ('counter-'.$proposal->id))
+                                            <script>
+                                                document.getElementById('agent-counter-proposal-modal-{{ $proposal->id }}').showModal();
+                                            </script>
+                                        @endif
                                     </div>
                                 @elseif ($isCustomerRescheduleRequest && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING)
                                     <p class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">
@@ -573,10 +709,10 @@
             </section>
         @endif
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-[#0F172A]">Customer Information</h3>
-                <dl class="mt-4 space-y-3">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <section class="appointment-surface border p-5 sm:p-6">
+                <h3 class="text-base font-bold text-[#0F172A]">Customer Information</h3>
+                <dl class="mt-5 space-y-4">
                     <div>
                         <dt class="text-xs font-medium text-slate-500">Name</dt>
                         <dd class="mt-1 text-sm font-semibold">{{ $customer?->name ?: 'Customer unavailable' }}</dd>
@@ -592,9 +728,9 @@
                 </dl>
             </section>
 
-            <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-[#0F172A]">Property Information</h3>
-                <dl class="mt-4 space-y-3">
+            <section class="appointment-surface border p-5 sm:p-6">
+                <h3 class="text-base font-bold text-[#0F172A]">Property Information</h3>
+                <dl class="mt-5 space-y-4">
                     <div>
                         <dt class="text-xs font-medium text-slate-500">Property</dt>
                         <dd class="mt-1 text-sm font-semibold">{{ $property?->title ?: 'Property unavailable' }}</dd>
@@ -616,8 +752,8 @@
             </section>
         </div>
 
-        <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-            <h3 class="text-sm font-bold text-[#0F172A]">Appointment History</h3>
+        <section class="appointment-surface border p-5 sm:p-6">
+            <h3 class="text-base font-bold text-[#0F172A]">Appointment History</h3>
             <div class="mt-5 space-y-5">
                 @forelse ($appointment->statusHistories as $history)
                     <article class="relative ml-2 border-l-2 border-[#E2E8F0] pb-1 pl-5">
