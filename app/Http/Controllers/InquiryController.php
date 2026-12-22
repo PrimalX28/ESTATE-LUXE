@@ -92,7 +92,7 @@ class InquiryController extends Controller
                     ->whereIn('inquiry_id', $inquiryIds)
                     ->whereIn('status', Appointment::ACTIVE_STATUSES)
                     ->orderByDesc('id')
-                    ->get(['id', 'inquiry_id', 'status'])
+                    ->get(['id', 'inquiry_id'])
                     ->groupBy('inquiry_id')
                     ->map(static fn ($appointments) => $appointments->first());
             }

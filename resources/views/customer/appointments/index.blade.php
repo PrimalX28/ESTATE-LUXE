@@ -516,7 +516,11 @@
                                     <td class="{{ $agent?->name ? '' : 'cw-appointment-muted' }}">
                                         {{ $agent?->name ?: 'Not yet assigned' }}
                                     </td>
-                                    <td><x-customer.status-badge :status="$appointment->status" /></td>
+                                    <td>
+                                        <x-customer.status-badge
+                                            :status="$appointment->hasPendingCustomerRescheduleRequest() ? 'request_reschedule' : $appointment->status"
+                                        />
+                                    </td>
                                     <td class="cw-nowrap text-right">
                                         <a
                                             href="{{ route('role.customer-appointments.show', [

@@ -9,6 +9,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         .agent-appointment-details { font-family: Inter, system-ui, sans-serif; }
+        dialog#agent-cancel-appointment-modal[open] {
+            position: fixed;
+            inset: 50% auto auto 50%;
+            margin: 0;
+            transform: translate(-50%, -50%);
+        }
     </style>
 @endpush
 
@@ -24,10 +30,15 @@
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
         );
-        $displayStatusLabel = $pendingCustomerRescheduleRequest
+        $showPendingRescheduleStatus = $pendingCustomerRescheduleRequest
+            && in_array($appointment->status, [
+                \App\Models\Appointment::STATUS_CONFIRMED,
+                \App\Models\Appointment::STATUS_RESCHEDULED,
+            ], true);
+        $displayStatusLabel = $showPendingRescheduleStatus
             ? 'Request Reschedule'
             : \Illuminate\Support\Str::headline($appointment->status);
-        $statusClasses = $pendingCustomerRescheduleRequest
+        $statusClasses = $showPendingRescheduleStatus
             ? 'border-amber-200 bg-amber-50 text-amber-700'
             : $statusClasses;
         $currentAgentAssignment = $appointment->currentAgentAssignment();
@@ -66,14 +77,88 @@
                 <h2 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Appointment Details</h2>
                 <p class="mt-1 text-sm text-slate-500">Review the request, confirm its schedule, or respond with an alternative.</p>
             </div>
-            <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
-                </svg>
-                Back to My Appointments
-            </a>
+            <div class="flex w-fit flex-col gap-2 sm:items-end">
+                <a href="{{ route('role.agent-appointments.index', ['roleSlug' => $roleSlug]) }}" class="inline-flex w-fit items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7 7-7M3 12h18" />
+                    </svg>
+                    Back to My Appointments
+                </a>
+                @if ($appointment->isCancellable())
+                    <button
+                        type="button"
+                        data-cancel-appointment-open
+                        aria-haspopup="dialog"
+                        aria-controls="agent-cancel-appointment-modal"
+                        onclick="document.getElementById('agent-cancel-appointment-modal').showModal()"
+                        class="inline-flex w-fit items-center justify-center rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:ring-offset-2"
+                    >
+                        Cancel Appointment
+                    </button>
+                @endif
+            </div>
         </div>
 
+        @if ($appointment->isCancellable())
+            <dialog
+                id="agent-cancel-appointment-modal"
+                aria-labelledby="agent-cancel-appointment-heading"
+                aria-describedby="agent-cancel-appointment-description"
+                class="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-rose-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/50"
+            >
+                <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-5 py-4">
+                    <div>
+                        <h2 id="agent-cancel-appointment-heading" class="text-lg font-bold text-[#0F172A]">Cancel Appointment</h2>
+                        <p id="agent-cancel-appointment-description" class="mt-1 text-sm text-slate-500">A cancellation reason will be recorded.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="document.getElementById('agent-cancel-appointment-modal').close()"
+                        class="rounded-md px-2 py-1 text-2xl leading-none text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A]"
+                        aria-label="Close cancellation dialog"
+                    >&times;</button>
+                </div>
+                <form method="POST" action="{{ route('role.agent-appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="space-y-4 p-5">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="cancel_appointment_form" value="1">
+                    <div>
+                        <label for="agent-cancellation-reason" class="mb-1.5 block text-sm font-semibold text-[#0F172A]">Cancellation reason</label>
+                        <input
+                            id="agent-cancellation-reason"
+                            name="reason"
+                            type="text"
+                            maxlength="2000"
+                            required
+                            value="{{ old('cancel_appointment_form') === '1' ? old('reason') : '' }}"
+                            class="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-300"
+                        >
+                        @if (old('cancel_appointment_form') === '1')
+                            @error('reason')
+                                <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-3">
+                        <button
+                            type="button"
+                            onclick="document.getElementById('agent-cancel-appointment-modal').close()"
+                            class="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        >
+                            Keep Appointment
+                        </button>
+                        <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            Cancel Appointment
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+            @if (old('cancel_appointment_form') === '1')
+                <script>
+                    document.getElementById('agent-cancel-appointment-modal').showModal();
+                </script>
+            @endif
+        @endif
 
 
         @if ($errors->any())
@@ -87,54 +172,90 @@
             </div>
         @endif
 
-        <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
                 <div>
-                    <h3 class="text-sm font-bold text-[#0F172A]">Status</h3>
-                    <p class="mt-1 text-xs text-slate-500">
-                        Current status:
-                        <span class="font-semibold text-[#0F172A]">{{ $displayStatusLabel }}</span>
-                    </p>
+                    <h3 class="text-sm font-bold text-[#0F172A]">Appointment Information</h3>
+                    <p class="mt-1 text-xs text-slate-500">Scheduled for {{ $appointment->scheduled_at?->format('l, F j, Y g:i A') ?? 'an unconfirmed time' }}.</p>
                 </div>
-                @if ($nextStatus !== null && $nextStatusLabel !== null)
-                    <div class="flex flex-wrap gap-2">
-                        <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
-                            @csrf
-                            @method('PATCH')
-                            <input type="hidden" name="status" value="{{ $nextStatus }}">
-                            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                                {{ $nextStatusLabel }}
-                            </button>
-                        </form>
-                        @if ($canMarkNoShow)
-                            <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}">
+                <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
+                    <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+                    {{ $displayStatusLabel }}
+                </span>
+            </div>
+
+            <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+                <div>
+                    <dt class="text-xs font-medium text-slate-500">Scheduled Date &amp; Time</dt>
+                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-slate-500">Duration</dt>
+                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-slate-500">Viewing Location</dt>
+                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->location ?: 'Not specified' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-slate-500">Status</dt>
+                    <dd class="mt-1 text-sm font-semibold">{{ $displayStatusLabel }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-slate-500">Created</dt>
+                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->created_at?->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
+                </div>
+            </dl>
+
+            @if ($appointment->customer_message)
+                <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer message</h4>
+                    <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $appointment->customer_message }}</p>
+                </div>
+            @endif
+
+            <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    @if ($nextStatus !== null && $nextStatusLabel !== null)
+                        <div class="flex flex-wrap gap-2">
+                            <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="status" value="{{ \App\Models\Appointment::STATUS_NO_SHOW }}">
-                                <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg border border-amber-200 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300">
-                                    Mark No Show
+                                <input type="hidden" name="status" value="{{ $nextStatus }}">
+                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    {{ $nextStatusLabel }}
                                 </button>
                             </form>
-                        @endif
-                    </div>
-                @else
-                    @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION && $pendingProposal)
-                        <p class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700">
-                            Waiting for the Customer to respond to the proposed time.
-                        </p>
-                    @elseif ($nextStatus === \App\Models\Appointment::STATUS_IN_PROGRESS && ! $canStartViewing)
-                        <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
-                            Start viewing is available at the confirmed appointment time.
-                        </p>
+                            @if ($canMarkNoShow)
+                                <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="{{ \App\Models\Appointment::STATUS_NO_SHOW }}">
+                                    <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg border border-amber-200 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-300">
+                                        Mark No Show
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     @else
-                        <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
-                            No status action is available for this appointment.
-                        </p>
+                        @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING_CONFIRMATION && $pendingProposal)
+                            <p class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700">
+                                Waiting for the Customer to respond to the proposed time.
+                            </p>
+                        @elseif ($nextStatus === \App\Models\Appointment::STATUS_IN_PROGRESS && ! $canStartViewing)
+                            <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
+                                Start viewing is available at the confirmed appointment time.
+                            </p>
+                        @else
+                            <p class="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3.5 py-2 text-xs font-semibold text-slate-500">
+                                No status action is available for this appointment.
+                            </p>
+                        @endif
                     @endif
-                @endif
+                </div>
             </div>
         </section>
 
@@ -185,30 +306,6 @@
                     </div>
                 </form>
             </section>
-        @endif
-
-        @if ($appointment->isCancellable())
-            <form method="POST" action="{{ route('role.agent-appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
-                @csrf
-                @method('PATCH')
-                <label for="agent-cancellation-reason" class="block text-sm font-semibold text-[#0F172A]">Cancel this appointment</label>
-                <p class="mt-1 text-xs text-slate-500">A cancellation reason will be recorded.</p>
-                <input
-                    id="agent-cancellation-reason"
-                    name="reason"
-                    type="text"
-                    maxlength="2000"
-                    required
-                    value="{{ old('reason') }}"
-                    class="mt-3 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-300"
-                >
-                @error('reason')
-                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                @enderror
-                <button type="submit" class="mt-3 inline-flex items-center justify-center rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
-                    Cancel Appointment
-                </button>
-            </form>
         @endif
 
         @if (in_array($appointment->status, $reviewableStatuses, true) && ! $pendingProposal)
@@ -269,53 +366,19 @@
             </section>
         @endif
 
-        <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
-                <div>
-                    <h3 class="text-sm font-bold text-[#0F172A]">Appointment Information</h3>
-                    <p class="mt-1 text-xs text-slate-500">Scheduled for {{ $appointment->scheduled_at?->format('l, F j, Y g:i A') ?? 'an unconfirmed time' }}.</p>
-                </div>
-                <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
-                    <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                    {{ $displayStatusLabel }}
-                </span>
-            </div>
-
-            <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Scheduled Date &amp; Time</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->scheduled_at?->format('M j, Y g:i A') ?? 'Not scheduled' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Duration</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->duration_minutes ? $appointment->duration_minutes.' minutes' : 'Not specified' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Viewing Location</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->location ?: 'Not specified' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Status</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $displayStatusLabel }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium text-slate-500">Created</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ $appointment->created_at?->format('M j, Y g:i A') ?? 'Not recorded' }}</dd>
-                </div>
-            </dl>
-
-            @if ($appointment->customer_message)
-                <div class="border-t border-[#E2E8F0] px-5 py-4 sm:px-6">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer message</h4>
-                    <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $appointment->customer_message }}</p>
-                </div>
-            @endif
-        </section>
-
         @if ($appointment->proposals->isNotEmpty())
-            <section class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-[#0F172A]">Reschedule Requests</h3>
-                <div class="mt-4 space-y-3">
+            <section class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
+                    <div>
+                        <h3 class="text-sm font-bold text-[#0F172A]">Reschedule Requests</h3>
+                        <p class="mt-1 text-xs text-slate-500">Review requested times and respond to the Customer.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
+                        {{ number_format($appointment->proposals->count()) }}
+                        {{ \Illuminate\Support\Str::plural('request', $appointment->proposals->count()) }}
+                    </span>
+                </div>
+                <div class="space-y-4 p-4 sm:p-5">
                     @foreach ($appointment->proposals as $proposal)
                         @php
                             $isCustomerRescheduleRequest = $proposal->direction
@@ -340,139 +403,170 @@
                                     default => 'border-slate-200 bg-slate-50 text-slate-700',
                                 };
                         @endphp
-                        <article class="rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-sm font-semibold text-[#0F172A]">
-                                    {{ $proposal->proposed_datetime->format('M j, Y g:i A') }}
-                                </p>
-                                <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $proposalStatusClasses }}">
+                        <article class="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-slate-50 px-4 py-3.5 sm:px-5">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700" aria-hidden="true">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                                            <path stroke-linecap="round" d="M16 3v4M8 3v4M3 10h18" />
+                                        </svg>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                            {{ $isCustomerRescheduleRequest ? 'Customer requested time' : 'Alternative proposed time' }}
+                                        </p>
+                                        <time datetime="{{ $proposal->proposed_datetime->toIso8601String() }}" class="mt-1 block text-sm font-semibold text-[#0F172A]">
+                                            {{ $proposal->proposed_datetime->format('l, M j, Y · g:i A') }}
+                                        </time>
+                                    </div>
+                                </div>
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold {{ $proposalStatusClasses }}">
                                     {{ $isInvalidatedAgentCounterProposal
                                         ? 'Invalidated'
                                         : \Illuminate\Support\Str::headline($proposal->status) }}
                                 </span>
                             </div>
-                            @if ($isInvalidatedAgentCounterProposal)
-                                <p class="mt-2 text-sm text-amber-800">
-                                    <span class="font-semibold">Invalidation explanation:</span>
-                                    The Agent assignment changed, so this counter-proposal is no longer valid.
+
+                            <div class="space-y-4 p-4 sm:p-5">
+                                @if ($proposal->message)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Message</p>
+                                        <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $proposal->message }}</p>
+                                    </div>
+                                @endif
+                                <p class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>
+                                    {{ $isCustomerRescheduleRequest
+                                        ? 'Requested by the Customer'
+                                        : 'Proposed by '.($proposal->proposedBy?->name ?: 'Agent') }}
                                 </p>
-                            @endif
-                            @if ($proposal->message)
-                                <p class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $proposal->message }}</p>
-                            @endif
-                            <p class="mt-2 text-xs text-slate-500">
-                                {{ $isCustomerRescheduleRequest
-                                    ? 'Requested by the Customer'
-                                    : 'Proposed by '.($proposal->proposedBy?->name ?: 'Agent') }}
-                            </p>
+                                @if ($isInvalidatedAgentCounterProposal)
+                                    <p class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-6 text-amber-800">
+                                        <span class="font-semibold">This proposal is no longer active.</span>
+                                        The Agent assignment changed, so this counter-proposal is no longer valid.
+                                    </p>
+                                @endif
 
-                            @php
-                                $canReviewCustomerRequest = $isCustomerRescheduleRequest
-                                    && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
-                                    && $pendingCustomerRescheduleRequest?->is($proposal)
-                                    && $appointmentEligibleForRescheduleReview;
-                            @endphp
+                                @php
+                                    $canReviewCustomerRequest = $isCustomerRescheduleRequest
+                                        && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
+                                        && $pendingCustomerRescheduleRequest?->is($proposal)
+                                        && $appointmentEligibleForRescheduleReview;
+                                @endphp
 
-                            @if ($canReviewCustomerRequest)
-                                <div class="mt-4 grid gap-4 border-t border-[#E2E8F0] pt-4 lg:grid-cols-3">
-                                    @if ($proposal->proposed_datetime?->isFuture())
-                                        <form
-                                            method="POST"
-                                            action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
-                                                'roleSlug' => $roleSlug,
-                                                'appointment' => $appointment->id,
-                                                'proposal' => $proposal->id,
-                                            ]) }}"
-                                            onsubmit="return confirm('Approve the Customer requested appointment time?');"
-                                        >
-                                            @csrf
-                                            <input type="hidden" name="decision" value="accepted">
-                                            <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
-                                                Approve Requested Time
-                                            </button>
-                                        </form>
-                                    @endif
+                                @if ($canReviewCustomerRequest)
+                                    <div class="space-y-4 border-t border-[#E2E8F0] pt-4">
+                                        @if ($proposal->proposed_datetime?->isFuture())
+                                            <form
+                                                method="POST"
+                                                action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
+                                                    'roleSlug' => $roleSlug,
+                                                    'appointment' => $appointment->id,
+                                                    'proposal' => $proposal->id,
+                                                ]) }}"
+                                                onsubmit="return confirm('Approve the Customer requested appointment time?');"
+                                                class="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                                            >
+                                                @csrf
+                                                <div>
+                                                    <h4 class="text-sm font-semibold text-emerald-950">Approve this requested time</h4>
+                                                    <p class="mt-1 text-xs leading-5 text-emerald-800">The appointment will be updated to the date and time shown above.</p>
+                                                </div>
+                                                <input type="hidden" name="decision" value="accepted">
+                                                <button type="submit" class="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 sm:w-auto">
+                                                    Approve Requested Time
+                                                </button>
+                                            </form>
+                                        @endif
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
-                                            'roleSlug' => $roleSlug,
-                                            'appointment' => $appointment->id,
-                                            'proposal' => $proposal->id,
-                                        ]) }}"
-                                        class="rounded-lg border border-rose-100 bg-white p-3"
-                                    >
-                                        @csrf
-                                        <input type="hidden" name="decision" value="declined">
-                                        <label for="decline-reason-{{ $proposal->id }}" class="block text-xs font-semibold text-slate-700">
-                                            Decline reason
-                                        </label>
-                                        <textarea
-                                            id="decline-reason-{{ $proposal->id }}"
-                                            name="reason"
-                                            rows="3"
-                                            maxlength="2000"
-                                            required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                        >{{ old('reason') }}</textarea>
-                                        @error('reason')
-                                            <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                        @enderror
-                                        <button type="submit" class="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
-                                            Reject Request
-                                        </button>
-                                    </form>
+                                        <div class="grid gap-4 xl:grid-cols-2">
+                                            <form
+                                                method="POST"
+                                                action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
+                                                    'roleSlug' => $roleSlug,
+                                                    'appointment' => $appointment->id,
+                                                    'proposal' => $proposal->id,
+                                                ]) }}"
+                                                class="rounded-xl border border-rose-200 bg-white p-4 sm:p-5"
+                                            >
+                                                @csrf
+                                                <input type="hidden" name="decision" value="declined">
+                                                <h4 class="text-sm font-semibold text-slate-900">Decline request</h4>
+                                                <p class="mt-1 text-xs leading-5 text-slate-500">Give the Customer a reason for declining.</p>
+                                                <label for="decline-reason-{{ $proposal->id }}" class="mt-4 block text-xs font-semibold text-slate-700">
+                                                    Decline reason
+                                                </label>
+                                                <textarea
+                                                    id="decline-reason-{{ $proposal->id }}"
+                                                    name="reason"
+                                                    rows="3"
+                                                    maxlength="2000"
+                                                    required
+                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                                                >{{ old('reason') }}</textarea>
+                                                @error('reason')
+                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                                                @enderror
+                                                <button type="submit" class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                                                    Reject Request
+                                                </button>
+                                            </form>
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
-                                            'roleSlug' => $roleSlug,
-                                            'appointment' => $appointment->id,
-                                            'proposal' => $proposal->id,
-                                        ]) }}"
-                                        class="rounded-lg border border-slate-200 bg-white p-3"
-                                    >
-                                        @csrf
-                                        <input type="hidden" name="decision" value="countered">
-                                        <label for="counter-datetime-{{ $proposal->id }}" class="block text-xs font-semibold text-slate-700">
-                                            Counter-proposed date and time
-                                        </label>
-                                        <input
-                                            id="counter-datetime-{{ $proposal->id }}"
-                                            name="counter_datetime"
-                                            type="datetime-local"
-                                            min="{{ now()->format('Y-m-d\TH:i') }}"
-                                            value="{{ old('counter_datetime') }}"
-                                            required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                        >
-                                        @error('counter_datetime')
-                                            <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                        @enderror
-                                        <label for="counter-reason-{{ $proposal->id }}" class="mt-3 block text-xs font-semibold text-slate-700">
-                                            Message to the Customer
-                                        </label>
-                                        <textarea
-                                            id="counter-reason-{{ $proposal->id }}"
-                                            name="reason"
-                                            rows="3"
-                                            maxlength="2000"
-                                            required
-                                            class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                                        >{{ old('reason') }}</textarea>
-                                        @error('reason')
-                                            <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
-                                        @enderror
-                                        <button type="submit" class="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
-                                            Send Counter-proposal
-                                        </button>
-                                    </form>
-                                </div>
-                            @elseif ($isCustomerRescheduleRequest && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING)
-                                <p class="mt-3 text-xs font-medium text-slate-500">
-                                    This request is no longer actionable because the appointment is no longer eligible or assigned to you.
-                                </p>
-                            @endif
+                                            <form
+                                                method="POST"
+                                                action="{{ route('role.agent-appointments.customer-reschedule-requests.respond', [
+                                                    'roleSlug' => $roleSlug,
+                                                    'appointment' => $appointment->id,
+                                                    'proposal' => $proposal->id,
+                                                ]) }}"
+                                                class="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5"
+                                            >
+                                                @csrf
+                                                <input type="hidden" name="decision" value="countered">
+                                                <h4 class="text-sm font-semibold text-slate-900">Suggest another time</h4>
+                                                <p class="mt-1 text-xs leading-5 text-slate-500">Send an alternative for the Customer to review.</p>
+                                                <label for="counter-datetime-{{ $proposal->id }}" class="mt-4 block text-xs font-semibold text-slate-700">
+                                                    Alternative date and time
+                                                </label>
+                                                <input
+                                                    id="counter-datetime-{{ $proposal->id }}"
+                                                    name="counter_datetime"
+                                                    type="datetime-local"
+                                                    min="{{ now()->format('Y-m-d\TH:i') }}"
+                                                    value="{{ old('counter_datetime') }}"
+                                                    required
+                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                                                >
+                                                @error('counter_datetime')
+                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                                                @enderror
+                                                <label for="counter-reason-{{ $proposal->id }}" class="mt-3 block text-xs font-semibold text-slate-700">
+                                                    Message to the Customer
+                                                </label>
+                                                <textarea
+                                                    id="counter-reason-{{ $proposal->id }}"
+                                                    name="reason"
+                                                    rows="3"
+                                                    maxlength="2000"
+                                                    required
+                                                    class="mt-2 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                                                >{{ old('reason') }}</textarea>
+                                                @error('reason')
+                                                    <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                                                @enderror
+                                                <button type="submit" class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
+                                                    Send Counter-proposal
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                @elseif ($isCustomerRescheduleRequest && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING)
+                                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">
+                                        This request is no longer actionable because the appointment is no longer eligible or assigned to you.
+                                    </p>
+                                @endif
+                            </div>
                         </article>
                     @endforeach
                 </div>

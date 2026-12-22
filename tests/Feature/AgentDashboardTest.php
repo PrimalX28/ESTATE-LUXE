@@ -76,7 +76,9 @@ class AgentDashboardTest extends TestCase
         $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
             ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
             ->assertOk()
-            ->assertSee('Appointment');
+            ->assertDontSee('<th scope="col" class="py-3 px-3">Appointment</th>', false)
+            ->assertSee('id="drawer-make-appointment-btn"', false)
+            ->assertSee('makeAppointmentButton.href = agentAppointmentCreateUrl.replace(', false);
 
         $this->get(route('role.agent-appointments.inquiries.create', [
             'roleSlug' => 'agent',

@@ -117,27 +117,56 @@ class InquiryFeatureTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_agent_inquiry_summary_omits_waiting_for_customer_card(): void
+    public function test_agent_inquiry_summary_shows_contacted_instead_of_in_progress_and_closed(): void
     {
+        $admin = $this->createUserWithRole('Admin');
         $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $contactedInquiry = $this->createInquiry($customer, ['status' => 'contacted']);
+        InquiryAssignment::create([
+            'inquiry_id' => $contactedInquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
         $response = $this->actingAs($agent)
             ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
-            ->assertOk();
+            ->assertOk()
+            ->assertViewHas('statistics', fn (array $statistics): bool => $statistics['contacted_inquiries'] === 1);
         $content = $response->getContent();
 
         preg_match('/<section aria-label="My Inquiry Summary"[^>]*>(.*?)<\/section>/s', $content, $summary);
 
         $this->assertArrayHasKey(1, $summary);
         $this->assertStringContainsString('Assigned Inquiries', $summary[1]);
-        $this->assertStringContainsString('Closed', $summary[1]);
-        $this->assertSame(4, substr_count($summary[1], 'data-kpi-tone='));
+        $this->assertStringContainsString('Contacted', $summary[1]);
+        $this->assertStringNotContainsString('In Progress', $summary[1]);
+        $this->assertStringNotContainsString('Closed', $summary[1]);
+        $this->assertSame(3, substr_count($summary[1], 'data-kpi-tone='));
         $this->assertStringNotContainsString('Waiting for Customer', $summary[1]);
-        preg_match('/<select id="drawer-status-select"[^>]*>(.*?)<\/select>/s', $content, $statusOptions);
-        $this->assertArrayHasKey(1, $statusOptions);
-        $this->assertStringNotContainsString('Waiting for Customer', $statusOptions[1]);
+        $this->assertStringNotContainsString('id="drawer-status-select"', $content);
         preg_match('/<select\b[^>]*\bid="filter-status"[^>]*>(.*?)<\/select>/s', $content, $filterOptions);
         $this->assertArrayHasKey(1, $filterOptions);
         $this->assertStringNotContainsString('Waiting for Customer', $filterOptions[1]);
+    }
+
+    public function test_agent_inquiry_drawer_keeps_appointment_and_reply_actions_without_conversation_history(): void
+    {
+        $agent = $this->createUserWithRole('Agent');
+        $content = $this->actingAs($agent)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('id="drawer-make-appointment-btn"', $content);
+        $this->assertStringContainsString('Make Appointment', $content);
+        $this->assertStringContainsString('makeAppointmentButton.href = agentAppointmentCreateUrl.replace(', $content);
+        $this->assertStringContainsString('id="drawer-reply-to-customer-btn"', $content);
+        $this->assertStringNotContainsString('id="drawer-message-history"', $content);
+        $this->assertStringNotContainsString('>Conversation</h4>', $content);
+        $this->assertStringNotContainsString('Conversation messages are view-only.', $content);
     }
 
     public function test_admin_inquiry_list_renders_related_property_location_and_image_or_missing_image_state(): void
@@ -189,6 +218,35 @@ class InquiryFeatureTest extends TestCase
         $this->actingAs($admin)
             ->get(route('properties.image', $property->id))
             ->assertOk();
+    }
+
+    public function test_agent_inquiry_list_formats_location_from_address_components_when_address_line_is_missing(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $agent = $this->createUserWithRole('Agent');
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $inquiry = $this->createInquiry($customer);
+        $address = $inquiry->propertyListing->property->address;
+        $address->update([
+            'address_line' => null,
+            'house_number' => '42',
+            'street_name' => 'Harbor Road',
+        ]);
+
+        InquiryAssignment::create([
+            'inquiry_id' => $inquiry->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'unassigned_at' => null,
+        ]);
+
+        $content = str_replace('\\/', '/', $this->actingAs($agent)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->getContent());
+
+        $this->assertStringContainsString('"propertyLocation":"42 Harbor Road, Ward ', $content);
     }
 
     public function test_admin_inquiry_customer_profile_link_uses_the_authorized_user_route(): void

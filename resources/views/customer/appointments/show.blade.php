@@ -63,6 +63,17 @@
             line-height: 1.6;
         }
 
+        .customer-workspace .cw-button-danger {
+            border-color: #FECDD3;
+            background: #FFF1F2;
+            color: #BE123C;
+        }
+
+        .customer-workspace .cw-button-danger:hover {
+            border-color: #FDA4AF;
+            background: #FFE4E6;
+        }
+
         .customer-workspace .cw-modal {
             width: min(42rem, calc(100vw - 2rem));
             max-width: calc(100vw - 2rem);
@@ -139,6 +150,14 @@
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
         );
+        $showPendingRescheduleStatus = $hasPendingCustomerRescheduleRequest
+            && in_array($appointment->status, [
+                \App\Models\Appointment::STATUS_CONFIRMED,
+                \App\Models\Appointment::STATUS_RESCHEDULED,
+            ], true);
+        $displayStatusLabel = $showPendingRescheduleStatus
+            ? 'Request Reschedule'
+            : \Illuminate\Support\Str::headline($appointment->status ?: 'Unknown');
         $hasPendingCurrentAgentCounterProposal = $agent !== null
             && (bool) $agent->is_active
             && $appointment->proposals->contains(
@@ -223,14 +242,18 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-semibold text-slate-600">Appointment Status</span>
-                    <x-customer.status-badge :status="$appointment->status" />
+                    @if ($showPendingRescheduleStatus)
+                        <span class="cw-badge cw-badge-warning">{{ $displayStatusLabel }}</span>
+                    @else
+                        <x-customer.status-badge :status="$appointment->status" />
+                    @endif
                 </div>
             </div>
 
             <div class="cw-detail-grid">
                 <div class="cw-detail-block">
                     <span class="cw-detail-label">Appointment Status</span>
-                    <span class="cw-detail-value">{{ \Illuminate\Support\Str::headline($appointment->status ?: 'Unknown') }}</span>
+                    <span class="cw-detail-value">{{ $displayStatusLabel }}</span>
                 </div>
 
                 <div class="cw-detail-block">
@@ -274,7 +297,7 @@
 
                         <div class="cw-detail-block">
                             <span class="cw-detail-label">Location</span>
-                            <span class="cw-detail-value">{{ $property?->address?->address_line ?: 'Location on request' }}</span>
+                            <span class="cw-detail-value">{{ $property?->address?->formattedLocation() ?: 'Location on request' }}</span>
                         </div>
                     </div>
                 </section>
@@ -789,7 +812,7 @@
                                             >{{ old('reason') }}</textarea>
                                             <x-input-error :messages="$errors->get('reason')" class="mt-2" />
                                             <p class="mt-2 text-xs text-slate-500">Maximum 2,000 characters.</p>
-                                            <button type="submit" class="cw-button cw-button-ghost mt-3">
+                                            <button type="submit" class="cw-button cw-button-danger mt-3">
                                                 Decline Counter-proposal
                                             </button>
                                         </form>

@@ -153,7 +153,6 @@
                 <table class="w-full border-collapse text-left">
                     <thead>
                         <tr class="border-b border-[#E2E8F0] bg-[#F8F9FA] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                            <th scope="col" class="px-4 py-3.5">Appointment ID</th>
                             <th scope="col" class="px-4 py-3.5">Customer</th>
                             <th scope="col" class="px-4 py-3.5">Property</th>
                             <th scope="col" class="px-4 py-3.5">Scheduled</th>
@@ -167,13 +166,13 @@
                         @forelse ($appointments as $appointment)
                             @php
                                 $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                                if ($appointment->hasPendingCustomerRescheduleRequest()) {
+                                    $statusClasses = 'border-amber-200 bg-amber-50 text-amber-700';
+                                }
                                 $customer = $appointment->customerForDisplay();
                                 $property = $appointment->propertyForDisplay();
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-[#0F172A]">
-                                    #{{ $appointment->id }}
-                                </td>
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <div class="flex items-center gap-3">
                                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-slate-100 text-xs font-semibold text-[#0F172A]">
@@ -210,7 +209,7 @@
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
                                         <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                                        {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                                        {{ $appointment->displayStatusLabel() }}
                                     </span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-right">
@@ -229,7 +228,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-4 py-16 text-center">
+                                <td colspan="7" class="px-4 py-16 text-center">
                                     <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                                         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -254,20 +253,22 @@
                 @foreach ($appointments as $appointment)
                     @php
                         $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                        if ($appointment->hasPendingCustomerRescheduleRequest()) {
+                            $statusClasses = 'border-amber-200 bg-amber-50 text-amber-700';
+                        }
                         $customer = $appointment->customerForDisplay();
                         $property = $appointment->propertyForDisplay();
                     @endphp
                     <article class="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-sm" data-testid="agent-appointment-card">
                         <div class="flex items-start justify-between gap-3">
                             <div>
-                                <p class="font-mono text-xs font-semibold text-slate-500">Appointment ID #{{ $appointment->id }}</p>
                                 <h3 class="mt-1 text-sm font-bold text-[#0F172A]">
                                     {{ $customer?->name ?: 'Customer unavailable' }}
                                 </h3>
                             </div>
                             <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
                                 <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                                {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                                {{ $appointment->displayStatusLabel() }}
                             </span>
                         </div>
 

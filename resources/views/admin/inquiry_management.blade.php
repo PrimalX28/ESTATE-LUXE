@@ -151,12 +151,11 @@
                 </div>
 
                 @if ($isAgentInquiryView)
-                    <section aria-label="My Inquiry Summary" class="inquiry-kpi-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <section aria-label="My Inquiry Summary" class="inquiry-kpi-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ([
                             ['label' => 'Assigned Inquiries', 'value' => $statistics['total_inquiries'] ?? 0, 'status' => null, 'icon' => 'layers', 'kpiTone' => 'gold'],
                             ['label' => 'New', 'value' => $statistics['new_inquiries'] ?? 0, 'status' => 'new', 'icon' => 'clock-3', 'kpiTone' => 'sky'],
-                            ['label' => 'In Progress', 'value' => $statistics['in_progress_inquiries'] ?? 0, 'status' => 'in_progress', 'icon' => 'message-square', 'kpiTone' => 'emerald'],
-                            ['label' => 'Closed', 'value' => $statistics['closed_inquiries'] ?? 0, 'status' => 'closed', 'icon' => 'check-circle', 'kpiTone' => 'rose'],
+                            ['label' => 'Contacted', 'value' => $statistics['contacted_inquiries'] ?? 0, 'status' => 'contacted', 'icon' => 'message-square', 'kpiTone' => 'emerald'],
                         ] as $metric)
                             <a href="{{ $metric['status'] ? route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug'), 'status' => $metric['status']]) : route('role.inquiries.index', ['roleSlug' => request()->route('roleSlug')]) }}" data-kpi-tone="{{ $metric['kpiTone'] }}" class="group rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#C6A15B]/50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/30">
                                 <div class="flex items-start justify-between gap-3">
@@ -417,9 +416,6 @@
                                     @endunless
                                     <th scope="col" class="py-3 px-3">Inquiry Date</th>
                                     <th scope="col" class="py-3 px-3">Status</th>
-                                    @if ($isAgentInquiryView)
-                                        <th scope="col" class="py-3 px-3">Appointment</th>
-                                    @endif
                                     <th scope="col" class="py-3 pl-3 pr-5 text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -497,6 +493,7 @@
                 <!-- Drawer Scrollable Body -->
                 <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
 
+                    @unless ($isAgentInquiryView)
                     <!-- Quick Action Bar -->
                     <div class="p-3.5 rounded-xl bg-[#F8F9FA] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
@@ -524,6 +521,7 @@
                             </select>
                         </div>
                     </div>
+                    @endunless
 
                     <!-- Section 1: Customer Information -->
                     <div class="border border-[#E2E8F0] rounded-xl p-4">
@@ -618,20 +616,33 @@
                             </dd>
                             <div class="pt-3 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Conversation</h4>
+                                    @if ($isAdminInquiryView)
+                                        <h4 class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Conversation</h4>
+                                    @endif
                                     @if ($isAgentInquiryView)
-                                        <button
-                                            type="button"
-                                            id="drawer-reply-to-customer-btn"
-                                            aria-haspopup="dialog"
-                                            aria-controls="inquiry-customer-reply-modal"
-                                            class="px-3 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors"
-                                        >
-                                            Reply to customer
-                                        </button>
+                                        <div class="flex items-center gap-2">
+                                            <a
+                                                href="#"
+                                                id="drawer-make-appointment-btn"
+                                                class="hidden inline-flex items-center rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] px-3 py-2 text-xs font-semibold text-[#8A6A32] transition-colors hover:bg-[#F4EBD8] focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2"
+                                            >
+                                                Make Appointment
+                                            </a>
+                                            <button
+                                                type="button"
+                                                id="drawer-reply-to-customer-btn"
+                                                aria-haspopup="dialog"
+                                                aria-controls="inquiry-customer-reply-modal"
+                                                class="px-3 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors"
+                                            >
+                                                Reply to customer
+                                            </button>
+                                        </div>
                                     @endif
                                 </div>
-                                <div id="drawer-message-history" role="log" aria-live="polite" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+                                @if ($isAdminInquiryView)
+                                    <div id="drawer-message-history" role="log" aria-live="polite" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+                                @endif
                                 @if ($isAdminInquiryView)
                                     <form id="drawer-message-form" onsubmit="event.preventDefault(); sendInquiryMessage();" class="space-y-2">
                                         <label for="drawer-message-input" class="sr-only">Write a reply</label>
@@ -650,8 +661,6 @@
                                             </button>
                                         </div>
                                     </form>
-                                @elseif ($isAgentInquiryView)
-                                    <p class="text-xs text-[#64748B]">Conversation messages are view-only. Use email to reply to the customer.</p>
                                 @endif
                             </div>
                         </div>
@@ -995,7 +1004,7 @@
                 $createdAt = $inquiry->created_at;
                 $year = $createdAt?->format('Y') ?? now()->format('Y');
                 $purpose = strtolower((string) ($listing?->purpose ?? ''));
-                $propertyLocation = trim((string) ($property?->address?->address_line ?? ''));
+                $propertyLocation = $property?->address?->formattedLocation() ?? '';
                 $propertyArea = $property?->floor_area !== null
                     ? trim((string) $property->floor_area . ' ' . (string) $property->floor_area_unit)
                     : ($property?->land_area !== null
@@ -1041,9 +1050,6 @@
                     'inquiryDate' => $createdAt?->format('Y-m-d') ?? '',
                     'status' => $statusLabels[$inquiry->status] ?? \Illuminate\Support\Str::headline((string) $inquiry->status),
                     'activeAppointmentId' => $activeAppointment?->id,
-                    'activeAppointmentStatus' => $activeAppointment
-                        ? \Illuminate\Support\Str::headline((string) $activeAppointment->status)
-                        : null,
                     'subject' => $inquiry->subject ?: '',
                     'message' => $inquiry->messages->first()?->message ?? '',
                     'messages' => [],
@@ -1102,29 +1108,6 @@
                 : '';
         @endphp
         const agentAppointmentCreateUrl = @json($agentAppointmentCreateUrl);
-
-        function renderAgentAppointmentAction(item) {
-            if (item.activeAppointmentId) {
-                const appointmentStatus = item.activeAppointmentStatus || 'Scheduled';
-
-                return `<span title="${escapeHtml(appointmentStatus)}" class="inline-flex max-w-[140px] items-center truncate rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700">${escapeHtml(appointmentStatus)}</span>`;
-            }
-
-            if (!['New', 'Assigned', 'Contacted'].includes(item.status)) {
-                return '<span class="text-xs text-slate-400">—</span>';
-            }
-
-            const createUrl = agentAppointmentCreateUrl.replace(
-                '__INQUIRY_ID__',
-                encodeURIComponent(String(item.id))
-            );
-
-            return `<a href="${escapeHtml(createUrl)}" title="Add appointment" aria-label="Create appointment for inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] text-[#8A6A32] transition-colors hover:bg-[#F4EBD8] focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-                </svg>
-            </a>`;
-        }
 
         // UI State
         let activeInquiryId = null;
@@ -1352,7 +1335,6 @@
                         <td class="py-3.5 px-3 whitespace-nowrap">
                             ${renderStatusBadge(item.status)}
                         </td>
-                        ${isAgentInquiryView ? `<td class="py-3.5 px-3 whitespace-nowrap">${renderAgentAppointmentAction(item)}</td>` : ''}
                         <td class="py-3.5 pl-3 pr-5 whitespace-nowrap text-right">
                             <div class="inline-flex items-center justify-end gap-1.5">
                                 <button type="button" onclick="openDetailsDrawer(${item.id})" title="View inquiry" aria-label="View inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900">
@@ -1412,14 +1394,13 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="${isAdminInquiryView ? 'grid grid-cols-2' : 'flex justify-end'} gap-2 pt-1">
                             <button type="button" onclick="openDetailsDrawer(${item.id})" title="View inquiry" aria-label="View inquiry ${escapeHtml(item.reference)}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z" />
                                     <circle cx="12" cy="12" r="3" />
                                 </svg>
                             </button>
-                            ${isAgentInquiryView ? renderAgentAppointmentAction(item) : ''}
                             ${isAdminInquiryView ? (agent
                                 ? `<button type="button" onclick="openAssignModal(${item.id})" title="Reassign" aria-label="Reassign" class="inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100">
                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -1568,6 +1549,8 @@
 
         function renderInquiryMessages(inquiry, state = 'loaded') {
             const history = document.getElementById('drawer-message-history');
+            if (!history) return;
+
             const messages = Array.isArray(inquiry.messages) ? inquiry.messages : [];
             history.replaceChildren();
 
@@ -1858,7 +1841,25 @@
 
             document.getElementById('drawer-ref').textContent = item.reference || '—';
             document.getElementById('drawer-status-badge').innerHTML = renderStatusBadge(item.status);
-            document.getElementById('drawer-status-select').value = inquiryStatusValues[item.status] || item.status;
+            const makeAppointmentButton = document.getElementById('drawer-make-appointment-btn');
+            if (makeAppointmentButton) {
+                const canMakeAppointment = !item.activeAppointmentId
+                    && ['New', 'Assigned', 'Contacted'].includes(item.status);
+                makeAppointmentButton.classList.toggle('hidden', !canMakeAppointment);
+
+                if (canMakeAppointment) {
+                    makeAppointmentButton.href = agentAppointmentCreateUrl.replace(
+                        '__INQUIRY_ID__',
+                        encodeURIComponent(String(item.id))
+                    );
+                } else {
+                    makeAppointmentButton.removeAttribute('href');
+                }
+            }
+            const statusSelect = document.getElementById('drawer-status-select');
+            if (statusSelect) {
+                statusSelect.value = inquiryStatusValues[item.status] || item.status;
+            }
             const assignmentButtonLabel = document.getElementById('drawer-assign-btn-label');
             if (assignmentButtonLabel) {
                 assignmentButtonLabel.textContent = assignedAgentName ? 'Reassign Agent' : 'Assign Agent';

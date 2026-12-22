@@ -165,6 +165,10 @@
                         @forelse ($appointments as $appointment)
                             @php
                                 $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+                                $hasPendingCustomerRescheduleRequest = $appointment->hasPendingCustomerRescheduleRequest();
+                                if ($hasPendingCustomerRescheduleRequest) {
+                                    $statusClasses = 'border-amber-200 bg-amber-50 text-amber-700';
+                                }
                                 $customer = $appointment->customerForDisplay();
                                 $property = $appointment->propertyForDisplay();
                             @endphp
@@ -212,7 +216,7 @@
                                 <td class="whitespace-nowrap px-4 py-3.5">
                                     <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
                                         <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                                        {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                                        {{ $appointment->displayStatusLabel() }}
                                     </span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-xs text-slate-500">{{ $appointment->created_at?->format('M j, Y') ?? 'Not recorded' }}</td>
@@ -273,6 +277,9 @@
         @if ($selectedAppointment)
             @php
                 $selectedStatusClasses = \App\Support\AppointmentStatus::classes((string) $selectedAppointment->status);
+                if ($selectedAppointment->hasPendingCustomerRescheduleRequest()) {
+                    $selectedStatusClasses = 'border-amber-200 bg-amber-50 text-amber-700';
+                }
             @endphp
             <div x-show="detailsDrawerOpen" x-cloak class="fixed inset-0 z-40 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="appointment-details-heading">
                 <a href="{{ request()->fullUrlWithoutQuery('appointment') }}" class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" aria-label="Close appointment details"></a>
@@ -289,7 +296,7 @@
                         <div>
                             <div class="flex items-center gap-2.5">
                                 <h2 id="appointment-details-heading" class="font-mono text-sm font-bold text-[#0F172A]">Appointment #{{ $selectedAppointment->id }}</h2>
-                                <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize {{ $selectedStatusClasses }}">{{ \Illuminate\Support\Str::headline($selectedAppointment->status) }}</span>
+                                <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize {{ $selectedStatusClasses }}">{{ $selectedAppointment->displayStatusLabel() }}</span>
                             </div>
                             <p class="mt-1 text-xs text-slate-500">Created {{ $selectedAppointment->created_at?->format('M j, Y g:i A') ?? 'date unavailable' }}</p>
                         </div>

@@ -175,6 +175,29 @@ class Appointment extends BaseModel
             ->orderByDesc('id');
     }
 
+    public function pendingCustomerRescheduleRequest(): HasOne
+    {
+        return $this->hasOne(AppointmentProposal::class)
+            ->where('direction', AppointmentProposal::DIRECTION_CUSTOMER)
+            ->where('status', AppointmentProposal::STATUS_PENDING)
+            ->orderByDesc('id');
+    }
+
+    public function hasPendingCustomerRescheduleRequest(): bool
+    {
+        return in_array($this->status, [
+            self::STATUS_CONFIRMED,
+            self::STATUS_RESCHEDULED,
+        ], true) && $this->pendingCustomerRescheduleRequest !== null;
+    }
+
+    public function displayStatusLabel(): string
+    {
+        return $this->hasPendingCustomerRescheduleRequest()
+            ? 'Request Reschedule'
+            : \Illuminate\Support\Str::headline($this->status ?: 'Unknown');
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(AppointmentAssignment::class);

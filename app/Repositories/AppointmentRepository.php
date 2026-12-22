@@ -771,6 +771,8 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'inquiry.propertyListing.property.activeAssignment.assigner:id,name',
             'activeAssignment.agent:id,name,email,is_active',
             'activeAssignment.assigner:id,name',
+            'pendingCustomerRescheduleRequest:id,appointment_id',
+            'proposals',
             'statusHistories.changedBy:id,name',
         ];
     }
@@ -841,6 +843,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'activeAssignment.agent:id,name,email,is_active',
             'property.activeAssignment.agent:id,name,email,is_active',
             'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,is_active',
+            'pendingCustomerRescheduleRequest:id,appointment_id',
         ];
     }
 
@@ -923,14 +926,25 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         return [
             'customer:id,name,email,phone',
             'property:id,title,address_id',
-            'property.address:id,address_line',
+            'property.address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+            'property.address.ward:id,township_id,name',
+            'property.address.ward.township:id,district_id,name',
+            'property.address.ward.township.district:id,state_region_id,name',
+            'property.address.ward.township.district.stateRegion:id,country_id,name',
+            'property.address.ward.township.district.stateRegion.country:id,name',
             'inquiry:id,subject,property_listing_id,customer_id',
             'inquiry.propertyListing:id,property_id',
             'inquiry.propertyListing.property:id,title,address_id',
-            'inquiry.propertyListing.property.address:id,address_line',
+            'inquiry.propertyListing.property.address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+            'inquiry.propertyListing.property.address.ward:id,township_id,name',
+            'inquiry.propertyListing.property.address.ward.township:id,district_id,name',
+            'inquiry.propertyListing.property.address.ward.township.district:id,state_region_id,name',
+            'inquiry.propertyListing.property.address.ward.township.district.stateRegion:id,country_id,name',
+            'inquiry.propertyListing.property.address.ward.township.district.stateRegion.country:id,name',
             'property.activeAssignment.agent:id,name,email,phone,is_active',
             'inquiry.propertyListing.property.activeAssignment.agent:id,name,email,phone,is_active',
             'activeAssignment.agent:id,name,email,phone,is_active',
+            'pendingCustomerRescheduleRequest:id,appointment_id',
         ];
     }
 

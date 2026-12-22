@@ -255,7 +255,11 @@ class CustomerAppointmentManagementTest extends TestCase
         ])->save();
 
         $inquiry = $this->createInquiry($customer, 'Harbor View');
-        $inquiry->propertyListing->property->address->update(['address_line' => '12 Marina Road']);
+        $inquiry->propertyListing->property->address->update([
+            'address_line' => null,
+            'house_number' => '12',
+            'street_name' => 'Marina Road',
+        ]);
 
         $appointment = $this->createAppointment($inquiry, [
             'appointment_type' => 'property_viewing',
@@ -302,7 +306,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertDontSee('INTERNAL-HISTORY-REMARK')
             ->assertDontSee('Jordan Admin')
             ->assertDontSee('Cancel appointment')
-            ->assertDontSee('Reschedule');
+            ->assertDontSee('Request Reschedule');
 
         $this->assertSame($appointment->id, $response->viewData('appointment')->id);
     }
@@ -1130,7 +1134,8 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('Counter-proposed by '.$agent->name)
             ->assertSee('Accept Counter-proposal')
             ->assertDontSee('Accept Proposal')
-            ->assertSee('Decline Counter-proposal');
+            ->assertSee('Decline Counter-proposal')
+            ->assertSee('cw-button-danger', false);
 
         $this->actingAs($customer)
             ->post($responseRoute, ['decision' => 'accepted'])
@@ -1493,6 +1498,11 @@ class CustomerAppointmentManagementTest extends TestCase
             ])
             ->assertRedirect($showRoute)
             ->assertSessionHas('status', 'Reschedule request sent to your Agent.');
+
+        $this->actingAs($customer)
+            ->get($showRoute)
+            ->assertOk()
+            ->assertSee('Request Reschedule');
 
         $proposal = AppointmentProposal::query()
             ->where('appointment_id', $appointment->id)

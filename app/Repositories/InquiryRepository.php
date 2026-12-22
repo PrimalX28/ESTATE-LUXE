@@ -51,7 +51,12 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
 
         if (in_array($role, ['Admin', 'Agent'], true)) {
             $query->with([
-                'propertyListing.property.address:id,address_line',
+                'propertyListing.property.address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+                'propertyListing.property.address.ward:id,township_id,name',
+                'propertyListing.property.address.ward.township:id,district_id,name',
+                'propertyListing.property.address.ward.township.district:id,state_region_id,name',
+                'propertyListing.property.address.ward.township.district.stateRegion:id,country_id,name',
+                'propertyListing.property.address.ward.township.district.stateRegion.country:id,name',
                 'propertyListing.property.category:id,name',
                 'propertyListing.property.propertyType:id,name',
                 'propertyListing.property.media',
@@ -217,6 +222,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         $zeroStatistics = [
             'total_inquiries' => 0,
             'new_inquiries' => 0,
+            'contacted_inquiries' => 0,
             'in_progress_inquiries' => 0,
             'waiting_for_customer_inquiries' => 0,
             'closed_inquiries' => 0,
@@ -234,10 +240,11 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
             ->selectRaw(
                 'COUNT(*) AS total_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS new_inquiries,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS contacted_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS in_progress_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS waiting_for_customer_inquiries,
                 COUNT(CASE WHEN status = ? THEN 1 END) AS closed_inquiries',
-                ['new', 'in_progress', 'waiting_for_customer', 'closed']
+                ['new', 'contacted', 'in_progress', 'waiting_for_customer', 'closed']
             )
             ->first();
 
@@ -249,6 +256,7 @@ class InquiryRepository extends BaseRepository implements InquiryInterface
         return [
             'total_inquiries' => (int) ($statistics->total_inquiries ?? 0),
             'new_inquiries' => (int) ($statistics->new_inquiries ?? 0),
+            'contacted_inquiries' => (int) ($statistics->contacted_inquiries ?? 0),
             'in_progress_inquiries' => (int) ($statistics->in_progress_inquiries ?? 0),
             'waiting_for_customer_inquiries' => (int) ($statistics->waiting_for_customer_inquiries ?? 0),
             'closed_inquiries' => (int) ($statistics->closed_inquiries ?? 0),

@@ -22,7 +22,19 @@
         $customer = $appointment->customerForDisplay();
         $property = $appointment->propertyForDisplay();
         $isPropertyRequest = $appointment->property_id !== null;
-        $statusClasses = \App\Support\AppointmentStatus::classes((string) $appointment->status);
+        $hasPendingCustomerRescheduleRequest = $appointment->proposals->contains(
+            fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
+                && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
+        ) && in_array($appointment->status, [
+            \App\Models\Appointment::STATUS_CONFIRMED,
+            \App\Models\Appointment::STATUS_RESCHEDULED,
+        ], true);
+        $displayStatusLabel = $hasPendingCustomerRescheduleRequest
+            ? 'Request Reschedule'
+            : \Illuminate\Support\Str::headline($appointment->status);
+        $statusClasses = $hasPendingCustomerRescheduleRequest
+            ? 'border-amber-200 bg-amber-50 text-amber-700'
+            : \App\Support\AppointmentStatus::classes((string) $appointment->status);
         $canEditSchedule = in_array(
             $appointment->status,
             \App\Models\Appointment::SCHEDULE_EDITABLE_STATUSES,
@@ -79,7 +91,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8F9FA] px-5 py-4 sm:px-6">
                 <h3 class="text-sm font-bold text-[#0F172A]">Appointment Information</h3>
                 <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
-                    {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                    {{ $displayStatusLabel }}
                 </span>
             </div>
             <dl class="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
@@ -89,7 +101,7 @@
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500">Current Status</dt>
-                    <dd class="mt-1 text-sm font-semibold">{{ \Illuminate\Support\Str::headline($appointment->status) }}</dd>
+                    <dd class="mt-1 text-sm font-semibold">{{ $displayStatusLabel }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500">Scheduled Date</dt>

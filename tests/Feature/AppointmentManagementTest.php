@@ -1728,6 +1728,9 @@ class AppointmentManagementTest extends TestCase
         $this->actingAs($agent)
             ->get($confirmedShowRoute)
             ->assertOk()
+            ->assertSee('data-cancel-appointment-open', false)
+            ->assertSee('id="agent-cancel-appointment-modal"', false)
+            ->assertDontSee('Cancel this appointment')
             ->assertSee('Cancel Appointment');
         $this->actingAs($agent)
             ->patch(route('role.agent-appointments.cancel', [
@@ -2077,7 +2080,7 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('data-testid="agent-appointment-table"', false)
             ->assertSee('data-testid="agent-appointment-cards"', false)
             ->assertSee('data-testid="agent-appointment-card"', false)
-            ->assertSee('Appointment ID #'.$appointment->id)
+            ->assertDontSee('Appointment ID')
             ->assertSee('Card Customer')
             ->assertSee('Card Residence')
             ->assertDontSee('Consultation')
@@ -3184,6 +3187,34 @@ class AppointmentManagementTest extends TestCase
             $requestedAt,
             'The Customer needs a different day.'
         );
+        $adminRole = $admin->roles()->where('name', 'Admin')->firstOrFail();
+        $adminResponse = $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Request Reschedule');
+        $this->assertMatchesRegularExpression(
+            '/Current Status<\/dt>\s*<dd[^>]*>Request Reschedule<\/dd>/',
+            $adminResponse->getContent()
+        );
+        $agentRole = $agent->roles()->where('name', 'Agent')->firstOrFail();
+        $this->get(route('role.appointments.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('Request Reschedule');
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('role.agent-appointments.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertSee('Request Reschedule');
+        $customerRole = $customer->roles()->where('name', 'Customer')->firstOrFail();
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('role.customer-appointments.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee('Request Reschedule');
 
         $route = route('role.agent-appointments.customer-reschedule-requests.respond', [
             'roleSlug' => 'agent',
@@ -3196,21 +3227,21 @@ class AppointmentManagementTest extends TestCase
         ]);
 
         $response = $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
             ->get($showRoute)
             ->assertOk();
 
         $response
+            ->assertSeeInOrder(['Appointment Information', 'Status', 'Request Reschedule'])
             ->assertSee('Approve Requested Time')
             ->assertSee('Reject Request')
             ->assertSee('Send Counter-proposal')
-            ->assertSee('Request Reschedule');
-        $this->assertMatchesRegularExpression(
-            '/Current status:\s*<span[^>]*>Request Reschedule<\/span>/',
-            $response->getContent()
-        );
+            ->assertSee('Request Reschedule')
+            ->assertDontSee('Current status:');
         $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
 
         $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
             ->post($route, ['decision' => 'accepted'])
             ->assertRedirect($showRoute)
             ->assertSessionHas('status', 'Customer reschedule request approved.');
