@@ -289,6 +289,8 @@ class CustomerPropertyController
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
+            'property_type' => $property->propertyType?->name ?? $property->category?->name ?? 'Residence',
+            'property_code' => $property->property_code,
             'location' => $property->address?->formattedLocation() ?? 'Location on request',
             'bedrooms' => $property->bedrooms,
             'bathrooms' => $property->bathrooms,

@@ -1239,6 +1239,71 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertSee($updatedTitle);
     }
 
+    public function test_admin_and_assigned_agent_can_update_property_features_from_edit_page(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+        $existingFeature = Feature::query()->create([
+            'name' => 'Existing Feature',
+            'is_active' => true,
+        ]);
+        $replacementFeature = Feature::query()->create([
+            'name' => 'Replacement Feature',
+            'is_active' => true,
+        ]);
+        $property->features()->attach($existingFeature->id);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('id="property-features"', false)
+            ->assertSee('value="'.$existingFeature->id.'"', false)
+            ->assertSee('1 selected')
+            ->assertSee('checked', false)
+            ->assertSee($replacementFeature->name);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['features' => [$replacementFeature->id]]
+            ))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('property_features', [
+            'property_id' => $property->id,
+            'feature_id' => $replacementFeature->id,
+        ]);
+        $this->assertDatabaseMissing('property_features', [
+            'property_id' => $property->id,
+            'feature_id' => $existingFeature->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->get(route('properties.edit', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('value="'.$replacementFeature->id.'"', false)
+            ->assertSee('1 selected')
+            ->assertSee('checked', false);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_merge(
+                $this->updatePayload($property),
+                ['features' => ['']]
+            ))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('property_features', [
+            'property_id' => $property->id,
+            'feature_id' => $replacementFeature->id,
+        ]);
+    }
+
     public function test_admin_management_filters_by_stored_sale_and_rent_purposes(): void
     {
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');

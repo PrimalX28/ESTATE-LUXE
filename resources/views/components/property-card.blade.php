@@ -569,7 +569,7 @@
 
     .estate-property-card__favorite-action {
         position: relative;
-        z-index: 40;
+        z-index: 11;
         display: inline-flex;
         flex: 0 0 auto;
         align-items: center;

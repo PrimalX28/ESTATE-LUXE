@@ -292,12 +292,6 @@
         return $property;
       })
       ->values();
-    $typologies = $catalogCards
-      ->pluck('category')
-      ->filter()
-      ->unique()
-      ->sort()
-      ->values();
     $featuredProjects = collect($featuredProperties)->take(2);
     $hasActiveSearchFilters = collect($filters)->contains(fn ($value) => $value !== '' && $value !== null);
   @endphp
@@ -507,7 +501,7 @@
     <!-- =====================================================================
          3. MINIMALIST ASYMMETRIC ARCHITECTURAL PORTFOLIO ("DISCOVER PROPERTIES")
          Equal-height grid plates, uniform 16:10 framing, aligned footers, and
-         interactive Buy/Rent + typology filtering.
+         interactive Buy/Rent filtering.
     ====================================================================== -->
     <section id="discover" class="arch-container arch-section-pad">
       <!-- Section Header -->
@@ -560,33 +554,16 @@
             </button>
           </div>
 
-          <!-- Typology Filter & Active Count -->
-          <div class="flex flex-wrap items-center gap-4">
-            <label for="regionFilterSelect" class="text-[11px] uppercase tracking-[0.12em] text-muted">
-              Typology
-            </label>
-            <select
-              id="regionFilterSelect"
-              class="min-h-11 bg-surface border border-hairline text-primary text-xs font-medium uppercase tracking-[0.08em] px-4 py-2.5 rounded-none focus:outline-none focus:border-primary"
+          <div class="flex items-center">
+            <a
+              href="{{ route('role.properties.index', ['roleSlug' => 'customer']) }}"
+              class="editorial-link min-h-11 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:text-primary"
             >
-              <option value="ALL">All Typologies</option>
-              @foreach ($typologies as $typology)
-                <option value="{{ $typology }}">{{ $typology }}</option>
-              @endforeach
-            </select>
-
-            <div class="flex items-center gap-3">
-              <span id="catalogCountBadge" class="text-xs text-muted tabular-nums-strict">
-                {{ $catalogCards->count() }} {{ $catalogCards->count() === 1 ? 'property' : 'properties' }}
-              </span>
-              <button
-                type="button"
-                id="resetFiltersBtn"
-                class="inline-flex min-h-11 items-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted hover:text-primary transition-colors"
-              >
-                Reset filters
-              </button>
-            </div>
+              Browse all properties
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </a>
           </div>
         </div>
 
@@ -597,7 +574,6 @@
               class="arch-card"
               data-catalog-card
               data-purposes="{{ implode(',', $property['purposes']) }}"
-              data-typology="{{ $property['category'] ?? '' }}"
               :title="$property['title']"
               :location="$propertyLocation($property)"
               :category="$property['category'] ?? null"
@@ -963,21 +939,16 @@
 
       const CATALOG_PROPERTIES = {{ \Illuminate\Support\Js::from($catalogCards) }};
       const HAS_ACTIVE_SEARCH_FILTERS = {{ \Illuminate\Support\Js::from($hasActiveSearchFilters) }};
-      const HOMEPAGE_RESET_URL = {{ \Illuminate\Support\Js::from(route('home').'#properties') }};
+
+      // DOM References
+      const tenureButtons = document.querySelectorAll('.tenure-btn');
+      const catalogCards = Array.from(document.querySelectorAll('[data-catalog-card]'));
+      const catalogEmptyState = document.getElementById('catalogEmptyState');
 
       // Application state
       const state = {
         tenure: 'ALL',
-        typology: 'ALL',
       };
-
-      // DOM References
-      const regionFilterSelect = document.getElementById('regionFilterSelect');
-      const catalogCountBadge = document.getElementById('catalogCountBadge');
-      const tenureButtons = document.querySelectorAll('.tenure-btn');
-      const catalogCards = Array.from(document.querySelectorAll('[data-catalog-card]'));
-      const catalogEmptyState = document.getElementById('catalogEmptyState');
-      const resetFiltersBtn = document.getElementById('resetFiltersBtn');
 
       // Modal DOM References
       const modalBackdrop = document.getElementById('modalBackdrop');
@@ -1030,21 +1001,14 @@
         });
       });
 
-      regionFilterSelect.addEventListener('change', (e) => {
-        state.typology = e.target.value || 'ALL';
-        renderCatalog();
-      });
-
       function renderCatalog() {
         let visibleCount = 0;
 
         catalogCards.forEach((card) => {
           const purposes = (card.dataset.purposes || '').split(',').filter(Boolean);
           const purposeFilter = state.tenure === 'BUY' ? 'sale' : state.tenure === 'RENT' ? 'rent' : null;
-          const typology = card.dataset.typology || '';
           const matchesTenure = purposeFilter === null || purposes.includes(purposeFilter);
-          const matchesTypology = state.typology === 'ALL' || typology === state.typology;
-          const visible = matchesTenure && matchesTypology;
+          const visible = matchesTenure;
 
           card.querySelectorAll('[data-listing-purpose]').forEach((listing) => {
             const listingVisible = purposeFilter === null
@@ -1061,7 +1025,6 @@
           }
         });
 
-        catalogCountBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'property' : 'properties'}`;
         catalogEmptyState.hidden = visibleCount > 0;
         document.getElementById('catalogEmptyMessage').textContent = catalogCards.length === 0
           ? (HAS_ACTIVE_SEARCH_FILTERS
@@ -1069,10 +1032,6 @@
             : 'No eligible properties are currently available.')
           : 'No properties match this filter.';
       }
-
-      resetFiltersBtn.addEventListener('click', () => {
-        window.location.assign(HOMEPAGE_RESET_URL);
-      });
 
       function configurePropertyImage(image) {
         const frame = image.closest('[data-image-frame]');

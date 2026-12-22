@@ -329,6 +329,7 @@
             min-width: 0;
             flex-direction: column;
             gap: 0.9rem;
+            align-self: stretch;
         }
 
         .customer-property .cpd-summary {
@@ -509,26 +510,123 @@
             gap: 1rem;
         }
 
-        .customer-property .cpd-section-nav a {
+        .customer-property .cpd-section-nav a,
+        .customer-property .cpd-section-nav button {
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
+            padding: 0;
+            border: 0;
+            background: transparent;
             color: #9A8351;
             font-size: 0.64rem;
             font-weight: 700;
             letter-spacing: 0.08em;
+            font-family: inherit;
             text-decoration: none;
             text-transform: uppercase;
             white-space: nowrap;
+            cursor: pointer;
         }
 
-        .customer-property .cpd-section-nav a:hover {
+        .customer-property .cpd-section-nav a:hover,
+        .customer-property .cpd-section-nav button:hover {
             color: #715B2B;
         }
 
         .customer-property .cpd-section-nav svg {
             width: 0.85rem;
             height: 0.85rem;
+        }
+
+        .customer-property .cpd-details-modal {
+            width: min(78rem, calc(100vw - 2rem));
+            padding: clamp(1.25rem, 3vw, 2.25rem);
+            border-color: #E8E0D2;
+            border-radius: 1.4rem;
+        }
+
+        .customer-property .cpd-details-modal-content {
+            display: grid;
+            gap: 1.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .customer-property .cpd-details-modal-section h4 {
+            margin: 0 0 0.8rem;
+            color: var(--el-navy);
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .customer-property .cpd-details-information-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 2rem;
+        }
+
+        .customer-property .cpd-details-information-grid > div {
+            display: flex;
+            min-width: 0;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid var(--el-line);
+        }
+
+        .customer-property .cpd-details-information-grid dt {
+            color: var(--el-muted);
+        }
+
+        .customer-property .cpd-details-information-grid dd {
+            margin: 0;
+            color: var(--el-ink);
+            font-weight: 650;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .customer-property .cpd-details-specifications {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--el-line);
+        }
+
+        .customer-property .cpd-details-specifications h5 {
+            margin: 0 0 0.7rem;
+            color: var(--el-ink);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .customer-property .cpd-details-specifications ul {
+            display: grid;
+            gap: 0.55rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .customer-property .cpd-details-specifications li {
+            position: relative;
+            padding-left: 0.9rem;
+            color: var(--el-text);
+            font-size: 0.88rem;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+        }
+
+        .customer-property .cpd-details-specifications li::before {
+            position: absolute;
+            top: 0.62em;
+            left: 0;
+            width: 0.3rem;
+            height: 0.3rem;
+            border-radius: 50%;
+            background: var(--el-accent);
+            content: "";
         }
 
         .customer-property .cpd-description-toggle {
@@ -663,7 +761,8 @@
         .customer-property .cpd-aside {
             display: flex;
             flex-direction: column;
-            position: static;
+            position: sticky;
+            top: 5.75rem;
             align-self: start;
         }
 
@@ -1502,6 +1601,16 @@
                 gap: 0.8rem;
             }
 
+            .customer-property .cpd-details-information-grid,
+            .customer-property .cpd-details-specifications {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0.85rem;
+            }
+
+            .customer-property .cpd-details-information-grid > div {
+                padding: 0.6rem 0;
+            }
+
             .customer-property .cpd-details-panel {
                 margin-top: 1rem;
                 padding-top: 1rem;
@@ -1767,10 +1876,10 @@
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                             Overview
                         </a>
-                        <a href="#details-heading">
+                        <button type="button" data-modal-open="property-details-modal" aria-haspopup="dialog">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M2 21h20"/></svg>
                             Residence details
-                        </a>
+                        </button>
                     </nav>
                 </div>
                 <p
@@ -1898,6 +2007,90 @@
                 </aside>
             </div>
         </section>
+
+        <dialog id="property-details-modal" class="cpd-modal cpd-details-modal" aria-labelledby="property-details-heading">
+            <div class="cpd-modal-header">
+                <div>
+                    <p class="cpd-inquiry-eyebrow">Estate Luxe · Residence dossier</p>
+                    <h3 id="property-details-heading" class="cpd-modal-title">Residence details</h3>
+                    <p class="cpd-modal-description">{{ $property['title'] }} · {{ $property['location'] }}</p>
+                </div>
+                <button type="button" class="cpd-modal-close" data-modal-close aria-label="Close residence details">&times;</button>
+            </div>
+
+            <div class="cpd-details-modal-content">
+                <section class="cpd-details-modal-section" aria-labelledby="property-information-heading">
+                    <h4 id="property-information-heading">Property Information</h4>
+                    <dl class="cpd-details-information-grid">
+                        <div>
+                            <dt>Property Type</dt>
+                            <dd>{{ $property['property_type'] }}</dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd>{{ ucfirst(strtolower((string) ($property['listings'][0]['listing_status'] ?? 'Available'))) }}</dd>
+                        </div>
+                        <div>
+                            <dt>Property ID</dt>
+                            <dd>{{ $property['property_code'] }}</dd>
+                        </div>
+                        @if ($property['floor_area'] !== null)
+                            <div>
+                                <dt>Total Floor Area</dt>
+                                <dd>{{ $formatAreaNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</dd>
+                            </div>
+                        @endif
+                        @if ($property['land_area'] !== null)
+                            <div>
+                                <dt>Lot / Land Size</dt>
+                                <dd>{{ $formatAreaNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                </section>
+
+                <section class="cpd-details-modal-section" aria-labelledby="detailed-specifications-heading">
+                    <h4 id="detailed-specifications-heading">Detailed Specifications</h4>
+                    <div class="cpd-details-specifications">
+                        <section>
+                            <h5>Interior &amp; Build</h5>
+                            <ul>
+                                @if ($property['bedrooms'] !== null)
+                                    <li>Bedrooms: {{ $property['bedrooms'] }}</li>
+                                @endif
+                                @if ($property['bathrooms'] !== null)
+                                    <li>Bathrooms: {{ rtrim(rtrim(number_format((float) $property['bathrooms'], 1), '0'), '.') }}</li>
+                                @endif
+                                @if ($property['floor_area'] !== null)
+                                    <li>Floor area: {{ $formatAreaNumber($property['floor_area']) }} {{ $formatAreaUnit($property['floor_area_unit']) }}</li>
+                                @endif
+                            </ul>
+                        </section>
+                        <section>
+                            <h5>Amenities &amp; Features</h5>
+                            <ul>
+                                @forelse ($property['features'] as $feature)
+                                    <li>{{ $feature }}</li>
+                                @empty
+                                    <li>No additional features listed.</li>
+                                @endforelse
+                            </ul>
+                        </section>
+                        <section>
+                            <h5>Parking &amp; Exterior</h5>
+                            <ul>
+                                @if ($property['garage_spaces'] !== null)
+                                    <li>Parking spaces: {{ $property['garage_spaces'] }}</li>
+                                @endif
+                                @if ($property['land_area'] !== null)
+                                    <li>Land size: {{ $formatAreaNumber($property['land_area']) }} {{ $formatAreaUnit($property['land_area_unit']) }}</li>
+                                @endif
+                            </ul>
+                        </section>
+                    </div>
+                </section>
+            </div>
+        </dialog>
 
         <dialog id="property-inquiry-modal" class="cpd-modal cpd-inquiry-modal" aria-labelledby="inquiry-heading">
             <div class="cpd-modal-header">

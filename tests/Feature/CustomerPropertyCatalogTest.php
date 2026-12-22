@@ -15,6 +15,7 @@ use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
+use App\Models\PropertyType;
 use App\Models\Role;
 use App\Models\State;
 use App\Models\Township;
@@ -809,7 +810,16 @@ class CustomerPropertyCatalogTest extends TestCase
             'description' => 'A calm residence with a private garden.',
             'land_area' => '0.25',
             'land_area_unit' => 'hectare',
+            'floor_area' => '2200.00',
+            'floor_area_unit' => 'sqft',
         ]);
+        $propertyType = PropertyType::create([
+            'property_category_id' => $property->category_id,
+            'name' => 'Garden Villa',
+            'slug' => 'garden-villa',
+            'is_active' => true,
+        ]);
+        $property->update(['property_type_id' => $propertyType->id]);
         $property->owner()->update(['name' => 'Confidential Owner Name']);
         $property->creator()->update([
             'name' => 'Confidential Creator Name',
@@ -847,7 +857,15 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('Eligible Detail Residence')
             ->assertSee('A calm residence with a private garden.')
             ->assertSee('Private Garden')
-            ->assertSee('Land Area')
+            ->assertSee('data-modal-open="property-details-modal"', false)
+            ->assertSee('<dialog id="property-details-modal"', false)
+            ->assertSee('Garden Villa')
+            ->assertSee($property->property_code)
+            ->assertSee('Property Information')
+            ->assertSee('Detailed Specifications')
+            ->assertSee('Total Floor Area')
+            ->assertSee('2,200 sq ft')
+            ->assertSee('Lot / Land Size')
             ->assertSee('0.25')
             ->assertSee('hectare')
             ->assertSee('Assigned Residence Agent')
@@ -860,7 +878,6 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('id="property-inquiry-modal"', false)
             ->assertSee('id="property-viewing-modal"', false)
             ->assertDontSee('At a glance')
-            ->assertDontSee('Floor Area')
             ->assertSee('Available')
             ->assertDontSee('<section class="cpd-listing-agent-card"', false)
             ->assertDontSee('Confidential Owner Name')

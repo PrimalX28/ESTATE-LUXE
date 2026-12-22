@@ -19,6 +19,7 @@
         'bedrooms',
         'bathrooms',
         'garage_spaces',
+        'features',
         'description',
         'price',
         'listing_prices',
@@ -38,6 +39,11 @@
             str_starts_with($field, 'media_ids.') || str_starts_with($field, 'positions.'))
     ) {
         $propertyEditFirstErrorField = 'gallery-order-controls';
+    }
+
+    if (collect($errors->getMessages())->keys()->contains(fn ($field) =>
+        str_starts_with($field, 'features.'))) {
+        $propertyEditFirstErrorField = 'property-features';
     }
 
     if (collect($errors->getMessages())->keys()->contains(fn ($field) =>

@@ -366,6 +366,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 'address.ward.township.district:id,state_region_id,name',
                 'address.ward.township.district.stateRegion:id,country_id,name',
                 'address.ward.township.district.stateRegion.country:id,name',
+                'propertyType:id,name',
                 'features:id,name',
             ])
             ->whereKey($id)

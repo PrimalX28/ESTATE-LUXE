@@ -611,6 +611,12 @@ class PropertyService extends Common
         $submittedMediaIds = Arr::pull($data, 'media_ids');
         $submittedPositions = Arr::pull($data, 'positions', []);
         $featureIds = Arr::pull($data, 'features');
+        if ($featureIds !== null) {
+            $featureIds = array_values(array_filter(
+                $featureIds,
+                static fn ($featureId): bool => $featureId !== null && $featureId !== ''
+            ));
+        }
 
         if (! is_array($images)) {
             throw ValidationException::withMessages([

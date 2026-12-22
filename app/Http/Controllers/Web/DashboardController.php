@@ -402,6 +402,9 @@ class DashboardController extends Controller
         $appointments = $this->appointmentService
             ->getCustomerListing($user, [], 6)['appointments'];
         $customerId = (int) $user->getKey();
+        $favoriteCount = Favorite::query()
+            ->where('user_id', $customerId)
+            ->count();
         $summary = [
             [
                 'label' => 'Total inquiries',
@@ -418,6 +421,14 @@ class DashboardController extends Controller
                 'hint' => 'Property viewing requests',
                 'empty' => 'No appointments yet',
                 'url' => route('role.customer-appointments.index', ['roleSlug' => $roleSlug]),
+            ],
+            [
+                'label' => 'Favorites',
+                'value' => $favoriteCount,
+                'icon' => 'heart',
+                'hint' => 'Properties saved to your favorites',
+                'empty' => 'No favorites yet',
+                'url' => route('role.favorites.index', ['roleSlug' => $roleSlug]),
             ],
         ];
 
@@ -468,7 +479,7 @@ class DashboardController extends Controller
                         'id' => $property->id,
                         'title' => $property->title,
                         'category' => $property->category?->name ?? 'Property',
-                        'location' => $property->address?->address_line ?? 'Location on request',
+                        'location' => $property->address?->formattedLocation() ?? 'Location on request',
                         'image' => $primaryImage ? [
                             'url' => route('role.properties.images.show', [
                                 'roleSlug' => $roleSlug,

@@ -260,9 +260,31 @@
 
         .customer-dashboard .elx-property-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 1rem;
             margin-top: 1rem;
+        }
+
+        .customer-dashboard .elx-dashboard-property-card .estate-property-card__image {
+            aspect-ratio: 16 / 9;
+        }
+
+        .customer-dashboard .elx-dashboard-property-card .estate-property-card__body {
+            padding: 0.8rem;
+        }
+
+        .customer-dashboard .elx-dashboard-property-card .estate-property-card__title {
+            font-size: 0.98rem;
+        }
+
+        .customer-dashboard .elx-dashboard-property-card .estate-property-card__prices {
+            margin-top: 0.6rem;
+        }
+
+        .customer-dashboard .elx-dashboard-property-card .estate-property-card__facts {
+            gap: 0.4rem;
+            margin-top: 0.65rem;
+            padding-top: 0.6rem;
         }
 
         .customer-dashboard .elx-property {
@@ -487,6 +509,10 @@
             .customer-dashboard .elx-columns {
                 grid-template-columns: 1fr;
             }
+
+            .customer-dashboard .elx-property-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 560px) {
@@ -588,6 +614,7 @@
                         <x-property-card
                             :title="$property['title']"
                             :location="$property['location']"
+                            class="elx-dashboard-property-card"
                             :category="$property['category']"
                             :image="$property['image']"
                             :images="$property['images']"

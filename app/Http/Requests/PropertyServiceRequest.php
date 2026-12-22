@@ -128,6 +128,7 @@ class PropertyServiceRequest extends FormRequest
             'features' => ['sometimes', 'array'],
 
             'features.*' => [
+                'nullable',
                 'integer',
                 'distinct',
                 Rule::exists('features', 'id')->where('is_active', true),

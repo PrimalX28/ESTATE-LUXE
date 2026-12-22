@@ -149,6 +149,43 @@ class HomePageTest extends TestCase
             ->assertSee('data-property-gallery-dot="1"', false);
     }
 
+    public function test_homepage_browse_all_properties_link_opens_customer_catalog(): void
+    {
+        $catalogUrl = route('role.properties.index', ['roleSlug' => 'customer']);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Browse all properties')
+            ->assertSee('href="'.$catalogUrl.'"', false)
+            ->assertDontSee('id="regionFilterSelect"', false)
+            ->assertDontSee('id="catalogCountBadge"', false)
+            ->assertDontSee('id="resetFiltersBtn"', false);
+    }
+
+    public function test_homepage_category_search_loads_properties_outside_the_latest_six(): void
+    {
+        $commercial = PropertyCategory::create([
+            'name' => 'Commercial',
+            'slug' => 'commercial',
+            'is_active' => true,
+        ]);
+
+        foreach (range(1, 6) as $number) {
+            $property = $this->createProperty('Recent Residential '.$number);
+            $property->created_at = now()->addMinutes($number);
+            $property->saveQuietly();
+        }
+
+        $commercialProperty = $this->createProperty('Older Commercial Residence');
+        $commercialProperty->update(['category_id' => $commercial->id]);
+        $commercialProperty->created_at = now()->subYear();
+        $commercialProperty->saveQuietly();
+
+        $response = $this->get(route('home', ['category_id' => $commercial->id]))
+            ->assertOk()
+            ->assertSee('Older Commercial Residence')
+            ->assertDontSee('Recent Residential 6');
+    }
+
     public function test_homepage_shows_sale_and_rent_listings_on_one_property_card(): void
     {
         $property = $this->createProperty('Dual Purpose Residence', [

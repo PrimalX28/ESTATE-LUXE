@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\Appointment;
 use App\Models\Country;
 use App\Models\District;
+use App\Models\Favorite;
 use App\Models\Inquiry;
 use App\Models\Property;
 use App\Models\PropertyCategory;
@@ -44,6 +45,14 @@ class CustomerDashboardTest extends TestCase
             'Other Inquiry Residence',
             'closed'
         );
+        Favorite::create([
+            'user_id' => $customer->id,
+            'property_id' => $ownerInquiry->propertyListing->property_id,
+        ]);
+        Favorite::create([
+            'user_id' => $otherCustomer->id,
+            'property_id' => $otherInquiry->propertyListing->property_id,
+        ]);
 
         $ownerAppointment = Appointment::create([
             'inquiry_id' => $ownerInquiry->id,
@@ -82,8 +91,10 @@ class CustomerDashboardTest extends TestCase
             ->assertSee('Status: <strong>Confirmed</strong>', false)
             ->assertSee('Dec 10, 2026')
             ->assertSee('Dec 11, 2026')
+            ->assertSee('Favorites')
+            ->assertSee('href="'.route('role.favorites.index', ['roleSlug' => 'customer']).'"', false)
             ->assertViewHas('summary', function (array $summary): bool {
-                return collect($summary)->pluck('value')->all() === [1, 1];
+                return collect($summary)->pluck('value')->all() === [1, 1, 1];
             })
             ->assertViewHas('activities', function ($activities): bool {
                 return $activities->count() === 2
@@ -101,13 +112,53 @@ class CustomerDashboardTest extends TestCase
         $response->assertOk()
             ->assertSee('No inquiries yet')
             ->assertSee('No appointments yet')
+            ->assertSee('No favorites yet')
             ->assertSee('href="'.route('role.inquiries.index', ['roleSlug' => 'customer']).'"', false)
             ->assertSee('href="'.route('role.customer-appointments.index', ['roleSlug' => 'customer']).'"', false)
             ->assertDontSee('href="#"', false)
             ->assertViewHas('summary', function (array $summary): bool {
-                return collect($summary)->pluck('value')->all() === [0, 0];
+                return collect($summary)->pluck('value')->all() === [0, 0, 0];
             })
             ->assertViewHas('activities', fn ($activities): bool => $activities->isEmpty());
+    }
+
+    public function test_customer_dashboard_property_cards_show_structured_location(): void
+    {
+        [$customer, $role] = $this->createCustomer('Dashboard Location Customer');
+        $suffix = Str::lower(Str::random(8));
+        $category = PropertyCategory::create([
+            'name' => 'Dashboard Home '.$suffix,
+            'slug' => 'dashboard-home-'.$suffix,
+            'is_active' => true,
+        ]);
+        $owner = PropertyOwner::create(['name' => 'Dashboard Home Owner '.$suffix]);
+        $address = $this->createAddress();
+        $address->update(['address_line' => null]);
+        $township = $address->ward->township->name;
+        $property = Property::create([
+            'category_id' => $category->id,
+            'owner_id' => $owner->id,
+            'created_by' => $customer->id,
+            'property_code' => 'DASH-'.Str::upper($suffix),
+            'title' => 'Dashboard Location Residence',
+            'slug' => 'dashboard-location-'.$suffix,
+            'address_id' => $address->id,
+            'approval_status' => 'approved',
+            'reviewed_at' => now(),
+        ]);
+        PropertyListing::create([
+            'property_id' => $property->id,
+            'purpose' => 'sale',
+            'price' => 450000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        $this->dashboardAs($customer, $role)
+            ->assertOk()
+            ->assertSee('elx-dashboard-property-card', false)
+            ->assertSee($township)
+            ->assertDontSee('Location on request');
     }
 
     private function dashboardAs(User $customer, Role $role)

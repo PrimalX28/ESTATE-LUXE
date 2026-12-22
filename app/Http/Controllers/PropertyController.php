@@ -214,6 +214,14 @@ class PropertyController extends Controller
                 ->whereHas('category', static fn ($query) => $query->where('is_active', true))
                 ->orderBy('name')
                 ->get(['id', 'property_category_id', 'name']),
+            'features' => Feature::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'selectedFeatureIds' => $property->features()
+                ->pluck('features.id')
+                ->map(static fn ($featureId): string => (string) $featureId)
+                ->all(),
 
             'ownerDropdown' => \App\Models\PropertyOwner::orderBy('name')
                 ->pluck('name', 'id'),

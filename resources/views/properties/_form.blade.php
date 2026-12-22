@@ -448,6 +448,66 @@
         </section>
     @endif
 
+    @if ($property)
+        @php
+            $selectedFeatureIds = array_map('strval', (array) old('features', $selectedFeatureIds ?? []));
+        @endphp
+
+        <fieldset id="property-features" class="surface-card min-w-0 p-5 sm:col-span-2 sm:p-6">
+            <legend class="sr-only">Property Features</legend>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-semantic-border pb-4">
+                <div>
+                    <h2 class="font-heading text-base font-semibold text-semantic-text-primary">Property Features</h2>
+                    <p class="mt-1 text-sm text-semantic-text-muted">
+                        Select all amenities and building features available with this property.
+                    </p>
+                </div>
+                <span
+                    id="selected-property-features-count"
+                    class="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-semantic-text-muted"
+                    aria-live="polite"
+                >{{ count($selectedFeatureIds) }} selected</span>
+            </div>
+
+            <input type="hidden" name="features[]" value="">
+            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @forelse ($features ?? [] as $feature)
+                    <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-semantic-border p-3.5 transition-colors hover:border-slate-300">
+                        <input
+                            type="checkbox"
+                            name="features[]"
+                            value="{{ $feature->id }}"
+                            @checked(in_array((string) $feature->id, $selectedFeatureIds, true))
+                            class="h-4 w-4 shrink-0 rounded border-slate-300 text-[#C6A15B] focus:ring-[#C6A15B]"
+                            data-property-feature
+                        >
+                        <span class="text-sm font-medium text-semantic-text-primary">{{ $feature->name }}</span>
+                    </label>
+                @empty
+                    <p class="text-sm text-semantic-text-muted sm:col-span-2 lg:col-span-3">
+                        No active property features are available.
+                    </p>
+                @endforelse
+            </div>
+            <x-input-error :messages="$errors->get('features.*')" />
+        </fieldset>
+
+        <script>
+            (() => {
+                const section = document.getElementById('property-features');
+                const count = document.getElementById('selected-property-features-count');
+                if (!section || !count) return;
+
+                const updateCount = () => {
+                    count.textContent = `${section.querySelectorAll('[data-property-feature]:checked').length} selected`;
+                };
+
+                section.addEventListener('change', updateCount);
+                updateCount();
+            })();
+        </script>
+    @endif
+
     @if (! $property)
         @php
             $isAgentCreation = isset($activeRole) && $activeRole?->name === 'Agent';
