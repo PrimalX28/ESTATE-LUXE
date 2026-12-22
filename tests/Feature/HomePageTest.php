@@ -339,7 +339,13 @@ class HomePageTest extends TestCase
             ->assertSee('Rent Residence')
             ->assertDontSee('Sale Residence')
             ->assertSee('value="rent" selected', false)
+            ->assertSee('data-tenure-filter="RENT"', false)
             ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/role="tab"\s+aria-selected="true"\s+data-tenure-filter="RENT"/',
+            $response->getContent()
+        );
     }
 
     public function test_homepage_shows_only_the_six_newest_properties(): void

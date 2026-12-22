@@ -294,6 +294,11 @@
       ->values();
     $featuredProjects = collect($featuredProperties)->take(2);
     $hasActiveSearchFilters = collect($filters)->contains(fn ($value) => $value !== '' && $value !== null);
+    $initialTenure = match (strtolower((string) ($filters['purpose'] ?? ''))) {
+      'sale' => 'BUY',
+      'rent' => 'RENT',
+      default => 'ALL',
+    };
   @endphp
 
   <main id="top">
@@ -528,27 +533,27 @@
             <button
               type="button"
               role="tab"
-              aria-selected="true"
+              aria-selected="{{ $initialTenure === 'ALL' ? 'true' : 'false' }}"
               data-tenure-filter="ALL"
-              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none bg-primary text-white transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none {{ $initialTenure === 'ALL' ? 'bg-primary text-white' : 'text-secondary hover:text-primary' }} transition-colors"
             >
               All
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected="false"
+              aria-selected="{{ $initialTenure === 'BUY' ? 'true' : 'false' }}"
               data-tenure-filter="BUY"
-              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none {{ $initialTenure === 'BUY' ? 'bg-primary text-white' : 'text-secondary hover:text-primary' }} transition-colors"
             >
               Buy
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected="false"
+              aria-selected="{{ $initialTenure === 'RENT' ? 'true' : 'false' }}"
               data-tenure-filter="RENT"
-              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none text-secondary hover:text-primary transition-colors"
+              class="tenure-btn inline-flex min-h-11 items-center px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] rounded-none {{ $initialTenure === 'RENT' ? 'bg-primary text-white' : 'text-secondary hover:text-primary' }} transition-colors"
             >
               Rent
             </button>
@@ -947,7 +952,7 @@
 
       // Application state
       const state = {
-        tenure: 'ALL',
+        tenure: {{ \Illuminate\Support\Js::from($initialTenure) }},
       };
 
       // Modal DOM References
