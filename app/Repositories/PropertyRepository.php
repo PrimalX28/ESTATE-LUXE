@@ -142,6 +142,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
             ])
             ->orderByDesc($this->model->getQualifiedCreatedAtColumn())
             ->orderByDesc($this->model->getQualifiedKeyName())
+            ->limit(6)
             ->get();
 
         $toPropertyFields = function (Property $property): array {

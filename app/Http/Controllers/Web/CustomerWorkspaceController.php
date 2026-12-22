@@ -24,7 +24,12 @@ class CustomerWorkspaceController extends Controller
                 'property' => function ($query): void {
                     $query->with([
                         'category:id,name',
-                        'address:id,address_line',
+                        'address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+                        'address.ward:id,township_id,name',
+                        'address.ward.township:id,district_id,name',
+                        'address.ward.township.district:id,state_region_id,name',
+                        'address.ward.township.district.stateRegion:id,country_id,name',
+                        'address.ward.township.district.stateRegion.country:id,name',
                         'media' => fn ($mediaQuery) => $mediaQuery
                             ->where('disk', 'private')
                             ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
@@ -152,7 +157,7 @@ class CustomerWorkspaceController extends Controller
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
-            'location' => $property->address?->address_line ?: 'Location on request',
+            'location' => $property->address?->formattedLocation() ?? 'Location on request',
             'image' => $primaryImage,
             'images' => $images->all(),
             'bedrooms' => $property->bedrooms,

@@ -344,6 +344,11 @@
                             @php
                                 $phoneDigits = preg_replace('/[^0-9]/', '', (string) ($agent->phone ?? ''));
                                 $hasValidWhatsAppNumber = strlen((string) $phoneDigits) >= 7;
+                                $maskedPhone = preg_replace(
+                                    '/\d(?=(?:\D*\d){0,3}\D*$)/',
+                                    '*',
+                                    (string) $agent->phone
+                                );
                             @endphp
                             <div class="ap-contact-pills">
                                 @if ($agent->email)
@@ -353,7 +358,7 @@
                                 @endif
                                 @if ($agent->phone)
                                     <a href="tel:{{ preg_replace('/[\s().-]/', '', $agent->phone) }}" class="ap-pill">
-                                        {{ $agent->phone }}
+                                        {{ $maskedPhone }}
                                     </a>
                                 @endif
                                 @if ($hasValidWhatsAppNumber)
@@ -462,4 +467,8 @@
             });
         })();
     </script>
+@endsection
+
+@section('public-footer')
+    <x-network-footer :agency-setting="$agencySetting" />
 @endsection

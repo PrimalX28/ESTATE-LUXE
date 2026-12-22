@@ -1841,6 +1841,11 @@
                                     ->take(2)
                                     ->map(fn (string $word): string => strtoupper(substr($word, 0, 1)))
                                     ->implode('');
+                                $maskedPhone = preg_replace(
+                                    '/\d(?=(?:\D*\d){0,3}\D*$)/',
+                                    '*',
+                                    (string) ($assignedAgent['phone'] ?? '')
+                                );
                             @endphp
                             <div class="cpd-agent-profile">
                                 <div class="cpd-agent-profile-avatar" aria-hidden="true">
@@ -1859,7 +1864,7 @@
                                     <dd>
                                         @if (filled($assignedAgent['phone']))
                                             <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $assignedAgent['phone']) }}">
-                                                {{ $assignedAgent['phone'] }}
+                                                {{ $maskedPhone }}
                                             </a>
                                         @else
                                             Not provided

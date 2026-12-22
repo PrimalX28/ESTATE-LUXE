@@ -305,6 +305,29 @@ class HomePageTest extends TestCase
             ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false);
     }
 
+    public function test_homepage_shows_only_the_six_newest_properties(): void
+    {
+        $titles = [];
+        foreach (range(1, 8) as $number) {
+            $property = $this->createProperty('Residence '.$number);
+            $property->created_at = '2026-01-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT).' 10:00:00';
+            $property->saveQuietly();
+            $titles[$number] = $property->title;
+        }
+
+        $response = $this->get(route('home'))->assertOk();
+        $catalogProperties = $this->decodePageData(
+            $response->getContent(),
+            'CATALOG_PROPERTIES'
+        );
+
+        $this->assertCount(6, $catalogProperties);
+        $this->assertSame(
+            [$titles[8], $titles[7], $titles[6], $titles[5], $titles[4], $titles[3]],
+            array_column($catalogProperties, 'title')
+        );
+    }
+
     /**
      * @param array<int, array<string, mixed>> $listings
      */

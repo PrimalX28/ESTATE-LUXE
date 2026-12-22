@@ -265,6 +265,8 @@ class CustomerPropertyCatalogTest extends TestCase
     {
         $customer = $this->createUserWithRole(CustomerRole::NAME);
         $property = $this->createProperty(['title' => 'Favorite Residence']);
+        $property->address()->update(['address_line' => '']);
+        $townshipName = $property->address->ward->township->name;
         $catalogUrl = route('role.properties.index', ['roleSlug' => 'customer']);
         $storeUrl = route('role.properties.favorites.store', [
             'roleSlug' => 'customer',
@@ -309,6 +311,8 @@ class CustomerPropertyCatalogTest extends TestCase
             ->get($favoritesUrl)
             ->assertOk()
             ->assertSee('Favorite Residence')
+            ->assertSee($townshipName)
+            ->assertDontSee('Location on request')
             ->assertSee('Remove Favorite Residence from My Favorites');
 
         $this->actingAs($customer)
@@ -847,7 +851,8 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('0.25')
             ->assertSee('hectare')
             ->assertSee('Assigned Residence Agent')
-            ->assertSee('+95 9 123 456 789')
+            ->assertSee('+95 9 123 45* ***')
+            ->assertDontSee('+95 9 123 456 789', false)
             ->assertSee('assigned.agent@example.test')
             ->assertSee('<div class="cpd-assigned-agent-list"', false)
             ->assertSee('data-modal-open="property-inquiry-modal"', false)
@@ -861,6 +866,30 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertDontSee('Confidential Owner Name')
             ->assertDontSee('Confidential Creator Name')
             ->assertDontSee('confidential.creator@example.test');
+    }
+
+    public function test_assigned_agent_phone_is_masked_on_property_detail(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $agent = $this->createUserWithRole('Agent');
+        $property = $this->createProperty(['title' => 'Masked Agent Residence']);
+        $agent->forceFill(['phone' => '09668718335'])->save();
+
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => User::factory()->create()->id,
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk()
+            ->assertSee('0966871****')
+            ->assertSee('href="tel:09668718335"', false);
     }
 
     public function test_customer_detail_displays_structured_address_when_address_line_is_empty(): void

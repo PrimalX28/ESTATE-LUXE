@@ -67,7 +67,9 @@ class PublicAgentDirectoryTest extends TestCase
 
         $this->get(route('agents.show', ['agent' => $agentWithImage->id]))
             ->assertOk()
-            ->assertSee($imageUrl, false);
+            ->assertSee($imageUrl, false)
+            ->assertSee('estate-network-footer', false)
+            ->assertSee('Authorized Member Network • Secure access');
 
         $this->get(route('public.agents.images.show', [
             'agent' => $agentWithImage->id,
@@ -125,5 +127,11 @@ class PublicAgentDirectoryTest extends TestCase
             ->assertSee($agent->email, false)
             ->assertSee('+95 9 1234 ****', false)
             ->assertDontSee('5678', false);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $customerRole->id])
+            ->get(route('agents.show', ['agent' => $agent->id]))
+            ->assertOk()
+            ->assertSee('+95 9 1234 ****', false);
     }
 }

@@ -289,7 +289,7 @@ class CustomerPropertyController
             'id' => $property->id,
             'title' => $property->title,
             'category' => $property->category?->name ?? 'Residence',
-            'location' => $this->formatAddressLocation($property),
+            'location' => $property->address?->formattedLocation() ?? 'Location on request',
             'bedrooms' => $property->bedrooms,
             'bathrooms' => $property->bathrooms,
             'garage_spaces' => $property->garage_spaces,
@@ -356,30 +356,4 @@ class CustomerPropertyController
         );
     }
 
-    private function formatAddressLocation(Property $property): string
-    {
-        $address = $property->address;
-        $streetAddress = collect([
-            $address?->house_number,
-            $address?->street_name,
-        ])->filter(fn ($part) => filled($part))->implode(' ');
-
-        $parts = collect([
-            $streetAddress,
-            $address?->building_name,
-            filled($address?->unit) ? 'Unit '.$address->unit : null,
-            filled($address?->block) ? 'Block '.$address->block : null,
-            $address?->address_line,
-            $address?->ward?->name,
-            $address?->ward?->township?->name,
-            $address?->ward?->township?->district?->name,
-            $address?->ward?->township?->district?->stateRegion?->name,
-            $address?->ward?->township?->district?->stateRegion?->country?->name,
-            $address?->postal_code,
-        ])->filter(fn ($part) => filled($part))->unique()->values();
-
-        return $parts->isNotEmpty()
-            ? $parts->implode(', ')
-            : 'Location on request';
-    }
 }

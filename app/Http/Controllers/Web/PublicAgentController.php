@@ -107,7 +107,7 @@ class PublicAgentController
         ]);
     }
 
-    public function show(Request $request, int $agent): View
+    public function show(Request $request, AgencySettingService $agencySettingService, int $agent): View
     {
         $user = $request->user();
         $isCustomer = $user instanceof User
@@ -264,6 +264,7 @@ class PublicAgentController
         return view('agents.show', [
             'agent' => $agentUser,
             'properties' => $properties,
+            'agencySetting' => $agencySettingService->get(),
             'isGuest' => ! $user instanceof User,
             'isCustomer' => $isCustomer,
         ]);
