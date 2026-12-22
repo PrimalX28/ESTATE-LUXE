@@ -3195,12 +3195,20 @@ class AppointmentManagementTest extends TestCase
             'appointment' => $appointment->id,
         ]);
 
-        $this->actingAs($agent)
+        $response = $this->actingAs($agent)
             ->get($showRoute)
-            ->assertOk()
+            ->assertOk();
+
+        $response
             ->assertSee('Approve Requested Time')
             ->assertSee('Reject Request')
-            ->assertSee('Send Counter-proposal');
+            ->assertSee('Send Counter-proposal')
+            ->assertSee('Request Reschedule');
+        $this->assertMatchesRegularExpression(
+            '/Current status:\s*<span[^>]*>Request Reschedule<\/span>/',
+            $response->getContent()
+        );
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
 
         $this->actingAs($agent)
             ->post($route, ['decision' => 'accepted'])

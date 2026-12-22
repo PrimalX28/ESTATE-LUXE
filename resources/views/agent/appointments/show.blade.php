@@ -24,6 +24,12 @@
             fn ($proposal) => $proposal->direction === \App\Models\AppointmentProposal::DIRECTION_CUSTOMER
                 && $proposal->status === \App\Models\AppointmentProposal::STATUS_PENDING
         );
+        $displayStatusLabel = $pendingCustomerRescheduleRequest
+            ? 'Request Reschedule'
+            : \Illuminate\Support\Str::headline($appointment->status);
+        $statusClasses = $pendingCustomerRescheduleRequest
+            ? 'border-amber-200 bg-amber-50 text-amber-700'
+            : $statusClasses;
         $currentAgentAssignment = $appointment->currentAgentAssignment();
         $isCurrentAssignedAgent = $currentAgentAssignment !== null
             && (int) $currentAgentAssignment->agent_id === (int) auth()->id()
@@ -87,7 +93,7 @@
                     <h3 class="text-sm font-bold text-[#0F172A]">Status</h3>
                     <p class="mt-1 text-xs text-slate-500">
                         Current status:
-                        <span class="font-semibold capitalize text-[#0F172A]">{{ \Illuminate\Support\Str::headline($appointment->status) }}</span>
+                        <span class="font-semibold text-[#0F172A]">{{ $displayStatusLabel }}</span>
                     </p>
                 </div>
                 @if ($nextStatus !== null && $nextStatusLabel !== null)
@@ -271,7 +277,7 @@
                 </div>
                 <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize {{ $statusClasses }}">
                     <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                    {{ \Illuminate\Support\Str::headline($appointment->status) }}
+                    {{ $displayStatusLabel }}
                 </span>
             </div>
 
@@ -290,7 +296,7 @@
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500">Status</dt>
-                    <dd class="mt-1 text-sm font-semibold capitalize">{{ \Illuminate\Support\Str::headline($appointment->status) }}</dd>
+                    <dd class="mt-1 text-sm font-semibold">{{ $displayStatusLabel }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500">Created</dt>
