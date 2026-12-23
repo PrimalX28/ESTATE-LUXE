@@ -217,11 +217,27 @@
       }
 
       #propertyDrawerBody .property-drawer-summary {
+        display: block;
         overflow: hidden;
         border: 1px solid rgb(var(--color-brand) / 0.3);
         border-radius: 0.9rem;
         background: var(--theme-surface) !important;
+        color: inherit;
+        text-decoration: none;
         box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      }
+
+      #propertyDrawerBody .property-drawer-summary:hover,
+      #propertyDrawerBody .property-drawer-summary:focus-visible {
+        border-color: rgb(var(--color-brand) / 0.75);
+        box-shadow: 0 18px 42px rgba(15, 23, 42, 0.1);
+        transform: translateY(-2px);
+      }
+
+      #propertyDrawerBody .property-drawer-summary:hover h3,
+      #propertyDrawerBody .property-drawer-summary:focus-visible h3 {
+        color: rgb(var(--color-brand-text));
       }
 
       #propertyDrawerBody .property-drawer-summary > div:first-child {
@@ -234,6 +250,15 @@
         background: linear-gradient(180deg, transparent, rgba(11, 17, 32, 0.28));
         content: "";
         pointer-events: none;
+      }
+
+      #propertyDrawerBody .property-drawer-summary img {
+        transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      #propertyDrawerBody .property-drawer-summary:hover img,
+      #propertyDrawerBody .property-drawer-summary:focus-visible img {
+        transform: scale(1.025);
       }
 
       #propertyDrawerBody .property-drawer-status-badges {
@@ -501,6 +526,13 @@
       @media (max-width: 479px) {
         #propertyDrawerBody .property-drawer-specifications {
           grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #propertyDrawerBody .property-drawer-summary,
+        #propertyDrawerBody .property-drawer-summary img {
+          transition: none;
         }
       }
 
@@ -1623,6 +1655,7 @@
       const propertyStatistics = @json($statistics);
       const listingStoreUrlTemplate = @json(route('properties.listings.store', ['propertyId' => '__PROPERTY_ID__']));
       const listingUpdateUrlTemplate = @json($listingUpdateUrlTemplate);
+      const propertyDetailUrlTemplate = @json(route('properties.show', ['id' => '__PROPERTY_ID__']));
       const propertyEditUrlTemplate = @json(route('properties.edit', ['id' => '__PROPERTY_ID__']));
       const propertyAssignmentUrlTemplate = @json(route('properties.assign', ['id' => '__PROPERTY_ID__']));
       const propertyApproveUrlTemplate = @json(route('properties.approve', ['id' => '__PROPERTY_ID__']));
@@ -2042,7 +2075,10 @@
         const body = document.getElementById("propertyDrawerBody");
         body.innerHTML = `
           <!-- Top Visual + Badges -->
-          <div class="property-drawer-summary">
+          <a
+            href="${propertyDetailUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}"
+            class="property-drawer-summary"
+          >
             <div class="h-44 w-full bg-slate-900 relative">
               <img
                 src="${p.thumbnail || 'https://placehold.co/800x360/0F172A/B49155?text=ESTATE+LUXE'}"
@@ -2073,7 +2109,7 @@
                 <div class="break-words text-[11px] text-semantic-text-muted">${p.category}${p.type ? ` · ${p.type}` : ""}${purposes.length ? ` · For ${purposes.join(" / ")}` : ""}</div>
               </div>
             </div>
-          </div>
+          </a>
 
           <!-- Property Listings -->
           <section class="property-drawer-listings">
