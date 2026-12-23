@@ -183,8 +183,20 @@
                     this.syncUnreadNotificationCount(result.unread_count, notification.id, false);
                 } catch (error) {
                     this.notificationError = 'Could not update this notification. Please try again.';
+                    window.dispatchEvent(new CustomEvent('estate-luxe:notification-read-failed', {
+                        detail: { notificationId: notification.id },
+                    }));
                 } finally {
                     this.notificationActionInProgress = null;
+                }
+            },
+            openNotificationDetails(notification) {
+                this.notificationsOpen = false;
+                window.dispatchEvent(new CustomEvent('estate-luxe:notification-details-requested', {
+                    detail: { notification },
+                }));
+                if (!notification.read_at) {
+                    this.markNotificationAsRead(notification);
                 }
             },
             async markAllNotificationsAsRead() {
@@ -248,6 +260,7 @@
         @else
             @include('layouts.navigation')
         @endif
+        @include('components.notification-detail-modal')
 
         <div class="min-h-screen transition-[padding] duration-200 {{ $isCustomerWorkspace ? 'pt-[76px]' : 'lg:pl-64' }}"
             @if (! $isCustomerWorkspace) :class="{ 'lg:pl-[5.5rem]': sidebarCollapsed }" @endif>

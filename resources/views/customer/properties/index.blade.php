@@ -70,6 +70,7 @@
 </head>
 <body class="min-h-screen bg-white pt-[76px] text-[#09090B]">
     @include('components.public-navigation')
+    @include('components.notification-detail-modal')
 
     @php
         $formatNumber = static function ($value): string {

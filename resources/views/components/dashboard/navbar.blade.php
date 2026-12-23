@@ -164,18 +164,32 @@
                                             :class="notification.read_at ? 'bg-white' : 'bg-luxe-bg/60'"
                                         >
                                             <div class="flex items-start justify-between gap-3">
-                                                <div class="min-w-0 flex-1">
-                                                    <div class="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    @click.stop="openNotificationDetails(notification)"
+                                                    :disabled="notificationActionInProgress !== null"
+                                                    class="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent disabled:cursor-wait"
+                                                >
+                                                    <span class="flex items-center gap-2">
                                                         <span
                                                             class="h-1.5 w-1.5 shrink-0 rounded-full"
                                                             :class="notification.read_at ? 'bg-transparent' : 'bg-luxe-accent'"
                                                             aria-hidden="true"
                                                         ></span>
-                                                        <p class="truncate text-xs font-semibold text-luxe-primary" x-text="notification.title"></p>
-                                                    </div>
-                                                    <p class="mt-1 pl-3.5 text-xs leading-5 text-luxe-muted" x-text="notification.message"></p>
-                                                    <p class="mt-1.5 pl-3.5 text-[10px] text-slate-400" x-text="formatNotificationDate(notification.created_at)"></p>
-                                                </div>
+                                                        <span class="truncate text-xs font-semibold text-luxe-primary" x-text="notification.title"></span>
+                                                        <span
+                                                            class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em]"
+                                                            :class="notification.read_at ? 'bg-slate-100 text-slate-500' : 'bg-[#F3E9D3] text-[#7A5E2E]'"
+                                                            x-text="notification.read_at ? 'Read' : 'Unread'"
+                                                        ></span>
+                                                    </span>
+                                                    <span class="mt-1 block pl-3.5 text-xs leading-5 text-luxe-muted" x-text="notification.message"></span>
+                                                    <time
+                                                        class="mt-1.5 block pl-3.5 text-[10px] text-slate-400"
+                                                        :datetime="notification.created_at || ''"
+                                                        x-text="formatNotificationDate(notification.created_at)"
+                                                    ></time>
+                                                </button>
                                                 <button
                                                     type="button"
                                                     x-show="!notification.read_at"

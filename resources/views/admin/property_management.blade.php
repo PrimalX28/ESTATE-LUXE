@@ -160,7 +160,8 @@
         position: fixed;
         inset: 0;
         z-index: 0;
-        background: rgba(15, 23, 42, 0.56);
+        background: rgba(11, 17, 32, 0.68);
+        backdrop-filter: blur(3px);
       }
 
       #propertyDrawerOverlay > .property-drawer-shell {
@@ -180,8 +181,9 @@
         height: 100%;
         flex-direction: column;
         overflow: hidden;
-        border-left: 1px solid #e2e8f0;
-        background: #fff !important;
+        border-left: 1px solid rgb(var(--color-brand) / 0.42);
+        background: var(--theme-surface) !important;
+        box-shadow: -1.5rem 0 4rem rgba(2, 6, 23, 0.2);
         isolation: isolate;
       }
 
@@ -189,7 +191,14 @@
         position: relative;
         z-index: 1;
         flex: 0 0 auto;
-        background: #0f172a;
+        border-bottom: 2px solid rgb(var(--color-brand));
+        background: linear-gradient(112deg, #0b1120, #1e293b);
+        box-shadow: 0 8px 20px rgba(2, 6, 23, 0.12);
+      }
+
+      #propertyDrawerPanel > .property-drawer-header button:hover {
+        color: rgb(var(--color-brand));
+        background: rgba(255, 255, 255, 0.08);
       }
 
       #propertyDrawerBody {
@@ -199,7 +208,7 @@
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
-        background: #fff !important;
+        background: var(--theme-canvas) !important;
         padding: 1.25rem 1rem;
       }
 
@@ -209,9 +218,22 @@
 
       #propertyDrawerBody .property-drawer-summary {
         overflow: hidden;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.75rem;
-        background: #f8f9fa !important;
+        border: 1px solid rgb(var(--color-brand) / 0.3);
+        border-radius: 0.9rem;
+        background: var(--theme-surface) !important;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      }
+
+      #propertyDrawerBody .property-drawer-summary > div:first-child {
+        position: relative;
+      }
+
+      #propertyDrawerBody .property-drawer-summary > div:first-child::after {
+        position: absolute;
+        inset: 45% 0 0;
+        background: linear-gradient(180deg, transparent, rgba(11, 17, 32, 0.28));
+        content: "";
+        pointer-events: none;
       }
 
       #propertyDrawerBody .property-drawer-status-badges {
@@ -229,9 +251,17 @@
         align-items: center;
         gap: 1rem;
         min-width: 0;
-        border-top: 1px solid #e2e8f0;
-        background: #fff !important;
+        border-top: 1px solid rgb(var(--color-brand) / 0.24);
+        background: var(--theme-surface) !important;
         padding: 1rem;
+      }
+
+      #propertyDrawerBody .property-drawer-summary .text-luxe-primary,
+      #propertyDrawerBody .property-drawer-listing .text-luxe-primary,
+      #propertyDrawerBody .property-drawer-specification .text-luxe-primary,
+      #propertyDrawerBody .property-drawer-governance .text-luxe-primary,
+      #propertyDrawerBody .property-drawer-audit-entry .text-luxe-primary {
+        color: var(--theme-text);
       }
 
       #propertyDrawerBody .property-drawer-summary-copy,
@@ -247,10 +277,11 @@
 
       #propertyDrawerBody .property-drawer-listings {
         min-width: 0;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.75rem;
-        background: #fff !important;
+        border: 1px solid var(--theme-border);
+        border-radius: 0.9rem;
+        background: var(--theme-surface) !important;
         padding: 1rem;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
       }
 
       #propertyDrawerBody .property-drawer-listings-heading,
@@ -261,6 +292,31 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listings-heading {
+        border-bottom: 1px solid var(--theme-border);
+        padding-bottom: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listings-heading h3 {
+        color: var(--theme-text);
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      #propertyDrawerBody .property-drawer-listings-heading > button {
+        border-color: rgb(var(--color-brand));
+        background: rgb(var(--color-brand));
+        color: #0f172a;
+        transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+      }
+
+      #propertyDrawerBody .property-drawer-listings-heading > button:hover {
+        background: #d2b77e;
+        box-shadow: 0 4px 12px rgb(var(--color-brand) / 0.28);
+        transform: translateY(-1px);
       }
 
       #propertyDrawerBody .property-drawer-listing-meta > span {
@@ -275,10 +331,23 @@
         align-items: center;
         gap: 0.75rem;
         min-width: 0;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-        background: #f8f9fa !important;
+        border: 1px solid var(--theme-border);
+        border-left: 2px solid rgb(var(--color-brand) / 0.72);
+        border-radius: 0.65rem;
+        background: var(--theme-surface-muted) !important;
         padding: 0.75rem;
+      }
+
+      #propertyDrawerBody .property-drawer-listing-action {
+        border-color: var(--theme-border);
+        background: var(--theme-surface) !important;
+        color: var(--theme-text);
+        transition: border-color 160ms ease, background-color 160ms ease;
+      }
+
+      #propertyDrawerBody .property-drawer-listing-action:hover {
+        border-color: rgb(var(--color-brand) / 0.72);
+        background: rgb(var(--color-brand) / 0.12) !important;
       }
 
       #propertyDrawerBody .property-drawer-listing-price {
@@ -295,18 +364,33 @@
       #propertyDrawerBody .property-drawer-specification {
         min-width: 0;
         overflow-wrap: anywhere;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-        background: #f8f9fa !important;
+        border: 1px solid var(--theme-border);
+        border-top: 2px solid rgb(var(--color-brand) / 0.72);
+        border-radius: 0.65rem;
+        background: var(--theme-surface) !important;
         padding: 0.75rem;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.035);
+      }
+
+      #propertyDrawerBody .property-drawer-specification dt {
+        color: var(--theme-text-muted);
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      #propertyDrawerBody .property-drawer-specification dd {
+        color: var(--theme-text);
       }
 
       #propertyDrawerBody .property-drawer-governance {
         min-width: 0;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.75rem;
-        background: #f8f9fa !important;
+        border: 1px solid var(--theme-border);
+        border-radius: 0.9rem;
+        background: var(--theme-surface) !important;
         padding: 1rem;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
       }
 
       #propertyDrawerBody .property-drawer-governance-heading {
@@ -316,6 +400,8 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
+        border-bottom: 1px solid rgb(var(--color-brand) / 0.3);
+        padding-bottom: 0.75rem;
       }
 
       #propertyDrawerBody .property-drawer-governance-grid {
@@ -329,6 +415,10 @@
         overflow-wrap: anywhere;
       }
 
+      #propertyDrawerBody .property-drawer-audit-entry {
+        border-color: rgb(var(--color-brand) / 0.72);
+      }
+
       #propertyDrawerFooter {
         position: relative;
         z-index: 1;
@@ -337,9 +427,10 @@
         min-width: 0;
         flex-direction: column;
         gap: 0.625rem;
-        border-top: 1px solid #e2e8f0;
-        background: #f8f9fa !important;
+        border-top: 1px solid rgb(var(--color-brand) / 0.4);
+        background: var(--theme-surface) !important;
         padding: 0.875rem 1rem;
+        box-shadow: 0 -8px 20px rgba(15, 23, 42, 0.04);
       }
 
       #propertyDrawerFooter .property-drawer-footer-group {
@@ -348,6 +439,40 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-secondary > button,
+      #propertyDrawerFooter .property-drawer-footer-secondary > a {
+        min-height: 2.5rem;
+        border-radius: 0.65rem;
+        transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-secondary > button {
+        border-color: var(--theme-border);
+        background: var(--theme-surface);
+        color: var(--theme-text);
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-secondary > button:hover {
+        background: var(--theme-surface-muted);
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-secondary > a {
+        border-color: rgb(var(--color-brand));
+        background: rgb(var(--color-brand));
+        color: #0f172a;
+      }
+
+      #propertyDrawerFooter .property-drawer-footer-secondary > a:hover {
+        background: #d2b77e;
+        box-shadow: 0 4px 12px rgb(var(--color-brand) / 0.24);
+      }
+
+      #propertyDrawerPanel button:focus-visible,
+      #propertyDrawerPanel a:focus-visible {
+        outline: 2px solid rgb(var(--color-brand));
+        outline-offset: 2px;
       }
 
       @media (max-width: 767px) {
@@ -2061,7 +2186,7 @@
               ${p.audit_trail
                 .map(
                   (entry) => `
-                <div class="border-l-2 border-slate-300 pl-3 py-0.5">
+                <div class="property-drawer-audit-entry border-l-2 border-slate-300 pl-3 py-0.5">
                   <div class="flex items-center justify-between text-xs">
                     <span class="font-semibold text-luxe-primary">${entry.event}</span>
                     <span class="text-[11px] text-semantic-text-muted tabular-nums">${entry.time}</span>

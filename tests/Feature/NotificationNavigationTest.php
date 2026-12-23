@@ -52,6 +52,8 @@ class NotificationNavigationTest extends TestCase
                 ->get(route('role.profile', ['roleSlug' => $roleSlug]))
                 ->assertOk()
                 ->assertSee('View all notifications')
+                ->assertSee('id="notification-detail-dialog"', false)
+                ->assertSee('openNotificationDetails(notification)', false)
                 ->assertSee('href="'.$centerUrl.'"', false);
         }
     }

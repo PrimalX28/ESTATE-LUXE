@@ -26,6 +26,7 @@
     @if ($showPublicAuthNavigation)
         <div class="flex min-h-screen flex-col">
             @include('components.public-navigation')
+            @include('components.notification-detail-modal')
 
             <main class="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-8 sm:px-6 lg:py-12">
                 <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">

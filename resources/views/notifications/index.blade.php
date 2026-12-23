@@ -215,6 +215,28 @@
             min-width: 0;
         }
 
+        .notification-center .nc-item-trigger {
+            display: grid;
+            grid-column: 1 / 3;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: start;
+            gap: 0.9rem;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .notification-center .nc-item-trigger:focus-visible {
+            border-radius: 0.5rem;
+            outline: 2px solid var(--nc-accent);
+            outline-offset: 0.25rem;
+        }
+
         .notification-center .nc-item-head {
             display: flex;
             flex-wrap: wrap;
@@ -296,6 +318,144 @@
             justify-content: flex-end;
         }
 
+        .notification-center .nc-dialog {
+            width: min(42rem, calc(100vw - 2rem));
+            max-width: calc(100vw - 2rem);
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            padding: 0;
+            border: 1px solid var(--nc-line);
+            border-radius: 1rem;
+            background: #FFFFFF;
+            color: var(--nc-text);
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+        }
+
+        .notification-center .nc-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(2px);
+        }
+
+        .notification-center .nc-dialog-content {
+            padding: 1.4rem;
+        }
+
+        .notification-center .nc-dialog-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .notification-center .nc-dialog-eyebrow {
+            margin: 0 0 0.35rem;
+            color: var(--nc-accent);
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .notification-center .nc-dialog-title {
+            margin: 0;
+            color: var(--nc-ink);
+            font-size: 1.2rem;
+            font-weight: 600;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .notification-center .nc-dialog-close {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: center;
+            width: 2.25rem;
+            height: 2.25rem;
+            border: 1px solid var(--nc-line);
+            border-radius: 0.6rem;
+            background: #FFFFFF;
+            color: var(--nc-ink);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .notification-center .nc-dialog-close:hover {
+            border-color: var(--nc-accent);
+        }
+
+        .notification-center .nc-dialog-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .notification-center .nc-dialog-message {
+            margin: 1rem 0 0;
+            color: var(--nc-text);
+            font-size: 0.9rem;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+        }
+
+        .notification-center .nc-read-error {
+            margin: 0.75rem 0 0;
+            padding: 0.7rem 0.8rem;
+            border: 1px solid #FECACA;
+            border-radius: 0.6rem;
+            background: #FEF2F2;
+            color: #991B1B;
+            font-size: 0.8rem;
+        }
+
+        .notification-center .nc-dialog-section-title {
+            margin: 1.35rem 0 0.65rem;
+            color: var(--nc-ink);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .notification-center .nc-detail-list {
+            display: grid;
+            gap: 0.55rem;
+            margin: 0;
+        }
+
+        .notification-center .nc-detail-row {
+            display: grid;
+            grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.3fr);
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border: 1px solid var(--nc-line);
+            border-radius: 0.65rem;
+            background: var(--nc-soft);
+        }
+
+        .notification-center .nc-detail-row dt {
+            color: var(--nc-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .notification-center .nc-detail-row dd {
+            margin: 0;
+            color: var(--nc-ink);
+            font-size: 0.8rem;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .notification-center .nc-detail-empty {
+            margin: 0;
+            color: var(--nc-muted);
+            font-size: 0.82rem;
+        }
+
         .notification-center .nc-empty {
             padding: 3rem 1.5rem;
             border: 1px dashed var(--nc-line);
@@ -349,9 +509,22 @@
                 grid-template-columns: auto minmax(0, 1fr);
             }
 
+            .notification-center .nc-item-trigger {
+                grid-column: 1 / -1;
+            }
+
             .notification-center .nc-action {
                 grid-column: 1 / -1;
                 justify-content: flex-start;
+            }
+
+            .notification-center .nc-dialog-content {
+                padding: 1.1rem;
+            }
+
+            .notification-center .nc-detail-row {
+                grid-template-columns: 1fr;
+                gap: 0.25rem;
             }
         }
     </style>
@@ -373,7 +546,7 @@
             </div>
 
             <div class="nc-header-actions">
-                <span class="nc-unread">{{ number_format($unreadCount) }} unread</span>
+                <span class="nc-unread" data-notification-unread-count>{{ number_format($unreadCount) }} unread</span>
 
                 @if ($unreadCount > 0)
                     <form method="POST" action="{{ route('role.notifications.read-all', ['roleSlug' => $roleSlug, 'state' => $state]) }}">
@@ -427,30 +600,61 @@
             <ul class="nc-list">
                 @foreach ($notifications as $notification)
                     <li @class(['nc-item', 'is-unread' => ! $notification->read_at, 'is-read' => (bool) $notification->read_at])>
-                        <span class="nc-dot" aria-hidden="true"></span>
-
-                        <div class="nc-body">
-                            <div class="nc-item-head">
-                                <h2 class="nc-item-title">{{ $notification->title }}</h2>
-                                <span class="nc-type">{{ $notification->type }}</span>
-                                <span @class([
-                                    'nc-status',
-                                    'nc-status-unread' => ! $notification->read_at,
-                                    'nc-status-read' => (bool) $notification->read_at,
-                                ])>
-                                    {{ $notification->read_at ? 'Read' : 'Unread' }}
+                        <button
+                            type="button"
+                            class="nc-item-trigger"
+                            data-notification-detail-trigger
+                            data-notification-read-url="{{ route('notifications.read', ['notification' => $notification->getKey()]) }}"
+                            aria-haspopup="dialog"
+                            aria-controls="nc-notification-detail-dialog"
+                        >
+                            <span class="nc-dot" aria-hidden="true"></span>
+                            <span class="nc-body">
+                                <span class="nc-item-head">
+                                    <span class="nc-item-title" role="heading" aria-level="2">{{ $notification->title }}</span>
+                                    <span class="nc-type">{{ $notification->type }}</span>
+                                    <span @class([
+                                        'nc-status',
+                                        'nc-status-unread' => ! $notification->read_at,
+                                        'nc-status-read' => (bool) $notification->read_at,
+                                    ])>
+                                        {{ $notification->read_at ? 'Read' : 'Unread' }}
+                                    </span>
                                 </span>
-                            </div>
 
-                            <p class="nc-message">{{ $notification->message }}</p>
+                                <span class="nc-message">{{ $notification->message }}</span>
 
-                            <time
-                                class="nc-time"
-                                datetime="{{ $notification->created_at?->toIso8601String() }}"
-                            >
-                                {{ $notification->created_at?->format('M j, Y g:i A') }}
-                            </time>
-                        </div>
+                                <time
+                                    class="nc-time"
+                                    datetime="{{ $notification->created_at?->toIso8601String() }}"
+                                >
+                                    {{ $notification->created_at?->format('M j, Y g:i A') }}
+                                </time>
+                            </span>
+                        </button>
+
+                        <template id="nc-notification-details-{{ $notification->getKey() }}">
+                            @if ($notification->data)
+                                <dl class="nc-detail-list">
+                                    @foreach ($notification->data as $key => $value)
+                                        @php
+                                            $detailValue = match (true) {
+                                                is_bool($value) => $value ? 'Yes' : 'No',
+                                                is_array($value) => json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                                                $value === null => '—',
+                                                default => (string) $value,
+                                            };
+                                        @endphp
+                                        <div class="nc-detail-row">
+                                            <dt>{{ \Illuminate\Support\Str::headline((string) $key) }}</dt>
+                                            <dd>{{ $detailValue }}</dd>
+                                        </div>
+                                    @endforeach
+                                </dl>
+                            @else
+                                <p class="nc-detail-empty">No additional details are available for this notification.</p>
+                            @endif
+                        </template>
 
                         <div class="nc-action">
                             @if (! $notification->read_at)
@@ -475,5 +679,158 @@
                 </div>
             @endif
         @endif
+
+        <dialog
+            id="nc-notification-detail-dialog"
+            class="nc-dialog"
+            aria-labelledby="nc-dialog-title"
+            aria-describedby="nc-dialog-message"
+        >
+            <div class="nc-dialog-content">
+                <div class="nc-dialog-header">
+                    <div>
+                        <p class="nc-dialog-eyebrow">Notification details</p>
+                        <h2 id="nc-dialog-title" class="nc-dialog-title"></h2>
+                    </div>
+                    <button type="button" class="nc-dialog-close" data-notification-dialog-close aria-label="Close details">
+                        &times;
+                    </button>
+                </div>
+                <div class="nc-dialog-meta">
+                    <span class="nc-type" data-notification-dialog-type></span>
+                    <span class="nc-status" data-notification-dialog-status></span>
+                    <time class="nc-time" data-notification-dialog-time></time>
+                </div>
+                <p id="nc-dialog-message" class="nc-dialog-message"></p>
+                <p class="nc-read-error" data-notification-read-error role="alert" hidden>
+                    Could not mark this notification as read. Please try again.
+                </p>
+                <h3 class="nc-dialog-section-title">Additional details</h3>
+                <div data-notification-dialog-details></div>
+            </div>
+        </dialog>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            const dialog = document.getElementById('nc-notification-detail-dialog');
+            const title = dialog?.querySelector('#nc-dialog-title');
+            const type = dialog?.querySelector('[data-notification-dialog-type]');
+            const status = dialog?.querySelector('[data-notification-dialog-status]');
+            const time = dialog?.querySelector('[data-notification-dialog-time]');
+            const message = dialog?.querySelector('#nc-dialog-message');
+            const details = dialog?.querySelector('[data-notification-dialog-details]');
+            const readError = dialog?.querySelector('[data-notification-read-error]');
+
+            if (!(dialog instanceof HTMLDialogElement) || !title || !type || !status || !time || !message || !details || !readError) {
+                return;
+            }
+
+            document.querySelectorAll('[data-notification-detail-trigger]').forEach((trigger) => {
+                trigger.addEventListener('click', () => {
+                    const item = trigger.closest('.nc-item');
+                    const itemTitle = item?.querySelector('.nc-item-title');
+                    const itemType = item?.querySelector('.nc-type');
+                    const itemStatus = item?.querySelector('.nc-status');
+                    const itemTime = item?.querySelector('.nc-time');
+                    const itemMessage = item?.querySelector('.nc-message');
+                    const detailTemplate = item?.querySelector('template');
+                    const wasUnread = item?.classList.contains('is-unread') ?? false;
+
+                    if (!itemTitle || !itemType || !itemStatus || !itemTime || !itemMessage || !(detailTemplate instanceof HTMLTemplateElement)) {
+                        return;
+                    }
+
+                    readError.hidden = true;
+                    title.textContent = itemTitle.textContent?.trim() ?? '';
+                    type.textContent = itemType.textContent?.trim() ?? '';
+                    status.textContent = itemStatus.textContent?.trim() ?? '';
+                    status.className = itemStatus.className;
+                    time.textContent = itemTime.textContent?.trim() ?? '';
+                    time.dateTime = itemTime.dateTime;
+                    message.textContent = itemMessage.textContent?.trim() ?? '';
+                    details.replaceChildren(detailTemplate.content.cloneNode(true));
+                    dialog.showModal();
+
+                    if (wasUnread) {
+                        markNotificationAsRead(trigger, item, status, readError);
+                    }
+                });
+            });
+
+            async function markNotificationAsRead(trigger, item, modalStatus, errorMessage) {
+                if (trigger.dataset.readInProgress === 'true') {
+                    return;
+                }
+
+                trigger.dataset.readInProgress = 'true';
+                trigger.setAttribute('aria-busy', 'true');
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+                    if (!csrfToken) {
+                        throw new Error('CSRF token is unavailable.');
+                    }
+
+                    const response = await fetch(trigger.dataset.notificationReadUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                    });
+                    if (!response.ok) {
+                        throw new Error('Notification read request failed.');
+                    }
+
+                    const result = await response.json();
+                    if (!result.notification?.read_at || !Number.isInteger(result.unread_count)) {
+                        throw new Error('Notification read response was invalid.');
+                    }
+
+                    item.classList.remove('is-unread');
+                    item.classList.add('is-read');
+                    const itemStatus = item.querySelector('.nc-status');
+                    if (itemStatus) {
+                        itemStatus.className = 'nc-status nc-status-read';
+                        itemStatus.textContent = 'Read';
+                    }
+                    item.querySelector('.nc-action form')?.remove();
+                    modalStatus.className = 'nc-status nc-status-read';
+                    modalStatus.textContent = 'Read';
+
+                    const unreadCount = document.querySelector('[data-notification-unread-count]');
+                    if (unreadCount) {
+                        unreadCount.textContent = `${new Intl.NumberFormat().format(result.unread_count)} unread`;
+                    }
+                    if (result.unread_count === 0) {
+                        document.querySelector('.nc-header-actions form')?.remove();
+                    }
+
+                    window.dispatchEvent(new CustomEvent('estate-luxe:notifications-updated', {
+                        detail: {
+                            unreadCount: result.unread_count,
+                            notificationId: result.notification.id,
+                            all: false,
+                        },
+                    }));
+                } catch (error) {
+                    errorMessage.hidden = false;
+                } finally {
+                    delete trigger.dataset.readInProgress;
+                    trigger.removeAttribute('aria-busy');
+                }
+            }
+
+            dialog.querySelector('[data-notification-dialog-close]')?.addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) {
+                    dialog.close();
+                }
+            });
+        })();
+    </script>
 @endsection

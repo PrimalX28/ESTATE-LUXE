@@ -1650,6 +1650,10 @@ class AppointmentService
                     'inquiry_id' => (int) $inquiry->getKey(),
                     'agent_id' => (int) $agent->getKey(),
                     'status' => Appointment::STATUS_CONFIRMED,
+                    'appointment_type' => $appointment->appointment_type,
+                    'scheduled_at' => $appointment->scheduled_at?->format('l, M j, Y \a\t g:i A'),
+                    'duration_minutes' => (int) $appointment->duration_minutes,
+                    'location' => $appointment->location ?? 'To be confirmed',
                 ]
             );
 

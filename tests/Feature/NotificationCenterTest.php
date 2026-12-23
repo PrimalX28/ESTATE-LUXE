@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AppNotification;
+use App\Models\Appointment;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CustomerRole;
@@ -16,7 +17,15 @@ class NotificationCenterTest extends TestCase
     public function test_admin_can_access_the_admin_notification_center(): void
     {
         [$user, $role] = $this->createUserWithRole('Admin');
-        $notification = $this->createNotification($user, ['title' => 'Admin account update']);
+        $notification = $this->createNotification($user, [
+            'title' => 'Admin account update',
+            'data' => [
+                'appointment_id' => 42,
+                'status' => 'confirmed',
+                'scheduled_at' => 'Thursday, Dec 24, 2026 at 4:09 AM',
+                'location' => 'At agency office',
+            ],
+        ]);
 
         $this->actingAs($user)
             ->withSession(['active_role_id' => $role->getKey()])
@@ -25,7 +34,16 @@ class NotificationCenterTest extends TestCase
             ->assertSee('Notifications')
             ->assertSee($notification->title)
             ->assertSee($notification->message)
-            ->assertSee($notification->type);
+            ->assertSee($notification->type)
+            ->assertSee('data-notification-detail-trigger', false)
+            ->assertSee('data-notification-read-url="'.route('notifications.read', [
+                'notification' => $notification->getKey(),
+            ]).'"', false)
+            ->assertSee('id="nc-notification-detail-dialog"', false)
+            ->assertSee('Appointment Id')
+            ->assertSee('confirmed')
+            ->assertSee('Scheduled At')
+            ->assertSee('At agency office');
     }
 
     public function test_agent_can_access_the_agent_notification_center(): void
@@ -50,6 +68,52 @@ class NotificationCenterTest extends TestCase
             ->get(route('role.notifications.index', ['roleSlug' => 'customer']))
             ->assertOk()
             ->assertSee($notification->title);
+    }
+
+    public function test_appointment_notification_shows_linked_appointment_details(): void
+    {
+        [$customer, $role] = $this->createUserWithRole(CustomerRole::NAME);
+        $scheduledAt = now()->addDays(2)->setTime(10, 0);
+        $appointment = Appointment::query()->create([
+            'inquiry_id' => null,
+            'customer_id' => $customer->getKey(),
+            'property_id' => null,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => $scheduledAt,
+            'duration_minutes' => 45,
+            'status' => Appointment::STATUS_CONFIRMED,
+            'location' => 'At agency office',
+            'created_by' => $customer->getKey(),
+        ]);
+        $notification = $this->createNotification($customer, [
+            'type' => 'appointment.assigned',
+            'title' => 'Appointment scheduled',
+            'data' => [
+                'appointment_id' => $appointment->getKey(),
+                'status' => Appointment::STATUS_CONFIRMED,
+            ],
+        ]);
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->get(route('role.notifications.index', ['roleSlug' => 'customer']))
+            ->assertOk()
+            ->assertSee($notification->title)
+            ->assertSee('Property Viewing')
+            ->assertSee($scheduledAt->format('l, M j, Y \a\t g:i A'))
+            ->assertSee('45 minutes')
+            ->assertSee('At agency office')
+            ->assertSee($customer->name)
+            ->assertDontSee('Appointment Id');
+
+        $this->actingAs($customer)
+            ->withSession(['active_role_id' => $role->getKey()])
+            ->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.data.appointment_type', 'Property Viewing')
+            ->assertJsonPath('data.0.data.scheduled_at', $scheduledAt->format('l, M j, Y \a\t g:i A'))
+            ->assertJsonPath('data.0.data.location', 'At agency office')
+            ->assertJsonMissingPath('data.0.data.appointment_id');
     }
 
     public function test_guests_are_redirected_to_login(): void

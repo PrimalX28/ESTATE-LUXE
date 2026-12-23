@@ -470,6 +470,7 @@
 <body class="bg-canvas text-primary selection:bg-accent/20 selection:text-primary">
 
   @include('components.public-navigation')
+  @include('components.notification-detail-modal')
 
   @php
     $formatPropertyNumber = static function ($value): string {

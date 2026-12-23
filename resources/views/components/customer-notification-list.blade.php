@@ -65,30 +65,35 @@
         :class="notification.read_at ? 'border-l-transparent bg-white' : 'border-l-luxe-accent bg-luxe-bg'"
       >
         <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p
+          <button
+            type="button"
+            @click.stop="openNotificationDetails(notification)"
+            :disabled="notificationActionInProgress !== null"
+            class="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-luxe-accent disabled:cursor-wait"
+          >
+            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span
                 class="break-words text-sm"
                 :class="notification.read_at ? 'font-medium text-slate-600' : 'font-semibold text-slate-900'"
                 x-text="notification.title"
-              ></p>
+              ></span>
               <span
                 class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em]"
                 :class="notification.read_at ? 'bg-slate-100 text-slate-500' : 'bg-[#F3E9D3] text-[#7A5E2E]'"
                 x-text="notification.read_at ? 'Read' : 'Unread'"
               ></span>
-            </div>
-            <p
-              class="mt-1 break-words text-xs leading-5"
+            </span>
+            <span
+              class="mt-1 block break-words text-xs leading-5"
               :class="notification.read_at ? 'text-slate-500' : 'text-slate-700'"
               x-text="notification.message"
-            ></p>
+            ></span>
             <time
               class="mt-2 block text-[10px] text-slate-500"
               :datetime="notification.created_at || ''"
               x-text="formatNotificationTime(notification.created_at)"
             ></time>
-          </div>
+          </button>
         </div>
         <button
           x-cloak

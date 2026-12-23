@@ -655,6 +655,16 @@
             }
           },
 
+          openNotificationDetails(notification) {
+            this.notificationsOpen = false;
+            window.dispatchEvent(new CustomEvent('estate-luxe:notification-details-requested', {
+              detail: { notification },
+            }));
+            if (!notification.read_at) {
+              this.markNotificationRead(notification);
+            }
+          },
+
           async loadNotifications() {
             if (this.notificationsLoading) return;
 
@@ -710,6 +720,9 @@
             } catch (error) {
               this.notificationError = 'Could not update this notification. Please try again.';
               this.notificationRetry = () => this.markNotificationRead(notification);
+              window.dispatchEvent(new CustomEvent('estate-luxe:notification-read-failed', {
+                detail: { notificationId: notification.id },
+              }));
             } finally {
               this.notificationActionInProgress = null;
             }
