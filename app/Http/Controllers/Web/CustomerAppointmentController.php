@@ -14,6 +14,7 @@ use App\Services\AppointmentService;
 use App\Support\CustomerRole;
 use App\Support\ReCaptcha;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -118,6 +119,18 @@ class CustomerAppointmentController extends Controller
                     ? "Viewing request submitted. The property's assigned Agent will review it."
                     : 'Viewing request submitted. An Admin will assign an Agent to the property before it is reviewed.'
             );
+    }
+
+    public function availability(Request $request, string $roleSlug, int $property): JsonResponse
+    {
+        $this->ensureCustomer($request);
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ]);
+
+        return response()->json(
+            $this->appointmentService->getCustomerViewingSlots($property, $validated['date'])
+        );
     }
 
     public function cancel(

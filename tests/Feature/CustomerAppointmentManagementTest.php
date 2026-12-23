@@ -23,6 +23,7 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use App\Services\AppointmentService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -486,6 +487,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ->sole();
 
         $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->status);
+        $this->assertSame(60, $appointment->duration_minutes);
         $this->assertSame($customer->id, $appointment->customer_id);
         $this->assertSame(
             $scheduledAt->timestamp,
@@ -562,12 +564,160 @@ class CustomerAppointmentManagementTest extends TestCase
             ->sole();
 
         $this->assertSame(Appointment::STATUS_REQUESTED, $appointment->status);
+        $this->assertSame(60, $appointment->duration_minutes);
         $this->assertNull($appointment->activeAssignment);
         $this->assertDatabaseCount('appointment_assignments', 0);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $admin->id,
             'type' => 'appointment.requested',
         ]);
+    }
+
+    public function test_customer_availability_disables_past_slots_and_the_assigned_agents_other_property_booking(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $admin->forceFill(['is_active' => true])->save();
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Availability Agent');
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
+        $otherInquiry = $this->createInquiry($otherCustomer, 'Other Viewing Residence');
+        $otherProperty = $otherInquiry->propertyListing->property;
+        $this->assignPropertyAgent($otherInquiry, $agent, $admin);
+        $viewingDate = now()->next(Carbon::MONDAY)->setTime(12, 30);
+        $existingAppointment = Appointment::query()->create([
+            'inquiry_id' => null,
+            'customer_id' => $otherCustomer->id,
+            'property_id' => $otherProperty->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => $viewingDate->copy()->setTime(14, 0),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_CONFIRMED,
+            'created_by' => $otherCustomer->id,
+        ]);
+        $this->travelTo($viewingDate, function () use ($customer, $property, $viewingDate): void {
+            $this->asRole($customer, 'Customer');
+
+            $this->get(route('role.customer-appointments.availability', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+                'date' => $viewingDate->toDateString(),
+            ]))
+                ->assertOk()
+                ->assertJsonCount(8, 'slots')
+                ->assertJsonPath('slots.0.time', '09:00')
+                ->assertJsonPath('slots.0.available', false)
+                ->assertJsonPath('slots.0.reason', 'past')
+                ->assertJsonPath('slots.5.time', '14:00')
+                ->assertJsonPath('slots.5.available', false)
+                ->assertJsonPath('slots.5.reason', 'booked')
+                ->assertJsonPath('slots.5.label', '2:00 PM - 3:00 PM')
+                ->assertJsonPath('slots.7.time', '16:00');
+
+            $this->get(route('role.customer-appointments.availability', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+                'date' => $viewingDate->copy()->next(Carbon::SUNDAY)->toDateString(),
+            ]))
+                ->assertOk()
+                ->assertJsonCount(0, 'slots')
+                ->assertJsonPath(
+                    'message',
+                    'Viewing appointments are available Monday through Saturday.'
+                );
+        });
+    }
+
+    public function test_customer_availability_blocks_existing_appointments_when_property_has_no_active_agent(): void
+    {
+        $customer = $this->createUserWithRole('Customer');
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $viewingDate = now()->next(Carbon::MONDAY)->setTime(8, 0);
+        $this->createAppointment($inquiry, [
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => $viewingDate->copy()->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_CONFIRMED,
+        ]);
+
+        $this->travelTo($viewingDate, function () use ($customer, $property, $viewingDate): void {
+            $this->asRole($customer, 'Customer');
+
+            $this->get(route('role.customer-appointments.availability', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+                'date' => $viewingDate->toDateString(),
+            ]))
+                ->assertOk()
+                ->assertJsonPath('slots.0.available', true)
+                ->assertJsonPath('slots.1.time', '10:00')
+                ->assertJsonPath('slots.1.available', false)
+                ->assertJsonPath('slots.1.reason', 'booked');
+        });
+    }
+
+    public function test_customer_booking_rechecks_conflicts_and_keeps_viewing_duration_at_sixty_minutes(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $admin->forceFill(['is_active' => true])->save();
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Booking Agent');
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $this->assignPropertyAgent($inquiry, $agent, $admin);
+        $otherInquiry = $this->createInquiry($otherCustomer, 'Agent Schedule Residence');
+        $otherProperty = $otherInquiry->propertyListing->property;
+        $this->assignPropertyAgent($otherInquiry, $agent, $admin);
+        $viewingDate = now()->next(Carbon::MONDAY)->setTime(8, 0);
+        $existingAppointment = Appointment::query()->create([
+            'inquiry_id' => null,
+            'customer_id' => $otherCustomer->id,
+            'property_id' => $otherProperty->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => $viewingDate->copy()->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_CONFIRMED,
+            'created_by' => $otherCustomer->id,
+        ]);
+        $this->travelTo($viewingDate, function () use ($customer, $property, $viewingDate): void {
+            $this->from(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+                ->actingAs($customer)
+                ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                    'property_id' => $property->id,
+                    'preferred_date' => $viewingDate->toDateString(),
+                    'preferred_time' => '10:00',
+                    'location' => 'At agency office',
+                    'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
+                ])
+                ->assertSessionHasErrors('preferred_time');
+
+            $this->from(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+                ->actingAs($customer)
+                ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                    'property_id' => $property->id,
+                    'preferred_date' => $viewingDate->toDateString(),
+                    'preferred_time' => '11:00',
+                    'location' => 'At agency office',
+                    'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
+                ])
+                ->assertRedirect(route('role.customer-appointments.index', ['roleSlug' => 'customer']));
+        });
+
+        $appointment = Appointment::query()
+            ->where('customer_id', $customer->id)
+            ->where('property_id', $property->id)
+            ->sole();
+        $this->assertSame(60, $appointment->duration_minutes);
     }
 
     public function test_standalone_viewing_request_is_blocked_for_each_active_appointment_status(): void

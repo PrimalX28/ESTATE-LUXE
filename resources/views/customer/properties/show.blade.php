@@ -1487,6 +1487,65 @@
             box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
         }
 
+        .customer-property .cpd-viewing-slot-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+
+        .customer-property .cpd-viewing-slot {
+            min-width: 0;
+            min-height: 3.1rem;
+            border: 1px solid #E7E1D7;
+            border-radius: 0.75rem;
+            background: #FFFFFF;
+            color: #172033;
+            cursor: pointer;
+            font-size: 0.76rem;
+            font-weight: 700;
+            line-height: 1.25;
+            padding: 0.55rem 0.4rem;
+            text-align: center;
+            transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+
+        .customer-property .cpd-viewing-slot:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: #B9965C;
+            background: #FAF6EE;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+        }
+
+        .customer-property .cpd-viewing-slot[aria-pressed="true"] {
+            border-color: #172033;
+            background: #172033;
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.2);
+            color: #FFFFFF;
+        }
+
+        .customer-property .cpd-viewing-slot:disabled {
+            border-color: #E7E5E1;
+            background: #F5F4F1;
+            color: #98958E;
+            cursor: not-allowed;
+        }
+
+        .customer-property .cpd-viewing-slot:focus-visible {
+            outline: 3px solid rgba(198, 161, 91, 0.55);
+            outline-offset: 2px;
+        }
+
+        .customer-property .cpd-viewing-slot-status {
+            margin: 0.55rem 0 0;
+            color: #79756E;
+            font-size: 0.75rem;
+            line-height: 1.45;
+        }
+
+        .customer-property .cpd-viewing-slot-status.is-error {
+            color: #B4233B;
+        }
+
         .customer-property .cpd-viewing-modal textarea.cpd-inquiry-control {
             min-height: 7.5rem;
             resize: vertical;
@@ -1554,6 +1613,18 @@
                 position: static;
             }
 
+        }
+
+        @media (max-width: 479px) {
+            .customer-property .cpd-viewing-slot-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .customer-property .cpd-viewing-slot {
+                transition: none;
+            }
         }
 
         @media (max-width: 640px) {
@@ -2201,6 +2272,7 @@
                 <form
                     method="POST"
                     data-recaptcha-action="customer_appointment"
+                    data-availability-url="{{ route('role.customer-appointments.availability', ['roleSlug' => request()->route('roleSlug'), 'property' => $property['id']]) }}"
                     action="{{ route('role.customer-appointments.store', ['roleSlug' => request()->route('roleSlug')]) }}"
                     class="cpd-inquiry-form cpd-viewing-form"
                 >
@@ -2243,16 +2315,21 @@
                     </div>
 
                     <div>
-                        <label for="viewing-preferred-time" class="cpd-inquiry-label">Preferred time</label>
+                        <label id="viewing-preferred-time-label" class="cpd-inquiry-label">Available viewing times (60 minutes)</label>
                         <input
                             id="viewing-preferred-time"
-                            type="time"
+                            type="hidden"
                             name="preferred_time"
-                            value="{{ old('preferred_time') }}"
-                            required
-                            class="cpd-inquiry-control"
-                            @error('preferred_time') aria-invalid="true" aria-describedby="viewing-preferred-time-error" @enderror
+                            value=""
                         >
+                        <div
+                            id="viewing-time-slots"
+                            class="cpd-viewing-slot-grid"
+                            role="group"
+                            aria-labelledby="viewing-preferred-time-label"
+                            aria-describedby="viewing-slot-status"
+                        ></div>
+                        <p id="viewing-slot-status" class="cpd-viewing-slot-status" role="status" aria-live="polite">Choose a date to see available one-hour appointments.</p>
                         @error('preferred_time')
                             <p id="viewing-preferred-time-error" class="cpd-inquiry-error">{{ $message }}</p>
                         @enderror
@@ -2340,6 +2417,138 @@
             @if ($showViewingModal && (($activeRole ?? null)?->name === \App\Support\CustomerRole::NAME))
                 openModal('property-viewing-modal');
             @endif
+
+            const viewingForm = document.querySelector('.cpd-viewing-form');
+            const viewingDate = document.getElementById('viewing-preferred-date');
+            const viewingTime = document.getElementById('viewing-preferred-time');
+            const viewingSlots = document.getElementById('viewing-time-slots');
+            const viewingSlotStatus = document.getElementById('viewing-slot-status');
+
+            if (viewingForm && viewingDate && viewingTime && viewingSlots && viewingSlotStatus) {
+                let availabilityRequest = 0;
+                let preferredTimeToRestore = @json(old('preferred_time', ''));
+
+                const setSlotStatus = (text, isError = false) => {
+                    viewingSlotStatus.textContent = text;
+                    viewingSlotStatus.classList.toggle('is-error', isError);
+                    viewingSlotStatus.setAttribute('role', isError ? 'alert' : 'status');
+                };
+
+                const loadViewingSlots = async () => {
+                    const requestId = ++availabilityRequest;
+                    const date = viewingDate.value;
+                    viewingTime.value = '';
+                    viewingSlots.replaceChildren();
+                    viewingSlots.setAttribute('aria-busy', 'false');
+                    viewingSlotStatus.classList.remove('is-error');
+
+                    if (!date) {
+                        setSlotStatus('Choose a date to see available one-hour appointments.');
+                        return;
+                    }
+
+                    viewingSlots.setAttribute('aria-busy', 'true');
+                    setSlotStatus('Checking appointment availability...');
+
+                    try {
+                        const url = new URL(viewingForm.dataset.availabilityUrl, window.location.origin);
+                        url.searchParams.set('date', date);
+
+                        const response = await fetch(url, {
+                            credentials: 'same-origin',
+                            headers: { Accept: 'application/json' },
+                        });
+                        if (!response.ok) {
+                            throw new Error(`Availability request failed with status ${response.status}.`);
+                        }
+
+                        const result = await response.json();
+                        if (!result || !Array.isArray(result.slots)) {
+                            throw new Error('Availability response did not contain time slots.');
+                        }
+                        if (requestId !== availabilityRequest) return;
+
+                        const restoreTime = preferredTimeToRestore;
+                        preferredTimeToRestore = '';
+
+                        result.slots.forEach((slot) => {
+                            if (
+                                !slot
+                                || typeof slot.time !== 'string'
+                                || typeof slot.label !== 'string'
+                                || typeof slot.available !== 'boolean'
+                            ) {
+                                throw new Error('Availability response contained an invalid time slot.');
+                            }
+
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'cpd-viewing-slot';
+                            button.textContent = slot.label;
+                            button.dataset.time = slot.time;
+                            button.disabled = !slot.available;
+                            button.setAttribute('aria-pressed', 'false');
+
+                            if (!slot.available) {
+                                const unavailableReason = slot.reason === 'past'
+                                    ? 'This time has already passed.'
+                                    : 'This time is already booked.';
+                                button.setAttribute('aria-label', `${slot.label}. ${unavailableReason}`);
+                                button.title = unavailableReason;
+                            }
+
+                            button.addEventListener('click', () => {
+                                viewingTime.value = slot.time;
+                                viewingSlots.querySelectorAll('.cpd-viewing-slot').forEach((candidate) => {
+                                    candidate.setAttribute('aria-pressed', String(candidate === button));
+                                });
+                                setSlotStatus(`Selected ${slot.label}. Each viewing is 60 minutes.`);
+                            });
+
+                            viewingSlots.append(button);
+                            if (slot.available && slot.time === restoreTime) {
+                                button.click();
+                            }
+                        });
+
+                        if (!viewingTime.value) {
+                            setSlotStatus(
+                                result.message
+                                    || 'Choose an available one-hour viewing time.'
+                            );
+                        }
+                    } catch (error) {
+                        if (requestId !== availabilityRequest) return;
+
+                        console.error('Could not load customer viewing availability.', error);
+                        preferredTimeToRestore = '';
+                        viewingTime.value = '';
+                        viewingSlots.replaceChildren();
+                        setSlotStatus('Could not load available times. Please choose another date or try again.', true);
+                    } finally {
+                        if (requestId === availabilityRequest) {
+                            viewingSlots.setAttribute('aria-busy', 'false');
+                        }
+                    }
+                };
+
+                viewingDate.addEventListener('change', () => {
+                    preferredTimeToRestore = '';
+                    loadViewingSlots();
+                });
+
+                viewingForm.addEventListener('submit', (event) => {
+                    if (viewingTime.value) return;
+
+                    event.preventDefault();
+                    setSlotStatus('Select an available one-hour time slot before submitting.', true);
+                    (viewingSlots.querySelector('button:not(:disabled)') || viewingDate).focus();
+                });
+
+                if (viewingDate.value) {
+                    loadViewingSlots();
+                }
+            }
 
             document.querySelectorAll('[data-about-toggle]').forEach((button) => {
                 button.addEventListener('click', () => {

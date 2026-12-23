@@ -580,19 +580,41 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         $this->scopeAssignedToAgent($appointments, $agentId);
         $appointments = $appointments->get(['id', 'scheduled_at', 'duration_minutes']);
 
-        return $appointments->contains(function (Appointment $appointment) use (
-            $requestedStart,
-            $durationMinutes
-        ): bool {
-            return $appointment->scheduled_at !== null
-                && $appointment->duration_minutes !== null
-                && $this->schedulesOverlap(
-                    $requestedStart,
-                    $durationMinutes,
-                    CarbonImmutable::instance($appointment->scheduled_at),
-                    (int) $appointment->duration_minutes
-                );
-        });
+        return $this->scheduleOverlapsAny($appointments, $requestedStart, $durationMinutes);
+    }
+
+    public function hasPropertyScheduleConflict(
+        int $propertyId,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeAppointmentId = null
+    ): bool {
+        $requestedStart = CarbonImmutable::instance($scheduledAt);
+        $requestedEnd = $requestedStart->addMinutes($durationMinutes);
+
+        $appointments = Appointment::query()
+            ->where(static function (Builder $appointments) use ($propertyId): void {
+                $appointments
+                    ->where('property_id', $propertyId)
+                    ->orWhereHas(
+                        'inquiry.propertyListing',
+                        static fn (Builder $listings): Builder => $listings->where(
+                            'property_id',
+                            $propertyId
+                        )
+                    );
+            })
+            ->when(
+                $excludeAppointmentId !== null,
+                static fn (Builder $query): Builder => $query->whereKeyNot($excludeAppointmentId)
+            )
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<', $requestedEnd)
+            ->lockForUpdate()
+            ->get(['id', 'scheduled_at', 'duration_minutes']);
+
+        return $this->scheduleOverlapsAny($appointments, $requestedStart, $durationMinutes);
     }
 
     public function hasScheduleConflictsForAppointments(
@@ -681,6 +703,26 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->whereKey($agentId)
             ->lockForUpdate()
             ->firstOrFail();
+    }
+
+    private function scheduleOverlapsAny(
+        Collection $appointments,
+        CarbonImmutable $requestedStart,
+        int $durationMinutes
+    ): bool {
+        return $appointments->contains(function (Appointment $appointment) use (
+            $requestedStart,
+            $durationMinutes
+        ): bool {
+            return $appointment->scheduled_at !== null
+                && $appointment->duration_minutes !== null
+                && $this->schedulesOverlap(
+                    $requestedStart,
+                    $durationMinutes,
+                    CarbonImmutable::instance($appointment->scheduled_at),
+                    (int) $appointment->duration_minutes
+                );
+        });
     }
 
     private function schedulesOverlap(

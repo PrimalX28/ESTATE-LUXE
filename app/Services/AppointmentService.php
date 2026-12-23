@@ -21,6 +21,12 @@ use Illuminate\Validation\ValidationException;
 
 class AppointmentService
 {
+    private const CUSTOMER_VIEWING_START_HOUR = 9;
+
+    private const CUSTOMER_VIEWING_END_HOUR = 17;
+
+    private const CUSTOMER_VIEWING_DURATION_MINUTES = 60;
+
     protected AppointmentRepositoryInterface $appointmentRepository;
 
     protected AppNotificationService $appNotificationService;
@@ -1662,6 +1668,73 @@ class AppointmentService
     }
 
     /**
+     * @return array{
+     *     slots: list<array{time: string, label: string, available: bool, reason: string|null}>,
+     *     message: string|null
+     * }
+     */
+    public function getCustomerViewingSlots(int $propertyId, string $date): array
+    {
+        $property = $this->propertyRepository->findPubliclyEligibleProperty($propertyId);
+        abort_if($property === null, 404);
+
+        $day = Carbon::parse($date)->startOfDay();
+        if ($day->isSunday()) {
+            return [
+                'slots' => [],
+                'message' => 'Viewing appointments are available Monday through Saturday.',
+            ];
+        }
+
+        $propertyAssignment = $this->appointmentRepository
+            ->findCurrentPropertyAssignmentForProperty($propertyId);
+        $agent = $propertyAssignment === null
+            ? null
+            : $this->appointmentRepository->findActiveAgentForAppointment(
+                (int) $propertyAssignment->agent_id
+            );
+        $slots = [];
+
+        for ($hour = self::CUSTOMER_VIEWING_START_HOUR; $hour < self::CUSTOMER_VIEWING_END_HOUR; $hour++) {
+            $scheduledAt = $day->copy()->setTime($hour, 0);
+            $reason = null;
+
+            if (! $scheduledAt->isFuture()) {
+                $reason = 'past';
+            } elseif ($agent !== null && $this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $scheduledAt,
+                self::CUSTOMER_VIEWING_DURATION_MINUTES
+            )) {
+                $reason = 'booked';
+            } elseif ($agent === null && $this->appointmentRepository->hasPropertyScheduleConflict(
+                $propertyId,
+                $scheduledAt,
+                self::CUSTOMER_VIEWING_DURATION_MINUTES
+            )) {
+                $reason = 'booked';
+            }
+
+            $slots[] = [
+                'time' => $scheduledAt->format('H:i'),
+                'label' => $scheduledAt->format('g:i A').' - '
+                    .$scheduledAt->copy()
+                        ->addMinutes(self::CUSTOMER_VIEWING_DURATION_MINUTES)
+                        ->format('g:i A'),
+                'available' => $reason === null,
+                'reason' => $reason,
+            ];
+        }
+
+        return [
+            'slots' => $slots,
+            'message' => collect($slots)->contains(
+                static fn (array $slot): bool => $slot['available']
+            ) ? null : 'No available time slots for this date. Please choose another date.',
+        ];
+    }
+
+    /**
      * Create a standalone property-viewing request and assign the property's
      * current active Agent when available. Inquiries remain a separate contact
      * channel and are not required to request a viewing.
@@ -1695,6 +1768,23 @@ class AppointmentService
             ]);
         }
 
+        if ($scheduledAt->isSunday()) {
+            throw ValidationException::withMessages([
+                'preferred_date' => 'Choose a viewing date from Monday through Saturday.',
+            ]);
+        }
+
+        if (
+            $scheduledAt->minute !== 0
+            || $scheduledAt->second !== 0
+            || $scheduledAt->hour < self::CUSTOMER_VIEWING_START_HOUR
+            || $scheduledAt->hour >= self::CUSTOMER_VIEWING_END_HOUR
+        ) {
+            throw ValidationException::withMessages([
+                'preferred_time' => 'Choose an available one-hour time slot between 9:00 AM and 4:00 PM.',
+            ]);
+        }
+
         return DB::transaction(function () use ($customer, $property, $scheduledAt, $data): Appointment {
             $propertyAssignment = $this->appointmentRepository
                 ->findCurrentPropertyAssignmentForProperty((int) $property->getKey());
@@ -1713,6 +1803,25 @@ class AppointmentService
                 : $this->appointmentRepository->findActiveAgentForAppointment(
                     (int) $propertyAssignment->agent_id
                 );
+
+            $hasScheduleConflict = $agent !== null
+                ? $this->appointmentRepository->hasScheduleConflict(
+                    (int) $agent->getKey(),
+                    $scheduledAt,
+                    self::CUSTOMER_VIEWING_DURATION_MINUTES
+                )
+                : $this->appointmentRepository->hasPropertyScheduleConflict(
+                    (int) $property->getKey(),
+                    $scheduledAt,
+                    self::CUSTOMER_VIEWING_DURATION_MINUTES
+                );
+
+            if ($hasScheduleConflict) {
+                throw ValidationException::withMessages([
+                    'preferred_time' => 'That time slot is no longer available. Please choose another time.',
+                ]);
+            }
+
             $customerMessage = trim((string) ($data['customer_message'] ?? ''));
 
             $appointment = $this->appointmentRepository->createAppointment([
@@ -1721,7 +1830,7 @@ class AppointmentService
                 'property_id' => (int) $property->getKey(),
                 'appointment_type' => 'property_viewing',
                 'scheduled_at' => $scheduledAt,
-                'duration_minutes' => 60,
+                'duration_minutes' => self::CUSTOMER_VIEWING_DURATION_MINUTES,
                 'status' => Appointment::STATUS_REQUESTED,
                 'location' => $data['location'],
                 'notes' => null,

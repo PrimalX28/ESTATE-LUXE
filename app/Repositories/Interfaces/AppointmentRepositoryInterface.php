@@ -119,6 +119,13 @@ interface AppointmentRepositoryInterface
         ?int $excludeAppointmentId = null
     ): bool;
 
+    public function hasPropertyScheduleConflict(
+        int $propertyId,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeAppointmentId = null
+    ): bool;
+
     public function hasScheduleConflictsForAppointments(
         int $agentId,
         Collection $appointments

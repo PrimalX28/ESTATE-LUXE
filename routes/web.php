@@ -270,6 +270,13 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::prefix('customer-appointments')
             ->name('customer-appointments.')
             ->group(function () {
+                Route::get('/availability/{property}', [
+                    CustomerAppointmentController::class,
+                    'availability',
+                ])
+                    ->whereNumber('property')
+                    ->name('availability');
+
                 Route::post('/', [CustomerAppointmentController::class, 'storeViewingRequest'])
                     ->name('store');
 
