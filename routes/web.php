@@ -356,6 +356,14 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])
             ->name('agent-appointments.index');
 
+        Route::get('/agent-appointments/inquiries/{inquiry}/availability', [
+            AgentAppointmentController::class,
+            'availability',
+        ])
+            ->whereNumber('inquiry')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.inquiries.availability');
+
         Route::get('/agent-appointments/inquiries/{inquiry}/create', [
             AgentAppointmentController::class,
             'createFromInquiry',

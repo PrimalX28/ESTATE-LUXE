@@ -40,7 +40,7 @@ class StoreAgentInquiryAppointmentRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
-                'max:2147483647',
+                'max:480',
             ],
             'location' => [
                 'required',
@@ -55,6 +55,7 @@ class StoreAgentInquiryAppointmentRequest extends FormRequest
     {
         return [
             'scheduled_at.after' => 'The appointment must be scheduled for a future date and time.',
+            'duration_minutes.max' => 'The appointment duration cannot exceed 480 minutes.',
             'location.in' => 'Choose At property location or At agency office.',
         ];
     }

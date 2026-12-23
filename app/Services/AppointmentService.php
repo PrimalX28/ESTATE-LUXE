@@ -21,9 +21,9 @@ use Illuminate\Validation\ValidationException;
 
 class AppointmentService
 {
-    private const CUSTOMER_VIEWING_START_HOUR = 9;
+    private const APPOINTMENT_START_HOUR = 9;
 
-    private const CUSTOMER_VIEWING_END_HOUR = 17;
+    private const APPOINTMENT_END_HOUR = 17;
 
     private const CUSTOMER_VIEWING_DURATION_MINUTES = 60;
 
@@ -1600,6 +1600,12 @@ class AppointmentService
             }
 
             $durationMinutes = (int) $data['duration_minutes'];
+            if (! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)) {
+                throw ValidationException::withMessages([
+                    'scheduled_at' => 'Choose an hourly appointment slot from Monday through Saturday that ends by 5:00 PM.',
+                ]);
+            }
+
             if ($this->appointmentRepository->hasScheduleConflict(
                 (int) $agent->getKey(),
                 $scheduledAt,
@@ -1673,6 +1679,63 @@ class AppointmentService
      *     message: string|null
      * }
      */
+    public function getAgentAppointmentSlots(
+        User $agent,
+        int $inquiryId,
+        string $date,
+        int $durationMinutes
+    ): array {
+        $this->getAgentAppointmentCreateInquiry($agent, $inquiryId);
+
+        $day = Carbon::parse($date)->startOfDay();
+        if ($day->isSunday()) {
+            return [
+                'slots' => [],
+                'message' => 'Appointment slots are available Monday through Saturday.',
+            ];
+        }
+
+        $slots = [];
+        for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
+            $scheduledAt = $day->copy()->setTime($hour, 0);
+            if (! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)) {
+                continue;
+            }
+
+            $reason = null;
+            if (! $scheduledAt->isFuture()) {
+                $reason = 'past';
+            } elseif ($this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $scheduledAt,
+                $durationMinutes
+            )) {
+                $reason = 'booked';
+            }
+
+            $slots[] = [
+                'time' => $scheduledAt->format('H:i'),
+                'label' => $scheduledAt->format('g:i A').' - '
+                    .$scheduledAt->copy()->addMinutes($durationMinutes)->format('g:i A'),
+                'available' => $reason === null,
+                'reason' => $reason,
+            ];
+        }
+
+        return [
+            'slots' => $slots,
+            'message' => collect($slots)->contains(
+                static fn (array $slot): bool => $slot['available']
+            ) ? null : 'No available time slots for this date and duration. Choose another date or duration.',
+        ];
+    }
+
+    /**
+     * @return array{
+     *     slots: list<array{time: string, label: string, available: bool, reason: string|null}>,
+     *     message: string|null
+     * }
+     */
     public function getCustomerViewingSlots(int $propertyId, string $date): array
     {
         $property = $this->propertyRepository->findPubliclyEligibleProperty($propertyId);
@@ -1695,7 +1758,7 @@ class AppointmentService
             );
         $slots = [];
 
-        for ($hour = self::CUSTOMER_VIEWING_START_HOUR; $hour < self::CUSTOMER_VIEWING_END_HOUR; $hour++) {
+        for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
             $scheduledAt = $day->copy()->setTime($hour, 0);
             $reason = null;
 
@@ -1777,8 +1840,8 @@ class AppointmentService
         if (
             $scheduledAt->minute !== 0
             || $scheduledAt->second !== 0
-            || $scheduledAt->hour < self::CUSTOMER_VIEWING_START_HOUR
-            || $scheduledAt->hour >= self::CUSTOMER_VIEWING_END_HOUR
+            || $scheduledAt->hour < self::APPOINTMENT_START_HOUR
+            || $scheduledAt->hour >= self::APPOINTMENT_END_HOUR
         ) {
             throw ValidationException::withMessages([
                 'preferred_time' => 'Choose an available one-hour time slot between 9:00 AM and 4:00 PM.',
@@ -2336,6 +2399,28 @@ class AppointmentService
                 (int) $appointment->getKey()
             );
         });
+    }
+
+    private function isValidAgentAppointmentSlot(Carbon $scheduledAt, int $durationMinutes): bool
+    {
+        if (
+            $durationMinutes < 1
+            || $scheduledAt->isSunday()
+            || $scheduledAt->minute !== 0
+            || $scheduledAt->second !== 0
+            || $scheduledAt->hour < self::APPOINTMENT_START_HOUR
+            || $scheduledAt->hour >= self::APPOINTMENT_END_HOUR
+        ) {
+            return false;
+        }
+
+        $endOfBusinessDay = $scheduledAt->copy()
+            ->startOfDay()
+            ->setTime(self::APPOINTMENT_END_HOUR, 0);
+
+        return $scheduledAt->copy()
+            ->addMinutes($durationMinutes)
+            ->lessThanOrEqualTo($endOfBusinessDay);
     }
 
     private function notifyActiveAdminsOfUnassignedAppointmentRequest(Appointment $appointment): void

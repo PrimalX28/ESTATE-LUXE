@@ -7,6 +7,8 @@
     @php
         $property = $inquiry->propertyListing?->property;
         $propertyAddress = $property?->address?->address_line;
+        $oldScheduledAt = (string) old('scheduled_at', '');
+        $oldAppointmentDate = substr($oldScheduledAt, 0, 10);
     @endphp
 
     <div class="mx-auto max-w-4xl space-y-6 text-[#0F172A]">
@@ -38,7 +40,12 @@
                 <p class="mt-1 text-xs text-slate-500">The appointment will be assigned to you, and the customer will be notified.</p>
             </div>
 
-            <form method="POST" action="{{ route('role.agent-appointments.inquiries.store', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry->id]) }}">
+            <form
+                id="agent-appointment-form"
+                method="POST"
+                data-availability-url="{{ route('role.agent-appointments.inquiries.availability', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry->id]) }}"
+                action="{{ route('role.agent-appointments.inquiries.store', ['roleSlug' => $roleSlug, 'inquiry' => $inquiry->id]) }}"
+            >
                 @csrf
                 <div class="space-y-5 p-5 sm:p-6">
                     <dl class="grid gap-4 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-4 sm:grid-cols-2">
@@ -60,19 +67,38 @@
                     </dl>
 
                     <div>
-                        <label for="appointment-scheduled-at" class="mb-1.5 block text-xs font-semibold text-slate-700">Date and time <span class="text-rose-500">*</span></label>
+                        <label for="appointment-date" class="mb-1.5 block text-xs font-semibold text-slate-700">Appointment date <span class="text-rose-500">*</span></label>
+                        <input
+                            id="appointment-date"
+                            type="date"
+                            min="{{ now()->toDateString() }}"
+                            value="{{ $oldAppointmentDate }}"
+                            required
+                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                            @error('scheduled_at') aria-invalid="true" aria-describedby="appointment-slot-status" @enderror
+                        >
+                    </div>
+
+                    <div>
+                        <p id="appointment-times-label" class="mb-1.5 block text-xs font-semibold text-slate-700">Available appointment times <span class="text-rose-500">*</span></p>
                         <input
                             id="appointment-scheduled-at"
                             name="scheduled_at"
-                            type="datetime-local"
-                            min="{{ now()->format('Y-m-d\TH:i') }}"
-                            value="{{ old('scheduled_at') }}"
-                            required
-                            class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                            type="hidden"
+                            value="{{ $oldScheduledAt }}"
                         >
+                        <div
+                            id="appointment-time-slots"
+                            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                            role="group"
+                            aria-labelledby="appointment-times-label"
+                            aria-describedby="appointment-slot-status"
+                        ></div>
+                        <p id="appointment-slot-status" class="mt-2 text-xs text-slate-500" role="status" aria-live="polite">Choose a date to see available appointment times.</p>
                         @error('scheduled_at')
                             <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                         @enderror
+                        <p class="mt-1.5 text-xs text-slate-500">Appointments run Monday–Saturday, 9:00 AM–5:00 PM. Slots update to fit the selected duration.</p>
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -83,10 +109,12 @@
                                 name="duration_minutes"
                                 type="number"
                                 min="1"
+                                max="480"
                                 value="{{ old('duration_minutes', 60) }}"
                                 required
                                 class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                             >
+                            <p class="mt-1.5 text-xs text-slate-500">Choose a duration up to 480 minutes; available times update when it changes.</p>
                             @error('duration_minutes')
                                 <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
                             @enderror
@@ -135,4 +163,157 @@
             </form>
         </section>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            const form = document.getElementById('agent-appointment-form');
+            const dateInput = document.getElementById('appointment-date');
+            const scheduledAtInput = document.getElementById('appointment-scheduled-at');
+            const durationInput = document.getElementById('appointment-duration');
+            const slotsElement = document.getElementById('appointment-time-slots');
+            const statusElement = document.getElementById('appointment-slot-status');
+
+            if (!form || !dateInput || !scheduledAtInput || !durationInput || !slotsElement || !statusElement) {
+                return;
+            }
+
+            let requestId = 0;
+            let scheduledAtToRestore = @json($oldScheduledAt);
+
+            const setStatus = (message, isError = false) => {
+                statusElement.textContent = message;
+                statusElement.classList.toggle('text-rose-700', isError);
+                statusElement.classList.toggle('text-slate-500', !isError);
+                statusElement.setAttribute('role', isError ? 'alert' : 'status');
+            };
+
+            const loadSlots = async () => {
+                const currentRequestId = ++requestId;
+                const date = dateInput.value;
+                const duration = Number(durationInput.value);
+                scheduledAtInput.value = '';
+                slotsElement.replaceChildren();
+                slotsElement.setAttribute('aria-busy', 'false');
+
+                if (!date) {
+                    setStatus('Choose a date to see available appointment times.');
+                    return;
+                }
+
+                if (!Number.isInteger(duration) || duration < 1 || duration > 480) {
+                    setStatus('Enter a duration between 1 and 480 minutes.', true);
+                    return;
+                }
+
+                slotsElement.setAttribute('aria-busy', 'true');
+                setStatus('Checking appointment availability...');
+
+                try {
+                    const url = new URL(form.dataset.availabilityUrl, window.location.origin);
+                    url.searchParams.set('date', date);
+                    url.searchParams.set('duration_minutes', String(duration));
+
+                    const response = await fetch(url, {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) {
+                        throw new Error(`Availability request failed with status ${response.status}.`);
+                    }
+
+                    const result = await response.json();
+                    if (!result || !Array.isArray(result.slots)) {
+                        throw new Error('Availability response did not contain time slots.');
+                    }
+                    if (currentRequestId !== requestId) return;
+
+                    const restoreTime = scheduledAtToRestore.startsWith(`${date}T`)
+                        ? scheduledAtToRestore.slice(11, 16)
+                        : '';
+                    scheduledAtToRestore = '';
+
+                    result.slots.forEach((slot) => {
+                        if (
+                            !slot
+                            || typeof slot.time !== 'string'
+                            || typeof slot.label !== 'string'
+                            || typeof slot.available !== 'boolean'
+                        ) {
+                            throw new Error('Availability response contained an invalid time slot.');
+                        }
+
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        const stateClassName = slot.available
+                            ? 'cursor-pointer border-[#E2E8F0] bg-white text-[#0F172A] hover:-translate-y-0.5 hover:border-[#C6A15B] hover:bg-amber-50 hover:shadow-sm'
+                            : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60';
+                        button.className = `min-h-12 rounded-lg border px-2 py-2 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#C6A15B] ${stateClassName}`;
+                        button.textContent = slot.label;
+                        button.disabled = !slot.available;
+                        button.setAttribute('aria-pressed', 'false');
+
+                        if (!slot.available) {
+                            const unavailableReason = slot.reason === 'past'
+                                ? 'This time has already passed.'
+                                : 'This time conflicts with another appointment.';
+                            button.setAttribute('aria-label', `${slot.label}. ${unavailableReason}`);
+                            button.title = unavailableReason;
+                        }
+
+                        button.addEventListener('click', () => {
+                            scheduledAtInput.value = `${date}T${slot.time}`;
+                            slotsElement.querySelectorAll('button').forEach((candidate) => {
+                                candidate.setAttribute('aria-pressed', String(candidate === button));
+                            });
+                            setStatus(`${slot.label} selected. Duration: ${duration} minutes.`);
+                        });
+
+                        slotsElement.append(button);
+                        if (slot.available && slot.time === restoreTime) {
+                            button.click();
+                        }
+                    });
+
+                    if (!scheduledAtInput.value) {
+                        setStatus(result.message || 'Select an available appointment time.');
+                    }
+                } catch (error) {
+                    if (currentRequestId !== requestId) return;
+
+                    console.error('Could not load agent appointment availability.', error);
+                    scheduledAtToRestore = '';
+                    scheduledAtInput.value = '';
+                    slotsElement.replaceChildren();
+                    setStatus('Could not load available times. Please try again.', true);
+                } finally {
+                    if (currentRequestId === requestId) {
+                        slotsElement.setAttribute('aria-busy', 'false');
+                    }
+                }
+            };
+
+            dateInput.addEventListener('change', () => {
+                scheduledAtToRestore = '';
+                loadSlots();
+            });
+            durationInput.addEventListener('change', () => {
+                scheduledAtToRestore = '';
+                loadSlots();
+            });
+
+            form.addEventListener('submit', (event) => {
+                if (scheduledAtInput.value) return;
+
+                event.preventDefault();
+                setStatus('Select an available appointment time before submitting.', true);
+                (slotsElement.querySelector('button:not(:disabled)') || dateInput).focus();
+            });
+
+            if (dateInput.value) {
+                loadSlots();
+            }
+        })();
+    </script>
 @endsection

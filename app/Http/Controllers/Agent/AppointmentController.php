@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AppointmentService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -80,6 +81,27 @@ class AppointmentController extends Controller
             'inquiry' => $inquiryModel,
             'roleSlug' => $roleSlug,
         ]);
+    }
+
+    public function availability(
+        Request $request,
+        string $roleSlug,
+        int $inquiry
+    ): JsonResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'duration_minutes' => ['required', 'integer', 'min:1', 'max:480'],
+        ]);
+
+        return response()->json(
+            $this->appointmentService->getAgentAppointmentSlots(
+                $agent,
+                $inquiry,
+                $validated['date'],
+                (int) $validated['duration_minutes']
+            )
+        );
     }
 
     public function storeFromInquiry(

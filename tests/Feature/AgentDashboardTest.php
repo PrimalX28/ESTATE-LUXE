@@ -22,6 +22,7 @@ use App\Models\State;
 use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -87,13 +88,15 @@ class AgentDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Appointment Inquiry Residence')
             ->assertSee('Create Appointment')
+            ->assertSee('id="appointment-time-slots"', false)
+            ->assertSee('Available appointment times')
             ->assertDontSee('Appointment type');
 
         $response = $this->post(route('role.agent-appointments.inquiries.store', [
             'roleSlug' => 'agent',
             'inquiry' => $inquiry->id,
         ]), [
-            'scheduled_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            'scheduled_at' => now()->next(Carbon::MONDAY)->setTime(9, 0)->format('Y-m-d\TH:i'),
             'duration_minutes' => 60,
             'location' => 'At agency office',
             'notes' => 'Discuss the property viewing.',
@@ -121,6 +124,71 @@ class AgentDashboardTest extends TestCase
             'agent_id' => $agent->id,
             'unassigned_at' => null,
         ]);
+    }
+
+    public function test_agent_appointment_slots_respect_duration_weekdays_and_existing_schedule(): void
+    {
+        $agent = $this->createAgent('Scheduled Appointment Agent');
+        $customer = User::factory()->create();
+        $inquiry = $this->createInquiry($customer, 'New Appointment Residence');
+        $otherInquiry = $this->createInquiry($customer, 'Existing Appointment Residence');
+        $this->assignInquiry($inquiry, $agent);
+        $this->assignInquiry($otherInquiry, $agent);
+        $existingAppointment = $this->createAppointment($otherInquiry, $agent);
+        $viewingDate = now()->next(Carbon::MONDAY)->setTime(10, 30);
+        $existingAppointment->update([
+            'scheduled_at' => $viewingDate->copy()->setTime(14, 0),
+            'duration_minutes' => 60,
+        ]);
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+
+        $this->travelTo($viewingDate, function () use ($agent, $inquiry, $viewingDate, $roleId): void {
+            $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
+                ->get(route('role.agent-appointments.inquiries.availability', [
+                    'roleSlug' => 'agent',
+                    'inquiry' => $inquiry->id,
+                    'date' => $viewingDate->toDateString(),
+                    'duration_minutes' => 120,
+                ]))
+                ->assertOk()
+                ->assertJsonCount(7, 'slots')
+                ->assertJsonPath('slots.0.time', '09:00')
+                ->assertJsonPath('slots.0.available', false)
+                ->assertJsonPath('slots.0.reason', 'past')
+                ->assertJsonPath('slots.5.time', '14:00')
+                ->assertJsonPath('slots.5.available', false)
+                ->assertJsonPath('slots.5.reason', 'booked')
+                ->assertJsonPath('slots.6.time', '15:00')
+                ->assertJsonPath('slots.6.available', true)
+                ->assertJsonPath('slots.6.label', '3:00 PM - 5:00 PM');
+
+            $this->get(route('role.agent-appointments.inquiries.availability', [
+                'roleSlug' => 'agent',
+                'inquiry' => $inquiry->id,
+                'date' => $viewingDate->copy()->next(Carbon::SUNDAY)->toDateString(),
+                'duration_minutes' => 120,
+            ]))
+                ->assertOk()
+                ->assertJsonCount(0, 'slots');
+
+            $this->post(route('role.agent-appointments.inquiries.store', [
+                'roleSlug' => 'agent',
+                'inquiry' => $inquiry->id,
+            ]), [
+                'scheduled_at' => $viewingDate->copy()->setTime(14, 0)->format('Y-m-d\TH:i'),
+                'duration_minutes' => 60,
+                'location' => 'At agency office',
+            ])->assertSessionHasErrors('scheduled_at');
+
+            $this->post(route('role.agent-appointments.inquiries.store', [
+                'roleSlug' => 'agent',
+                'inquiry' => $inquiry->id,
+            ]), [
+                'scheduled_at' => $viewingDate->copy()->setTime(16, 0)->format('Y-m-d\TH:i'),
+                'duration_minutes' => 120,
+                'location' => 'At agency office',
+            ])->assertSessionHasErrors('scheduled_at');
+        });
     }
 
     public function test_agent_cannot_create_appointment_for_another_agents_inquiry(): void
