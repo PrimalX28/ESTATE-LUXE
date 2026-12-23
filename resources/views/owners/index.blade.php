@@ -44,7 +44,7 @@
                 <p class="mt-1 text-sm text-slate-500">Manage owner contact details and property associations.</p>
             </div>
         </div>
-        <a href="{{ route('role.owners.create') }}" class="btn-primary inline-flex shrink-0 items-center justify-center gap-2 self-start shadow-sm sm:self-auto">
+        <a href="{{ route('role.owners.create') }}" class="btn-primary btn-owner-primary inline-flex shrink-0 items-center justify-center gap-2 self-start shadow-sm sm:self-auto">
             <x-icon name="plus" class="h-4 w-4" />
             Add Owner
         </a>

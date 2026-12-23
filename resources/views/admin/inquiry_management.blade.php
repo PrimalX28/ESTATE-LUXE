@@ -472,10 +472,10 @@
 
         <!-- Slide-Over Panel -->
         <div class="fixed inset-y-0 right-0 max-w-full flex pl-10 sm:pl-16">
-            <div class="w-screen max-w-xl bg-white border-l border-[#E2E8F0] shadow-xl flex flex-col h-full">
+            <div class="w-screen max-w-xl bg-white border-l border-[#E8E2D8] shadow-xl flex flex-col h-full">
 
                 <!-- Drawer Header -->
-                <div class="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-4 bg-white">
+                <div class="px-6 py-4 border-b border-[#E8E2D8] flex items-center justify-between gap-4 bg-gradient-to-b from-[#FFFDF9] to-white">
                     <div>
                         <div class="flex items-center gap-2.5">
                             <span id="drawer-ref" class="text-xs font-semibold tracking-wide uppercase text-[#64748B]">—</span>
@@ -485,7 +485,7 @@
                             Inquiry Details
                         </h2>
                     </div>
-                    <button type="button" onclick="closeDetailsDrawer()" class="p-2 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8F9FA] transition-colors" aria-label="Close panel">
+                    <button type="button" onclick="closeDetailsDrawer()" class="p-2 rounded-lg text-[#64748B] hover:text-[#8A6A32] hover:bg-[#FAF8F4] transition-colors" aria-label="Close panel">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -497,7 +497,7 @@
 
                     @unless ($isAgentInquiryView)
                     <!-- Quick Action Bar -->
-                    <div class="p-3.5 rounded-xl bg-[#F8F9FA] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                    <div class="p-3.5 rounded-xl bg-[#FAF8F4] border border-[#E8E2D8] flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
                             @if ($isAdminInquiryView)
                             <button type="button" id="drawer-assign-btn" onclick="openAssignModalFromDrawer()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium transition-colors">
@@ -512,7 +512,7 @@
                         <!-- Inline Status Update Form -->
                         <div class="flex items-center gap-2">
                             <label for="drawer-status-select" class="text-xs font-medium text-[#64748B]">Status:</label>
-                            <select id="drawer-status-select" onchange="promptStatusChange(this.value)" class="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0F172A]">
+                            <select id="drawer-status-select" onchange="promptStatusChange(this.value)" class="h-8 px-2.5 rounded-lg border border-[#E2DDD4] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#C6A15B] focus:ring-1 focus:ring-[#C6A15B]/20">
                                 <option value="new">New</option>
                                 <option value="contacted">Contacted</option>
                                 <option value="in_progress">In Progress</option>
@@ -526,11 +526,11 @@
                     @endunless
 
                     <!-- Section 1: Customer Information -->
-                    <div class="border border-[#E2E8F0] rounded-xl p-4">
+                    <div class="border border-[#E8E2D8] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Customer Information</h3>
                             @if ($isAdminInquiryView && auth()->user()?->can('manage users'))
-                            <a id="drawer-customer-profile-link" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#C6A15B] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-customer-profile-link" class="hidden text-xs font-medium text-[#725722] hover:text-[#4F3E1F] inline-flex items-center gap-1 transition-colors">
                                 View Customer Profile
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -555,10 +555,10 @@
                     </div>
 
                     <!-- Section 2: Property Information -->
-                    <div class="border border-[#E2E8F0] rounded-xl p-4">
+                    <div class="border border-[#E8E2D8] rounded-xl p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Property Information</h3>
-                            <a id="drawer-property-details-link" href="#" class="hidden text-xs font-medium text-[#0F172A] hover:text-[#C6A15B] inline-flex items-center gap-1 transition-colors">
+                            <a id="drawer-property-details-link" href="#" class="hidden text-xs font-medium text-[#725722] hover:text-[#4F3E1F] inline-flex items-center gap-1 transition-colors">
                                 View Property Details
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -569,13 +569,13 @@
                             <img
                                 id="drawer-property-image"
                                 alt="Property preview"
-                                class="hidden w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100"
+                                class="hidden w-full sm:w-32 h-24 object-cover rounded-lg border border-[#E8E2D8] shrink-0 bg-[#FAF8F4]"
                             >
-                            <div id="drawer-property-image-fallback" class="w-full sm:w-32 h-24 flex items-center justify-center rounded-lg border border-[#E2E8F0] shrink-0 bg-slate-100 text-xs text-[#64748B]">
+                            <div id="drawer-property-image-fallback" class="w-full sm:w-32 h-24 flex items-center justify-center rounded-lg border border-[#E8E2D8] shrink-0 bg-[#FAF8F4] text-xs text-[#64748B]">
                                 No image available
                             </div>
                             <div class="min-w-0 flex-1 space-y-1.5">
-                                <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-[#0F172A]">—</span>
+                                <span id="drawer-property-purpose" class="inline-block px-2 py-0.5 rounded border border-[#EEE6D8] bg-[#FAF8F4] text-[11px] font-medium text-[#725722]">—</span>
                                 <h4 id="drawer-property-title" class="font-heading text-sm font-semibold text-[#0F172A] leading-snug">—</h4>
                                 <p id="drawer-property-location" class="text-xs text-[#64748B] flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
@@ -589,7 +589,7 @@
                     </div>
 
                     <!-- Section 3: Inquiry Information -->
-                    <div class="border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+                    <div class="border border-[#E8E2D8] rounded-xl p-4 space-y-3">
                         <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B]">Inquiry Information</h3>
                         <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                             <div>
@@ -607,13 +607,13 @@
                             </div>
                             @endif
                         </dl>
-                        <div class="pt-2 border-t border-[#E2E8F0]">
+                        <div class="pt-2 border-t border-[#E8E2D8]">
                             <div id="drawer-inquiry-subject-wrap" class="hidden mb-3">
                                 <dt class="text-xs text-[#64748B] mb-1">Subject</dt>
                                 <dd id="drawer-inquiry-subject" class="text-sm font-medium text-[#0F172A]"></dd>
                             </div>
                             <dt class="text-xs text-[#64748B] mb-1.5">Initial Customer Message</dt>
-                            <dd id="drawer-inquiry-message" class="text-sm text-[#0F172A] bg-[#F8F9FA] border border-[#E2E8F0] rounded-lg p-3 leading-relaxed">
+                            <dd id="drawer-inquiry-message" class="text-sm text-[#0F172A] bg-[#FAF8F4] border border-[#E8E2D8] rounded-lg p-3 leading-relaxed">
                                 —
                             </dd>
                             <div class="pt-3 space-y-3">
@@ -635,9 +635,10 @@
                                                 id="drawer-reply-to-customer-btn"
                                                 aria-haspopup="dialog"
                                                 aria-controls="inquiry-customer-reply-modal"
-                                                class="px-3 py-2 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors"
+                                                class="inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E293B]"
                                             >
-                                                Reply to customer
+                                                <x-icon name="mail" class="h-4 w-4 shrink-0" />
+                                                <span>Reply</span>
                                             </button>
                                         </div>
                                         <p
@@ -659,7 +660,7 @@
                                             maxlength="5000"
                                             oninput="clearInquiryMessageError()"
                                             placeholder="Write a reply..."
-                                            class="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F172A] focus:ring-1 focus:ring-[#0F172A] resize-y"
+                                            class="w-full px-3 py-2 rounded-lg border border-[#E2DDD4] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#C6A15B] focus:ring-1 focus:ring-[#C6A15B]/20 resize-y"
                                         ></textarea>
                                         <div class="flex items-center justify-between gap-3">
                                             <p id="drawer-message-error" role="alert" class="hidden text-xs text-[#DC2626]"></p>
@@ -674,9 +675,9 @@
                     </div>
 
                     <!-- Section 4: Inquiry History -->
-                    <div class="border border-[#E2E8F0] rounded-xl p-4">
+                    <div class="border border-[#E8E2D8] rounded-xl p-4">
                         <h3 class="font-heading text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-3.5">Inquiry History</h3>
-                        <ol id="drawer-history-list" class="relative border-l border-[#E2E8F0] ml-2 space-y-4">
+                        <ol id="drawer-history-list" class="relative border-l border-[#E8E2D8] ml-2 space-y-4">
                             <!-- Populated via JS -->
                         </ol>
                     </div>
@@ -684,8 +685,8 @@
                 </div>
 
                 <!-- Drawer Footer -->
-                <div class="px-6 py-3.5 border-t border-[#E2E8F0] bg-[#F8F9FA] flex items-center justify-end">
-                    <button type="button" onclick="closeDetailsDrawer()" class="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-sm font-medium text-[#0F172A] transition-colors">
+                <div class="px-6 py-3.5 border-t border-[#E8E2D8] bg-[#FAF8F4] flex items-center justify-end">
+                    <button type="button" onclick="closeDetailsDrawer()" class="px-4 py-2 rounded-lg border border-[#E8E2D8] bg-white hover:bg-[#FCFAF6] text-sm font-medium text-[#0F172A] transition-colors">
                         Close
                     </button>
                 </div>
@@ -1594,7 +1595,7 @@
                 const bubble = document.createElement('div');
                 bubble.className = isCurrentUser
                     ? 'max-w-[90%] rounded-lg bg-[#0F172A] text-white px-3 py-2 space-y-1'
-                    : 'max-w-[90%] rounded-lg bg-[#F8F9FA] border border-[#E2E8F0] text-[#0F172A] px-3 py-2 space-y-1';
+                    : 'max-w-[90%] rounded-lg bg-[#FAF8F4] border border-[#E8E2D8] text-[#0F172A] px-3 py-2 space-y-1';
 
                 const metadata = document.createElement('div');
                 metadata.className = 'flex items-center justify-between gap-3 text-[11px]';
@@ -1798,7 +1799,7 @@
                 item.className = 'pl-5 relative';
 
                 const marker = document.createElement('span');
-                marker.className = `w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#C6A15B] ring-4 ring-[#C6A15B]/15' : 'bg-slate-300'} absolute -left-[5.5px] top-1.5`;
+                marker.className = `w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#C6A15B] ring-4 ring-[#C6A15B]/15' : 'bg-[#E8E2D8]'} absolute -left-[5.5px] top-1.5`;
 
                 const header = document.createElement('div');
                 header.className = 'flex flex-wrap items-center justify-between gap-1';

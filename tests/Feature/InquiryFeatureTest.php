@@ -117,6 +117,20 @@ class InquiryFeatureTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_agent_inquiry_header_keeps_breadcrumb_but_hides_title_and_description(): void
+    {
+        $agent = $this->createUserWithRole('Agent');
+
+        $response = $this->actingAs($agent)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'agent']))
+            ->assertOk()
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('Agent Workspace')
+            ->assertDontSee('Follow up with customers who have inquiries about your assigned properties.');
+
+        $this->assertStringNotContainsString('>My Inquiries</h1>', $response->getContent());
+    }
+
     public function test_agent_inquiry_summary_shows_contacted_instead_of_in_progress_and_closed(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -171,6 +185,10 @@ class InquiryFeatureTest extends TestCase
         $this->assertStringContainsString('Appointments can be created for New, Assigned, or Contacted inquiries.', $content);
         $this->assertStringContainsString('makeAppointmentButton.href = agentAppointmentCreateUrl.replace(', $content);
         $this->assertStringContainsString('id="drawer-reply-to-customer-btn"', $content);
+        $this->assertStringContainsString('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', $content);
+        $this->assertStringContainsString('>Reply</span>', $content);
+        $this->assertStringContainsString('border-[#E8E2D8]', $content);
+        $this->assertStringContainsString('bg-gradient-to-b from-[#FFFDF9] to-white', $content);
         $this->assertStringNotContainsString('id="drawer-message-history"', $content);
         $this->assertStringNotContainsString('>Conversation</h4>', $content);
         $this->assertStringNotContainsString('Conversation messages are view-only.', $content);

@@ -2,7 +2,6 @@
 @extends('layouts.app')
 
 @section('title', 'Dashboard')
-@section('description', 'A permission-scoped overview of your administration workspace.')
 
 @section('content')
 @if (\App\Support\AdminDashboardAccess::isAdminDashboardRole($activeRole ?? null))

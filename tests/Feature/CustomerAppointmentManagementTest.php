@@ -282,6 +282,7 @@ class CustomerAppointmentManagementTest extends TestCase
             ]))
             ->assertOk()
             ->assertViewIs('customer.appointments.show')
+            ->assertSee('customer-appointment-workspace', false)
             ->assertSeeInOrder([
                 'Current Appointment',
                 'The residence this appointment relates to.',

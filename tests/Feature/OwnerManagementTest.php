@@ -32,12 +32,14 @@ class OwnerManagementTest extends TestCase
                 ->withSession(['active_role_id' => $role->id])
                 ->get(route('role.owners.index', ['roleSlug' => $roleSlug]))
                 ->assertOk()
-                ->assertSee('Owner Management');
+                ->assertSee('Owner Management')
+                ->assertSee('btn-owner-primary', false);
 
             $this->actingAs($user)
                 ->withSession(['active_role_id' => $role->id])
                 ->get(route('role.owners.create', ['roleSlug' => $roleSlug]))
-                ->assertOk();
+                ->assertOk()
+                ->assertSee('btn-owner-primary', false);
 
             $this->actingAs($user)
                 ->withSession(['active_role_id' => $role->id])

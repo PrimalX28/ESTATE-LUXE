@@ -63,6 +63,86 @@
             line-height: 1.6;
         }
 
+        .customer-appointment-workspace .cw-panel {
+            border-color: #E8E2D8;
+            border-radius: 1.1rem;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.055), 0 2px 6px rgba(15, 23, 42, 0.025);
+        }
+
+        .customer-appointment-workspace .cw-panel-head {
+            align-items: center;
+            padding: 1.15rem 1.35rem;
+            border-color: #EEE6D8;
+            background: linear-gradient(180deg, #FFFDF9 0%, #FFFFFF 100%);
+        }
+
+        .customer-appointment-workspace .cw-detail-grid {
+            gap: 1rem 1.25rem;
+            padding: 1.2rem 1.35rem;
+        }
+
+        .customer-appointment-workspace .cw-detail-label {
+            color: #8A7350;
+            font-size: 0.62rem;
+            letter-spacing: 0.14em;
+        }
+
+        .customer-appointment-workspace .cw-detail-value {
+            font-size: 0.88rem;
+        }
+
+        .customer-appointment-workspace .appointment-detail-sections,
+        .customer-appointment-workspace .appointment-detail-section + .appointment-detail-section,
+        .customer-appointment-workspace .appointment-customer-message {
+            border-color: #EEE6D8;
+        }
+
+        .customer-appointment-workspace .appointment-customer-message {
+            background: #FFFDF9;
+        }
+
+        .customer-appointment-workspace .appointment-proposal-card {
+            border-color: #E8E2D8;
+            background: linear-gradient(180deg, #FFFDF9 0%, #FFFFFF 100%);
+        }
+
+        .customer-appointment-workspace .appointment-proposal-date {
+            border-color: #E8E2D8;
+            background: #FFFFFF;
+        }
+
+        .customer-appointment-workspace .appointment-proposal-date-requested {
+            border-color: #D9C69F;
+            background: #FAF8F4;
+        }
+
+        .customer-appointment-workspace .appointment-history-item {
+            border-color: #D9C69F;
+        }
+
+        .customer-appointment-workspace .appointment-reschedule-button {
+            border-color: #E8E2D8;
+            background: #FAF8F4;
+            color: #725722;
+        }
+
+        .customer-appointment-workspace .appointment-reschedule-button:hover {
+            border-color: #D9C69F;
+            background: #F3EBDD;
+            color: #4F3E1F;
+        }
+
+        .customer-appointment-workspace .appointment-reschedule-button:focus-visible {
+            outline: 2px solid rgba(198, 161, 91, 0.6);
+            outline-offset: 2px;
+        }
+
+        .customer-appointment-workspace .appointment-form-control:focus {
+            border-color: #C6A15B;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.17);
+        }
+
         .customer-workspace .cw-button-danger {
             border-color: #FECDD3;
             background: #FFF1F2;
@@ -189,7 +269,7 @@
             || $appointment->status === \App\Models\Appointment::STATUS_CANCELLATION_PENDING;
     @endphp
 
-    <div class="customer-workspace">
+    <div class="customer-workspace customer-appointment-workspace">
         <section class="cw-hero" aria-labelledby="appointment-heading">
             <div>
                 <p class="cw-eyebrow">
@@ -279,8 +359,8 @@
                 </div>
             </div>
 
-            <div class="grid border-t border-slate-100 md:grid-cols-2">
-                <section class="min-w-0" aria-labelledby="appointment-property-heading">
+            <div class="appointment-detail-sections grid border-t border-slate-100 md:grid-cols-2">
+                <section class="appointment-detail-section min-w-0" aria-labelledby="appointment-property-heading">
                     <div class="cw-panel-head">
                         <div>
                             <h3 id="appointment-property-heading" class="cw-panel-title">Property</h3>
@@ -302,7 +382,7 @@
                 </section>
 
                 <section
-                    class="min-w-0 border-t border-slate-100 md:border-l md:border-t-0"
+                    class="appointment-detail-section min-w-0 border-t border-slate-100 md:border-l md:border-t-0"
                     aria-labelledby="appointment-advisor-heading"
                 >
                     <div class="cw-panel-head">
@@ -350,7 +430,7 @@
             </div>
 
             @if ($appointment->customer_message)
-                <div class="border-t border-slate-100 px-5 py-4">
+                <div class="appointment-customer-message border-t border-slate-100 px-5 py-4">
                     <p class="cw-detail-label">Additional message</p>
                     <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $appointment->customer_message }}</p>
                 </div>
@@ -358,7 +438,7 @@
         </div>
 
         @if ($hasAppointmentActions)
-            <div class="grid gap-4 lg:grid-cols-2">
+            <div class="appointment-action-grid grid gap-4 lg:grid-cols-2">
         @endif
 
         @if ($canRequestReschedule)
@@ -372,7 +452,7 @@
                     </div>
                     <button
                         type="button"
-                        class="cw-button shrink-0 whitespace-nowrap"
+                        class="cw-button appointment-reschedule-button shrink-0 whitespace-nowrap"
                         data-appointment-modal-open="appointment-reschedule-modal"
                     >
                         Choose a new time
@@ -422,7 +502,7 @@
                             value="{{ old('appointment_request_form') === 'reschedule' ? old('requested_datetime') : '' }}"
                             min="{{ now()->format('Y-m-d\TH:i') }}"
                             required
-                            class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
                         >
                         <x-input-error :messages="$errors->get('requested_datetime')" class="mt-2" />
                     </div>
@@ -534,7 +614,7 @@
                             rows="4"
                             maxlength="2000"
                             required
-                            class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                            class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
                         >{{ old('appointment_request_form') === 'cancellation' ? old('reason') : '' }}</textarea>
                         @if (old('appointment_request_form') === 'cancellation')
                             <x-input-error :messages="$errors->get('reason')" class="mt-2" />
@@ -628,7 +708,7 @@
                                 default => 'border-slate-200 bg-slate-50 text-slate-700',
                             };
                         @endphp
-                        <article class="rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] p-4 sm:p-5">
+                        <article class="appointment-proposal-card rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] p-4 sm:p-5">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                     @unless ($isCustomerRescheduleRequest)
@@ -665,7 +745,7 @@
 
                             @if ($isCustomerRescheduleRequest)
                                 <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                                    <div class="rounded-lg border border-slate-200 bg-white p-3">
+                                    <div class="appointment-proposal-date rounded-lg border border-slate-200 bg-white p-3">
                                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
                                             Current Appointment Date and Time
                                         </p>
@@ -673,7 +753,7 @@
                                             {{ $appointment->scheduled_at?->format('l, M j, Y \a\t g:i A') ?? 'Not scheduled yet' }}
                                         </p>
                                     </div>
-                                    <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
+                                    <div class="appointment-proposal-date appointment-proposal-date-requested rounded-lg border border-blue-200 bg-blue-50 p-3">
                                         <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">
                                             Requested New Date and Time
                                         </p>
@@ -833,7 +913,7 @@
             </div>
             <div class="space-y-4 p-5">
                 @forelse ($appointment->statusHistories as $history)
-                    <article class="border-l-2 border-[#E2E8F0] pl-4">
+                    <article class="appointment-history-item border-l-2 border-[#E2E8F0] pl-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-sm font-semibold text-[#0F172A]">
                                 {{ $history->previous_status ? \Illuminate\Support\Str::headline($history->previous_status) : 'Initial status' }}

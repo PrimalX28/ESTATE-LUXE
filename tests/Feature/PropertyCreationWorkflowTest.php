@@ -1489,6 +1489,74 @@ class PropertyCreationWorkflowTest extends TestCase
             ->assertDontSee($property->title);
     }
 
+    public function test_admin_and_assigned_agent_property_details_show_images_and_listing_information(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+
+        $propertyType = PropertyType::query()->create([
+            'property_category_id' => $property->category_id,
+            'name' => 'Luxury Residence',
+            'slug' => 'luxury-residence',
+            'is_active' => true,
+        ]);
+        $property->update([
+            'property_type_id' => $propertyType->id,
+            'bedrooms' => 3,
+            'bathrooms' => 2,
+            'land_area' => 1800,
+            'land_area_unit' => 'sqft',
+            'floor_area' => 1450,
+            'floor_area_unit' => 'sqft',
+        ]);
+
+        $feature = Feature::query()->create([
+            'name' => 'Rooftop Garden',
+            'description' => 'Shared rooftop garden.',
+            'is_active' => true,
+        ]);
+        $property->features()->attach($feature);
+        $property->listings()->create([
+            'purpose' => 'sale',
+            'price' => 250000,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('properties.show', ['id' => $property->id]))
+            ->assertOk()
+            ->assertSee('No property photos have been uploaded yet.');
+
+        $image = $this->createStoredPropertyImage($property, $admin, 'property-detail.jpg', true, 0);
+        $imageUrl = route('properties.image', [
+            'id' => $property->id,
+            'media' => $image->id,
+        ]);
+
+        foreach ([[$admin, $adminRole], [$agent, $agentRole]] as [$user, $role]) {
+            $this->actingAs($user)
+                ->withSession(['active_role_id' => $role->id])
+                ->get(route('properties.show', ['id' => $property->id]))
+                ->assertOk()
+                ->assertSee('src="'.$imageUrl.'"', false)
+                ->assertSee('Property Type')
+                ->assertSee('Luxury Residence')
+                ->assertSee('Listing Details')
+                ->assertSee('MMK 250,000')
+                ->assertSee('Rooftop Garden');
+        }
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get($imageUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+    }
+
     public function test_active_agent_can_edit_a_property_with_their_active_assignment(): void
     {
         Storage::fake('private');

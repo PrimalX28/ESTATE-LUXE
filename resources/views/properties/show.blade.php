@@ -13,6 +13,12 @@
             ? ($roleSlugs[$activeRole->id] ?? \App\Support\AdminDashboardAccess::slugFor($activeRole))
             : 'admin';
         $propertiesUrl = route('role.property-management', ['roleSlug' => $roleSlug]);
+        $propertyImages = $property->media;
+        $primaryImage = $propertyImages->firstWhere('is_primary', true) ?? $propertyImages->first();
+        $galleryImages = $primaryImage
+            ? $propertyImages->reject(static fn ($image) => $image->is($primaryImage))->values()
+            : collect();
+        $activeAgent = $property->activeAssignment?->agent;
         $landArea = data_get($property, 'land_area');
         $floorArea = data_get($property, 'floor_area');
         $formatAreaUnit = static fn ($unit): string => match ($unit) {
@@ -25,7 +31,7 @@
         $formatAreaNumber = static fn ($value): string => rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.');
     @endphp
 
-    <section class="mx-auto max-w-4xl space-y-5">
+    <section class="mx-auto max-w-5xl space-y-5">
 
         {{-- Page Heading --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -50,6 +56,39 @@
                     ($status === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700') }}">
                 {{ ucfirst($status) }}
             </span>
+        </div>
+
+        {{-- Property Gallery --}}
+        <div class="surface-card overflow-hidden">
+            @if ($primaryImage)
+                <div class="relative bg-[#FAF8F4]">
+                    <img
+                        src="{{ route('properties.image', ['id' => $property->id, 'media' => $primaryImage->id]) }}"
+                        alt="{{ $primaryImage->alt_text ?: $property->title }}"
+                        class="max-h-[30rem] min-h-64 w-full object-cover"
+                    >
+                    <span class="absolute bottom-3 right-3 rounded-full border border-white/50 bg-[#0F172A]/80 px-3 py-1.5 text-xs font-semibold text-white">
+                        {{ $propertyImages->count() }} {{ \Illuminate\Support\Str::plural('photo', $propertyImages->count()) }}
+                    </span>
+                </div>
+                @if ($galleryImages->isNotEmpty())
+                    <div class="grid grid-cols-3 gap-3 p-4 sm:grid-cols-5">
+                        @foreach ($galleryImages as $image)
+                            <img
+                                src="{{ route('properties.image', ['id' => $property->id, 'media' => $image->id]) }}"
+                                alt="{{ $image->alt_text ?: $property->title.' photo '.($loop->iteration + 1) }}"
+                                loading="lazy"
+                                class="h-20 w-full rounded-lg border border-[#E8E2D8] object-cover sm:h-24"
+                            >
+                        @endforeach
+                    </div>
+                @endif
+            @else
+                <div class="flex min-h-64 flex-col items-center justify-center gap-2 bg-[#FAF8F4] px-6 text-center text-slate-500">
+                    <x-icon name="house" class="h-8 w-8 text-[#A17A35]" />
+                    <p class="text-sm font-medium">No property photos have been uploaded yet.</p>
+                </div>
+            @endif
         </div>
 
         {{-- Property Information --}}
@@ -85,10 +124,28 @@
 
                 <div>
                     <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
+                        Property Type
+                    </dt>
+                    <dd class="mt-1 text-sm text-slate-800">
+                        {{ data_get($property, 'propertyType.name', '—') }}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
                         Owner
                     </dt>
                     <dd class="mt-1 text-sm text-slate-800">
                         {{ data_get($property, 'owner.name', '—') }}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">
+                        Assigned Agent
+                    </dt>
+                    <dd class="mt-1 text-sm text-slate-800">
+                        {{ $activeAgent?->name ?? 'Not assigned' }}
                     </dd>
                 </div>
 
@@ -184,12 +241,67 @@
             </dl>
         </div>
 
+        {{-- Listing Details --}}
+        @if ($property->listings->isNotEmpty())
+            <div class="surface-card space-y-4 p-6">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Listing Details</h3>
+                    <p class="mt-1 text-sm text-slate-500">Price and availability for this property.</p>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    @foreach ($property->listings as $listing)
+                        @php
+                            $purposeLabel = match ($listing->purpose) {
+                                'rent' => 'For Rent',
+                                'sale' => 'For Sale',
+                                default => \Illuminate\Support\Str::headline((string) $listing->purpose),
+                            };
+                            $listingStatusLabel = \Illuminate\Support\Str::headline((string) $listing->listing_status);
+                            $listingPrice = rtrim(rtrim(number_format((float) $listing->price, 2, '.', ','), '0'), '.');
+                        @endphp
+                        <div class="rounded-lg border border-[#E8E2D8] bg-[#FFFDF9] p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="rounded-full border border-[#EEE6D8] bg-[#FAF8F4] px-2.5 py-1 text-xs font-semibold text-[#725722]">
+                                    {{ $purposeLabel }}
+                                </span>
+                                <span class="text-xs font-medium text-slate-500">{{ $listingStatusLabel }}</span>
+                            </div>
+                            <p class="mt-3 text-lg font-semibold text-slate-900">
+                                {{ $listing->currency }} {{ $listingPrice }}
+                                @if ($listing->purpose === 'rent')
+                                    <span class="text-xs font-normal text-slate-500">per rental period</span>
+                                @endif
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- Amenities --}}
+        @if ($property->features->isNotEmpty())
+            <div class="surface-card space-y-4 p-6">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Amenities &amp; Features</h3>
+                    <p class="mt-1 text-sm text-slate-500">Features included with this property.</p>
+                </div>
+                <ul class="flex flex-wrap gap-2">
+                    @foreach ($property->features as $feature)
+                        <li class="inline-flex items-center gap-2 rounded-full border border-[#EEE6D8] bg-[#FAF8F4] px-3 py-1.5 text-sm text-[#725722]">
+                            <span class="h-1.5 w-1.5 rounded-full bg-[#C6A15B]" aria-hidden="true"></span>
+                            {{ $feature->name }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- Property Actions --}}
         <div class="flex flex-wrap justify-end gap-2">
 
             @can('update', $property)
                 <a href="{{ route('properties.edit', $property->id) }}"
-                    class="btn-primary">
+                    class="inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] px-4 py-2 text-sm font-medium text-[#8A6A32] shadow-sm transition hover:bg-[#F4EBD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:ring-offset-semantic-surface">
                     Edit Property
                 </a>
             @endcan

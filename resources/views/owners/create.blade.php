@@ -13,7 +13,7 @@
         @include('owners._form', ['owner' => null])
         <div class="flex justify-end gap-3">
             <a href="{{ route('role.owners.index') }}" class="btn-secondary">Cancel</a>
-            <button type="submit" class="btn-primary">Create owner</button>
+            <button type="submit" class="btn-primary btn-owner-primary">Create owner</button>
         </div>
     </form>
 </div>

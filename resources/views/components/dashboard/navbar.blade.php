@@ -14,6 +14,7 @@
     $dashboardPageTitle = trim($pageTitle ?: '') ?: 'Dashboard';
     $dashboardBreadcrumb = $isAdminNavbar ? 'Dashboard' : 'Agent Workspace';
     $isAdminDashboardHome = $isAdminNavbar && request()->routeIs('role.dashboard', 'dashboard');
+    $isAgentDashboardHome = $isAgentNavbar && request()->routeIs('role.dashboard');
     $dashboardNotificationsUrl = ($activeRole ?? null)
         ? route('role.notifications.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($activeRole)])
         : null;
@@ -44,7 +45,7 @@
                 </button>
 
                 <div class="min-w-0">
-                    @unless ($isAdminDashboardHome)
+                    @unless ($isAdminDashboardHome || $isAgentDashboardHome)
                         <nav aria-label="Breadcrumb" @class([
                             'hidden items-center gap-1.5 truncate text-luxe-muted sm:flex',
                             'text-sm' => $isAdminNavbar,
@@ -64,7 +65,7 @@
                             <span class="truncate font-medium text-luxe-primary">{{ $dashboardPageTitle }}</span>
                         </nav>
                     @endunless
-                    @unless (request()->routeIs('role.property-management', 'role.property-categories.*', 'role.property-types.*') || ($isAdminNavbar && request()->routeIs('role.inquiries.index', 'role.owners.index', 'role.appointments.index', 'role.users.index', 'role.user-management', 'role.notifications.index', 'role.settings.edit')))
+                    @unless (request()->routeIs('role.property-management', 'role.property-categories.*', 'role.property-types.*') || ($isAdminNavbar && request()->routeIs('role.inquiries.index', 'role.owners.index', 'role.appointments.index', 'role.users.index', 'role.user-management', 'role.notifications.index', 'role.settings.edit')) || ($isAgentNavbar && request()->routeIs('role.inquiries.index')))
                         <div class="flex min-w-0 items-center gap-3">
                             <h1 class="truncate font-heading text-[15px] font-semibold tracking-tight text-luxe-primary sm:text-base">
                                 {{ $dashboardPageTitle }}

@@ -29,6 +29,32 @@ class PropertyController extends Controller
         parent::__construct($propertyService);
     }
 
+    public function show($id)
+    {
+        if ($this->isApiRequest()) {
+            return parent::show($id);
+        }
+
+        $property = $this->fetchResource($id);
+        $this->authorize('view', $property);
+        $property->load([
+            'propertyType:id,name',
+            'features:id,name',
+            'listings' => static fn ($query) => $query->orderByDesc('id'),
+            'activeAssignment.agent:id,name,email,phone',
+            'media' => static function ($query): void {
+                $query
+                    ->where('disk', 'private')
+                    ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+                    ->orderByDesc('is_primary')
+                    ->orderBy('sort_order')
+                    ->orderBy('id');
+            },
+        ]);
+
+        return view($this->getBladePath(), ['data' => $property]);
+    }
+
     public function approve(Request $request, int $id): RedirectResponse
     {
         $property = $this->service->findById($id);
