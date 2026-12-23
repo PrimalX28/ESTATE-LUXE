@@ -364,6 +364,7 @@ class HomePageTest extends TestCase
             ->assertDontSee('Sale Residence')
             ->assertSee('value="rent" selected', false)
             ->assertSee('data-tenure-filter="RENT"', false)
+            ->assertSee('<div class="mt-8 pt-5">', false)
             ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false);
 
         $this->assertMatchesRegularExpression(

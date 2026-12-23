@@ -107,10 +107,15 @@ class AgentDashboardTest extends TestCase
             'roleSlug' => 'agent',
             'appointment' => $appointment->id,
         ]));
-        $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->status);
         $this->assertSame('property_viewing', $appointment->appointment_type);
         $this->assertSame($customer->id, $appointment->customer_id);
         $this->assertNull($appointment->property_id);
+        $this->assertDatabaseHas('appointment_history', [
+            'appointment_id' => $appointment->id,
+            'previous_status' => null,
+            'new_status' => Appointment::STATUS_CONFIRMED,
+        ]);
         $this->assertDatabaseHas('appointment_assignments', [
             'appointment_id' => $appointment->id,
             'agent_id' => $agent->id,

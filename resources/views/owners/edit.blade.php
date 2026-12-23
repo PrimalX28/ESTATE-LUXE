@@ -8,7 +8,7 @@
     <a href="{{ route('role.owners.index') }}" class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
         <x-icon name="arrow-left" class="h-4 w-4" /> Back to owners
     </a>
-    <form action="{{ route('role.owners.update', ['owner' => $owner]) }}" method="POST" class="space-y-5">
+    <form action="{{ route('role.owners.update', ['owner' => $owner]) }}" method="POST" enctype="multipart/form-data" class="space-y-5">
         @csrf
         @method('PUT')
         @include('owners._form')

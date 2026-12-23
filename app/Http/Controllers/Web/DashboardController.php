@@ -7,7 +7,6 @@ use App\Models\Appointment;
 use App\Models\Favorite;
 use App\Models\Inquiry;
 use App\Models\Media;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Property;
@@ -88,18 +87,12 @@ class DashboardController extends Controller
         if ($user->can('manage roles')) {
             $stats[] = [
                 'label' => 'Roles',
-                'value' => Role::query()->where('guard_name', 'web')->count(),
+                'value' => Role::query()
+                    ->where('guard_name', 'web')
+                    ->whereIn('name', ['Admin', 'Agent', CustomerRole::NAME])
+                    ->count(),
                 'icon' => 'shield',
                 'tone' => 'amber',
-            ];
-        }
-
-        if ($user->can('manage permissions')) {
-            $stats[] = [
-                'label' => 'Permissions',
-                'value' => Permission::query()->where('guard_name', 'web')->count(),
-                'icon' => 'key-round',
-                'tone' => 'violet',
             ];
         }
 

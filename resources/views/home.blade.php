@@ -257,6 +257,212 @@
       background: #CBD5E1;
       border-radius: 0px;
     }
+
+    #modalBackdrop.mandate-modal-backdrop {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(6px);
+    }
+
+    #modalPanel.mandate-modal-panel {
+      width: min(48rem, calc(100vw - 2rem));
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100dvh - 2rem);
+      padding: 0;
+      border: 1px solid #E8E0D2;
+      border-top: 3px solid #C6A15B;
+      border-radius: 1.4rem;
+      background: linear-gradient(145deg, #FFFEFC 0%, #FFFFFF 72%);
+      color: #172033;
+      box-shadow: 0 32px 90px rgba(15, 23, 42, 0.26);
+    }
+
+    #modalPanel.mandate-modal-panel > .mandate-modal-header {
+      position: static;
+      z-index: auto;
+      align-items: flex-start;
+      padding: clamp(1.35rem, 4vw, 2.5rem) clamp(1.35rem, 4vw, 2.5rem) 0;
+      border: 0;
+      background: transparent;
+    }
+
+    #modalPanel.mandate-modal-panel #modalEyebrow {
+      margin-bottom: 0.45rem;
+      color: #94723D;
+      font-size: 0.65rem;
+      letter-spacing: 0.19em;
+      line-height: 1.4;
+    }
+
+    #modalPanel.mandate-modal-panel #modalTitle {
+      color: #172033;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.45rem, 3vw, 1.8rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    #modalPanel.mandate-modal-panel #closeModalBtn {
+      display: inline-flex;
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      min-height: 40px;
+      flex: 0 0 40px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid #E8E0D2;
+      border-radius: 999px;
+      background: #FAF8F4;
+      color: #172033;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    #modalPanel.mandate-modal-panel #closeModalBtn:hover {
+      border-color: rgba(198, 161, 91, 0.55);
+      background: #F3EBDD;
+      color: #806332;
+    }
+
+    #modalPanel.mandate-modal-panel #closeModalBtn:focus-visible {
+      outline: 3px solid rgba(198, 161, 91, 0.48);
+      outline-offset: 2px;
+    }
+
+    #modalPanel.mandate-modal-panel #modalBody {
+      padding: 1rem clamp(1.35rem, 4vw, 2.5rem) clamp(1.35rem, 4vw, 2.5rem);
+      color: #394354;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form {
+      display: grid;
+      gap: 1rem;
+      margin: 0;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-description {
+      margin: 0;
+      color: #6B788B;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-field {
+      min-width: 0;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-label {
+      display: block;
+      margin-bottom: 0.55rem;
+      color: #394354;
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-control {
+      display: block;
+      width: 100%;
+      min-height: 3.25rem;
+      padding: 0.85rem 0.95rem;
+      border: 1px solid #E7E1D7;
+      border-radius: 0.85rem;
+      background: #FFFFFF;
+      color: #172033;
+      font: inherit;
+      font-size: 0.92rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-control::placeholder {
+      color: #8190A4;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-control:focus {
+      outline: none;
+      border-color: #B9965C;
+      box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
+    }
+
+    #modalPanel.mandate-modal-panel textarea.mandate-form-control {
+      min-height: 7.5rem;
+      resize: vertical;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-submit {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 0.2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #EEE7DB;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-submit-button {
+      display: inline-flex;
+      min-height: 2.85rem;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem 1rem;
+      border: 1px solid #172033;
+      border-radius: 0.8rem;
+      background: #172033;
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(23, 32, 51, 0.12);
+      transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-submit-button:hover {
+      border-color: #263650;
+      background: #263650;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-submit-button:focus-visible {
+      outline: 3px solid rgba(198, 161, 91, 0.48);
+      outline-offset: 2px;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-submit-button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-note,
+    #modalPanel.mandate-modal-panel .mandate-form-status {
+      margin: 0;
+      color: #79756E;
+      font-size: 0.74rem;
+      line-height: 1.5;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-status.is-success {
+      color: #166534;
+    }
+
+    #modalPanel.mandate-modal-panel .mandate-form-status.is-error {
+      color: #B42318;
+    }
+
+    @media (max-width: 640px) {
+      #modalPanel.mandate-modal-panel .mandate-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   </style>
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -534,7 +740,7 @@
       </div>
 
       <!-- Interactive Filter Bar & Equal-Height Catalog Grid -->
-      <div class="mt-8 pt-5 border-t border-hairline">
+      <div class="mt-8 pt-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <!-- Mode Tabs: All / Buy / Rent -->
           <div class="inline-flex items-center bg-surface border border-hairline p-0.5 rounded-none self-start" role="tablist" aria-label="Listing Tenure Filter">
@@ -777,12 +983,6 @@
               </div>
 
               <div>
-                <label for="contactInterest" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">I am interested in</label>
-                <select id="contactInterest" name="interest_type" required class="mb-4 w-full bg-secondary/70 border border-white/15 focus:border-accent text-white text-sm px-3.5 py-2.5 rounded-none focus:outline-none">
-                  <option value="buy" @selected(old('interest_type') === 'buy')>Buying a property</option>
-                  <option value="rent" @selected(old('interest_type') === 'rent')>Renting a property</option>
-                  <option value="list_property" @selected(old('interest_type') === 'list_property')>Listing a property</option>
-                </select>
                 <label for="contactBrief" class="block text-[11px] uppercase tracking-[0.12em] text-slate-300 mb-1.5">Message</label>
                 <textarea
                   id="contactBrief"
@@ -798,7 +998,7 @@
               <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
                 <button
                   type="submit"
-                  class="px-6 py-3 bg-white text-primary hover:bg-canvas text-xs font-semibold uppercase tracking-[0.12em] rounded-none transition-colors"
+                  class="btn-warm-primary px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] rounded-none"
                 >
                   Send Inquiry
                 </button>
@@ -915,7 +1115,7 @@
       class="bg-surface text-primary border border-hairline rounded-none w-full max-w-3xl max-h-[90vh] overflow-y-auto arch-scroll"
     >
       <!-- Modal Header -->
-      <div class="sticky top-0 z-10 bg-surface border-b border-hairline px-6 py-4 flex items-center justify-between gap-4">
+      <div class="sticky top-0 z-10 bg-surface border-b border-hairline px-6 py-4 flex items-center justify-between gap-4 mandate-modal-header">
         <div>
           <span id="modalEyebrow" class="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent block">
             Dossier
@@ -1084,10 +1284,13 @@
       // -----------------------------------------------------------------------
       // Modal Management (Dossier, Viewing Request, Sign In, List Property)
       // -----------------------------------------------------------------------
-      function openModal({ eyebrow, title, htmlContent, content }) {
+      function openModal({ eyebrow, title, htmlContent, content, variant }) {
         modalReturnFocus = document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
+        const isMandateModal = variant === 'mandate';
+        modalPanel.classList.toggle('mandate-modal-panel', isMandateModal);
+        modalBackdrop.classList.toggle('mandate-modal-backdrop', isMandateModal);
         modalEyebrow.textContent = eyebrow || @json($agencyName);
         modalTitle.textContent = title || '';
         modalBody.replaceChildren();
@@ -1103,6 +1306,8 @@
 
       function closeModal() {
         modalBackdrop.classList.add('hidden');
+        modalPanel.classList.remove('mandate-modal-panel');
+        modalBackdrop.classList.remove('mandate-modal-backdrop');
         document.body.classList.remove('overflow-hidden');
         modalBody.replaceChildren();
 
@@ -1382,22 +1587,23 @@
       // Open List Your Property Modal
       function openListPropertyModal() {
         openModal({
-          eyebrow: 'Mandate Submission',
+          eyebrow: 'Estate Luxe · Property Mandate',
           title: 'List Your Property',
+          variant: 'mandate',
           htmlContent: `
             <form
               id="listPropertyForm"
               method="POST"
               action="{{ route('property-mandate-submissions.store') }}"
-              class="space-y-4"
+              class="mandate-form"
             >
               @csrf
-              <p class="text-sm text-muted leading-relaxed">
+              <p class="mandate-form-description">
                 Submit an architectural residence for sale or lease review.
               </p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="propCity" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
+              <div class="mandate-form-grid">
+                <div class="mandate-form-field">
+                  <label for="propCity" class="mandate-form-label">
                     Location
                   </label>
                   <input
@@ -1407,18 +1613,18 @@
                     required
                     maxlength="160"
                     placeholder="Yangon, Myanmar"
-                    class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
+                    class="mandate-form-control"
                   />
                 </div>
-                <div>
-                  <label for="propMandateType" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
+                <div class="mandate-form-field">
+                  <label for="propMandateType" class="mandate-form-label">
                     Tenure
                   </label>
                   <select
                     id="propMandateType"
                     name="tenure"
                     required
-                    class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
+                    class="mandate-form-control"
                   >
                     <option value="sale">Buy / Sale</option>
                     <option value="lease">Rent / Lease</option>
@@ -1426,9 +1632,9 @@
                   </select>
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="propArchitect" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
+              <div class="mandate-form-grid">
+                <div class="mandate-form-field">
+                  <label for="propArchitect" class="mandate-form-label">
                     Architect
                   </label>
                   <input
@@ -1437,11 +1643,11 @@
                     name="architect"
                     maxlength="160"
                     placeholder="Yangon-based architecture firm"
-                    class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
+                    class="mandate-form-control"
                   />
                 </div>
-                <div>
-                  <label for="ownerContact" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
+                <div class="mandate-form-field">
+                  <label for="ownerContact" class="mandate-form-label">
                     Contact Email
                   </label>
                   <input
@@ -1451,12 +1657,12 @@
                     required
                     maxlength="255"
                     placeholder="owner@example.com"
-                    class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
+                    class="mandate-form-control"
                   />
                 </div>
               </div>
-              <div>
-                <label for="propNotes" class="block text-xs font-medium uppercase tracking-[0.08em] text-secondary mb-1.5">
+              <div class="mandate-form-field">
+                <label for="propNotes" class="mandate-form-label">
                   Architectural Notes
                 </label>
                 <textarea
@@ -1466,17 +1672,18 @@
                   required
                   maxlength="2000"
                   placeholder="Materials, floor area, completion year..."
-                  class="w-full bg-canvas border border-hairline focus:border-primary px-3.5 py-2.5 text-sm rounded-none focus:outline-none"
+                  class="mandate-form-control"
                 ></textarea>
               </div>
-              <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+              <div class="mandate-form-submit">
                 <button
                   type="submit"
-                  class="px-6 py-2.5 bg-primary text-white hover:bg-secondary text-xs font-semibold uppercase tracking-[0.12em] rounded-none transition-colors"
+                  class="mandate-submit-button"
                 >
                   Submit Property
                 </button>
-                <span id="listPropertyStatus" class="text-xs font-medium text-accent" role="status" aria-live="polite"></span>
+                <p class="mandate-form-note">Our team will review your property details and contact you.</p>
+                <span id="listPropertyStatus" class="mandate-form-status" role="status" aria-live="polite"></span>
               </div>
             </form>
           `,
@@ -1488,8 +1695,7 @@
             e.preventDefault();
             const status = document.getElementById('listPropertyStatus');
             const submitButton = listForm.querySelector('button[type="submit"]');
-            status.classList.remove('text-red-600');
-            status.classList.add('text-accent');
+            status.classList.remove('is-error', 'is-success');
             status.textContent = 'Sending your property submission...';
             submitButton.disabled = true;
 
@@ -1515,10 +1721,10 @@
               }
 
               status.textContent = result.message;
+              status.classList.add('is-success');
               listForm.reset();
             } catch (error) {
-              status.classList.remove('text-accent');
-              status.classList.add('text-red-600');
+              status.classList.add('is-error');
               status.textContent = error instanceof Error
                 ? error.message
                 : 'Unable to send your submission right now. Please try again.';

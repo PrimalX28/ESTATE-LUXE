@@ -32,7 +32,7 @@ class StoreConsultationRequestRequest extends FormRequest
                     }
                 },
             ],
-            'interest_type' => ['required', 'string', Rule::in(ConsultationRequest::interestTypes())],
+            'interest_type' => ['sometimes', 'nullable', 'string', Rule::in(ConsultationRequest::interestTypes())],
             'message' => ['required', 'string', 'max:2000'],
         ];
     }
@@ -43,7 +43,6 @@ class StoreConsultationRequestRequest extends FormRequest
             'name.required' => 'Please enter your full name.',
             'contact.required' => 'Please provide an email address or phone number.',
             'contact.max' => 'Your contact details must not exceed 120 characters.',
-            'interest_type.required' => 'Please select what you are interested in.',
             'interest_type.in' => 'Please select a valid interest option.',
             'message.required' => 'Please add a short message or brief.',
         ];

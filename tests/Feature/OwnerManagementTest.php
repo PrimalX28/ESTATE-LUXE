@@ -15,6 +15,8 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -39,7 +41,10 @@ class OwnerManagementTest extends TestCase
                 ->withSession(['active_role_id' => $role->id])
                 ->get(route('role.owners.create', ['roleSlug' => $roleSlug]))
                 ->assertOk()
-                ->assertSee('btn-owner-primary', false);
+                ->assertSee('btn-owner-primary', false)
+                ->assertSee('name="image"', false)
+                ->assertSee('enctype="multipart/form-data"', false)
+                ->assertSee('URL.createObjectURL(file)', false);
 
             $this->actingAs($user)
                 ->withSession(['active_role_id' => $role->id])
@@ -60,6 +65,78 @@ class OwnerManagementTest extends TestCase
             'name' => 'Agent created owner',
             'email' => 'agent@example.test',
         ]);
+    }
+
+    public function test_owner_profile_image_can_be_uploaded_viewed_replaced_and_deleted(): void
+    {
+        Storage::fake('private');
+        [$admin, $adminRole] = $this->createUserWithRole('Admin');
+        $session = ['active_role_id' => $adminRole->id];
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->post(route('role.owners.store', ['roleSlug' => 'admin']), [
+                'name' => 'Image Owner',
+                'image' => UploadedFile::fake()->create('owner.txt', 10, 'text/plain'),
+            ])
+            ->assertSessionHasErrors('image');
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->post(route('role.owners.store', ['roleSlug' => 'admin']), [
+                'name' => 'Image Owner',
+                'image' => $this->fakeOwnerProfileImage('owner.png'),
+            ])
+            ->assertRedirect(route('role.owners.index', ['roleSlug' => 'admin']));
+
+        $owner = PropertyOwner::query()->where('name', 'Image Owner')->firstOrFail();
+        $firstImage = $owner->profileImage();
+        $this->assertNotNull($firstImage);
+        $this->assertSame('private', $firstImage->disk);
+        Storage::disk('private')->assertExists($firstImage->file_path);
+
+        $imageUrl = route('role.owners.image', [
+            'roleSlug' => 'admin',
+            'owner' => $owner,
+        ]);
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get(route('role.owners.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee($imageUrl, false);
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->get($imageUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->put(route('role.owners.update', [
+                'roleSlug' => 'admin',
+                'owner' => $owner,
+            ]), [
+                'name' => 'Image Owner',
+                'image' => $this->fakeOwnerProfileImage('updated-owner.png'),
+            ])
+            ->assertRedirect(route('role.owners.index', ['roleSlug' => 'admin']));
+
+        Storage::disk('private')->assertMissing($firstImage->file_path);
+        $updatedImage = $owner->fresh()->profileImage();
+        $this->assertNotNull($updatedImage);
+        Storage::disk('private')->assertExists($updatedImage->file_path);
+
+        $this->actingAs($admin)
+            ->withSession($session)
+            ->delete(route('role.owners.destroy', [
+                'roleSlug' => 'admin',
+                'owner' => $owner,
+            ]))
+            ->assertRedirect(route('role.owners.index', ['roleSlug' => 'admin']));
+
+        Storage::disk('private')->assertMissing($updatedImage->file_path);
+        $this->assertDatabaseMissing('media', ['id' => $updatedImage->id]);
     }
 
     public function test_customers_cannot_access_owner_management(): void
@@ -117,6 +194,9 @@ class OwnerManagementTest extends TestCase
             ->withSession(['active_role_id' => $adminRole->id])
             ->get(route('role.owners.edit', ['roleSlug' => 'admin', 'owner' => $owner]))
             ->assertOk()
+            ->assertSee('name="image"', false)
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('URL.createObjectURL(file)', false)
             ->assertSee('Shared owner');
 
         $this->actingAs($admin)
@@ -266,6 +346,17 @@ class OwnerManagementTest extends TestCase
 
         $this->assertDatabaseHas('property_owners', ['id' => $owner->id]);
         $this->assertSame(1, Property::withTrashed()->where('owner_id', $owner->id)->count());
+    }
+
+    private function fakeOwnerProfileImage(string $name): UploadedFile
+    {
+        $content = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC',
+            true
+        );
+        $this->assertIsString($content);
+
+        return UploadedFile::fake()->createWithContent($name, $content);
     }
 
     private function createUserWithRole(string $roleName): array

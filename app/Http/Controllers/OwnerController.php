@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\OwnerManagementRequest;
+use App\Models\Media;
 use App\Models\PropertyOwner;
 use App\Services\OwnerService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class OwnerController extends BaseController
@@ -24,6 +27,40 @@ class OwnerController extends BaseController
 
         return view('owners.index', [
             'owners' => $this->ownerService->getPaginatedOwners(),
+        ]);
+    }
+
+    public function image(string $roleSlug, PropertyOwner $owner): StreamedResponse
+    {
+        $this->authorize('viewAny', PropertyOwner::class);
+
+        $media = $owner->media()
+            ->where('disk', 'private')
+            ->whereIn('mime_type', Media::IMAGE_MIME_TYPES)
+            ->orderByDesc('is_primary')
+            ->orderBy('id')
+            ->first();
+
+        abort_unless($media !== null, 404);
+
+        $disk = Storage::disk('private');
+        abort_unless($disk->exists($media->file_path), 404);
+
+        $stream = $disk->readStream($media->file_path);
+        abort_unless(is_resource($stream), 404);
+
+        return response()->stream(static function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
+        }, 200, [
+            'Content-Type' => $media->mime_type,
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

@@ -13,6 +13,68 @@
       .user-management-page .tabular-nums {
         font-variant-numeric: tabular-nums;
       }
+      .user-management-page .user-kpi[data-user-kpi-tone] {
+        min-height: 118px;
+        overflow: hidden;
+        border: 1px solid #35465c;
+        border-radius: 1rem;
+        background: linear-gradient(145deg, #1b2a40, #142136);
+        padding: 1rem;
+        box-shadow: 0 12px 28px rgba(2, 6, 23, .2);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="gold"] {
+        border-color: #8c7545;
+        background: linear-gradient(145deg, #393323, #222638);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="amber"] {
+        border-color: #765f36;
+        background: linear-gradient(145deg, #332d24, #222638);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="emerald"] {
+        border-color: #287363;
+        background: linear-gradient(145deg, #16463f, #172c3a);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="sky"] {
+        border-color: #345d8d;
+        background: linear-gradient(145deg, #1c385e, #17263f);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="violet"] {
+        border-color: #665092;
+        background: linear-gradient(145deg, #392959, #24243e);
+      }
+      .user-management-page .user-kpi[data-user-kpi-tone="rose"] {
+        border-color: #7a4055;
+        background: linear-gradient(145deg, #3b2436, #25243a);
+      }
+      .user-management-page .user-kpi-label { color: #c3cfdd; }
+      .user-management-page .user-kpi-value { color: #fff; }
+      .user-management-page .user-kpi-note { color: #c0ccdc; }
+      .user-management-page .user-kpi-icon {
+        display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
+        flex: none;
+        place-items: center;
+        border: 1px solid currentColor;
+        border-radius: .65rem;
+        background: rgba(255, 255, 255, .08);
+        color: #f4c95d;
+      }
+      .user-management-page .user-kpi-icon svg { width: 1.1rem; height: 1.1rem; }
+      .user-management-page [data-user-kpi-tone="emerald"] .user-kpi-icon { color: #55d6a6; }
+      .user-management-page [data-user-kpi-tone="sky"] .user-kpi-icon { color: #69aefb; }
+      .user-management-page [data-user-kpi-tone="violet"] .user-kpi-icon { color: #c49aff; }
+      .user-management-page [data-user-kpi-tone="rose"] .user-kpi-icon { color: #ff8ea1; }
+      .user-management-page [data-user-kpi-tone="emerald"] .user-kpi-status {
+        border-color: #27856d;
+        background: #174b41;
+        color: #8af0c8;
+      }
+      .user-management-page [data-user-kpi-tone="rose"] .user-kpi-status {
+        border-color: #a54f5e;
+        background: #542c39;
+        color: #ffb1bd;
+      }
       /* Custom subtle scrollbars for tables and drawers */
       .user-management-page ::-webkit-scrollbar {
         width: 6px;
@@ -53,120 +115,134 @@
         >
           <!-- Total Users -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="gold"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Total Users</span
               >
-              <svg
-                class="w-4 h-4 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
-                />
-                <circle cx="9" cy="7" r="4" />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-                />
-              </svg>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statTotal"
-                class="text-2xl font-bold text-[#0F172A] tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['total']) }}</span
               >
-              <span class="text-[11px] text-slate-400">All roles</span>
+              <span class="user-kpi-note text-[11px]">All roles</span>
             </div>
           </div>
 
           <!-- Administrators -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="amber"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Administrators</span
               >
-              <span class="w-2 h-2 rounded-full bg-[#C6A15B]"></span>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15l2 2 4-4" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statAdmins"
-                class="text-2xl font-bold text-[#0F172A] tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['administrators']) }}</span
               >
-              <span class="text-[11px] text-semantic-brand-text font-medium">System</span>
+              <span class="user-kpi-note text-[11px] font-medium">System</span>
             </div>
           </div>
 
           <!-- Agents -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="sky"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Agents</span
               >
-              <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v2h4v-2" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statAgents"
-                class="text-2xl font-bold text-[#0F172A] tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['agents']) }}</span
               >
-              <span class="text-[11px] text-slate-500">Advisory</span>
+              <span class="user-kpi-note text-[11px]">Advisory</span>
             </div>
           </div>
 
           <!-- Customers -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="violet"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Customers</span
               >
-              <span class="w-2 h-2 rounded-full bg-stone-400"></span>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="10" cy="7" r="4" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statCustomers"
-                class="text-2xl font-bold text-[#0F172A] tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['customers']) }}</span
               >
-              <span class="text-[11px] text-slate-500">Clients</span>
+              <span class="user-kpi-note text-[11px]">Clients</span>
             </div>
           </div>
 
           <!-- Active Users -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="emerald"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Active Users</span
               >
-              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.5 2.5L16 9" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statActive"
-                class="text-2xl font-bold text-emerald-700 tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['active']) }}</span
               >
               <span
-                class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium"
+                class="user-kpi-status rounded border px-1.5 py-0.5 text-[11px] font-medium"
                 >Enabled</span
               >
             </div>
@@ -174,22 +250,28 @@
 
           <!-- Inactive Users -->
           <div
-            class="surface-card p-4 flex flex-col justify-between"
+            class="surface-card user-kpi flex flex-col justify-between"
+            data-user-kpi-tone="rose"
           >
-            <div class="flex items-center justify-between text-slate-500">
-              <span class="text-xs font-medium uppercase tracking-wider"
+            <div class="flex items-center justify-between">
+              <span class="user-kpi-label text-xs font-medium uppercase tracking-wider"
                 >Inactive Users</span
               >
-              <span class="w-2 h-2 rounded-full bg-red-600"></span>
+              <span class="user-kpi-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 9 6 6m0-6-6 6" />
+                </svg>
+              </span>
             </div>
             <div class="mt-3 flex items-baseline justify-between">
               <span
                 id="statInactive"
-                class="text-2xl font-bold text-red-700 tabular-nums"
+                class="user-kpi-value text-2xl font-bold tabular-nums"
                 >{{ number_format($summary['inactive']) }}</span
               >
               <span
-                class="text-[11px] text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded font-medium"
+                class="user-kpi-status rounded border px-1.5 py-0.5 text-[11px] font-medium"
                 >Suspended</span
               >
             </div>

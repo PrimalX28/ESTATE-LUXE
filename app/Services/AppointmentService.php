@@ -1610,7 +1610,7 @@ class AppointmentService
                 'appointment_type' => $data['appointment_type'] ?? 'property_viewing',
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => $durationMinutes,
-                'status' => Appointment::STATUS_ASSIGNED,
+                'status' => Appointment::STATUS_CONFIRMED,
                 'location' => isset($data['location']) && trim((string) $data['location']) !== ''
                     ? trim((string) $data['location'])
                     : null,
@@ -1632,7 +1632,7 @@ class AppointmentService
                 'appointment_id' => (int) $appointment->getKey(),
                 'changed_by' => (int) $agent->getKey(),
                 'previous_status' => null,
-                'new_status' => Appointment::STATUS_ASSIGNED,
+                'new_status' => Appointment::STATUS_CONFIRMED,
                 'previous_scheduled_at' => null,
                 'new_scheduled_at' => $scheduledAt,
                 'remarks' => 'Appointment created by the assigned Agent.',
@@ -1649,7 +1649,7 @@ class AppointmentService
                     'appointment_id' => (int) $appointment->getKey(),
                     'inquiry_id' => (int) $inquiry->getKey(),
                     'agent_id' => (int) $agent->getKey(),
-                    'status' => Appointment::STATUS_ASSIGNED,
+                    'status' => Appointment::STATUS_CONFIRMED,
                 ]
             );
 

@@ -568,7 +568,7 @@
                       @if ($errors->has('land_area_unit')) aria-invalid="true" aria-describedby="error-land_area_unit" @endif
                     >
                       <option value="">Select unit</option>
-                      <option value="sqft" @selected(old('land_area_unit') === 'sqft')>sq ft</option>
+                      <option value="sqft" @selected(old('land_area_unit', 'sqft') === 'sqft')>sq ft</option>
                       <option value="sqm" @selected(old('land_area_unit') === 'sqm')>sq m</option>
                       <option value="acre" @selected(old('land_area_unit') === 'acre')>acre</option>
                       <option value="hectare" @selected(old('land_area_unit') === 'hectare')>hectare</option>
@@ -611,7 +611,7 @@
                       @if ($errors->has('floor_area_unit')) aria-invalid="true" aria-describedby="error-floor_area_unit" @endif
                     >
                       <option value="">Select unit</option>
-                      <option value="sqft" @selected(old('floor_area_unit') === 'sqft')>sq ft</option>
+                      <option value="sqft" @selected(old('floor_area_unit', 'sqft') === 'sqft')>sq ft</option>
                       <option value="sqm" @selected(old('floor_area_unit') === 'sqm')>sq m</option>
                     </select>
                     <p id="error-floor_area_unit" @class(['mt-1.5 text-xs text-red-600 font-medium', 'hidden' => ! $errors->has('floor_area_unit')])>

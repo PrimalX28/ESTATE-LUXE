@@ -117,6 +117,25 @@ class InquiryFeatureTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_inquiry_page_hides_preview_reduces_spacing_and_omits_in_progress_kpi(): void
+    {
+        Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $admin = $this->createUserWithRole('Admin');
+
+        $response = $this->actingAs($admin)
+            ->get(route('role.inquiries.index', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertDontSee('Preview Empty State');
+
+        $content = $response->getContent();
+        $this->assertStringContainsString('-mt-2 sm:-mt-4 lg:-mt-6', $content);
+
+        preg_match('/<section aria-label="Inquiry Summary"[^>]*>(.*?)<\/section>/s', $content, $adminSummary);
+        $this->assertArrayHasKey(1, $adminSummary);
+        $this->assertStringNotContainsString('In Progress', $adminSummary[1]);
+        $this->assertSame(3, substr_count($adminSummary[1], 'data-kpi-tone='));
+    }
+
     public function test_agent_inquiry_header_keeps_breadcrumb_but_hides_title_and_description(): void
     {
         $agent = $this->createUserWithRole('Agent');

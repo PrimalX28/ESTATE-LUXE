@@ -53,6 +53,35 @@ class ConsultationRequestSubmissionTest extends TestCase
         $this->assertStringContainsString('Looking for a home.', $sentMessage->getTextBody());
     }
 
+    public function test_consultation_request_without_interest_is_saved_as_a_general_inquiry(): void
+    {
+        $this->mock(AgencySettingService::class, function ($mock): void {
+            $mock->shouldReceive('applyConfiguredTimezone')->zeroOrMoreTimes();
+            $mock->shouldReceive('resolveAgencyName')->zeroOrMoreTimes()->andReturn('ESTATE LUXE');
+            $mock->shouldReceive('get')
+                ->zeroOrMoreTimes()
+                ->andReturn(new AgencySetting(['email' => 'agency@example.test']));
+        });
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('I am interested in')
+            ->assertDontSee('contactInterest', false);
+
+        $this->postJson(route('consultation-requests.store'), [
+            'name' => 'A Customer',
+            'contact' => 'customer@example.test',
+            'message' => 'I have a general question.',
+        ])->assertCreated();
+
+        $consultationRequest = ConsultationRequest::query()->firstOrFail();
+        $this->assertSame(ConsultationRequest::INTEREST_GENERAL, $consultationRequest->interest_type);
+
+        $sentMessage = Mail::mailer('array')->getSymfonyTransport()->messages()->get(0)->getOriginalMessage();
+        $this->assertStringContainsString('General inquiry', $sentMessage->getTextBody());
+        $this->assertStringContainsString('I have a general question.', $sentMessage->getTextBody());
+    }
+
     public function test_consultation_request_is_not_reported_as_sent_without_an_agency_email(): void
     {
         $this->mock(AgencySettingService::class, function ($mock): void {

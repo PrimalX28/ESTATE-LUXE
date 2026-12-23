@@ -33,6 +33,7 @@ class OwnerService extends Common
                 ]);
             }
 
+            $this->deleteMedia($lockedOwner);
             $lockedOwner->delete();
         });
     }

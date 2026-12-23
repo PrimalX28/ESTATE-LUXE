@@ -110,7 +110,10 @@
 @endpush
 
 @section('content')
-    <div class="inquiry-management-page space-y-6 bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#C6A15B]/20 selection:text-[#0F172A]">
+    <div @class([
+        'inquiry-management-page space-y-6 bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#C6A15B]/20 selection:text-[#0F172A]',
+        '-mt-2 sm:-mt-4 lg:-mt-6' => $isAdminInquiryView,
+    ])>
 
                 <!-- Flash Alert Banner (Session Success / Validation Feedback) -->
                 <div id="flash-banner" class="hidden rounded-lg border px-4 py-3 flex items-center justify-between gap-3 transition-all" role="status">
@@ -136,19 +139,11 @@
                     </div>
                 @endif
 
-                <!-- Page-specific utility controls -->
-                <div class="flex items-center justify-end gap-3">
-                    @if ($isAdminInquiryView)
-                        <button type="button" id="toggle-empty-demo-btn" onclick="toggleEmptyStateDemo()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors" title="Preview zero-records empty state">
-                            <svg class="w-3.5 h-3.5 text-[#C6A15B]" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"/>
-                            </svg>
-                            <span id="empty-demo-label">Preview Empty State</span>
-                        </button>
-                    @elseif ($isAgentInquiryView)
+                @if ($isAgentInquiryView)
+                    <div class="flex items-center justify-end gap-3">
                         <span class="hidden text-xs text-[#64748B] sm:block">{{ now()->format('l, F j, Y') }}</span>
-                    @endif
-                </div>
+                    </div>
+                @endif
 
                 @if ($isAgentInquiryView)
                     <section aria-label="My Inquiry Summary" class="inquiry-kpi-summary grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -173,7 +168,9 @@
                 @else
                 <!-- 4B. SUMMARY CARDS (Admin KPI Cards) -->
                 <section aria-label="Inquiry Summary" @class([
-                    'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4',
+                    'grid grid-cols-1 sm:grid-cols-2 gap-4',
+                    'xl:grid-cols-3' => $isAdminInquiryView,
+                    'xl:grid-cols-4' => ! $isAdminInquiryView,
                     'inquiry-kpi-summary' => $isAdminInquiryView,
                 ])>
                     <!-- Card 1: Total Inquiries -->
@@ -210,6 +207,7 @@
                         </div>
                     </button>
 
+                    @unless ($isAdminInquiryView)
                     <!-- Card 3: In Progress -->
                     <button type="button" data-kpi-tone="emerald" onclick="quickFilterSummary('In Progress')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
                         <div>
@@ -226,6 +224,7 @@
                             </svg>
                         </div>
                     </button>
+                    @endunless
 
                     <!-- Card 4: Unassigned Inquiries -->
                     <button type="button" data-kpi-tone="rose" onclick="quickFilterSummary('unassigned')" class="text-left bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-xl p-4 shadow-xs transition-colors flex items-center justify-between group">
@@ -1126,7 +1125,6 @@
         let messageComposerInquiryId = null;
         let pendingStatusValue = null;
         let statusUpdateInFlight = false;
-        let forceZeroRecordsDemo = false;
 
         // Status Badge Helper
         function renderStatusBadge(status) {
@@ -1168,24 +1166,15 @@
         // Update Summary Cards
         function updateSummaryCards() {
             if (isAdminInquiryView) {
-                document.getElementById('stat-total').textContent = forceZeroRecordsDemo
-                    ? 0
-                    : Number(inquiryStatistics.total_inquiries ?? 0);
-                document.getElementById('stat-new').textContent = forceZeroRecordsDemo
-                    ? 0
-                    : Number(inquiryStatistics.new_inquiries ?? 0);
-                document.getElementById('stat-progress').textContent = forceZeroRecordsDemo
-                    ? 0
-                    : Number(inquiryStatistics.in_progress_inquiries ?? 0);
-                document.getElementById('stat-unassigned').textContent = forceZeroRecordsDemo
-                    ? 0
-                    : Number(inquiryStatistics.unassigned_inquiries ?? 0);
+                document.getElementById('stat-total').textContent = Number(inquiryStatistics.total_inquiries ?? 0);
+                document.getElementById('stat-new').textContent = Number(inquiryStatistics.new_inquiries ?? 0);
+                document.getElementById('stat-unassigned').textContent = Number(inquiryStatistics.unassigned_inquiries ?? 0);
             }
         }
 
         // Get Filtered Dataset
         function getFilteredInquiries() {
-            return forceZeroRecordsDemo ? [] : inquiries;
+            return inquiries;
         }
 
         function hasActiveFilters() {
@@ -1270,7 +1259,7 @@
                 paginationFooter.classList.add('hidden');
                 emptyState.classList.remove('hidden');
 
-                const isFiltered = !forceZeroRecordsDemo && hasActiveFilters();
+                const isFiltered = hasActiveFilters();
                 document.getElementById('empty-state-title').textContent = isFiltered
                     ? 'No matching inquiries found'
                     : 'No inquiries found';
@@ -1531,7 +1520,6 @@
         }
 
         function quickFilterSummary(mode) {
-            if (forceZeroRecordsDemo) return;
             const form = document.getElementById('inquiry-filter-form');
             const url = new URL(form.action, window.location.origin);
             if (mode === 'New') {
@@ -2360,7 +2348,7 @@
         }
 
         // ======================================================================
-        // FLASH MESSAGES & EMPTY STATE DEMO TOGGLE
+        // FLASH MESSAGES
         // ======================================================================
         function showFlash(type, text) {
             const banner = document.getElementById('flash-banner');
@@ -2382,14 +2370,6 @@
 
         function hideFlash() {
             document.getElementById('flash-banner').classList.add('hidden');
-        }
-
-        function toggleEmptyStateDemo() {
-            forceZeroRecordsDemo = !forceZeroRecordsDemo;
-            document.getElementById('empty-demo-label').textContent = forceZeroRecordsDemo
-                ? 'Exit Empty State'
-                : 'Preview Empty State';
-            renderInquiries();
         }
 
         // Close agent dropdown when clicking outside

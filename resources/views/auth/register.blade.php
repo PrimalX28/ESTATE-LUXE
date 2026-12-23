@@ -114,7 +114,7 @@
             </div>
         @endif
 
-        <x-primary-button class="min-h-12 w-full rounded-xl text-sm font-semibold">
+        <x-primary-button class="btn-warm-primary min-h-12 w-full rounded-xl text-sm font-semibold">
             {{ __('Create account') }}
         </x-primary-button>
         <x-input-error :messages="$errors->get('recaptcha_token')" class="mt-3" />

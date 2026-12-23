@@ -161,7 +161,7 @@
             @if (count($stats))
                 <section aria-labelledby="administration-statistics-heading" class="dash-section space-y-3 xl:col-span-2">
                     <h3 id="administration-statistics-heading" class="font-heading text-base font-semibold text-luxe-primary">Administration</h3>
-                    <dl data-kpi-group="admin-administration" class="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-4">
+                    <dl data-kpi-group="admin-administration" class="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($stats as $stat)
                             <div class="flex items-baseline justify-between gap-4 border-t border-luxe-border py-3">
                                 <dt class="text-sm leading-5 text-luxe-muted">{{ $stat['label'] }}</dt>

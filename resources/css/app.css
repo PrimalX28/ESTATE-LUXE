@@ -150,20 +150,23 @@
         @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-lg bg-semantic-brand px-4 py-2 text-sm font-medium text-luxe-primary shadow-sm transition hover:bg-semantic-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-semantic-focus focus-visible:ring-offset-2 focus-visible:ring-offset-semantic-surface disabled:pointer-events-none disabled:opacity-50;
     }
 
-    .btn-owner-primary {
+    .btn-owner-primary,
+    .btn-warm-primary {
         border: 1px solid #e8e2d8;
         background: #faf8f4;
         color: #725722;
         transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
     }
 
-    .btn-owner-primary:hover {
+    .btn-owner-primary:hover,
+    .btn-warm-primary:hover {
         border-color: #d9c69f;
         background: #f3ebdd;
         color: #4f3e1f;
     }
 
-    .btn-owner-primary:focus-visible {
+    .btn-owner-primary:focus-visible,
+    .btn-warm-primary:focus-visible {
         outline: 2px solid rgba(198, 161, 91, .6);
         outline-offset: 2px;
     }

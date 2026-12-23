@@ -25,7 +25,7 @@
                         <label for="code" class="field-label">Authenticator code</label>
                         <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus class="input-control">
                         <x-input-error :messages="$errors->get('code')" class="mt-2" />
-                        <button type="submit" class="btn-primary mt-4">Enable two-factor authentication</button>
+                        <button type="submit" class="btn-primary btn-warm-primary mt-4">Enable two-factor authentication</button>
                     </form>
                 </div>
             </div>

@@ -1004,6 +1004,7 @@ class CustomerPropertyCatalogTest extends TestCase
                 false
             )
             ->assertSee('<dialog id="property-viewing-modal" class="cpd-modal cpd-viewing-modal"', false)
+            ->assertSee('<option value="At agency office" selected>At agency office</option>', false)
             ->assertSee('Request Viewing', false);
     }
 
@@ -1027,7 +1028,7 @@ class CustomerPropertyCatalogTest extends TestCase
         $cheapestListingId = $property->listings()->orderBy('price')->value('id');
         $this->assertNotSame((int) $cheapestListingId, (int) $selectedListing->id);
 
-        $this->actingAs($customer)
+        $inquiryPage = $this->actingAs($customer)
             ->get($detailUrl)
             ->assertOk()
             ->assertSee('name="property_listing_id"', false)
@@ -1038,11 +1039,21 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertSee('name="message"', false)
             ->assertSee('name="_token"', false)
             ->assertDontSee('name="customer_id"', false)
-            ->assertDontSee('name="property_id"', false)
             ->assertSee(route('role.properties.inquiries.store', [
                 'roleSlug' => 'customer',
                 'property' => $property->id,
             ]), false);
+
+        preg_match(
+            '/<select\b[^>]*id="inquiry-property-listing"[^>]*>(.*?)<\/select>/s',
+            $inquiryPage->getContent(),
+            $listingSelect
+        );
+        $this->assertArrayHasKey(1, $listingSelect);
+        $this->assertSame(
+            0,
+            preg_match('/value="'.$selectedListing->id.'"\s+selected/', $listingSelect[1])
+        );
 
         $this->actingAs($customer)
             ->from($detailUrl)
@@ -1078,6 +1089,35 @@ class CustomerPropertyCatalogTest extends TestCase
             'sender_id' => $customer->id,
             'message' => 'Please share more details about this residence.',
         ]);
+    }
+
+    public function test_customer_inquiry_preselects_the_only_available_listing(): void
+    {
+        $customer = $this->createUserWithRole(CustomerRole::NAME);
+        $property = $this->createProperty(
+            ['title' => 'Single Listing Residence'],
+            [['purpose' => 'rent', 'price' => 30000000]]
+        );
+        $listing = $property->listings()->firstOrFail();
+
+        $inquiryPage = $this->actingAs($customer)
+            ->get(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $property->id,
+            ]))
+            ->assertOk();
+
+        preg_match(
+            '/<select\b[^>]*id="inquiry-property-listing"[^>]*>(.*?)<\/select>/s',
+            $inquiryPage->getContent(),
+            $listingSelect
+        );
+        $this->assertArrayHasKey(1, $listingSelect);
+        $this->assertSame(
+            1,
+            preg_match('/value="'.$listing->id.'"\s+selected/', $listingSelect[1])
+        );
+        $this->assertStringNotContainsString('Select Sale or Rental', $listingSelect[1]);
     }
 
     public function test_customer_inquiry_is_not_created_when_captcha_is_missing_or_invalid(): void

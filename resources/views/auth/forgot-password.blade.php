@@ -14,7 +14,7 @@
             <x-text-input id="email" class="mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="email" placeholder="you@company.com" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
-        <x-primary-button class="w-full">{{ __('Send reset link') }}</x-primary-button>
+        <x-primary-button class="btn-warm-primary w-full">{{ __('Send reset link') }}</x-primary-button>
         <x-input-error :messages="$errors->get('recaptcha_token')" class="mt-3" />
     </form>
     <p class="mt-6 text-center text-sm text-slate-500"><a href="{{ route('login') }}" class="font-medium text-indigo-600 hover:text-indigo-700">Back to sign in</a></p>

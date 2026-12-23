@@ -115,6 +115,10 @@ class PropertyAreaFieldsTest extends TestCase
     public function test_create_and_edit_forms_bind_the_new_area_fields_without_legacy_inputs(): void
     {
         [$admin, $adminRole] = $this->createUserWithRole('Admin');
+        Role::query()->firstOrCreate([
+            'name' => 'Agent',
+            'guard_name' => 'web',
+        ]);
         $payload = array_merge($this->validPropertyPayload(), [
             'land_area' => '3.00',
             'land_area_unit' => 'hectare',
@@ -159,6 +163,21 @@ class PropertyAreaFieldsTest extends TestCase
                 ->assertDontSee('name="area"', false)
                 ->assertDontSee('name="area_unit"', false);
         }
+
+        $defaultUnitsResponse = $this->actingAs($admin)
+            ->withSession([
+                'active_role_id' => $adminRole->id,
+                '_old_input' => [],
+            ])
+            ->get(route('role.add-property', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('id="land_area_unit"', false)
+            ->assertSee('id="floor_area_unit"', false);
+
+        $this->assertSame(
+            2,
+            substr_count($defaultUnitsResponse->getContent(), 'value="sqft" selected')
+        );
 
         $this->actingAs($admin)
             ->withSession([

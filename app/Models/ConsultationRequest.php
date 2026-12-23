@@ -11,6 +11,7 @@ class ConsultationRequest extends BaseModel
     public const INTEREST_BUY = 'buy';
     public const INTEREST_RENT = 'rent';
     public const INTEREST_LIST_PROPERTY = 'list_property';
+    public const INTEREST_GENERAL = 'general';
 
     public const STATUS_NEW = 'new';
 
@@ -40,6 +41,7 @@ class ConsultationRequest extends BaseModel
             self::INTEREST_BUY,
             self::INTEREST_RENT,
             self::INTEREST_LIST_PROPERTY,
+            self::INTEREST_GENERAL,
         ];
     }
 }

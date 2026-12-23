@@ -1717,6 +1717,10 @@
 @section('content')
     @php
         $primaryImage = $property['image'] ?? null;
+        $inquiryListings = $property['listings'] ?? [];
+        $selectedInquiryListingId = count($inquiryListings) === 1
+            ? $inquiryListings[0]['id']
+            : old('property_listing_id', '');
         $formatAreaUnit = static fn ($unit): string => match ($unit) {
             'sqft' => 'sq ft',
             'sqm' => 'sq m',
@@ -2136,11 +2140,13 @@
                         class="cpd-inquiry-control"
                         @error('property_listing_id') aria-invalid="true" aria-describedby="inquiry-property-listing-error" @enderror
                     >
-                        <option value="">Select Sale or Rental</option>
+                        @if (count($inquiryListings) !== 1)
+                            <option value="">Select Sale or Rental</option>
+                        @endif
                         @foreach ($property['listings'] as $listing)
                             <option
                                 value="{{ $listing['id'] }}"
-                                @selected((string) old('property_listing_id') === (string) $listing['id'])
+                                @selected((string) $selectedInquiryListingId === (string) $listing['id'])
                             >
                                 {{ $listing['purpose_label'] }} — {{ $listing['currency'] }}
                                 {{ number_format((float) $listing['price']) }}
@@ -2264,7 +2270,7 @@
                             >
                                 <option value="">Choose a viewing location</option>
                                 <option value="At property location" disabled>At property location (Unavailable)</option>
-                                <option value="At agency office" @selected(old('location') === 'At agency office')>At agency office</option>
+                                <option value="At agency office" @selected(old('location', 'At agency office') === 'At agency office')>At agency office</option>
                             </select>
                         </div>
                         @error('location')

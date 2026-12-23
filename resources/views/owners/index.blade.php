@@ -99,9 +99,17 @@
                         <tr class="transition-colors">
                             <th scope="row" class="owner-primary px-5 py-3.5 font-semibold sm:px-6">
                                 <div class="flex items-center gap-3">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                                        <x-icon name="user-round" class="h-4 w-4" />
-                                    </span>
+                                    @if ($owner->profileImage())
+                                        <img
+                                            src="{{ route('role.owners.image', ['roleSlug' => request()->route('roleSlug'), 'owner' => $owner]) }}"
+                                            alt="{{ $owner->name }} profile"
+                                            class="h-9 w-9 shrink-0 rounded-xl object-cover"
+                                        >
+                                    @else
+                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                                            <x-icon name="user-round" class="h-4 w-4" />
+                                        </span>
+                                    @endif
                                     <span>{{ $owner->name }}</span>
                                 </div>
                             </th>

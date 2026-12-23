@@ -25,11 +25,15 @@ class ConsultationRequestController
             'The agency email address is not configured. Please contact the agency using the details on this page.'
         );
 
-        $consultationRequest = ConsultationRequest::query()->create($request->validated());
+        $validated = $request->validated();
+        $validated['interest_type'] ??= ConsultationRequest::INTEREST_GENERAL;
+
+        $consultationRequest = ConsultationRequest::query()->create($validated);
         $interestLabel = match ($consultationRequest->interest_type) {
             ConsultationRequest::INTEREST_BUY => 'Buying a property',
             ConsultationRequest::INTEREST_RENT => 'Renting a property',
             ConsultationRequest::INTEREST_LIST_PROPERTY => 'Listing a property',
+            ConsultationRequest::INTEREST_GENERAL => 'General inquiry',
         };
 
         Mail::to($agencyEmail)->send(

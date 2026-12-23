@@ -29,10 +29,22 @@ class AuthenticationTest extends TestCase
             ->assertSee('id="openSignInBtn"', false)
             ->assertSee('id="openRegisterBtn"', false)
             ->assertSee('bg-luxe-primary', false)
+            ->assertSee('btn-warm-primary', false)
             ->assertSee('Welcome back')
             ->assertSee('data-recaptcha-action="login"', false)
             ->assertSee('href="'.route('google').'"', false)
             ->assertSee('href="'.route('github').'"', false);
+    }
+
+    public function test_registration_and_password_reset_buttons_use_warm_brand_colors(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('btn-warm-primary', false);
+
+        $this->get('/forgot-password')
+            ->assertOk()
+            ->assertSee('btn-warm-primary', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -157,6 +169,7 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)
             ->get(route('twofactor.setup'))
             ->assertOk()
+            ->assertSee('btn-warm-primary', false)
             ->assertSee('Scan with your authenticator app')
             ->assertSee('<img src="data:image/svg+xml;base64,', false)
             ->assertSee('alt="Authenticator setup QR code"', false);

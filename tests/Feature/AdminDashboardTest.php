@@ -106,6 +106,12 @@ class AdminDashboardTest extends TestCase
     {
         $user = $this->createAdminUser();
         Role::create(['name' => 'editor', 'guard_name' => 'web']);
+        Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        Role::create(['name' => CustomerRole::NAME, 'guard_name' => 'web']);
+        Role::create(['name' => 'super-admin', 'guard_name' => 'web']);
+        Role::create(['name' => 'user-administrator', 'guard_name' => 'web']);
+        Role::create(['name' => 'role-administrator', 'guard_name' => 'web']);
+        Role::create(['name' => 'permission-administrator', 'guard_name' => 'web']);
         Permission::create(['name' => 'content.edit', 'guard_name' => 'web']);
         $registeredUser = User::factory()->create();
 
@@ -115,7 +121,12 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Total users')
             ->assertSee('Verified accounts')
             ->assertSee('Roles')
-            ->assertSee('Permissions')
+            ->assertViewHas('stats', function (array $stats): bool {
+                $statsByLabel = collect($stats)->keyBy('label');
+
+                return ($statsByLabel['Roles']['value'] ?? null) === 3
+                    && ! isset($statsByLabel['Permissions']);
+            })
             ->assertSee('Recent registrations')
             ->assertSee('Administrative activity')
             ->assertSee($registeredUser->email);
@@ -439,6 +450,42 @@ class AdminDashboardTest extends TestCase
             ->assertSee('href="'.$userManagementRoute.'"', false);
 
         $this->get($userManagementRoute)->assertOk();
+    }
+
+    public function test_user_management_role_filter_only_lists_admin_agent_and_customer(): void
+    {
+        $admin = $this->createAdminUser();
+
+        foreach ([
+            'Agent',
+            CustomerRole::NAME,
+            'super-admin',
+            'user-administrator',
+            'role-administrator',
+            'permission-administrator',
+        ] as $roleName) {
+            Role::create(['name' => $roleName, 'guard_name' => 'web']);
+        }
+
+        $content = $this->actingAs($admin)
+            ->get(route('role.user-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->getContent();
+
+        foreach (['gold', 'amber', 'sky', 'violet', 'emerald', 'rose'] as $tone) {
+            $this->assertStringContainsString('data-user-kpi-tone="'.$tone.'"', $content);
+        }
+
+        preg_match('/<select\b[^>]*\bid="roleFilter"[^>]*>(.*?)<\/select>/s', $content, $roleFilter);
+        $this->assertArrayHasKey(1, $roleFilter);
+
+        foreach (['Admin', 'Agent', CustomerRole::NAME] as $roleName) {
+            $this->assertStringContainsString('>'.\Illuminate\Support\Str::headline($roleName).'</option>', $roleFilter[1]);
+        }
+
+        foreach (['Super Admin', 'User Administrator', 'Role Administrator', 'Permission Administrator'] as $roleName) {
+            $this->assertStringNotContainsString($roleName, $roleFilter[1]);
+        }
     }
 
     public function test_customer_can_be_assigned_as_agent_from_user_management(): void

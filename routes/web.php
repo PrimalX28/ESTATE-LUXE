@@ -231,6 +231,9 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::get('/', [OwnerController::class, 'index'])->name('index');
                 Route::get('/create', [OwnerController::class, 'create'])->name('create');
                 Route::post('/', [OwnerController::class, 'store'])->name('store');
+                Route::get('/{owner}/image', [OwnerController::class, 'image'])
+                    ->whereNumber('owner')
+                    ->name('image');
                 Route::get('/{owner}/edit', [OwnerController::class, 'edit'])->name('edit');
                 Route::put('/{owner}', [OwnerController::class, 'update'])->name('update');
                 Route::delete('/{owner}', [OwnerController::class, 'destroy'])->name('destroy');

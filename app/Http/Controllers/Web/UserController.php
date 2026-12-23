@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\users;
 use App\Support\AdminDashboardAccess;
+use App\Support\CustomerRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -52,10 +53,7 @@ class UserController extends Controller
             'users' => $this->userService->paginateForAdministration($filters),
             'roles' => $request->ajax()
                 ? collect()
-                : Role::query()
-                    ->where('guard_name', 'web')
-                    ->orderBy('name')
-                    ->get(['id', 'name']),
+                : $this->roleFilterOptions(),
             'filters' => $filters,
         ];
 
@@ -97,10 +95,7 @@ class UserController extends Controller
             'users' => $this->userService->paginateForAdministration($filters, true),
             'summary' => $this->userService->administrationSummaryCounts(),
             'canAssignAgentRole' => $this->canAssignAgentRole($request->user()),
-            'roles' => Role::query()
-                ->where('guard_name', 'web')
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'roles' => $this->roleFilterOptions(),
             'filters' => $filters,
         ]);
     }
@@ -249,5 +244,14 @@ class UserController extends Controller
             ->withCount('permissions')
             ->orderBy('name')
             ->get();
+    }
+
+    private function roleFilterOptions(): Collection
+    {
+        return Role::query()
+            ->where('guard_name', 'web')
+            ->whereIn('name', ['Admin', 'Agent', CustomerRole::NAME])
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 }
