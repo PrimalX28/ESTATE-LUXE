@@ -160,7 +160,7 @@ class SidebarShellTest extends TestCase
                 '>Clients</p>',
                 '>Inquiries</span>',
                 '>Appointments</span>',
-                '>Reschedule Appointments</span>',
+                '>Reschedule Requests</span>',
                 '>Properties</p>',
                 '>Properties</span>',
                 '>Owners</span>',
@@ -203,6 +203,8 @@ class SidebarShellTest extends TestCase
             ->get($rescheduleAppointmentsUrl)
             ->assertOk()
             ->assertSee('href="'.$rescheduleAppointmentsUrl.'"', false)
+            ->assertSee('data-testid="agent-reschedule-request-count"', false)
+            ->assertSee('aria-label="0 pending reschedule requests"', false)
             ->assertSeeInOrder([
                 'href="'.$rescheduleAppointmentsUrl.'"',
                 'border border-[#C6A15B]/30 bg-[#1E293B] text-white',

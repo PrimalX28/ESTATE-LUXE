@@ -69,16 +69,19 @@ class CustomerAppointmentManagementTest extends TestCase
             'status' => 'confirmed',
             'location' => 'Lobby entrance',
             'duration_minutes' => 45,
+            'scheduled_at' => now()->addDays(10),
         ]);
         $this->assignAgent($assignedAppointment, $agent, $admin);
 
         $unassignedAppointment = $this->createAppointment($ownInquiry, [
             'appointment_type' => 'virtual_tour',
             'status' => 'pending',
+            'scheduled_at' => now()->addDays(5),
         ]);
         $completedAppointment = $this->createAppointment($ownInquiry, [
             'appointment_type' => 'viewing',
             'status' => 'completed',
+            'scheduled_at' => now()->addDay(),
         ]);
 
         $otherInquiry = $this->createInquiry($otherCustomer, 'Mountain Lodge');
@@ -101,11 +104,9 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('data-appointment-status="confirmed"', false)
             ->assertSee('data-appointment-status="completed"', false);
 
-        $listedIds = $response->viewData('appointments')->pluck('id')->sort()->values()->all();
-
         $this->assertSame(
-            collect([$assignedAppointment->id, $unassignedAppointment->id, $completedAppointment->id])->sort()->values()->all(),
-            $listedIds
+            [$completedAppointment->id, $unassignedAppointment->id, $assignedAppointment->id],
+            $response->viewData('appointments')->pluck('id')->all()
         );
     }
 

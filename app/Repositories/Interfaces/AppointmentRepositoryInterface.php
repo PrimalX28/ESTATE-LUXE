@@ -33,6 +33,8 @@ interface AppointmentRepositoryInterface
      */
     public function getAgentAppointmentSummary(int $agentId): array;
 
+    public function getAgentPendingCustomerRescheduleRequestCount(int $agentId): int;
+
     public function findAgentAppointment(int $agentId, int $id): Appointment;
 
     public function findAgentAppointmentForUpdate(int $agentId, int $id): Appointment;

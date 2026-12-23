@@ -18,6 +18,7 @@ use App\Contracts\permissionInterface;
 use App\Contracts\PropertyListingInterface;
 use App\Contracts\roleInterface;
 use App\Contracts\UserInterface;
+use App\Models\User;
 use App\Repositories\AppNotificationRepository;
 use App\Repositories\AppointmentRepository;
 use App\Repositories\AgencySettingRepository;
@@ -37,6 +38,7 @@ use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\UserRepository;
 use App\Repositories\roleRepository;
 use App\Services\AgencySettingService;
+use App\Services\AppointmentService;
 use App\Services\configFiles;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\ServiceProvider;
@@ -107,6 +109,20 @@ class AppServiceProvider extends ServiceProvider
                 'agencyName' => $agencyName,
                 'documentTitleBrand' => $agencyName,
             ]);
+        });
+
+        View::composer('components.agent.sidebar', function (\Illuminate\View\View $view): void {
+            $request = request();
+            $user = $request->user();
+            $activeRole = $request->attributes->get('activeRole');
+            $rescheduleRequestCount = 0;
+
+            if ($user instanceof User && ($activeRole->name ?? null) === 'Agent') {
+                $rescheduleRequestCount = app(AppointmentService::class)
+                    ->getAgentPendingCustomerRescheduleRequestCount($user);
+            }
+
+            $view->with('rescheduleRequestCount', $rescheduleRequestCount);
         });
 
         Event::listen(MessageSending::class, function (MessageSending $event): void {

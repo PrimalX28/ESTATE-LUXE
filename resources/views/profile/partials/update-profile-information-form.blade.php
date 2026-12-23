@@ -59,7 +59,12 @@
         @endif
 
         <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+            <button
+                type="submit"
+                class="inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-lg border border-[#D8C6A0] bg-[#FBF8F1] px-4 py-2 text-sm font-medium text-[#8A6A32] shadow-sm transition hover:bg-[#F4EBD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B] focus-visible:ring-offset-2 focus-visible:ring-offset-semantic-surface disabled:pointer-events-none disabled:opacity-50"
+            >
+                {{ __('Save') }}
+            </button>
 
         </div>
     </form>

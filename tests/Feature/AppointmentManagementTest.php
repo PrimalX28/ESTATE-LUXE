@@ -2019,6 +2019,12 @@ class AppointmentManagementTest extends TestCase
         $unassignedInquiry = $this->createInquiry($customer);
 
         $ownAppointment = $this->createAssignedAppointment($ownInquiry, $agent, $admin);
+        $newerAppointmentWithEarlierSchedule = $this->createAssignedAppointment(
+            $ownInquiry,
+            $agent,
+            $admin,
+            ['scheduled_at' => now()->addDay()]
+        );
         $otherAppointment = $this->createAssignedAppointment($otherInquiry, $otherAgent, $admin);
         $unassignedAppointment = $this->createAssignedAppointment($unassignedInquiry, $agent, $admin);
         $unassignedAppointment->activeAssignment->update(['unassigned_at' => now()]);
@@ -2046,15 +2052,16 @@ class AppointmentManagementTest extends TestCase
             ->assertDontSee('Other Agent Customer')
             ->assertDontSee('Other Agent Property')
             ->assertSee('aria-label="View appointment #'.$ownAppointment->id.' details"', false)
+            ->assertSee('aria-label="View appointment #'.$newerAppointmentWithEarlierSchedule->id.' details"', false)
             ->assertDontSee('aria-label="View appointment #'.$otherAppointment->id.' details"', false)
             ->assertDontSee('aria-label="View appointment #'.$unassignedAppointment->id.' details"', false)
             ->assertDontSee('aria-label="View appointment #'.$noAssignmentAppointment->id.' details"', false);
 
         $this->assertSame(
-            [$ownAppointment->id],
+            [$newerAppointmentWithEarlierSchedule->id, $ownAppointment->id],
             $response->viewData('appointments')->pluck('id')->all()
         );
-        $this->assertSame(1, $response->viewData('appointmentSummary')['total']);
+        $this->assertSame(2, $response->viewData('appointmentSummary')['total']);
         $this->assertSame(5, substr_count($response->getContent(), 'data-testid="agent-appointment-kpi"'));
     }
 
@@ -2123,6 +2130,8 @@ class AppointmentManagementTest extends TestCase
             ->assertSee('Reschedule Appointments')
             ->assertSee('Customer-requested schedule changes waiting for your response.')
             ->assertSee('Request Reschedule')
+            ->assertSee('data-testid="agent-reschedule-request-count"', false)
+            ->assertSee('aria-label="1 pending reschedule request"', false)
             ->assertSee($customer->name)
             ->assertSee('Reschedule Appointments', false)
             ->assertSee('href="'.$rescheduleListUrl.'"', false)

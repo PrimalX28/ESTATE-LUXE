@@ -115,6 +115,13 @@ class AppointmentService
         );
     }
 
+    public function getAgentPendingCustomerRescheduleRequestCount(User $agent): int
+    {
+        return $this->appointmentRepository->getAgentPendingCustomerRescheduleRequestCount(
+            (int) $agent->getKey()
+        );
+    }
+
     /**
      * @return array{
      *     appointments: LengthAwarePaginator,

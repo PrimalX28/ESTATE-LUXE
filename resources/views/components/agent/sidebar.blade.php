@@ -136,7 +136,7 @@
                     'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->boolean('reschedule_requests') || ! request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
                 ])
                 @if (request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show')) aria-current="page" @endif
-                :title="sidebarCollapsed ? 'Reschedule Appointments' : null"
+                :title="sidebarCollapsed ? 'Reschedule Requests' : null"
             >
                 @if (request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'))
                     <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
@@ -146,7 +146,14 @@
                     'text-[#D2B77E]' => request()->boolean('reschedule_requests') && request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
                     'text-slate-400 group-hover:text-slate-200' => ! request()->boolean('reschedule_requests') || ! request()->routeIs('role.agent-appointments.index', 'role.agent-appointments.show'),
                 ]) />
-                <span :class="{ 'lg:hidden': sidebarCollapsed }">Reschedule Appointments</span>
+                <span class="flex min-w-0 items-center gap-2" :class="{ 'lg:hidden': sidebarCollapsed }">
+                    <span>Reschedule Requests</span>
+                    <span
+                        class="inline-flex min-w-5 items-center justify-center rounded-full border border-[#C6A15B]/30 bg-[#C6A15B]/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#D2B77E]"
+                        aria-label="{{ $rescheduleRequestCount }} pending reschedule {{ \Illuminate\Support\Str::plural('request', $rescheduleRequestCount) }}"
+                        data-testid="agent-reschedule-request-count"
+                    >{{ $rescheduleRequestCount }}</span>
+                </span>
             </a>
         </div>
     </div>

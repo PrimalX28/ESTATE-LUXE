@@ -162,7 +162,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         }
 
         return $query
-            ->orderByDesc('scheduled_at')
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -212,6 +211,17 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             'completed' => (int) ($summary?->completed ?? 0),
             'upcoming' => (int) ($summary?->upcoming ?? 0),
         ];
+    }
+
+    public function getAgentPendingCustomerRescheduleRequestCount(int $agentId): int
+    {
+        return $this->agentAppointmentsQuery($agentId)
+            ->whereIn('status', [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ])
+            ->whereHas('pendingCustomerRescheduleRequest')
+            ->count();
     }
 
     public function findAgentAppointment(int $agentId, int $id): Appointment
@@ -283,7 +293,6 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         }
 
         return $query
-            ->orderByDesc('scheduled_at')
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
