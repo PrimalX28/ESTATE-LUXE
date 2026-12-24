@@ -234,6 +234,131 @@
             outline: 3px solid rgba(198, 161, 91, 0.48);
             outline-offset: 2px;
         }
+
+        .customer-appointment-workspace #appointment-reschedule-modal.cw-modal {
+            width: min(48rem, calc(100vw - 2rem));
+            padding: clamp(1.35rem, 4vw, 2.5rem);
+            border-color: #E8E0D2;
+            border-top: 3px solid var(--el-accent);
+            border-radius: 1.4rem;
+            background: linear-gradient(145deg, #FFFEFC 0%, #FFFFFF 72%);
+            box-shadow: 0 32px 90px rgba(15, 23, 42, 0.26);
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal::backdrop {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(6px);
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-modal-title {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(1.45rem, 3vw, 1.8rem);
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-modal-close {
+            border-color: #E8E0D2;
+            background: #FAF8F4;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-modal-close:hover {
+            border-color: rgba(198, 161, 91, 0.55);
+            background: #F3EBDD;
+            color: #806332;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal label,
+        .customer-appointment-workspace #appointment-reschedule-modal legend {
+            color: #394354;
+            font-size: 0.69rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-form-control {
+            min-height: 48px;
+            padding: 0.78rem 0.85rem;
+            border-color: #E7E1D7;
+            border-radius: 0.85rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-form-control:focus {
+            border-color: #B9965C;
+            box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal textarea.appointment-form-control {
+            min-height: 7.5rem;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-time-slot {
+            min-height: 3.1rem;
+            border-color: #E7E1D7;
+            border-radius: 0.75rem;
+            color: #172033;
+            font-size: 0.76rem;
+            line-height: 1.25;
+            padding: 0.55rem 0.4rem;
+            text-align: center;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-time-slot:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: #B9965C;
+            background: #FAF6EE;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-time-slot[aria-pressed="true"] {
+            border-color: #172033;
+            background: #172033;
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.2);
+            color: #FFFFFF;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-time-slot:disabled {
+            border-color: #E7E5E1;
+            background: #F5F4F1;
+            color: #98958E;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-button-ghost {
+            border-color: #E8E0D2;
+            background: #FAF8F4;
+            color: #172033;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-button-ghost:hover {
+            border-color: #D9C69F;
+            background: #F3EBDD;
+            color: #4F3E1F;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-button:not(.cw-button-ghost) {
+            min-height: 3.4rem;
+            border-color: #172033;
+            border-radius: 0.85rem;
+            background: #172033;
+            box-shadow: 0 8px 18px rgba(23, 32, 51, 0.14);
+            color: #FFFFFF;
+            letter-spacing: 0.01em;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .cw-button:not(.cw-button-ghost):hover {
+            border-color: #263650;
+            background: #263650;
+        }
+
+        .customer-appointment-workspace #appointment-reschedule-modal .appointment-reschedule-actions {
+            margin-top: 0.2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #EEE7DB;
+        }
     </style>
 @endpush
 
@@ -529,7 +654,7 @@
                             value="{{ old('appointment_request_form') === 'reschedule' ? substr((string) old('requested_datetime'), 0, 10) : '' }}"
                             min="{{ now()->toDateString() }}"
                             required
-                            class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none"
                         >
                         <x-input-error :messages="$errors->get('requested_datetime')" class="mt-2" />
                     </div>
@@ -541,7 +666,7 @@
                         </legend>
                         <div
                             id="reschedule-time-slots"
-                            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
                             aria-label="Available appointment times"
                         ></div>
                         <p
@@ -562,7 +687,7 @@
                             rows="4"
                             maxlength="2000"
                             required
-                            class="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none"
                         >{{ old('appointment_request_form') === 'reschedule' ? old('reason') : '' }}</textarea>
                         @if (old('appointment_request_form') === 'reschedule')
                             <x-input-error :messages="$errors->get('reason')" class="mt-2" />
@@ -570,7 +695,7 @@
                         <p class="mt-2 text-xs text-slate-500">Maximum 2,000 characters.</p>
                     </div>
 
-                    <div class="flex flex-wrap justify-end gap-3 pt-1">
+                    <div class="appointment-reschedule-actions flex flex-wrap justify-end gap-3 pt-1">
                         <button type="button" class="cw-button cw-button-ghost" data-appointment-modal-close>
                             Keep Appointment
                         </button>

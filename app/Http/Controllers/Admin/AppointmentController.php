@@ -12,19 +12,27 @@ use App\Models\Appointment;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AppointmentService;
+use App\Services\PropertyService;
 use App\Support\AdminDashboardAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AppointmentController extends Controller
 {
     protected AppointmentService $appointmentService;
 
-    public function __construct(AppointmentService $appointmentService)
-    {
+    protected PropertyService $propertyService;
+
+    public function __construct(
+        AppointmentService $appointmentService,
+        PropertyService $propertyService
+    ) {
         parent::__construct($appointmentService);
         $this->appointmentService = $appointmentService;
+        $this->propertyService = $propertyService;
     }
 
     public function management(Request $request, string $roleSlug): View
@@ -112,6 +120,35 @@ class AppointmentController extends Controller
         ]);
     }
 
+    public function availability(
+        Request $request,
+        string $roleSlug,
+        int $appointment
+    ): JsonResponse {
+        $activeRole = $request->attributes->get('activeRole');
+        if (! $activeRole instanceof Role) {
+            $activeRole = AdminDashboardAccess::activeRole($request->user());
+        }
+
+        abort_unless($activeRole?->name === 'Admin', 403);
+
+        $appointmentModel = $this->appointmentService->getAppointmentDetails($appointment);
+        $this->authorize('updateSchedule', $appointmentModel);
+
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'duration_minutes' => ['required', 'integer', 'min:1', 'max:480'],
+        ]);
+
+        return response()->json(
+            $this->appointmentService->getAdminAppointmentSlots(
+                $appointmentModel,
+                $validated['date'],
+                (int) $validated['duration_minutes']
+            )
+        );
+    }
+
     public function updateDetails(
         UpdateAppointmentRequest $request,
         string $roleSlug,
@@ -154,6 +191,48 @@ class AppointmentController extends Controller
                 'appointment' => $appointment,
             ])
             ->with('status', 'Agent assigned to appointment.');
+    }
+
+    public function assignPropertyAgent(
+        Request $request,
+        string $roleSlug,
+        int $appointment
+    ): RedirectResponse {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $appointmentModel = $this->appointmentService->getAppointmentDetails($appointment);
+        $this->authorize('update', $appointmentModel);
+        abort_unless($appointmentModel->property_id !== null, 404);
+
+        if (! in_array($appointmentModel->status, [
+            Appointment::STATUS_REQUESTED,
+            Appointment::STATUS_ASSIGNED,
+            Appointment::STATUS_PENDING_CONFIRMATION,
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_RESCHEDULED,
+            Appointment::STATUS_IN_PROGRESS,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'agent_id' => 'This appointment can no longer be assigned.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'agent_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $this->propertyService->assignAgent(
+            (int) $appointmentModel->property_id,
+            (int) $validated['agent_id']
+        );
+
+        return redirect()
+            ->route('role.appointments.show', [
+                'roleSlug' => $roleSlug,
+                'appointment' => $appointment,
+            ])
+            ->with('status', 'Agent assigned to the property and its viewing requests.');
     }
 
     public function cancelAppointment(

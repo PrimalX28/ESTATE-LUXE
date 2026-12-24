@@ -75,7 +75,7 @@ class UpdateAppointmentRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
-                'max:2147483647',
+                'max:480',
             ],
             'location' => [
                 'required',
@@ -124,6 +124,7 @@ class UpdateAppointmentRequest extends FormRequest
         return [
             'agent_id.prohibited' => 'Appointment assignment is determined by the Property.',
             'scheduled_at.after' => 'The appointment must be scheduled for a future date and time.',
+            'duration_minutes.max' => 'The appointment duration may not be greater than 480 minutes.',
             'location.required' => 'The appointment location is required.',
             'reason.max' => 'The schedule change reason may not be greater than 2,000 characters.',
         ];

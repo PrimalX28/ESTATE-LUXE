@@ -467,6 +467,17 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->middleware('can:viewAny,'.Appointment::class)
             ->name('appointments.assign');
 
+        Route::post('/appointments/{appointment}/assign-property-agent', [
+            AppointmentController::class,
+            'assignPropertyAgent',
+        ])
+            ->whereNumber('appointment')
+            ->name('appointments.property-agent.assign');
+
+        Route::get('/appointments/{appointment}/availability', [AppointmentController::class, 'availability'])
+            ->whereNumber('appointment')
+            ->name('appointments.availability');
+
         Route::get('/appointments/{appointment}/edit', [AppointmentController::class, 'edit'])
             ->whereNumber('appointment')
             ->name('appointments.edit');

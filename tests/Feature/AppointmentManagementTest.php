@@ -393,6 +393,61 @@ class AppointmentManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_assign_a_property_viewing_request_from_appointment_details(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $inquiry = $this->createInquiry($customer);
+        $property = $inquiry->propertyListing->property;
+        $appointment = Appointment::query()->create([
+            'customer_id' => $customer->id,
+            'property_id' => $property->id,
+            'appointment_type' => 'property_viewing',
+            'scheduled_at' => now()->next(Carbon::MONDAY)->setTime(10, 0),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_REQUESTED,
+            'location' => 'At property location',
+            'created_by' => $customer->id,
+        ]);
+        $detailsUrl = route('role.appointments.show', [
+            'roleSlug' => 'admin',
+            'appointment' => $appointment->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get($detailsUrl)
+            ->assertOk()
+            ->assertSee('Assign one below to route this viewing request.')
+            ->assertSee('Assign Agent')
+            ->assertSee(
+                'action="'.route('role.appointments.property-agent.assign', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]).'"',
+                false
+            );
+
+        $this->actingAs($admin)
+            ->post(route('role.appointments.property-agent.assign', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]), [
+                'agent_id' => $agent->id,
+            ])
+            ->assertRedirect($detailsUrl)
+            ->assertSessionHas('status', 'Agent assigned to the property and its viewing requests.');
+
+        $appointment->refresh();
+        $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->status);
+        $this->assertSame($agent->id, $appointment->assignedAgentId());
+        $this->assertDatabaseHas('property_assignments', [
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'unassigned_at' => null,
+        ]);
+    }
+
     public function test_appointment_creation_rejects_a_past_scheduled_datetime(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -775,6 +830,68 @@ class AppointmentManagementTest extends TestCase
         $this->assertStringNotContainsString('name="agent_id"', $response->getContent());
     }
 
+    public function test_admin_appointment_availability_excludes_its_own_slot_and_marks_agent_conflicts(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $date = now()->next(Carbon::MONDAY);
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            ['scheduled_at' => $date->copy()->setTime(10, 0)]
+        );
+        $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            ['scheduled_at' => $date->copy()->setTime(11, 0)]
+        );
+
+        $this->actingAs($admin)
+            ->get(route('role.appointments.availability', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+                'date' => $date->toDateString(),
+                'duration_minutes' => 60,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('slots.1.time', '10:00')
+            ->assertJsonPath('slots.1.available', true)
+            ->assertJsonPath('slots.2.time', '11:00')
+            ->assertJsonPath('slots.2.available', false);
+    }
+
+    public function test_admin_cannot_submit_a_time_outside_the_available_appointment_slots(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $scheduledAt = now()->next(Carbon::MONDAY)->setTime(10, 0);
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            ['scheduled_at' => $scheduledAt]
+        );
+
+        $this->actingAs($admin)
+            ->put(
+                route('role.appointments.update', [
+                    'roleSlug' => 'admin',
+                    'appointment' => $appointment->id,
+                ]),
+                $this->appointmentUpdatePayload($appointment, [
+                    'scheduled_at' => $scheduledAt->copy()->addMinutes(30)->format('Y-m-d\TH:i'),
+                ])
+            )
+            ->assertSessionHasErrors('scheduled_at');
+
+        $this->assertSame($scheduledAt->timestamp, $appointment->fresh()->scheduled_at->timestamp);
+        $this->assertDatabaseCount('appointment_history', 0);
+    }
+
     public function test_admin_can_update_appointment_details_and_record_history(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -782,7 +899,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $oldScheduledAt = now()->addDays(2)->setTime(10, 15);
-        $newScheduledAt = now()->addDays(3)->setTime(15, 0);
+        $newScheduledAt = now()->next(Carbon::MONDAY)->setTime(15, 0);
         $appointment = $this->createAssignedAppointment(
             $inquiry,
             $agent,
@@ -883,7 +1000,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $oldScheduledAt = now()->addDays(2)->setTime(9, 30);
-        $newScheduledAt = now()->addDays(4)->setTime(16, 45);
+        $newScheduledAt = now()->next(Carbon::MONDAY)->setTime(16, 0);
         $appointment = $this->createAssignedAppointment(
             $inquiry,
             $agent,
@@ -954,7 +1071,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
         $oldScheduledAt = now()->addDays(2)->setTime(9, 30);
-        $newScheduledAt = now()->addDays(4)->setTime(16, 45);
+        $newScheduledAt = now()->next(Carbon::MONDAY)->setTime(16, 0);
         $appointment = $this->createAssignedAppointment(
             $inquiry,
             $agent,
@@ -1000,7 +1117,7 @@ class AppointmentManagementTest extends TestCase
                 'location' => 'Original location',
                 'created_by' => $admin->id,
             ]);
-            $newScheduledAt = $scheduledAt->copy()->addDay();
+            $newScheduledAt = now()->next(Carbon::MONDAY)->addWeek()->setTime(10, 0);
 
             $this->actingAs($admin)
                 ->put(
@@ -1096,7 +1213,7 @@ class AppointmentManagementTest extends TestCase
                 'location' => 'Original location',
             ]
         );
-        $newScheduledAt = $scheduledAt->copy()->addDay();
+        $newScheduledAt = now()->next(Carbon::MONDAY)->addWeek()->setTime(10, 0);
 
         $this->actingAs($admin)
             ->patch(
@@ -1212,7 +1329,7 @@ class AppointmentManagementTest extends TestCase
         $agent = $this->createActiveAgent();
         $existingInquiry = $this->createInquiry($customer);
         $targetInquiry = $this->createInquiry($customer);
-        $conflictStart = now()->addDays(2)->setTime(14, 0);
+        $conflictStart = now()->next(Carbon::MONDAY)->setTime(14, 0);
 
         $this->createAssignedAppointment(
             $existingInquiry,
@@ -1225,7 +1342,7 @@ class AppointmentManagementTest extends TestCase
             ]
         );
 
-        $targetStart = now()->addDays(2)->setTime(16, 0);
+        $targetStart = $conflictStart->copy()->setTime(16, 0);
         $appointment = $this->createAssignedAppointment(
             $targetInquiry,
             $agent,
@@ -1249,7 +1366,7 @@ class AppointmentManagementTest extends TestCase
                     'appointment' => $appointment->id,
                 ]),
                 $this->appointmentUpdatePayload($appointment, [
-                    'scheduled_at' => $conflictStart->copy()->addMinutes(30)->format('Y-m-d\TH:i'),
+                    'scheduled_at' => $conflictStart->format('Y-m-d\TH:i'),
                 ])
             )
             ->assertSessionHasErrors('scheduled_at');
@@ -1265,7 +1382,7 @@ class AppointmentManagementTest extends TestCase
         $customer = $this->createUserWithRole('Customer');
         $agent = $this->createActiveAgent();
         $inquiry = $this->createInquiry($customer);
-        $scheduledAt = now()->addDays(2)->setTime(14, 0);
+        $scheduledAt = now()->next(Carbon::MONDAY)->setTime(14, 0);
         $appointment = $this->createAssignedAppointment(
             $inquiry,
             $agent,
@@ -1552,6 +1669,22 @@ class AppointmentManagementTest extends TestCase
                 'location' => 'Main entrance',
                 'status' => Appointment::STATUS_CONFIRMED,
             ]
+        );
+
+        $detailsResponse = $this->actingAs($admin)
+            ->get(route('role.appointments.show', [
+                'roleSlug' => 'admin',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('data-open-cancellation-form', false)
+            ->assertSee('id="cancel-appointment"', false);
+        $this->assertSame(
+            0,
+            preg_match(
+                '/<details\b[^>]*id="cancel-appointment"[^>]*\bopen\b[^>]*>/s',
+                $detailsResponse->getContent()
+            )
         );
 
         $this->actingAs($admin)

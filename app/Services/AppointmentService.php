@@ -270,6 +270,87 @@ class AppointmentService
         ];
     }
 
+    /**
+     * @return array{
+     *     slots: list<array{time: string, label: string, available: bool, reason: string|null}>,
+     *     message: string|null
+     * }
+     */
+    public function getAdminAppointmentSlots(
+        Appointment $appointment,
+        string $date,
+        int $durationMinutes
+    ): array {
+        $day = Carbon::parse($date)->startOfDay();
+        $agentId = $appointment->assignedAgentId();
+        $slots = [];
+
+        if (! $day->isSunday()) {
+            for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
+                $scheduledAt = $day->copy()->setTime($hour, 0);
+                if (! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)) {
+                    continue;
+                }
+
+                $reason = null;
+                if (! $scheduledAt->isFuture()) {
+                    $reason = 'past';
+                } elseif ($agentId !== null && $this->appointmentRepository->hasScheduleConflict(
+                    $agentId,
+                    $scheduledAt,
+                    $durationMinutes,
+                    (int) $appointment->getKey()
+                )) {
+                    $reason = 'booked';
+                }
+
+                $slots[] = [
+                    'time' => $scheduledAt->format('H:i'),
+                    'label' => $scheduledAt->format('g:i A').' - '
+                        .$scheduledAt->copy()->addMinutes($durationMinutes)->format('g:i A'),
+                    'available' => $reason === null,
+                    'reason' => $reason,
+                ];
+            }
+        }
+
+        $currentScheduledAt = $appointment->scheduled_at;
+        if (
+            $currentScheduledAt !== null
+            && $currentScheduledAt->isSameDay($day)
+            && $currentScheduledAt->isFuture()
+            && (int) ($appointment->duration_minutes ?? 60) === $durationMinutes
+            && ! collect($slots)->contains(
+                static fn (array $slot): bool => $slot['time'] === $currentScheduledAt->format('H:i')
+            )
+        ) {
+            $isBooked = $agentId !== null && $this->appointmentRepository->hasScheduleConflict(
+                $agentId,
+                $currentScheduledAt,
+                $durationMinutes,
+                (int) $appointment->getKey()
+            );
+            $slots[] = [
+                'time' => $currentScheduledAt->format('H:i'),
+                'label' => $currentScheduledAt->format('g:i A').' - '
+                    .$currentScheduledAt->copy()->addMinutes($durationMinutes)->format('g:i A'),
+                'available' => ! $isBooked,
+                'reason' => $isBooked ? 'booked' : null,
+            ];
+            usort(
+                $slots,
+                static fn (array $left, array $right): int => strcmp($left['time'], $right['time'])
+            );
+        }
+
+        return [
+            'slots' => $slots,
+            'message' => collect($slots)->contains(
+                static fn (array $slot): bool => $slot['available']
+            ) ? null : 'No available time slots for this date and duration. Choose another date or duration.',
+        ];
+    }
+
     public function updateAppointment(int $id, array $data, User $admin): Appointment
     {
         $this->authorizeAdminContext($admin);
@@ -298,6 +379,18 @@ class AppointmentService
             if ($durationMinutes < 1) {
                 throw ValidationException::withMessages([
                     'duration_minutes' => 'The appointment duration must be at least one minute.',
+                ]);
+            }
+
+            $scheduleUnchanged = $appointment->scheduled_at?->format('Y-m-d\TH:i')
+                === $scheduledAt->format('Y-m-d\TH:i');
+            $durationUnchanged = (int) ($appointment->duration_minutes ?? 60) === $durationMinutes;
+            if (
+                (! $scheduleUnchanged || ! $durationUnchanged)
+                && ! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)
+            ) {
+                throw ValidationException::withMessages([
+                    'scheduled_at' => 'Choose a Monday–Saturday time slot between 9:00 AM and 4:00 PM that fits the appointment duration.',
                 ]);
             }
 

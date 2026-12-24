@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\AppointmentService;
 use App\Support\CustomerRole;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -178,7 +179,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         app(AppointmentService::class)->updateAppointment(
             $appointment->id,
             $this->updatePayload($appointment, [
-                'scheduled_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+                'scheduled_at' => now()->next(Carbon::MONDAY)->setTime(10, 0)->format('Y-m-d\TH:i'),
                 'location' => 'New location',
                 'notes' => 'Updated notes',
             ]),
@@ -213,7 +214,7 @@ class AppointmentNotificationTriggerTest extends TestCase
             $this->updatePayload($appointment, [
                 'agent_id' => $newAgent->id,
                 'location' => 'Combined location',
-                'scheduled_at' => now()->addDays(6)->format('Y-m-d\TH:i'),
+                'scheduled_at' => now()->next(Carbon::MONDAY)->addWeek()->setTime(10, 0)->format('Y-m-d\TH:i'),
             ]),
             $admin
         );

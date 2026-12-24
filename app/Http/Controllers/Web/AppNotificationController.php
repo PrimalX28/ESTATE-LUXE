@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ListAppNotificationsRequest;
 use App\Models\AppNotification;
 use App\Models\Appointment;
+use App\Models\Inquiry;
+use App\Models\InquiryAssignment;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\AppNotificationService;
 use Illuminate\Contracts\View\View;
@@ -13,6 +16,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class AppNotificationController extends Controller
@@ -27,6 +31,8 @@ class AppNotificationController extends Controller
         $perPage = (int) ($request->validated('per_page') ?? 15);
         $notifications = $this->appNotificationService->listForUser($user, $perPage);
         $this->hydrateAppointmentDetails($notifications, $user);
+        $this->hydratePropertyAssignmentDetails($notifications->getCollection());
+        $this->hydrateInquiryAssignmentDetails($notifications->getCollection());
 
         $notifications->through(
             fn (AppNotification $notification): array => $this->notificationData($notification)
@@ -51,6 +57,8 @@ class AppNotificationController extends Controller
     {
         $user = $this->authenticatedUser($request);
         $appNotification = $this->appNotificationService->markAsRead($user, $notification);
+        $this->hydratePropertyAssignmentDetails(collect([$appNotification]));
+        $this->hydrateInquiryAssignmentDetails(collect([$appNotification]));
 
         return response()->json([
             'notification' => $this->notificationData($appNotification),
@@ -77,6 +85,8 @@ class AppNotificationController extends Controller
         $state = (string) $request->validated('state', 'all');
         $notifications = $this->appNotificationService->listForUser($user, $perPage, $state);
         $this->hydrateAppointmentDetails($notifications, $user);
+        $this->hydratePropertyAssignmentDetails($notifications->getCollection());
+        $this->hydrateInquiryAssignmentDetails($notifications->getCollection());
 
         return view('notifications.index', [
             'notifications' => $notifications,
@@ -214,6 +224,171 @@ class AppNotificationController extends Controller
             $notification->setAttribute('data', array_filter(
                 $data,
                 static fn (mixed $value): bool => $value !== null
+            ));
+        }
+    }
+
+    private function hydratePropertyAssignmentDetails(Collection $notifications): void
+    {
+        $items = $notifications
+            ->filter(fn (mixed $notification): bool =>
+                $notification instanceof AppNotification
+                && in_array($notification->type, ['property.assigned', 'property.reassigned'], true))
+            ->values();
+
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        $propertyIds = $items
+            ->map(fn (AppNotification $notification): int|false =>
+                filter_var($notification->data['property_id'] ?? null, FILTER_VALIDATE_INT))
+            ->filter(fn (int|false $id): bool => is_int($id) && $id > 0)
+            ->unique()
+            ->values();
+        $agentIds = $items
+            ->flatMap(fn (AppNotification $notification): array => [
+                filter_var($notification->data['agent_id'] ?? null, FILTER_VALIDATE_INT),
+                filter_var($notification->data['previous_agent_id'] ?? null, FILTER_VALIDATE_INT),
+            ])
+            ->filter(fn (int|false $id): bool => is_int($id) && $id > 0)
+            ->unique()
+            ->values();
+
+        $properties = Property::query()
+            ->with('address.ward.township.district.stateRegion.country')
+            ->whereIn('id', $propertyIds)
+            ->get()
+            ->keyBy('id');
+        $agents = User::query()
+            ->whereIn('id', $agentIds)
+            ->get()
+            ->keyBy('id');
+
+        foreach ($items as $notification) {
+            $data = $notification->data ?? [];
+            $propertyId = filter_var($data['property_id'] ?? null, FILTER_VALIDATE_INT);
+            $agentId = filter_var($data['agent_id'] ?? null, FILTER_VALIDATE_INT);
+            $previousAgentId = filter_var($data['previous_agent_id'] ?? null, FILTER_VALIDATE_INT);
+            $property = is_int($propertyId) ? $properties->get($propertyId) : null;
+            $agent = is_int($agentId) ? $agents->get($agentId) : null;
+            $previousAgent = is_int($previousAgentId) ? $agents->get($previousAgentId) : null;
+
+            unset($data['property_id'], $data['agent_id'], $data['previous_agent_id']);
+
+            $details = [
+                'property' => $property?->title ?: 'Property details unavailable',
+                'property_reference' => $property?->property_code,
+                'property_address' => $property?->address?->formattedLocation(),
+                'assigned_agent' => $agent?->name ?: 'Agent details unavailable',
+                'previous_agent' => $previousAgent?->name,
+            ];
+
+            $notification->setAttribute('data', array_filter(
+                array_merge($data, $details),
+                static fn (mixed $value): bool => $value !== null && $value !== ''
+            ));
+        }
+    }
+
+    private function hydrateInquiryAssignmentDetails(Collection $notifications): void
+    {
+        $items = $notifications
+            ->filter(fn (mixed $notification): bool =>
+                $notification instanceof AppNotification
+                && in_array($notification->type, ['inquiry.assigned', 'inquiry.reassigned'], true))
+            ->values();
+
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        $inquiryIds = $items
+            ->map(fn (AppNotification $notification): int|false =>
+                filter_var($notification->data['inquiry_id'] ?? null, FILTER_VALIDATE_INT))
+            ->filter(fn (int|false $id): bool => is_int($id) && $id > 0)
+            ->unique()
+            ->values();
+        $assignmentIds = $items
+            ->map(fn (AppNotification $notification): int|false =>
+                filter_var($notification->data['assignment_id'] ?? null, FILTER_VALIDATE_INT))
+            ->filter(fn (int|false $id): bool => is_int($id) && $id > 0)
+            ->unique()
+            ->values();
+        $agentIds = $items
+            ->flatMap(fn (AppNotification $notification): array => [
+                filter_var($notification->data['agent_id'] ?? null, FILTER_VALIDATE_INT),
+                filter_var($notification->data['previous_agent_id'] ?? null, FILTER_VALIDATE_INT),
+            ])
+            ->filter(fn (int|false $id): bool => is_int($id) && $id > 0)
+            ->unique()
+            ->values();
+
+        $inquiries = Inquiry::query()
+            ->with([
+                'customer',
+                'propertyListing.property.address.ward.township.district.stateRegion.country',
+                'currentAssignment.agent',
+            ])
+            ->whereIn('id', $inquiryIds)
+            ->get()
+            ->keyBy('id');
+        $assignments = InquiryAssignment::query()
+            ->with('agent')
+            ->whereIn('id', $assignmentIds)
+            ->get()
+            ->keyBy('id');
+        $agents = User::query()
+            ->whereIn('id', $agentIds)
+            ->get()
+            ->keyBy('id');
+
+        foreach ($items as $notification) {
+            $data = $notification->data ?? [];
+            $inquiryId = filter_var($data['inquiry_id'] ?? null, FILTER_VALIDATE_INT);
+            $assignmentId = filter_var($data['assignment_id'] ?? null, FILTER_VALIDATE_INT);
+            $agentId = filter_var($data['agent_id'] ?? null, FILTER_VALIDATE_INT);
+            $previousAgentId = filter_var($data['previous_agent_id'] ?? null, FILTER_VALIDATE_INT);
+            $inquiry = is_int($inquiryId) ? $inquiries->get($inquiryId) : null;
+            $assignment = is_int($assignmentId) ? $assignments->get($assignmentId) : null;
+            $assignedAgent = is_int($agentId) ? $agents->get($agentId) : null;
+            $previousAgent = is_int($previousAgentId) ? $agents->get($previousAgentId) : null;
+
+            if (
+                $assignment instanceof InquiryAssignment
+                && $inquiry instanceof Inquiry
+                && (int) $assignment->inquiry_id === (int) $inquiry->getKey()
+            ) {
+                $assignedAgent ??= $assignment->agent;
+            }
+
+            $assignedAgent ??= $inquiry?->currentAssignment?->agent;
+            $property = $inquiry?->propertyListing?->property;
+
+            unset(
+                $data['inquiry_id'],
+                $data['assignment_id'],
+                $data['property_id'],
+                $data['agent_id'],
+                $data['previous_agent_id']
+            );
+
+            $details = [
+                'inquiry_subject' => $inquiry?->subject,
+                'inquiry_status' => $inquiry?->status
+                    ? Str::headline($inquiry->status)
+                    : null,
+                'customer' => $inquiry?->customer?->name,
+                'property' => $property?->title,
+                'property_reference' => $property?->property_code,
+                'property_address' => $property?->address?->formattedLocation(),
+                'assigned_agent' => $assignedAgent?->name,
+                'previous_agent' => $previousAgent?->name,
+            ];
+
+            $notification->setAttribute('data', array_filter(
+                array_merge($data, $details),
+                static fn (mixed $value): bool => $value !== null && $value !== ''
             ));
         }
     }

@@ -9,6 +9,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         .appointment-details { font-family: Inter, system-ui, sans-serif; }
+        .appointment-details #cancel-appointment > summary { list-style: none; }
+        .appointment-details #cancel-appointment > summary::-webkit-details-marker { display: none; }
+        .appointment-details #cancel-appointment[open] > summary svg { transform: rotate(180deg); }
     </style>
 @endpush
 
@@ -58,7 +61,7 @@
                     </a>
                 @endif
                 @if ($appointment->isCancellable() || $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
-                    <a href="#cancel-appointment" class="inline-flex w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
+                    <a href="#cancel-appointment" data-open-cancellation-form class="inline-flex w-fit items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -217,11 +220,11 @@
                 </div>
             @else
                 <p class="mt-3 text-sm text-slate-500">
-                    {{ $isPropertyRequest ? 'No Agent is currently assigned to this property. Assign an Agent from the property record.' : 'No active Agent assignment.' }}
+                    {{ $isPropertyRequest ? 'No Agent is currently assigned to this property. Assign one below to route this viewing request.' : 'No active Agent assignment.' }}
                 </p>
             @endif
 
-            @if (! $isPropertyRequest && in_array($appointment->status, [
+            @if (in_array($appointment->status, [
                     \App\Models\Appointment::STATUS_REQUESTED,
                     \App\Models\Appointment::STATUS_ASSIGNED,
                     \App\Models\Appointment::STATUS_PENDING_CONFIRMATION,
@@ -231,7 +234,9 @@
                 ], true))
                 <form
                     method="POST"
-                    action="{{ route('role.appointments.assign', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                    action="{{ $isPropertyRequest
+                        ? route('role.appointments.property-agent.assign', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id])
+                        : route('role.appointments.assign', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
                     class="mt-6 grid gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
                 >
                     @csrf
@@ -314,41 +319,54 @@
         @endif
 
         @if ($appointment->isCancellable() || $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
-            <section id="cancel-appointment" class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
-                <h3 class="text-sm font-bold text-rose-800">{{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel in-progress viewing' : 'Cancel Appointment' }}</h3>
-                <p class="mt-1 text-sm text-slate-600">
-                    {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS
-                        ? 'Admin-only action. The start time and appointment history are preserved; the reason and initiating Admin are recorded.'
-                        : 'Available only after confirmation. The reason and initiating Admin are recorded; assignments and appointment history are preserved.' }}
-                </p>
-
-                <form method="POST" action="{{ route('role.appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="mt-4 space-y-4">
-                    @csrf
-                    @method('PATCH')
-
+            <details
+                id="cancel-appointment"
+                @if ($errors->has('reason')) open @endif
+                class="rounded-xl border border-rose-200 bg-white shadow-sm"
+            >
+                <summary class="flex cursor-pointer items-start justify-between gap-4 rounded-xl p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 sm:p-6">
                     <div>
-                        <label for="cancellation-reason" class="mb-1.5 block text-xs font-semibold text-slate-700">Cancellation reason <span class="text-rose-500">*</span></label>
-                        <textarea
-                            id="cancellation-reason"
-                            name="reason"
-                            rows="3"
-                            maxlength="2000"
-                            required
-                            placeholder="Explain why this appointment is being cancelled..."
-                            class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
-                        >{{ old('reason') }}</textarea>
-                        @error('reason')
-                            <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
-                        @enderror
+                        <h3 class="text-sm font-bold text-rose-800">{{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel in-progress viewing' : 'Cancel Appointment' }}</h3>
+                        <p class="mt-1 text-sm text-slate-600">
+                            {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS
+                                ? 'Admin-only action. The start time and appointment history are preserved; the reason and initiating Admin are recorded.'
+                                : 'Available only after confirmation. The reason and initiating Admin are recorded; assignments and appointment history are preserved.' }}
+                        </p>
                     </div>
+                    <svg class="mt-0.5 h-5 w-5 shrink-0 text-rose-700 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                    </svg>
+                </summary>
 
-                    <div class="flex justify-end">
-                        <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
-                            {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel Viewing' : 'Cancel Appointment' }}
-                        </button>
-                    </div>
-                </form>
-            </section>
+                <div class="border-t border-rose-100 px-5 py-5 sm:px-6">
+                    <form method="POST" action="{{ route('role.appointments.cancel', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="space-y-4">
+                        @csrf
+                        @method('PATCH')
+
+                        <div>
+                            <label for="cancellation-reason" class="mb-1.5 block text-xs font-semibold text-slate-700">Cancellation reason <span class="text-rose-500">*</span></label>
+                            <textarea
+                                id="cancellation-reason"
+                                name="reason"
+                                rows="3"
+                                maxlength="2000"
+                                required
+                                placeholder="Explain why this appointment is being cancelled..."
+                                class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
+                            >{{ old('reason') }}</textarea>
+                            @error('reason')
+                                <p class="mt-1.5 text-xs text-rose-700">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2">
+                                {{ $appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS ? 'Force-cancel Viewing' : 'Cancel Appointment' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </details>
         @elseif ($appointment->status === \App\Models\Appointment::STATUS_CANCELLED)
             <section class="rounded-xl border border-rose-200 bg-rose-50 p-5 shadow-sm sm:p-6">
                 <h3 class="text-sm font-bold text-rose-800">Appointment Cancelled</h3>
@@ -394,4 +412,19 @@
             </div>
         </section>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            const cancellationPanel = document.getElementById('cancel-appointment');
+            if (!cancellationPanel) return;
+
+            document.querySelectorAll('[data-open-cancellation-form]').forEach((link) => {
+                link.addEventListener('click', () => {
+                    cancellationPanel.open = true;
+                });
+            });
+        })();
+    </script>
 @endsection

@@ -130,6 +130,98 @@ class PropertyNotificationTriggerTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
+    public function test_property_reassignment_notification_details_show_property_and_agent_names(): void
+    {
+        $admin = $this->makeUser('Details Property Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Previous Details Agent', ['Agent']);
+        $newAgent = $this->makeUser('New Details Agent', ['Agent']);
+        $property = $this->createProperty($admin, 'approved');
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->assignAgent($property->id, $previousAgent->id);
+        app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+
+        $notification = AppNotification::query()
+            ->where('type', 'property.reassigned')
+            ->where('user_id', $previousAgent->id)
+            ->firstOrFail();
+
+        $this->actingAs($previousAgent)
+            ->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.data.property', $property->title)
+            ->assertJsonPath('data.0.data.property_reference', $property->property_code)
+            ->assertJsonPath('data.0.data.property_address', $property->address->formattedLocation())
+            ->assertJsonPath('data.0.data.assigned_agent', $newAgent->name)
+            ->assertJsonPath('data.0.data.previous_agent', $previousAgent->name)
+            ->assertJsonMissingPath('data.0.data.property_id')
+            ->assertJsonMissingPath('data.0.data.agent_id')
+            ->assertJsonMissingPath('data.0.data.previous_agent_id');
+
+        $this->actingAs($previousAgent)
+            ->postJson(route('notifications.read', $notification->id))
+            ->assertOk()
+            ->assertJsonPath('notification.data.assigned_agent', $newAgent->name)
+            ->assertJsonMissingPath('notification.data.agent_id');
+    }
+
+    public function test_inquiry_reassignment_notification_details_show_human_readable_info(): void
+    {
+        $admin = $this->makeUser('Inquiry Details Admin', ['Admin']);
+        $previousAgent = $this->makeUser('Previous Inquiry Details Agent', ['Agent']);
+        $newAgent = $this->makeUser('New Inquiry Details Agent', ['Agent']);
+        $customer = $this->makeUser('Inquiry Details Customer', [CustomerRole::NAME]);
+        $property = $this->createProperty($admin, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $previousAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        $inquiry = $this->createAssignedInquiry(
+            $property,
+            $customer,
+            $previousAgent,
+            $admin,
+            'new'
+        );
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->assignAgent($property->id, $newAgent->id);
+
+        $notification = AppNotification::query()
+            ->where('type', 'inquiry.reassigned')
+            ->where('user_id', $previousAgent->id)
+            ->firstOrFail();
+
+        $response = $this->actingAs($previousAgent)
+            ->getJson(route('notifications.index'))
+            ->assertOk();
+        $inquiryNotification = collect($response->json('data'))
+            ->firstWhere('id', $notification->id);
+        $this->assertNotNull($inquiryNotification);
+        $details = $inquiryNotification['data'];
+        $this->assertSame($inquiry->subject, $details['inquiry_subject']);
+        $this->assertSame('New', $details['inquiry_status']);
+        $this->assertSame($customer->name, $details['customer']);
+        $this->assertSame($property->title, $details['property']);
+        $this->assertSame($property->property_code, $details['property_reference']);
+        $this->assertSame($property->address->formattedLocation(), $details['property_address']);
+        $this->assertSame($newAgent->name, $details['assigned_agent']);
+        $this->assertSame($previousAgent->name, $details['previous_agent']);
+        $this->assertArrayNotHasKey('inquiry_id', $details);
+        $this->assertArrayNotHasKey('assignment_id', $details);
+        $this->assertArrayNotHasKey('property_id', $details);
+        $this->assertArrayNotHasKey('agent_id', $details);
+        $this->assertArrayNotHasKey('previous_agent_id', $details);
+
+        $this->actingAs($previousAgent)
+            ->postJson(route('notifications.read', $notification->id))
+            ->assertOk()
+            ->assertJsonPath('notification.data.assigned_agent', $newAgent->name)
+            ->assertJsonMissingPath('notification.data.assignment_id');
+    }
+
     public function test_property_reassignment_transfers_open_inquiries_and_active_appointments(): void
     {
         $admin = $this->makeUser('Transfer Property Admin', ['Admin']);
