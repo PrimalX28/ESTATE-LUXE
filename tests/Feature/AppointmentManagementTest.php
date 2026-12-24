@@ -1927,10 +1927,28 @@ class AppointmentManagementTest extends TestCase
                 'scheduled_at' => now()->subMinutes(30),
             ]
         );
+        $agentShowRoute = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]);
         $adminShowRoute = route('role.appointments.show', [
             'roleSlug' => 'admin',
             'appointment' => $appointment->id,
         ]);
+
+        $this->actingAs($agent)
+            ->get($agentShowRoute)
+            ->assertOk()
+            ->assertSee('Start Viewing')
+            ->assertDontSee('Mark No Show');
+
+        $this->actingAs($agent)
+            ->from($agentShowRoute)
+            ->patch(route('role.agent-appointments.status.update', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), ['status' => Appointment::STATUS_NO_SHOW])
+            ->assertSessionHasErrors('status');
 
         $this->actingAs($agent)
             ->patch(route('role.agent-appointments.status.update', [
@@ -2005,6 +2023,47 @@ class AppointmentManagementTest extends TestCase
             'user_id' => $agent->id,
             'type' => 'appointment.cancelled',
         ]);
+    }
+
+    public function test_agent_cannot_start_a_viewing_after_its_start_window_expires(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'status' => Appointment::STATUS_CONFIRMED,
+                'scheduled_at' => now()->subDays(2),
+            ]
+        );
+        $showRoute = route('role.agent-appointments.show', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]);
+        $statusRoute = route('role.agent-appointments.status.update', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+        ]);
+
+        $this->actingAs($agent)
+            ->get($showRoute)
+            ->assertOk()
+            ->assertDontSee('Start Viewing')
+            ->assertSee('Mark No Show');
+
+        $this->actingAs($agent)
+            ->from($showRoute)
+            ->patch($statusRoute, ['status' => Appointment::STATUS_IN_PROGRESS])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+
+        $this->actingAs($agent)
+            ->patch($statusRoute, ['status' => Appointment::STATUS_NO_SHOW])
+            ->assertRedirect($showRoute);
+        $this->assertSame(Appointment::STATUS_NO_SHOW, $appointment->fresh()->status);
     }
 
     public function test_cancellation_requires_a_reason(): void
@@ -3030,7 +3089,7 @@ class AppointmentManagementTest extends TestCase
         $future = now()->addDays(3)->setTime(10, 0);
 
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => 'assigned',
             'scheduled_at' => $future,
         ]);
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
@@ -3048,13 +3107,13 @@ class AppointmentManagementTest extends TestCase
 
         // Another Agent's appointment must not be counted.
         $this->createAssignedAppointment($inquiry, $otherAgent, $admin, [
-            'status' => 'pending',
+            'status' => 'assigned',
             'scheduled_at' => $future,
         ]);
 
         // An appointment without an active assignment must not be counted.
         $unassigned = $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => 'assigned',
             'scheduled_at' => $future,
         ]);
         $unassigned->activeAssignment->update(['unassigned_at' => now()]);
@@ -3066,7 +3125,7 @@ class AppointmentManagementTest extends TestCase
             ->assertViewHas('appointmentSummary', function (array $summary): bool {
                 return $summary === [
                     'total' => 4,
-                    'pending' => 1,
+                    'assigned' => 1,
                     'confirmed' => 1,
                     'completed' => 1,
                     'upcoming' => 2,
@@ -3086,7 +3145,7 @@ class AppointmentManagementTest extends TestCase
         $future = now()->addDays(3)->setTime(9, 0);
 
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => 'assigned',
             'scheduled_at' => $past,
         ]);
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
@@ -3094,7 +3153,7 @@ class AppointmentManagementTest extends TestCase
             'scheduled_at' => $past,
         ]);
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
-            'status' => 'pending',
+            'status' => 'assigned',
             'scheduled_at' => $future,
         ]);
         $this->createAssignedAppointment($inquiry, $agent, $admin, [
@@ -3120,7 +3179,7 @@ class AppointmentManagementTest extends TestCase
             ->assertViewHas('appointmentSummary', function (array $summary): bool {
                 return $summary === [
                     'total' => 7,
-                    'pending' => 2,
+                    'assigned' => 2,
                     'confirmed' => 2,
                     'completed' => 1,
                     'upcoming' => 3,
@@ -3138,7 +3197,7 @@ class AppointmentManagementTest extends TestCase
             ->assertViewHas('appointmentSummary', function (array $summary): bool {
                 return $summary === [
                     'total' => 0,
-                    'pending' => 0,
+                    'assigned' => 0,
                     'confirmed' => 0,
                     'completed' => 0,
                     'upcoming' => 0,

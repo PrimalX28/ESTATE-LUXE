@@ -194,9 +194,10 @@ class DashboardController extends Controller
                     'tone' => 'indigo',
                 ],
                 [
-                    'key' => 'pending',
-                    'label' => 'Pending',
-                    'value' => $appointmentSummary['pending'],
+                    'key' => 'assigned',
+                    'label' => 'Assigned',
+                    'value' => $appointmentSummary['assigned'],
+                    'description' => 'Awaiting agent confirmation',
                     'icon' => 'clock-3',
                     'tone' => 'amber',
                 ],

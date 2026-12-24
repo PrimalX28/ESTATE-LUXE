@@ -72,7 +72,7 @@
             <section aria-label="Appointment statistics" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             @foreach ([
                 ['label' => 'Total Assigned', 'value' => $appointmentSummary['total'], 'detail' => 'Active assignments', 'icon' => 'calendar-check', 'tone' => 'gold'],
-                ['label' => 'Pending', 'value' => $appointmentSummary['pending'], 'detail' => 'Awaiting confirmation', 'icon' => 'clock-3', 'tone' => 'amber'],
+                ['label' => 'Assigned', 'value' => $appointmentSummary['assigned'], 'detail' => 'Awaiting agent confirmation', 'icon' => 'clock-3', 'tone' => 'amber'],
                 ['label' => 'Confirmed', 'value' => $appointmentSummary['confirmed'], 'detail' => 'Agreed appointments', 'icon' => 'check-circle', 'tone' => 'emerald'],
                 ['label' => 'Completed', 'value' => $appointmentSummary['completed'], 'detail' => 'Appointments completed', 'icon' => 'check', 'tone' => 'sky'],
                 ['label' => 'Upcoming', 'value' => $appointmentSummary['upcoming'], 'detail' => 'Future open appointments', 'icon' => 'arrow-up-right', 'tone' => 'violet'],

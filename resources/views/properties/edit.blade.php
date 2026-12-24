@@ -52,8 +52,109 @@
     }
 @endphp
 
+@push('head')
+    <style>
+        .property-edit-workspace {
+            --color-focus: 198 161 91;
+        }
+
+        html[data-theme="dark"] .property-edit-workspace {
+            --color-focus: 210 183 126;
+        }
+
+        .property-edit-workspace > section:first-child h2 {
+            color: rgb(var(--color-text-primary));
+        }
+
+        .property-edit-workspace > section:first-child h2::after {
+            display: block;
+            width: 2rem;
+            height: 2px;
+            margin-top: 0.45rem;
+            border-radius: 999px;
+            background: #C6A15B;
+            content: "";
+        }
+
+        .property-edit-workspace .surface-card {
+            border-color: rgba(198, 161, 91, 0.26);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.035);
+        }
+
+        .property-edit-workspace > .surface-card {
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .property-edit-workspace .surface-card[aria-labelledby],
+        .property-edit-workspace #property-features {
+            border-top: 2px solid rgba(198, 161, 91, 0.72);
+        }
+
+        .property-edit-workspace .surface-card[aria-labelledby] > .border-b {
+            border-bottom-color: rgba(198, 161, 91, 0.28);
+        }
+
+        .property-edit-workspace .field-label {
+            color: rgb(var(--color-text-secondary));
+        }
+
+        .property-edit-workspace .input-control {
+            border-color: #E7E1D7;
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .property-edit-workspace .input-control:focus {
+            border-color: #C6A15B;
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.18);
+        }
+
+        .property-edit-workspace .input-control[aria-invalid="true"]:focus {
+            border-color: rgb(var(--color-status-danger-text));
+            box-shadow: 0 0 0 3px rgb(var(--color-status-danger-text) / 0.16);
+        }
+
+        .property-edit-workspace input[type="checkbox"],
+        .property-edit-workspace input[type="radio"] {
+            accent-color: #C6A15B;
+        }
+
+        .property-edit-workspace #property-features label {
+            border-color: #E7E1D7;
+            transition: border-color 160ms ease, background-color 160ms ease;
+        }
+
+        .property-edit-workspace #property-features label:hover {
+            border-color: rgba(198, 161, 91, 0.72);
+            background: rgba(198, 161, 91, 0.1);
+        }
+
+        .property-edit-workspace [data-gallery-sort-item] {
+            border-color: #E7E1D7;
+        }
+
+        .property-edit-workspace [data-gallery-drag-handle]:hover {
+            border-color: rgba(198, 161, 91, 0.72);
+            background: rgba(198, 161, 91, 0.1);
+        }
+
+        .property-edit-workspace details > summary:focus-visible {
+            border-radius: 0.35rem;
+            outline: 2px solid rgba(198, 161, 91, 0.72);
+            outline-offset: 3px;
+        }
+
+        html[data-theme="dark"] .property-edit-workspace .input-control,
+        html[data-theme="dark"] .property-edit-workspace #property-features label,
+        html[data-theme="dark"] .property-edit-workspace [data-gallery-sort-item] {
+            border-color: rgba(198, 161, 91, 0.38);
+        }
+    </style>
+@endpush
+
 @section('content')
-<div class="mx-auto max-w-4xl">
+<div class="property-edit-workspace mx-auto max-w-4xl">
     <x-crud.page-heading
         title="Edit property"
         description="Update the property details."

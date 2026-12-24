@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\AppNotification;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
+use App\Models\AuditLog;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Inquiry;
@@ -23,6 +24,7 @@ use App\Models\Ward;
 use App\Services\AppointmentService;
 use App\Support\CustomerRole;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -56,6 +58,17 @@ class AppointmentNotificationTriggerTest extends TestCase
             ->where('type', 'appointment.created')
             ->firstOrFail()
             ->data['appointment_id']);
+        $auditLog = AuditLog::query()
+            ->where('action', 'appointment.created')
+            ->where('auditable_type', $appointment->getMorphClass())
+            ->where('auditable_id', $appointment->getKey())
+            ->firstOrFail();
+        $this->assertSame($admin->getKey(), $auditLog->user_id);
+        $this->assertSame(Appointment::STATUS_ASSIGNED, $auditLog->new_values['status']);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $appointment->getMorphClass())
+            ->where('auditable_id', $appointment->getKey())
+            ->count());
     }
 
     public function test_inactive_recipients_are_excluded(): void
@@ -94,7 +107,7 @@ class AppointmentNotificationTriggerTest extends TestCase
             'type' => 'appointment.requested',
             'user_id' => $admin->id,
         ]);
-        $this->assertDatabaseHas('notifications', [
+        $this->assertDatabaseMissing('notifications', [
             'type' => 'appointment.created',
             'user_id' => $customer->id,
         ]);
@@ -168,6 +181,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         );
 
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
 
     public function test_meaningful_schedule_details_update_notifies_customer_and_current_agent(): void
@@ -242,6 +256,14 @@ class AppointmentNotificationTriggerTest extends TestCase
             'type' => 'appointment.status_changed',
             'user_id' => $agent->id,
         ]);
+        $auditLog = AuditLog::query()
+            ->where('action', 'appointment.status_changed')
+            ->where('auditable_type', $appointment->getMorphClass())
+            ->where('auditable_id', $appointment->getKey())
+            ->firstOrFail();
+        $this->assertSame($agent->getKey(), $auditLog->user_id);
+        $this->assertSame(Appointment::STATUS_LEGACY_PENDING, $auditLog->old_values['status']);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $auditLog->new_values['status']);
     }
 
     public function test_agent_completion_notifies_customer(): void
@@ -249,8 +271,15 @@ class AppointmentNotificationTriggerTest extends TestCase
         [$admin, $customer, $agent] = $this->makeActors();
         $appointment = $this->createAppointment($customer, $agent, $admin, [
             'status' => Appointment::STATUS_CONFIRMED,
+            'scheduled_at' => now()->subHour(),
         ]);
         $this->asRole($agent);
+
+        app(AppointmentService::class)->updateAgentAppointmentStatus(
+            $agent,
+            $appointment->id,
+            Appointment::STATUS_IN_PROGRESS
+        );
 
         app(AppointmentService::class)->updateAgentAppointmentStatus(
             $agent,
@@ -258,7 +287,13 @@ class AppointmentNotificationTriggerTest extends TestCase
             Appointment::STATUS_COMPLETED
         );
 
-        $this->assertNotificationRecipientIds('appointment.status_changed', [$customer->id]);
+        $this->assertSame(
+            2,
+            AppNotification::query()
+                ->where('type', 'appointment.status_changed')
+                ->where('user_id', $customer->id)
+                ->count()
+        );
     }
 
     public function test_admin_cancellation_notifies_customer_and_current_agent(): void
@@ -276,6 +311,14 @@ class AppointmentNotificationTriggerTest extends TestCase
         );
 
         $this->assertNotificationRecipientIds('appointment.cancelled', [$customer->id, $agent->id]);
+        $auditLog = AuditLog::query()
+            ->where('action', 'appointment.cancelled')
+            ->where('auditable_type', $appointment->getMorphClass())
+            ->where('auditable_id', $appointment->getKey())
+            ->firstOrFail();
+        $this->assertSame($admin->getKey(), $auditLog->user_id);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $auditLog->old_values['status']);
+        $this->assertSame(Appointment::STATUS_CANCELLED, $auditLog->new_values['status']);
     }
 
     public function test_repeated_or_rejected_cancellation_creates_no_notification(): void
@@ -297,6 +340,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         }
 
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
 
     public function test_notification_writes_roll_back_with_the_appointment_transaction(): void
@@ -324,6 +368,7 @@ class AppointmentNotificationTriggerTest extends TestCase
         $this->assertDatabaseCount('appointment_assignments', 0);
         $this->assertDatabaseCount('appointment_history', 0);
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
 
     public function test_existing_customer_ownership_and_agent_assignment_authorization_remain_unchanged(): void
@@ -340,7 +385,7 @@ class AppointmentNotificationTriggerTest extends TestCase
                 Appointment::STATUS_CONFIRMED
             );
             $this->fail('An unassigned Agent must not update the Appointment.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
         }
 
         $this->assertDatabaseCount('notifications', 0);
@@ -409,7 +454,7 @@ class AppointmentNotificationTriggerTest extends TestCase
             'appointment_type' => 'property_viewing',
             'scheduled_at' => now()->addDays(3)->setTime(10, 0),
             'duration_minutes' => 60,
-            'status' => Appointment::STATUS_PENDING,
+            'status' => Appointment::STATUS_LEGACY_PENDING,
             'location' => 'Main entrance',
             'notes' => 'Original notes',
             'created_by' => $admin->id,

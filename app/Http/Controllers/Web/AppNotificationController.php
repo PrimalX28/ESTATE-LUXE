@@ -31,7 +31,7 @@ class AppNotificationController extends Controller
         $perPage = (int) ($request->validated('per_page') ?? 15);
         $notifications = $this->appNotificationService->listForUser($user, $perPage);
         $this->hydrateAppointmentDetails($notifications, $user);
-        $this->hydratePropertyAssignmentDetails($notifications->getCollection());
+        $this->hydratePropertyNotificationDetails($notifications->getCollection());
         $this->hydrateInquiryAssignmentDetails($notifications->getCollection());
 
         $notifications->through(
@@ -57,7 +57,7 @@ class AppNotificationController extends Controller
     {
         $user = $this->authenticatedUser($request);
         $appNotification = $this->appNotificationService->markAsRead($user, $notification);
-        $this->hydratePropertyAssignmentDetails(collect([$appNotification]));
+        $this->hydratePropertyNotificationDetails(collect([$appNotification]));
         $this->hydrateInquiryAssignmentDetails(collect([$appNotification]));
 
         return response()->json([
@@ -85,7 +85,7 @@ class AppNotificationController extends Controller
         $state = (string) $request->validated('state', 'all');
         $notifications = $this->appNotificationService->listForUser($user, $perPage, $state);
         $this->hydrateAppointmentDetails($notifications, $user);
-        $this->hydratePropertyAssignmentDetails($notifications->getCollection());
+        $this->hydratePropertyNotificationDetails($notifications->getCollection());
         $this->hydrateInquiryAssignmentDetails($notifications->getCollection());
 
         return view('notifications.index', [
@@ -228,12 +228,16 @@ class AppNotificationController extends Controller
         }
     }
 
-    private function hydratePropertyAssignmentDetails(Collection $notifications): void
+    private function hydratePropertyNotificationDetails(Collection $notifications): void
     {
         $items = $notifications
             ->filter(fn (mixed $notification): bool =>
                 $notification instanceof AppNotification
-                && in_array($notification->type, ['property.assigned', 'property.reassigned'], true))
+                && in_array($notification->type, [
+                    'property.assigned',
+                    'property.reassigned',
+                    'property.deleted',
+                ], true))
             ->values();
 
         if ($items->isEmpty()) {
@@ -256,7 +260,13 @@ class AppNotificationController extends Controller
             ->values();
 
         $properties = Property::query()
-            ->with('address.ward.township.district.stateRegion.country')
+            ->withTrashed()
+            ->with([
+                'address.ward.township.district.stateRegion.country',
+                'category',
+                'owner',
+                'propertyType',
+            ])
             ->whereIn('id', $propertyIds)
             ->get()
             ->keyBy('id');
@@ -280,6 +290,30 @@ class AppNotificationController extends Controller
                 'property' => $property?->title ?: 'Property details unavailable',
                 'property_reference' => $property?->property_code,
                 'property_address' => $property?->address?->formattedLocation(),
+                'property_category' => $property?->category?->name,
+                'property_type' => $property?->propertyType?->name,
+                'property_owner' => $property?->owner?->name,
+                'bedrooms' => $property?->bedrooms !== null
+                    ? (string) $property->bedrooms
+                    : null,
+                'bathrooms' => $property?->bathrooms !== null
+                    ? (string) $property->bathrooms
+                    : null,
+                'garage_spaces' => $property?->garage_spaces !== null
+                    ? (string) $property->garage_spaces
+                    : null,
+                'land_area' => $property?->land_area !== null
+                    ? trim((string) $property->land_area.' '.Str::headline((string) $property->land_area_unit))
+                    : null,
+                'floor_area' => $property?->floor_area !== null
+                    ? trim((string) $property->floor_area.' '.Str::headline((string) $property->floor_area_unit))
+                    : null,
+                'approval_status' => $property?->approval_status
+                    ? Str::headline($property->approval_status)
+                    : null,
+                'deleted_at' => $notification->type === 'property.deleted'
+                    ? $property?->deleted_at?->format('M j, Y g:i A')
+                    : null,
                 'assigned_agent' => $agent?->name ?: 'Agent details unavailable',
                 'previous_agent' => $previousAgent?->name,
             ];

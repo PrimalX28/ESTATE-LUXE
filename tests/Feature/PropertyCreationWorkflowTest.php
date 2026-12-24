@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Address;
 use App\Models\AgencySetting;
+use App\Models\AuditLog;
 use App\Models\Country;
 use App\Models\District;
 use App\Models\Feature;
@@ -309,6 +310,16 @@ class PropertyCreationWorkflowTest extends TestCase
             'assigned_by' => $admin->id,
             'unassigned_at' => null,
         ]);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->count());
+        $createdLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.created')
+            ->firstOrFail();
+        $this->assertSame($agent->id, $createdLog->new_values['assigned_agent_id']);
     }
 
     public function test_agent_cannot_assign_an_agent_when_creating_a_property(): void
@@ -2000,6 +2011,19 @@ class PropertyCreationWorkflowTest extends TestCase
             'id' => $listing->id,
             'price' => '125000.50',
         ]);
+        $auditLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.updated')
+            ->firstOrFail();
+        $this->assertSame(
+            '100000.00',
+            $auditLog->old_values['listings'][$listing->id]['price']
+        );
+        $this->assertSame(
+            '125000.50',
+            $auditLog->new_values['listings'][$listing->id]['price']
+        );
         $this->assertSame(
             [$second->id, $first->id],
             $property->fresh()->media()->orderBy('sort_order')->orderBy('id')->pluck('id')->all()

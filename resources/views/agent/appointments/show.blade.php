@@ -111,12 +111,19 @@
             \App\Models\Appointment::STATUS_REQUESTED,
             \App\Models\Appointment::STATUS_ASSIGNED,
         ];
+        $appointmentStartDeadline = $appointment->scheduled_at?->copy()->addMinutes(
+            max(1, (int) ($appointment->duration_minutes ?? 60))
+            + \App\Models\Appointment::AGENT_VIEWING_START_GRACE_MINUTES
+        );
+        $startWindowExpired = $appointmentStartDeadline !== null
+            && now()->greaterThan($appointmentStartDeadline);
         $canMarkNoShow = in_array($appointment->status, [
             \App\Models\Appointment::STATUS_CONFIRMED,
             \App\Models\Appointment::STATUS_IN_PROGRESS,
-        ], true) && $appointment->scheduled_at?->isPast();
+        ], true) && $startWindowExpired;
         $canStartViewing = $appointment->scheduled_at !== null
-            && ! $appointment->scheduled_at->isFuture();
+            && ! $appointment->scheduled_at->isFuture()
+            && ! $startWindowExpired;
         $nextStatusLabel = match ($nextStatus) {
             \App\Models\Appointment::STATUS_CONFIRMED => 'Confirm Appointment',
             \App\Models\Appointment::STATUS_IN_PROGRESS => $canStartViewing ? 'Start Viewing' : null,
@@ -273,19 +280,21 @@
 
             <div class="border-t border-[#E2E8F0] bg-slate-50/60 px-5 py-4 sm:px-6">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    @if ($nextStatus !== null && $nextStatusLabel !== null)
+                    @if (($nextStatus !== null && $nextStatusLabel !== null) || $canMarkNoShow)
                         <div class="flex flex-wrap gap-2">
-                            <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="status" value="{{ $nextStatus }}">
-                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                    {{ $nextStatusLabel }}
-                                </button>
-                            </form>
+                            @if ($nextStatus !== null && $nextStatusLabel !== null)
+                                <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="w-full sm:w-auto">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="{{ $nextStatus }}">
+                                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C6A15B] focus:ring-offset-2 sm:w-auto">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        {{ $nextStatusLabel }}
+                                    </button>
+                                </form>
+                            @endif
                             @if ($canMarkNoShow)
                                 <form method="POST" action="{{ route('role.agent-appointments.status.update', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}">
                                     @csrf

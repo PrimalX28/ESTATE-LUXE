@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
+use App\Models\AuditLog;
 use App\Models\AppNotification;
 use App\Models\Appointment;
 use App\Models\AppointmentAssignment;
@@ -50,6 +51,19 @@ class PropertyNotificationTriggerTest extends TestCase
         $property = app(PropertyService::class)->create($this->payload());
 
         $this->assertSame('pending', $property->approval_status);
+        $createdLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.created')
+            ->firstOrFail();
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->count());
+        $this->assertSame($property->title, $createdLog->new_values['title']);
+        $this->assertSame('pending', $createdLog->new_values['approval_status']);
+        $this->assertSame($agent->id, $createdLog->new_values['assigned_agent_id']);
+        $this->assertNull($createdLog->old_values);
         $this->assertNotificationRecipients('property.submitted_for_approval', [$admin->id]);
         $this->assertDatabaseMissing('notifications', [
             'type' => 'property.submitted_for_approval',
@@ -59,8 +73,13 @@ class PropertyNotificationTriggerTest extends TestCase
         AppNotification::query()->delete();
         $adminActor = $this->makeUser('Creating Property Admin', ['Admin']);
         $this->actAsRole($adminActor, 'Admin');
-        app(PropertyService::class)->create($this->payload());
+        $adminProperty = app(PropertyService::class)->create($this->payload());
 
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $adminProperty->getMorphClass())
+            ->where('auditable_id', $adminProperty->getKey())
+            ->where('action', 'property.created')
+            ->count());
         $this->assertDatabaseCount('notifications', 0);
     }
 
@@ -69,6 +88,12 @@ class PropertyNotificationTriggerTest extends TestCase
         $admin = $this->makeUser('Update Property Admin', ['Admin']);
         $agent = $this->makeUser('Update Property Agent', ['Agent']);
         $property = $this->createProperty($agent, 'approved');
+        PropertyAssignment::create([
+            'property_id' => $property->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
 
         $this->actAsRole($agent, 'Agent');
         app(PropertyService::class)->update($property->id, [
@@ -87,6 +112,54 @@ class PropertyNotificationTriggerTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
+    public function test_property_update_records_meaningful_old_and_new_values(): void
+    {
+        $admin = $this->makeUser('Audit Property Update Admin', ['Admin']);
+        $property = $this->createProperty($admin, 'approved');
+        $previousTitle = $property->title;
+
+        $this->actAsRole($admin, 'Admin');
+        app(PropertyService::class)->update($property->id, [
+            'title' => 'Updated Audit Property Title',
+        ]);
+
+        $auditLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.updated')
+            ->firstOrFail();
+
+        $this->assertSame(['title' => $previousTitle], $auditLog->old_values);
+        $this->assertSame(['title' => 'Updated Audit Property Title'], $auditLog->new_values);
+        $this->assertSame($admin->getKey(), $auditLog->user_id);
+    }
+
+    public function test_failed_property_update_does_not_leave_an_audit_record(): void
+    {
+        $admin = $this->makeUser('Failed Update Property Admin', ['Admin']);
+        $property = $this->createProperty($admin, 'approved');
+        $listing = $property->listings()->firstOrFail();
+        $originalTitle = $property->title;
+
+        $this->actAsRole($admin, 'Admin');
+        try {
+            app(PropertyService::class)->update($property->id, [
+                'title' => 'This update must roll back',
+                'listing_prices' => [$listing->id + 1000000 => '1234.00'],
+            ]);
+            $this->fail('An invalid listing price update should be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('listing_prices', $exception->errors());
+        }
+
+        $this->assertSame($originalTitle, $property->fresh()->title);
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $property->getMorphClass(),
+            'auditable_id' => $property->getKey(),
+            'action' => 'property.updated',
+        ]);
+    }
+
     public function test_first_assignment_reassignment_same_agent_and_unassignment_notifications(): void
     {
         $admin = $this->makeUser('Assignment Property Admin', ['Admin']);
@@ -97,6 +170,13 @@ class PropertyNotificationTriggerTest extends TestCase
         $this->actAsRole($admin, 'Admin');
         app(PropertyService::class)->assignAgent($property->id, $firstAgent->id);
         $this->assertNotificationRecipients('property.assigned', [$firstAgent->id]);
+        $assignedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.assigned')
+            ->firstOrFail();
+        $this->assertNull($assignedLog->old_values);
+        $this->assertSame(['assigned_agent_id' => $firstAgent->id], $assignedLog->new_values);
 
         AppNotification::query()->delete();
         app(PropertyService::class)->assignAgent($property->id, $secondAgent->id);
@@ -104,13 +184,32 @@ class PropertyNotificationTriggerTest extends TestCase
             'property.reassigned',
             [$firstAgent->id, $secondAgent->id]
         );
+        $reassignedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.reassigned')
+            ->firstOrFail();
+        $this->assertSame(['assigned_agent_id' => $firstAgent->id], $reassignedLog->old_values);
+        $this->assertSame(['assigned_agent_id' => $secondAgent->id], $reassignedLog->new_values);
 
         AppNotification::query()->delete();
         app(PropertyService::class)->assignAgent($property->id, $secondAgent->id);
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.reassigned')
+            ->count());
 
         app(PropertyService::class)->unassignAgent($property->id);
         $this->assertNotificationRecipients('property.unassigned', [$secondAgent->id]);
+        $unassignedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.unassigned')
+            ->firstOrFail();
+        $this->assertSame(['assigned_agent_id' => $secondAgent->id], $unassignedLog->old_values);
+        $this->assertSame(['assigned_agent_id' => null], $unassignedLog->new_values);
         $notification = AppNotification::query()
             ->where('type', 'property.unassigned')
             ->where('user_id', $secondAgent->id)
@@ -128,6 +227,11 @@ class PropertyNotificationTriggerTest extends TestCase
         AppNotification::query()->delete();
         app(PropertyService::class)->unassignAgent($property->id);
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.unassigned')
+            ->count());
     }
 
     public function test_property_reassignment_notification_details_show_property_and_agent_names(): void
@@ -821,6 +925,11 @@ class PropertyNotificationTriggerTest extends TestCase
             ->where('agent_id', $currentAgent->id)
             ->whereNull('unassigned_at')
             ->count());
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $property->getMorphClass(),
+            'auditable_id' => $property->getKey(),
+            'action' => 'property.reassigned',
+        ]);
         $this->assertDatabaseCount('notifications', 0);
     }
 
@@ -1184,6 +1293,11 @@ class PropertyNotificationTriggerTest extends TestCase
             ->where('agent_id', $previousAgent->id)
             ->whereNull('unassigned_at')
             ->count());
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $property->getMorphClass(),
+            'auditable_id' => $property->getKey(),
+            'action' => 'property.unassigned',
+        ]);
         $this->assertDatabaseCount('notifications', 0);
     }
 
@@ -1214,6 +1328,11 @@ class PropertyNotificationTriggerTest extends TestCase
         }
 
         $this->assertNull($assignment->fresh()->unassigned_at);
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $property->getMorphClass(),
+            'auditable_id' => $property->getKey(),
+            'action' => 'property.unassigned',
+        ]);
     }
 
     public function test_approval_and_rejection_transitions_notify_once_and_exclude_actor(): void
@@ -1237,10 +1356,22 @@ class PropertyNotificationTriggerTest extends TestCase
             'previous_status' => 'pending',
             'new_status' => 'approved',
         ]);
+        $approvedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.approved')
+            ->firstOrFail();
+        $this->assertSame(['approval_status' => 'pending'], $approvedLog->old_values);
+        $this->assertSame(['approval_status' => 'approved'], $approvedLog->new_values);
         $this->assertNotificationRecipients('property.approved', [$agent->id]);
 
         app(PropertyService::class)->approveProperty($property->id);
         $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.approved')
+            ->count());
 
         AppNotification::query()->delete();
         app(PropertyService::class)->rejectProperty($property->id, 'Incomplete records.');
@@ -1252,10 +1383,22 @@ class PropertyNotificationTriggerTest extends TestCase
             'new_status' => 'rejected',
             'remarks' => 'Incomplete records.',
         ]);
+        $rejectedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.rejected')
+            ->firstOrFail();
+        $this->assertSame(['approval_status' => 'approved'], $rejectedLog->old_values);
+        $this->assertSame(['approval_status' => 'rejected'], $rejectedLog->new_values);
         $this->assertNotificationRecipients('property.rejected', [$agent->id]);
 
         app(PropertyService::class)->rejectProperty($property->id, 'Incomplete again.');
         $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.rejected')
+            ->count());
     }
 
     public function test_listing_status_change_notifies_creator_and_agent_but_noop_does_not(): void
@@ -1279,6 +1422,19 @@ class PropertyNotificationTriggerTest extends TestCase
         );
         $listing->refresh();
         $this->assertSame('sold', $listing->listing_status);
+        $auditLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.updated')
+            ->firstOrFail();
+        $this->assertSame(
+            'available',
+            $auditLog->old_values['listings'][$listing->id]['listing_status']
+        );
+        $this->assertSame(
+            'sold',
+            $auditLog->new_values['listings'][$listing->id]['listing_status']
+        );
         $this->assertNotificationRecipients('property.listing_status_changed', [$admin->id]);
 
         AppNotification::query()->delete();
@@ -1288,6 +1444,38 @@ class PropertyNotificationTriggerTest extends TestCase
             ['listing_status' => 'sold']
         );
         $this->assertDatabaseCount('notifications', 0);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.updated')
+            ->count());
+    }
+
+    public function test_adding_a_property_listing_is_audited(): void
+    {
+        $admin = $this->makeUser('Listing Creation Admin', ['Admin']);
+        $property = $this->createProperty($admin, 'approved');
+        $this->actAsRole($admin, 'Admin');
+
+        $listing = app(PropertyListingService::class)->createForProperty($property, [
+            'purpose' => 'rent',
+            'price' => 1800,
+            'currency' => 'MMK',
+            'listing_status' => 'available',
+        ]);
+
+        $auditLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.updated')
+            ->firstOrFail();
+        $this->assertNull($auditLog->old_values);
+        $listingValues = $auditLog->new_values['listings'][$listing->getKey()];
+        $this->assertSame('rent', $listingValues['purpose']);
+        $this->assertSame('1800.00', $listingValues['price']);
+        $this->assertSame('MMK', $listingValues['currency']);
+        $this->assertSame('available', $listingValues['listing_status']);
+        $this->assertSame($admin->getKey(), $auditLog->user_id);
     }
 
     public function test_soft_delete_notifies_creator_and_current_agent_and_rolls_back_on_notification_failure(): void
@@ -1305,8 +1493,40 @@ class PropertyNotificationTriggerTest extends TestCase
         $this->actAsRole($admin, 'Admin');
         app(PropertyService::class)->delete($property->id);
         $this->assertSoftDeleted('properties', ['id' => $property->id]);
+        $deletedLog = AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->where('action', 'property.deleted')
+            ->firstOrFail();
+        $this->assertSame($property->title, $deletedLog->old_values['title']);
+        $this->assertNull($deletedLog->new_values);
+        $this->assertSame(1, AuditLog::query()
+            ->where('auditable_type', $property->getMorphClass())
+            ->where('auditable_id', $property->getKey())
+            ->count());
         $this->assertNotificationRecipients('property.deleted', [$agent->id]);
+        $deletedNotification = AppNotification::query()
+            ->where('type', 'property.deleted')
+            ->where('user_id', $agent->id)
+            ->firstOrFail();
 
+        $this->actingAs($agent)
+            ->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.data.property', $property->title)
+            ->assertJsonPath('data.0.data.property_reference', $property->property_code)
+            ->assertJsonPath('data.0.data.property_address', $property->address->formattedLocation())
+            ->assertJsonPath('data.0.data.property_category', $property->category->name)
+            ->assertJsonPath('data.0.data.property_owner', $property->owner->name)
+            ->assertJsonMissingPath('data.0.data.property_id');
+
+        $this->actingAs($agent)
+            ->postJson(route('notifications.read', $deletedNotification->id))
+            ->assertOk()
+            ->assertJsonPath('notification.data.property', $property->title)
+            ->assertJsonMissingPath('notification.data.property_id');
+
+        $this->actAsRole($admin, 'Admin');
         $propertyTwo = $this->createProperty($admin, 'approved');
         PropertyAssignment::create([
             'property_id' => $propertyTwo->id,
@@ -1327,6 +1547,11 @@ class PropertyNotificationTriggerTest extends TestCase
         }
 
         $this->assertNotSoftDeleted('properties', ['id' => $propertyTwo->id]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $propertyTwo->getMorphClass(),
+            'auditable_id' => $propertyTwo->getKey(),
+            'action' => 'property.deleted',
+        ]);
         $this->assertSame(
             $notificationCount,
             AppNotification::query()->where('type', 'property.deleted')->count()
@@ -1377,6 +1602,11 @@ class PropertyNotificationTriggerTest extends TestCase
 
         $this->assertSame('pending', $property->fresh()->approval_status);
         $this->assertDatabaseCount('property_approval_history', 0);
+        $this->assertDatabaseMissing('audit_logs', [
+            'auditable_type' => $property->getMorphClass(),
+            'auditable_id' => $property->getKey(),
+            'action' => 'property.approved',
+        ]);
         $this->assertDatabaseCount('notifications', 0);
     }
 

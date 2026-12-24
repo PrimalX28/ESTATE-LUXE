@@ -8,7 +8,6 @@ use App\Models\Inquiry;
 use App\Models\User;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\PropertyRepository;
-use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Carbon\Carbon;
@@ -33,14 +32,18 @@ class AppointmentService
 
     protected PropertyRepository $propertyRepository;
 
+    protected AuditLogService $auditLogService;
+
     public function __construct(
         AppointmentRepositoryInterface $appointmentRepository,
         AppNotificationService $appNotificationService,
-        PropertyRepository $propertyRepository
+        PropertyRepository $propertyRepository,
+        AuditLogService $auditLogService
     ) {
         $this->appointmentRepository = $appointmentRepository;
         $this->appNotificationService = $appNotificationService;
         $this->propertyRepository = $propertyRepository;
+        $this->auditLogService = $auditLogService;
     }
 
     /**
@@ -83,9 +86,9 @@ class AppointmentService
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, User>
+     * @return Collection<int, User>
      */
-    public function getAssignableAgents(): \Illuminate\Support\Collection
+    public function getAssignableAgents(): Collection
     {
         return $this->appointmentRepository->getActiveAgents();
     }
@@ -112,7 +115,7 @@ class AppointmentService
     }
 
     /**
-     * @return array{total: int, pending: int, confirmed: int, completed: int, upcoming: int}
+     * @return array{total: int, assigned: int, confirmed: int, completed: int, upcoming: int}
      */
     public function getAgentAppointmentSummary(User $agent): array
     {
@@ -451,6 +454,36 @@ class AppointmentService
                 || $previousNotes !== $appointment->notes;
 
             if ($detailsChanged) {
+                $oldValues = [];
+                $newValues = [];
+                if ($previousType !== (string) $appointment->appointment_type) {
+                    $oldValues['appointment_type'] = $previousType;
+                    $newValues['appointment_type'] = (string) $appointment->appointment_type;
+                }
+                if ($this->timestampChanged($previousScheduledAt, $appointment->scheduled_at)) {
+                    $oldValues['scheduled_at'] = $previousScheduledAt;
+                    $newValues['scheduled_at'] = $appointment->scheduled_at;
+                }
+                if ($previousDuration !== (int) $appointment->duration_minutes) {
+                    $oldValues['duration_minutes'] = $previousDuration;
+                    $newValues['duration_minutes'] = (int) $appointment->duration_minutes;
+                }
+                if ($previousLocation !== $appointment->location) {
+                    $oldValues['location'] = $previousLocation;
+                    $newValues['location'] = $appointment->location;
+                }
+                if ($previousNotes !== $appointment->notes) {
+                    $oldValues['notes'] = $previousNotes;
+                    $newValues['notes'] = $appointment->notes;
+                }
+                $this->auditLogService->record(
+                    action: 'appointment.updated',
+                    auditable: $appointment,
+                    oldValues: $oldValues,
+                    newValues: $newValues,
+                    actor: $admin
+                );
+
                 $this->notifyCustomerAndAgent(
                     $appointment,
                     $currentAgentAssignment?->agent,
@@ -532,6 +565,17 @@ class AppointmentService
                 'remarks' => 'Customer requested cancellation. Reason: '.$reason,
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.cancellation_requested',
+                auditable: $appointment,
+                oldValues: ['status' => $previousStatus],
+                newValues: [
+                    'status' => Appointment::STATUS_CANCELLATION_PENDING,
+                    'cancellation_reason' => $reason,
+                ],
+                actor: $customer
+            );
+
             $this->notifyCancellationRequest(
                 $appointment,
                 $customer,
@@ -606,8 +650,7 @@ class AppointmentService
             $pendingAgentProposals = $this->appointmentRepository
                 ->findPendingAgentCounterProposalsForUpdate($appointmentId);
             $hasCurrentAgentCounterProposal = $pendingAgentProposals->contains(
-                static fn (AppointmentProposal $proposal): bool =>
-                    (int) $proposal->proposed_by === (int) $agentId
+                static fn (AppointmentProposal $proposal): bool => (int) $proposal->proposed_by === (int) $agentId
             );
             if ($hasCurrentAgentCounterProposal) {
                 throw ValidationException::withMessages([
@@ -678,6 +721,21 @@ class AppointmentService
                     .' to '.$this->formatDateTime($requestedAt)
                     .'. Reason: '.$reason,
             ]);
+
+            $this->auditLogService->record(
+                action: 'appointment.reschedule_requested',
+                auditable: $appointment,
+                oldValues: [
+                    'status' => (string) $appointment->status,
+                    'scheduled_at' => $scheduledAt,
+                ],
+                newValues: [
+                    'status' => (string) $appointment->status,
+                    'scheduled_at' => $scheduledAt,
+                    'requested_scheduled_at' => $requestedAt,
+                ],
+                actor: $customer
+            );
 
             $this->notifyCustomerAndAgent(
                 $appointment,
@@ -804,6 +862,21 @@ class AppointmentService
                 'remarks' => $reason,
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.cancelled',
+                auditable: $appointment,
+                oldValues: [
+                    'status' => $previousStatus,
+                    'scheduled_at' => $scheduledAt,
+                ],
+                newValues: [
+                    'status' => Appointment::STATUS_CANCELLED,
+                    'cancellation_reason' => $reason,
+                    'scheduled_at' => $scheduledAt,
+                ],
+                actor: $actor
+            );
+
             $currentAgent = $appointment->assignedAgent();
             $this->notifyCustomerAndAgent(
                 $appointment,
@@ -927,6 +1000,20 @@ class AppointmentService
                     .' Decision reason: '.$reason,
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.cancellation_'.$decision,
+                auditable: $appointment,
+                oldValues: [
+                    'status' => Appointment::STATUS_CANCELLATION_PENDING,
+                    'cancellation_reason' => $requestReason,
+                ],
+                newValues: [
+                    'status' => $newStatus,
+                    'decision_reason' => $reason,
+                ],
+                actor: $actor
+            );
+
             $this->notifyCustomerAndAgent(
                 $appointment,
                 $appointment->assignedAgent(),
@@ -979,8 +1066,7 @@ class AppointmentService
 
         $recipients
             ->filter(static fn ($recipient): bool => $recipient instanceof User)
-            ->reject(fn (User $recipient): bool =>
-                (int) $recipient->getKey() === (int) $customer->getKey())
+            ->reject(fn (User $recipient): bool => (int) $recipient->getKey() === (int) $customer->getKey())
             ->unique(static fn (User $recipient): int => (int) $recipient->getKey())
             ->each(function (User $recipient) use ($data): void {
                 $this->appNotificationService->createForRecipient($recipient, [
@@ -1022,17 +1108,22 @@ class AppointmentService
             }
 
             $scheduledAt = $appointment->scheduled_at?->copy();
+            $latestStartAt = $scheduledAt?->copy()->addMinutes(
+                max(1, (int) ($appointment->duration_minutes ?? 60))
+                + Appointment::AGENT_VIEWING_START_GRACE_MINUTES
+            );
+            $currentTime = now();
             if ($newStatus === Appointment::STATUS_NO_SHOW) {
                 if (
                     ! in_array($previousStatus, [
                         Appointment::STATUS_CONFIRMED,
                         Appointment::STATUS_IN_PROGRESS,
                     ], true)
-                    || $scheduledAt === null
-                    || $scheduledAt->isFuture()
+                    || $latestStartAt === null
+                    || ! $currentTime->greaterThan($latestStartAt)
                 ) {
                     throw ValidationException::withMessages([
-                        'status' => 'An appointment can be marked No Show only after its confirmed viewing time.',
+                        'status' => 'An appointment can be marked No Show only after its viewing window has ended.',
                     ]);
                 }
 
@@ -1076,10 +1167,15 @@ class AppointmentService
 
             if (
                 $expectedStatus === Appointment::STATUS_IN_PROGRESS
-                && ($scheduledAt === null || $scheduledAt->isFuture())
+                && (
+                    $scheduledAt === null
+                    || $scheduledAt->greaterThan($currentTime)
+                    || $latestStartAt === null
+                    || $currentTime->greaterThan($latestStartAt)
+                )
             ) {
                 throw ValidationException::withMessages([
-                    'status' => 'A viewing can start only at or after its confirmed appointment time.',
+                    'status' => 'A viewing can start only during its scheduled time and 15-minute grace period.',
                 ]);
             }
 
@@ -1105,6 +1201,14 @@ class AppointmentService
                     .' to '.Str::headline($expectedStatus)
                     .' by the assigned Agent.',
             ]);
+
+            $this->auditLogService->record(
+                action: 'appointment.status_changed',
+                auditable: $appointment,
+                oldValues: ['status' => $previousStatus],
+                newValues: ['status' => $expectedStatus],
+                actor: $agent
+            );
 
             $this->notifyCustomerAndAgent(
                 $appointment,
@@ -1175,6 +1279,17 @@ class AppointmentService
                 'remarks' => $reason,
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.rejected',
+                auditable: $appointment,
+                oldValues: ['status' => $previousStatus],
+                newValues: [
+                    'status' => Appointment::STATUS_REJECTED,
+                    'rejection_reason' => $reason,
+                ],
+                actor: $agent
+            );
+
             $this->notifyCustomerAndAgent(
                 $appointment,
                 null,
@@ -1231,6 +1346,9 @@ class AppointmentService
             }
 
             $previousStatus = (string) $appointment->status;
+            $previousAgentId = $activeAssignment !== null
+                ? (int) $activeAssignment->agent_id
+                : null;
             if ($activeAssignment !== null) {
                 $this->appointmentRepository->endAppointmentAssignment($activeAssignment, now());
             }
@@ -1257,6 +1375,24 @@ class AppointmentService
                 'new_scheduled_at' => $scheduledAt,
                 'remarks' => 'Admin assigned Agent '.$agent->name.' to the appointment.',
             ]);
+
+            $this->auditLogService->record(
+                action: $previousAgentId === null
+                    ? 'appointment.assigned'
+                    : 'appointment.reassigned',
+                auditable: $appointment,
+                oldValues: $previousAgentId === null
+                    ? ['status' => $previousStatus]
+                    : [
+                        'status' => $previousStatus,
+                        'assigned_agent_id' => $previousAgentId,
+                    ],
+                newValues: [
+                    'status' => $newStatus,
+                    'assigned_agent_id' => (int) $agent->getKey(),
+                ],
+                actor: $admin
+            );
 
             $this->notifyCustomerAndAgent(
                 $appointment,
@@ -1290,7 +1426,7 @@ class AppointmentService
                 $id
             );
 
-            if (!in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_ASSIGNED, Appointment::STATUS_PENDING_CONFIRMATION, Appointment::STATUS_REQUESTED], true)) {
+            if (! in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_ASSIGNED, Appointment::STATUS_PENDING_CONFIRMATION, Appointment::STATUS_REQUESTED], true)) {
                 throw ValidationException::withMessages([
                     'proposed_datetime' => 'Only assigned or pending appointment requests can receive an alternative time.',
                 ]);
@@ -1356,6 +1492,21 @@ class AppointmentService
                 'remarks' => 'Agent proposed an alternative schedule (proposal #'
                     .$proposal->getKey().').',
             ]);
+
+            $this->auditLogService->record(
+                action: 'appointment.reschedule_proposed',
+                auditable: $appointment,
+                oldValues: [
+                    'status' => $previousStatus,
+                    'scheduled_at' => $scheduledAt,
+                ],
+                newValues: [
+                    'status' => Appointment::STATUS_PENDING_CONFIRMATION,
+                    'scheduled_at' => $scheduledAt,
+                    'proposed_scheduled_at' => $proposedAt,
+                ],
+                actor: $agent
+            );
 
             $notificationMessage = 'Your Agent proposed an alternative appointment time: '
                 .$this->formatDateTime($proposedAt).'.';
@@ -1521,6 +1672,20 @@ class AppointmentService
                         .$customerReason,
                 ]);
 
+                $this->auditLogService->record(
+                    action: 'appointment.reschedule_accepted',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $scheduledAt,
+                    ],
+                    newValues: [
+                        'status' => Appointment::STATUS_RESCHEDULED,
+                        'scheduled_at' => $customerRequestedAt,
+                    ],
+                    actor: $agent
+                );
+
                 $this->notifyCustomerAndAgent(
                     $appointment,
                     null,
@@ -1556,6 +1721,18 @@ class AppointmentService
                         .$this->formatDateTime($customerRequestedAt).'. Customer reason: '
                         .$customerReason.'. Decline reason: '.$reason,
                 ]);
+
+                $this->auditLogService->record(
+                    action: 'appointment.reschedule_declined',
+                    auditable: $appointment,
+                    oldValues: ['status' => (string) $appointment->status],
+                    newValues: [
+                        'status' => (string) $appointment->status,
+                        'requested_scheduled_at' => $customerRequestedAt,
+                        'decline_reason' => $reason,
+                    ],
+                    actor: $agent
+                );
 
                 $this->notifyCustomerAndAgent(
                     $appointment,
@@ -1626,6 +1803,21 @@ class AppointmentService
                         .$customerReason.'. Agent reason: '.$reason,
                 ]);
 
+                $this->auditLogService->record(
+                    action: 'appointment.reschedule_counter_proposed',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => (string) $appointment->status,
+                        'scheduled_at' => $scheduledAt,
+                    ],
+                    newValues: [
+                        'status' => (string) $appointment->status,
+                        'scheduled_at' => $scheduledAt,
+                        'counter_proposed_scheduled_at' => $counterAt,
+                    ],
+                    actor: $agent
+                );
+
                 $this->notifyCustomerAndAgent(
                     $appointment,
                     null,
@@ -1691,8 +1883,7 @@ class AppointmentService
             }
 
             if ($appointment->proposals->contains(
-                static fn (AppointmentProposal $proposal): bool =>
-                    $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+                static fn (AppointmentProposal $proposal): bool => $proposal->direction === AppointmentProposal::DIRECTION_AGENT
                     && $proposal->status === AppointmentProposal::STATUS_PENDING
             )) {
                 throw ValidationException::withMessages([
@@ -1714,8 +1905,7 @@ class AppointmentService
             }
 
             $customerRequest = $appointment->proposals->first(
-                static fn (AppointmentProposal $proposal): bool =>
-                    (int) $proposal->getKey() === $customerProposalId
+                static fn (AppointmentProposal $proposal): bool => (int) $proposal->getKey() === $customerProposalId
                     && $proposal->direction === AppointmentProposal::DIRECTION_CUSTOMER
                     && $proposal->status === AppointmentProposal::STATUS_PENDING
             );
@@ -1726,8 +1916,7 @@ class AppointmentService
             }
 
             if ($appointment->proposals->contains(
-                static fn (AppointmentProposal $proposal): bool =>
-                    $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+                static fn (AppointmentProposal $proposal): bool => $proposal->direction === AppointmentProposal::DIRECTION_AGENT
                     && $proposal->status === AppointmentProposal::STATUS_PENDING
             )) {
                 throw ValidationException::withMessages([
@@ -1862,29 +2051,81 @@ class AppointmentService
             }
 
             $durationMinutes = (int) $data['duration_minutes'];
+            $propertyAssignment = $this->appointmentRepository
+                ->findCurrentPropertyAssignmentForInquiry($inquiry);
+            $assignedAgent = $propertyAssignment === null
+                ? null
+                : $this->appointmentRepository->findActiveAgentForAppointment(
+                    (int) $propertyAssignment->agent_id
+                );
 
             $appointment = $this->appointmentRepository->createAppointment([
                 'inquiry_id' => $inquiry->id,
                 'appointment_type' => $data['appointment_type'] ?? 'property_viewing',
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => $durationMinutes,
-                'status' => Appointment::STATUS_REQUESTED,
+                'status' => $assignedAgent !== null
+                    ? Appointment::STATUS_ASSIGNED
+                    : Appointment::STATUS_REQUESTED,
                 'location' => $data['location'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $creator->id,
             ]);
 
+            if ($assignedAgent !== null && $propertyAssignment !== null) {
+                $this->appointmentRepository->createAppointmentAssignment([
+                    'appointment_id' => (int) $appointment->getKey(),
+                    'agent_id' => (int) $assignedAgent->getKey(),
+                    'assigned_by' => (int) $propertyAssignment->assigned_by,
+                    'assigned_at' => now(),
+                    'unassigned_at' => null,
+                ]);
+            }
+
             $this->appointmentRepository->createAppointmentHistory([
                 'appointment_id' => $appointment->id,
                 'changed_by' => $creator->id,
                 'previous_status' => null,
-                'new_status' => Appointment::STATUS_REQUESTED,
+                'new_status' => (string) $appointment->status,
                 'previous_scheduled_at' => null,
                 'new_scheduled_at' => $scheduledAt,
-                'remarks' => 'Appointment created by admin (requested).',
+                'remarks' => $assignedAgent !== null
+                    ? 'Appointment created by admin and assigned to the property Agent.'
+                    : 'Appointment created by admin (requested).',
             ]);
 
-            $this->notifyActiveAdminsOfUnassignedAppointmentRequest($appointment);
+            $this->auditLogService->record(
+                action: 'appointment.created',
+                auditable: $appointment,
+                newValues: [
+                    'status' => (string) $appointment->status,
+                    'scheduled_at' => $scheduledAt,
+                    'appointment_type' => (string) $appointment->appointment_type,
+                    'duration_minutes' => (int) $appointment->duration_minutes,
+                    'assigned_agent_id' => $appointment->assignedAgentId(),
+                ],
+                actor: $creator
+            );
+
+            if ($assignedAgent !== null) {
+                $this->notifyCustomerAndAgent(
+                    $appointment,
+                    $assignedAgent,
+                    $creator,
+                    'appointment.created',
+                    'Appointment created',
+                    'A new appointment has been created and assigned to the property Agent.',
+                    [
+                        'appointment_id' => (int) $appointment->getKey(),
+                        'inquiry_id' => (int) $appointment->inquiry_id,
+                        'agent_id' => (int) $assignedAgent->getKey(),
+                        'status' => (string) $appointment->status,
+                        'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
+                    ]
+                );
+            } else {
+                $this->notifyActiveAdminsOfUnassignedAppointmentRequest($appointment);
+            }
 
             return $appointment;
         });
@@ -1912,7 +2153,7 @@ class AppointmentService
     /**
      * Create an appointment for an inquiry assigned to the acting Agent.
      *
-     * @param array{appointment_type?: string, scheduled_at: string, duration_minutes: int|string, location?: string|null, notes?: string|null} $data
+     * @param  array{appointment_type?: string, scheduled_at: string, duration_minutes: int|string, location?: string|null, notes?: string|null}  $data
      */
     public function createAgentAppointment(
         User $agent,
@@ -1993,6 +2234,19 @@ class AppointmentService
                 'new_scheduled_at' => $scheduledAt,
                 'remarks' => 'Appointment created by the assigned Agent.',
             ]);
+
+            $this->auditLogService->record(
+                action: 'appointment.created',
+                auditable: $appointment,
+                newValues: [
+                    'status' => Appointment::STATUS_CONFIRMED,
+                    'scheduled_at' => $scheduledAt,
+                    'appointment_type' => (string) $appointment->appointment_type,
+                    'duration_minutes' => (int) $appointment->duration_minutes,
+                    'assigned_agent_id' => (int) $agent->getKey(),
+                ],
+                actor: $agent
+            );
 
             $this->notifyCustomerAndAgent(
                 $appointment,
@@ -2080,7 +2334,11 @@ class AppointmentService
      *     message: string|null
      * }
      */
-    public function getCustomerViewingSlots(int $propertyId, string $date): array
+    public function getCustomerViewingSlots(
+        User $customer,
+        int $propertyId,
+        string $date
+    ): array
     {
         $property = $this->propertyRepository->findPubliclyEligibleProperty($propertyId);
         abort_if($property === null, 404);
@@ -2108,6 +2366,12 @@ class AppointmentService
 
             if (! $scheduledAt->isFuture()) {
                 $reason = 'past';
+            } elseif ($this->appointmentRepository->hasCustomerScheduleConflict(
+                (int) $customer->getKey(),
+                $scheduledAt,
+                self::CUSTOMER_VIEWING_DURATION_MINUTES
+            )) {
+                $reason = 'booked';
             } elseif ($agent !== null && $this->appointmentRepository->hasScheduleConflict(
                 (int) $agent->getKey(),
                 $scheduledAt,
@@ -2179,8 +2443,7 @@ class AppointmentService
         }
 
         if ($appointment->proposals->contains(
-            static fn (AppointmentProposal $proposal): bool =>
-                $proposal->direction === AppointmentProposal::DIRECTION_CUSTOMER
+            static fn (AppointmentProposal $proposal): bool => $proposal->direction === AppointmentProposal::DIRECTION_CUSTOMER
                 && $proposal->status === AppointmentProposal::STATUS_PENDING
         )) {
             throw ValidationException::withMessages([
@@ -2201,8 +2464,7 @@ class AppointmentService
         }
 
         if ($appointment->proposals->contains(
-            static fn (AppointmentProposal $proposal): bool =>
-                $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+            static fn (AppointmentProposal $proposal): bool => $proposal->direction === AppointmentProposal::DIRECTION_AGENT
                 && (int) $proposal->proposed_by === (int) $agentId
                 && $proposal->status === AppointmentProposal::STATUS_PENDING
         )) {
@@ -2262,7 +2524,7 @@ class AppointmentService
      * current active Agent when available. Inquiries remain a separate contact
      * channel and are not required to request a viewing.
      *
-     * @param array{property_id: int, preferred_date: string, preferred_time: string, location: string, customer_message?: string} $data
+     * @param  array{property_id: int, preferred_date: string, preferred_time: string, location: string, customer_message?: string}  $data
      */
     public function createStandaloneViewingRequest(User $customer, array $data): Appointment
     {
@@ -2309,8 +2571,20 @@ class AppointmentService
         }
 
         return DB::transaction(function () use ($customer, $property, $scheduledAt, $data): Appointment {
+            $this->appointmentRepository->lockCustomerSchedule((int) $customer->getKey());
+
             $propertyAssignment = $this->appointmentRepository
                 ->findCurrentPropertyAssignmentForProperty((int) $property->getKey());
+
+            if ($this->appointmentRepository->hasCustomerScheduleConflict(
+                (int) $customer->getKey(),
+                $scheduledAt,
+                self::CUSTOMER_VIEWING_DURATION_MINUTES
+            )) {
+                throw ValidationException::withMessages([
+                    'preferred_time' => 'You already have another appointment at this time. Please choose a different time.',
+                ]);
+            }
 
             if ($this->appointmentRepository->hasActiveAppointmentForCustomerAndProperty(
                 (int) $customer->getKey(),
@@ -2371,6 +2645,20 @@ class AppointmentService
                 'remarks' => 'Customer submitted a standalone property viewing request.',
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.created',
+                auditable: $appointment,
+                newValues: [
+                    'status' => Appointment::STATUS_REQUESTED,
+                    'scheduled_at' => $scheduledAt,
+                    'appointment_type' => 'property_viewing',
+                    'duration_minutes' => self::CUSTOMER_VIEWING_DURATION_MINUTES,
+                    'property_id' => (int) $property->getKey(),
+                    'assigned_agent_id' => $agent?->getKey(),
+                ],
+                actor: $customer
+            );
+
             if ($agent !== null && $propertyAssignment !== null) {
                 $appointment = $this->appointmentRepository->updateAppointment($appointment, [
                     'status' => Appointment::STATUS_ASSIGNED,
@@ -2386,6 +2674,19 @@ class AppointmentService
                     'remarks' => "Appointment automatically assigned to the property's current Agent, "
                         .$agent->name.'.',
                 ]);
+
+                $this->auditLogService->record(
+                    action: 'appointment.assigned',
+                    auditable: $appointment,
+                    oldValues: ['status' => Appointment::STATUS_REQUESTED],
+                    newValues: [
+                        'status' => Appointment::STATUS_ASSIGNED,
+                        'assigned_agent_id' => (int) $agent->getKey(),
+                    ],
+                    actor: $propertyAssignment->assigner instanceof User
+                        ? $propertyAssignment->assigner
+                        : $customer
+                );
 
                 $this->notifyCustomerAndAgent(
                     $appointment,
@@ -2428,7 +2729,7 @@ class AppointmentService
 
             abort_if($inquiry === null, 404);
 
-            if (!(in_array((string) $inquiry->status, ['new', 'assigned', 'contacted'], true))) {
+            if (! (in_array((string) $inquiry->status, ['new', 'assigned', 'contacted'], true))) {
                 throw ValidationException::withMessages([
                     'inquiry_id' => 'This inquiry is no longer eligible for an appointment request.',
                 ]);
@@ -2486,6 +2787,19 @@ class AppointmentService
                 'remarks' => 'Customer submitted an appointment request.',
             ]);
 
+            $this->auditLogService->record(
+                action: 'appointment.created',
+                auditable: $appointment,
+                newValues: [
+                    'status' => Appointment::STATUS_REQUESTED,
+                    'scheduled_at' => $scheduledAt,
+                    'appointment_type' => 'property_viewing',
+                    'duration_minutes' => 60,
+                    'assigned_agent_id' => $appointment->assignedAgentId(),
+                ],
+                actor: $customer
+            );
+
             $this->notifyActiveAdminsOfUnassignedAppointmentRequest($appointment);
 
             return $appointment;
@@ -2522,7 +2836,7 @@ class AppointmentService
             abort_if($appointment === null, 404);
             $this->ensureCustomerAppointmentPropertyAvailable($appointment);
 
-            if (!in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_PENDING_CONFIRMATION, Appointment::STATUS_ASSIGNED, Appointment::STATUS_REQUESTED], true)) {
+            if (! in_array($appointment->status, [Appointment::STATUS_LEGACY_PENDING, Appointment::STATUS_PENDING_CONFIRMATION, Appointment::STATUS_ASSIGNED, Appointment::STATUS_REQUESTED], true)) {
                 throw ValidationException::withMessages([
                     'decision' => 'This appointment is no longer awaiting a proposal response.',
                 ]);
@@ -2605,6 +2919,20 @@ class AppointmentService
                         .$proposal->getKey().'.',
                 ]);
 
+                $this->auditLogService->record(
+                    action: 'appointment.proposal_accepted',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $previousScheduledAt,
+                    ],
+                    newValues: [
+                        'status' => Appointment::STATUS_CONFIRMED,
+                        'scheduled_at' => $proposedAt,
+                    ],
+                    actor: $customer
+                );
+
                 $this->notifyCustomerAndAgent(
                     $appointment,
                     $assignedAgent,
@@ -2638,6 +2966,20 @@ class AppointmentService
                     'remarks' => 'Customer declined appointment proposal #'
                         .$proposal->getKey().'; the appointment returned to Assigned for Agent review.',
                 ]);
+
+                $this->auditLogService->record(
+                    action: 'appointment.proposal_declined',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $previousScheduledAt,
+                    ],
+                    newValues: [
+                        'status' => Appointment::STATUS_ASSIGNED,
+                        'scheduled_at' => $previousScheduledAt,
+                    ],
+                    actor: $customer
+                );
 
                 $this->notifyCustomerAndAgent(
                     $appointment,
@@ -2803,6 +3145,20 @@ class AppointmentService
                         .$agentReason,
                 ]);
 
+                $this->auditLogService->record(
+                    action: 'appointment.reschedule_counter_accepted',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $previousScheduledAt,
+                    ],
+                    newValues: [
+                        'status' => Appointment::STATUS_RESCHEDULED,
+                        'scheduled_at' => $proposedAt,
+                    ],
+                    actor: $customer
+                );
+
                 $this->notifyCustomerAndAgent(
                     $appointment,
                     $assignedAgent,
@@ -2836,6 +3192,21 @@ class AppointmentService
                         .$this->formatDateTime($proposedAt).'. Agent reason: '
                         .$agentReason.'. Customer reason: '.$reason,
                 ]);
+
+                $this->auditLogService->record(
+                    action: 'appointment.reschedule_counter_declined',
+                    auditable: $appointment,
+                    oldValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $previousScheduledAt,
+                    ],
+                    newValues: [
+                        'status' => $previousStatus,
+                        'scheduled_at' => $previousScheduledAt,
+                        'decline_reason' => $reason,
+                    ],
+                    actor: $customer
+                );
 
                 $this->notifyCustomerAndAgent(
                     $appointment,
@@ -3037,10 +3408,3 @@ class AppointmentService
         );
     }
 }
-
-
-
-
-
-
-

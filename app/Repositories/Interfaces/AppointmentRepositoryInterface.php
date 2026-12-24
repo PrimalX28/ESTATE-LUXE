@@ -105,6 +105,15 @@ interface AppointmentRepositoryInterface
         int $propertyId
     ): bool;
 
+    public function lockCustomerSchedule(int $customerId): void;
+
+    public function hasCustomerScheduleConflict(
+        int $customerId,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeAppointmentId = null
+    ): bool;
+
     /**
      * @return Collection<int, User>
      */

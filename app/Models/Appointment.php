@@ -38,6 +38,8 @@ class Appointment extends BaseModel
     public const STATUS_PENDING = self::STATUS_REQUESTED;
     public const STATUS_LEGACY_PENDING = 'pending';
 
+    public const AGENT_VIEWING_START_GRACE_MINUTES = 15;
+
     public const ACTIVE_STATUSES = [
         self::STATUS_LEGACY_PENDING,
         self::STATUS_REQUESTED,

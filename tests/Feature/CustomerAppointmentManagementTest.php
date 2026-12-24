@@ -720,6 +720,63 @@ class CustomerAppointmentManagementTest extends TestCase
         $this->assertSame(60, $appointment->duration_minutes);
     }
 
+    public function test_customer_cannot_book_overlapping_appointments_across_properties(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent('Second Property Agent');
+        $firstProperty = $this->createInquiry($customer)->propertyListing->property;
+        $secondInquiry = $this->createInquiry($customer, 'Another Viewing Residence');
+        $secondProperty = $secondInquiry->propertyListing->property;
+        $this->assignPropertyAgent($secondInquiry, $agent, $admin);
+
+        $viewingDate = now()->next(Carbon::MONDAY)->setTime(8, 0);
+        $existingAppointment = $this->createStandaloneAppointment(
+            $customer,
+            $firstProperty,
+            Appointment::STATUS_CONFIRMED
+        );
+        $existingAppointment->update([
+            'scheduled_at' => $viewingDate->copy()->setTime(10, 0),
+        ]);
+
+        $this->travelTo($viewingDate, function () use (
+            $customer,
+            $secondProperty,
+            $viewingDate
+        ): void {
+            $this->asRole($customer, 'Customer');
+
+            $this->get(route('role.customer-appointments.availability', [
+                'roleSlug' => 'customer',
+                'property' => $secondProperty->id,
+                'date' => $viewingDate->toDateString(),
+            ]))
+                ->assertOk()
+                ->assertJsonPath('slots.1.time', '10:00')
+                ->assertJsonPath('slots.1.available', false)
+                ->assertJsonPath('slots.1.reason', 'booked');
+
+            $this->from(route('role.properties.show', [
+                'roleSlug' => 'customer',
+                'property' => $secondProperty->id,
+            ]))
+                ->post(route('role.customer-appointments.store', ['roleSlug' => 'customer']), [
+                    'property_id' => $secondProperty->id,
+                    'preferred_date' => $viewingDate->toDateString(),
+                    'preferred_time' => '10:00',
+                    'location' => 'At agency office',
+                    'recaptcha_token' => 'valid-captcha-token-'.Str::random(20),
+                ])
+                ->assertSessionHasErrors('preferred_time');
+        });
+
+        $this->assertSame(
+            1,
+            Appointment::query()->where('customer_id', $customer->id)->count()
+        );
+    }
+
     public function test_standalone_viewing_request_is_blocked_for_each_active_appointment_status(): void
     {
         $message = 'You already have an active appointment for this property. Please complete or cancel your existing appointment before booking again.';

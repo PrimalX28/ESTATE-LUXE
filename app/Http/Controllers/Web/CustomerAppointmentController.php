@@ -127,9 +127,15 @@ class CustomerAppointmentController extends Controller
         $validated = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
 
         return response()->json(
-            $this->appointmentService->getCustomerViewingSlots($property, $validated['date'])
+            $this->appointmentService->getCustomerViewingSlots(
+                $customer,
+                $property,
+                $validated['date']
+            )
         );
     }
 

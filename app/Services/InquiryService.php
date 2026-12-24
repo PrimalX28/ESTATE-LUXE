@@ -26,13 +26,17 @@ class InquiryService extends Common
 
     protected AppNotificationService $appNotificationService;
 
+    protected AuditLogService $auditLogService;
+
     public function __construct(
         InquiryRepository $inquiryRepository,
-        AppNotificationService $appNotificationService
+        AppNotificationService $appNotificationService,
+        AuditLogService $auditLogService
     ) {
         parent::__construct($inquiryRepository);
         $this->inquiryRepository = $inquiryRepository;
         $this->appNotificationService = $appNotificationService;
+        $this->auditLogService = $auditLogService;
     }
 
     public function getPaginatedInquiriesByRole(
@@ -101,6 +105,7 @@ class InquiryService extends Common
                     ->lockForUpdate()
                     ->first();
             $agent = $propertyAssignment?->agent;
+            $assignedAgentId = null;
 
             if (
                 $agent instanceof User
@@ -114,6 +119,7 @@ class InquiryService extends Common
                     'assigned_at' => now(),
                     'unassigned_at' => null,
                 ]);
+                $assignedAgentId = (int) $agent->getKey();
 
                 $this->appNotificationService->createForRecipient($agent, [
                     'type' => 'inquiry.assigned',
@@ -142,6 +148,16 @@ class InquiryService extends Common
                         ]);
                     });
             }
+
+            $this->auditLogService->record(
+                action: 'inquiry.created',
+                auditable: $inquiry,
+                newValues: [
+                    'status' => $inquiry->status,
+                    'assigned_agent_id' => $assignedAgentId,
+                ],
+                actor: $customer
+            );
 
             return $inquiry;
         });
@@ -189,6 +205,9 @@ class InquiryService extends Common
                 ->lockForUpdate()
                 ->first();
             $previousAssignmentId = $previousAssignment?->getKey();
+            $previousAgentId = $previousAssignment === null
+                ? null
+                : (int) $previousAssignment->agent_id;
             $assignedInquiry = $this->inquiryRepository->assignAgent($inquiryId, $agentId);
             $currentAssignment = InquiryAssignment::query()
                 ->where('inquiry_id', $inquiryId)
@@ -210,6 +229,18 @@ class InquiryService extends Common
                         ],
                     ]
                 );
+
+                $this->auditLogService->record(
+                    action: $previousAgentId === null
+                        ? 'inquiry.assigned'
+                        : 'inquiry.reassigned',
+                    auditable: $lockedInquiry,
+                    oldValues: $previousAgentId === null
+                        ? null
+                        : ['assigned_agent_id' => $previousAgentId],
+                    newValues: ['assigned_agent_id' => (int) $currentAssignment->agent_id],
+                    actor: $actor
+                );
             }
 
             return $assignedInquiry;
@@ -228,7 +259,7 @@ class InquiryService extends Common
             abort(403);
         }
 
-        return DB::transaction(function () use ($inquiryId): Inquiry {
+        return DB::transaction(function () use ($inquiryId, $actor): Inquiry {
             $lockedInquiry = Inquiry::query()
                 ->lockForUpdate()
                 ->findOrFail($inquiryId);
@@ -240,6 +271,16 @@ class InquiryService extends Common
                 ->first();
 
             $unassignedInquiry = $this->inquiryRepository->unassignAgent($inquiryId);
+
+            if ($activeAssignment !== null) {
+                $this->auditLogService->record(
+                    action: 'inquiry.unassigned',
+                    auditable: $lockedInquiry,
+                    oldValues: ['assigned_agent_id' => (int) $activeAssignment->agent_id],
+                    newValues: ['assigned_agent_id' => null],
+                    actor: $actor
+                );
+            }
 
             return $unassignedInquiry;
         });
@@ -309,6 +350,14 @@ class InquiryService extends Common
                             ],
                         ]);
                     });
+
+                $this->auditLogService->record(
+                    action: 'inquiry.status_changed',
+                    auditable: $updatedInquiry,
+                    oldValues: ['status' => $previousStatus],
+                    newValues: ['status' => $updatedInquiry->status],
+                    actor: $actor
+                );
             }
 
             return $updatedInquiry;

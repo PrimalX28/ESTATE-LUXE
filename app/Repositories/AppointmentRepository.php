@@ -179,7 +179,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
      * cancelled). Using COUNT(DISTINCT ...) keeps the totals correct even if a
      * historical data set contains duplicate active assignments.
      *
-     * @return array{total: int, pending: int, confirmed: int, completed: int, upcoming: int}
+     * @return array{total: int, assigned: int, confirmed: int, completed: int, upcoming: int}
      */
     public function getAgentAppointmentSummary(int $agentId): array
     {
@@ -188,7 +188,8 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         $summary = $query
             ->selectRaw('COUNT(DISTINCT appointments.id) AS total')
             ->selectRaw(
-                "COUNT(DISTINCT CASE WHEN appointments.status IN ('requested', 'assigned', 'pending_confirmation', 'rescheduled', 'cancellation_pending') THEN appointments.id END) AS pending"
+                'COUNT(DISTINCT CASE WHEN appointments.status = ? THEN appointments.id END) AS assigned',
+                [Appointment::STATUS_ASSIGNED]
             )
             ->selectRaw(
                 'COUNT(DISTINCT CASE WHEN appointments.status = ? THEN appointments.id END) AS confirmed',
@@ -206,7 +207,7 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
 
         return [
             'total' => (int) ($summary?->total ?? 0),
-            'pending' => (int) ($summary?->pending ?? 0),
+            'assigned' => (int) ($summary?->assigned ?? 0),
             'confirmed' => (int) ($summary?->confirmed ?? 0),
             'completed' => (int) ($summary?->completed ?? 0),
             'upcoming' => (int) ($summary?->upcoming ?? 0),
@@ -525,6 +526,38 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
             ->where('property_id', $propertyId)
             ->whereIn('status', Appointment::ACTIVE_STATUSES)
             ->exists();
+    }
+
+    public function lockCustomerSchedule(int $customerId): void
+    {
+        User::query()
+            ->whereKey($customerId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
+    public function hasCustomerScheduleConflict(
+        int $customerId,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeAppointmentId = null
+    ): bool {
+        $requestedStart = CarbonImmutable::instance($scheduledAt);
+        $requestedEnd = $requestedStart->addMinutes($durationMinutes);
+
+        $appointments = Appointment::query()
+            ->where('customer_id', $customerId)
+            ->when(
+                $excludeAppointmentId !== null,
+                static fn (Builder $query): Builder => $query->whereKeyNot($excludeAppointmentId)
+            )
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<', $requestedEnd)
+            ->lockForUpdate()
+            ->get(['id', 'scheduled_at', 'duration_minutes']);
+
+        return $this->scheduleOverlapsAny($appointments, $requestedStart, $durationMinutes);
     }
 
     /**

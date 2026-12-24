@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Repositories\InquiryRepository;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\PropertyRepository;
+use App\Services\AuditLogService;
 use App\Services\AppNotificationService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
@@ -42,12 +43,15 @@ class PropertyService extends Common
 
     protected AppointmentService $appointmentService;
 
+    protected AuditLogService $auditLogService;
+
     public function __construct(
         PropertyRepository $propertyRepository,
         AppNotificationService $appNotificationService,
         InquiryRepository $inquiryRepository,
         AppointmentRepositoryInterface $appointmentRepository,
-        AppointmentService $appointmentService
+        AppointmentService $appointmentService,
+        AuditLogService $auditLogService
     ) {
         parent::__construct($propertyRepository);
         $this->propertyRepository = $propertyRepository;
@@ -55,6 +59,7 @@ class PropertyService extends Common
         $this->inquiryRepository = $inquiryRepository;
         $this->appointmentRepository = $appointmentRepository;
         $this->appointmentService = $appointmentService;
+        $this->auditLogService = $auditLogService;
     }
 
     protected function isAdmin(User $user): bool
@@ -205,7 +210,16 @@ class PropertyService extends Common
             abort(403, 'Only Admin can assign agents.');
         }
 
-        return DB::transaction(function () use ($propertyId, $agentId, $user) {
+        return $this->assignAgentForActor($propertyId, $agentId, $user, true);
+    }
+
+    private function assignAgentForActor(
+        int $propertyId,
+        int $agentId,
+        User $user,
+        bool $recordAudit
+    ): Property {
+        return DB::transaction(function () use ($propertyId, $agentId, $user, $recordAudit) {
             $agent = User::query()
                 ->whereKey($agentId)
                 ->where('is_active', true)
@@ -236,6 +250,10 @@ class PropertyService extends Common
             if ($activeAssignment && $activeAssignment->agent_id === $agent->id) {
                 return $property;
             }
+
+            $previousAgentId = $activeAssignment === null
+                ? null
+                : (int) $activeAssignment->agent_id;
 
             $this->assertNoAppointmentScheduleConflicts($property, $agent);
 
@@ -289,6 +307,18 @@ class PropertyService extends Common
                 );
             }
 
+            if ($recordAudit) {
+                $this->auditLogService->record(
+                    action: $event,
+                    auditable: $property,
+                    oldValues: $previousAgentId === null
+                        ? null
+                        : ['assigned_agent_id' => $previousAgentId],
+                    newValues: ['assigned_agent_id' => (int) $agent->getKey()],
+                    actor: $user
+                );
+            }
+
             return $property->fresh();
         });
     }
@@ -313,6 +343,10 @@ class PropertyService extends Common
                 ->with('agent')
                 ->lockForUpdate()
                 ->get();
+
+            $formerAgentId = $assignments->isNotEmpty()
+                ? (int) $assignments->first()->agent_id
+                : null;
 
             if ($assignments->isNotEmpty()) {
                 $assignments->each(static fn (PropertyAssignment $assignment) =>
@@ -339,6 +373,16 @@ class PropertyService extends Common
             }
 
             $this->unassignRelatedAssignments($property, $user);
+
+            if ($formerAgentId !== null) {
+                $this->auditLogService->record(
+                    action: 'property.unassigned',
+                    auditable: $property,
+                    oldValues: ['assigned_agent_id' => $formerAgentId],
+                    newValues: ['assigned_agent_id' => null],
+                    actor: $user
+                );
+            }
 
             return $property->fresh();
         });
@@ -393,6 +437,14 @@ class PropertyService extends Common
                 $assignment->update([
                     'unassigned_at' => $unassignedAt,
                 ]);
+
+                $this->auditLogService->record(
+                    action: 'property.unassigned',
+                    auditable: $property,
+                    oldValues: ['assigned_agent_id' => (int) $agent->getKey()],
+                    newValues: ['assigned_agent_id' => null],
+                    actor: $authenticatedUser
+                );
 
                 $this->notifyActiveRecipient(
                     $agent,
@@ -546,7 +598,12 @@ class PropertyService extends Common
 
                 if ($agentId !== null) {
                     if ($isAdmin) {
-                        $this->assignAgent((int) $property->getKey(), (int) $agentId);
+                        $this->assignAgentForActor(
+                            (int) $property->getKey(),
+                            (int) $agentId,
+                            $user,
+                            false
+                        );
                     } else {
                         PropertyAssignment::create([
                             'property_id' => $property->getKey(),
@@ -578,6 +635,13 @@ class PropertyService extends Common
                         ]
                     );
                 }
+
+                $this->auditLogService->record(
+                    action: 'property.created',
+                    auditable: $property,
+                    newValues: $this->propertyAuditValues($property),
+                    actor: $user
+                );
 
                 return $property;
             });
@@ -663,6 +727,7 @@ class PropertyService extends Common
                     ->findOrFail($id);
 
                 Gate::forUser($user)->authorize('update', $property);
+                $oldAuditValues = $this->propertyAuditValues($property);
 
                 if ($images !== []) {
                     $existingImageCount = $property->media()
@@ -789,6 +854,17 @@ class PropertyService extends Common
                     );
                 }
 
+                $newAuditValues = $this->propertyAuditValues($updatedProperty);
+                if ($oldAuditValues !== $newAuditValues) {
+                    $this->auditLogService->record(
+                        action: 'property.updated',
+                        auditable: $updatedProperty,
+                        oldValues: $oldAuditValues,
+                        newValues: $newAuditValues,
+                        actor: $user
+                    );
+                }
+
                 return $updatedProperty;
             });
         } catch (Throwable $exception) {
@@ -848,6 +924,50 @@ class PropertyService extends Common
         foreach ($pricesByListingId as $listingId => $price) {
             $listings->get($listingId)->update(['price' => $price]);
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function propertyAuditValues(Property $property): array
+    {
+        $values = [];
+
+        foreach ([
+            'title',
+            'approval_status',
+            'category_id',
+            'property_type_id',
+            'land_area',
+            'land_area_unit',
+            'floor_area',
+            'floor_area_unit',
+            'bedrooms',
+            'bathrooms',
+            'garage_spaces',
+            'is_featured',
+        ] as $field) {
+            $values[$field] = $property->getAttribute($field);
+        }
+
+        $values['listings'] = $property->listings()
+            ->orderBy('id')
+            ->get(['id', 'purpose', 'price', 'currency', 'listing_status'])
+            ->mapWithKeys(static fn (PropertyListing $listing): array => [
+                (string) $listing->getKey() => [
+                    'purpose' => $listing->purpose,
+                    'price' => $listing->getAttribute('price'),
+                    'currency' => $listing->currency,
+                    'listing_status' => $listing->listing_status,
+                ],
+            ])
+            ->all();
+        $assignedAgentId = $property->activeAssignment()->value('agent_id');
+        $values['assigned_agent_id'] = $assignedAgentId === null
+            ? null
+            : (int) $assignedAgentId;
+
+        return $values;
     }
 
     /**
@@ -990,6 +1110,14 @@ class PropertyService extends Common
             ]);
 
             if ($previousStatus !== 'approved') {
+                $this->auditLogService->record(
+                    action: 'property.approved',
+                    auditable: $property,
+                    oldValues: ['approval_status' => $previousStatus],
+                    newValues: ['approval_status' => 'approved'],
+                    actor: $user
+                );
+
                 $this->notifyPropertyCreatorAndAgent(
                     $property,
                     $user,
@@ -1047,6 +1175,14 @@ class PropertyService extends Common
             ]);
 
             if ($previousStatus !== 'rejected') {
+                $this->auditLogService->record(
+                    action: 'property.rejected',
+                    auditable: $property,
+                    oldValues: ['approval_status' => $previousStatus],
+                    newValues: ['approval_status' => 'rejected'],
+                    actor: $user
+                );
+
                 $this->notifyPropertyCreatorAndAgent(
                     $property,
                     $user,
@@ -1921,6 +2057,7 @@ class PropertyService extends Common
                 ->lockForUpdate()
                 ->findOrFail($id);
             Gate::forUser($user)->authorize('delete', $property);
+            $oldAuditValues = $this->propertyAuditValues($property);
 
             $creator = $property->creator()->first();
             $activeAssignment = PropertyAssignment::where('property_id', $property->id)
@@ -1941,6 +2078,13 @@ class PropertyService extends Common
             $deleted = (bool) $this->propertyRepository->delete($id);
 
             if ($deleted) {
+                $this->auditLogService->record(
+                    action: 'property.deleted',
+                    auditable: $property,
+                    oldValues: $oldAuditValues,
+                    actor: $user
+                );
+
                 $this->notifyPropertyCreatorAndAgent(
                     $property,
                     $user,

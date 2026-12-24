@@ -64,6 +64,16 @@ class AgentDashboardTest extends TestCase
                 return $inquiries->count() === 1
                     && $inquiries->first()->is($assignedInquiry);
             });
+
+        preg_match(
+            '/<section aria-label="Assigned inquiry statistics"[^>]*>(.*?)<\/section>/s',
+            $response->getContent(),
+            $inquirySummary
+        );
+        $this->assertArrayHasKey(1, $inquirySummary);
+        $this->assertSame(2, substr_count($inquirySummary[1], 'data-kpi-card="metric"'));
+        $this->assertStringNotContainsString('In Progress', $inquirySummary[1]);
+        $this->assertStringNotContainsString('Closed', $inquirySummary[1]);
     }
 
     public function test_agent_can_create_appointment_for_an_assigned_inquiry(): void
@@ -389,14 +399,12 @@ class AgentDashboardTest extends TestCase
             ->assertSee('Approved Properties')
             ->assertSee('Rejected Properties')
             ->assertSee('Total Assigned')
-            ->assertSee('Pending')
+            ->assertSee('Awaiting agent confirmation')
             ->assertSee('Confirmed')
             ->assertSee('Completed')
             ->assertSee('Upcoming')
             ->assertSee('Assigned')
             ->assertSee('New')
-            ->assertSee('In Progress')
-            ->assertSee('Closed')
             ->assertSee('Total Deals')
             ->assertSee('Cancelled')
             ->assertSee('data-kpi-group="agent-property-performance"', false)
@@ -423,11 +431,13 @@ class AgentDashboardTest extends TestCase
             ->assertViewHas('recentProperties', fn ($properties): bool => $properties->isEmpty());
 
         $content = $response->getContent();
-        $this->assertSame(17, substr_count($content, 'data-kpi-card="metric"'));
+        $this->assertSame(15, substr_count($content, 'data-kpi-card="metric"'));
         preg_match('/<section aria-label="Assigned inquiry statistics"[^>]*>(.*?)<\/section>/s', $content, $inquirySummary);
         $this->assertArrayHasKey(1, $inquirySummary);
-        $this->assertSame(4, substr_count($inquirySummary[1], 'data-kpi-card="metric"'));
+        $this->assertSame(2, substr_count($inquirySummary[1], 'data-kpi-card="metric"'));
         $this->assertStringNotContainsString('Waiting for Customer', $inquirySummary[1]);
+        $this->assertStringNotContainsString('In Progress', $inquirySummary[1]);
+        $this->assertStringNotContainsString('Closed', $inquirySummary[1]);
     }
 
     public function test_agent_property_management_renders_a_separate_row_for_each_assigned_listing(): void

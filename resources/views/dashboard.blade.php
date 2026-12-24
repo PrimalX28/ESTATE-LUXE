@@ -236,8 +236,6 @@
             'Completed' => 'emerald',
             'Upcoming' => 'indigo',
             'New' => 'sky',
-            'In Progress' => 'sky',
-            'Closed' => 'emerald',
             'Cancelled' => 'rose',
         ];
         $agentMetricDescriptions = [
@@ -252,8 +250,6 @@
             'Upcoming' => 'Scheduled ahead',
             'Assigned' => 'Inquiries assigned to you',
             'New' => 'Awaiting initial response',
-            'In Progress' => 'Active follow-up',
-            'Closed' => 'Resolved inquiries',
         ];
         $metricIconTones = [
             'indigo' => 'border-[#E2E8F0] bg-[#F8F9FA] text-[#475569]',
@@ -388,7 +384,7 @@
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold leading-5 text-[#64748B]">{{ $stat['label'] }}</p>
                                 <p class="agent-metric-value mt-3 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-2xl font-bold leading-none tabular-nums text-[#0F172A]">{{ number_format($stat['value']) }}</p>
-                                <p class="agent-metric-description mt-2">{{ $agentMetricDescriptions[$stat['label']] ?? 'Current total' }}</p>
+                                <p class="agent-metric-description mt-2">{{ $stat['description'] ?? $agentMetricDescriptions[$stat['label']] ?? 'Current total' }}</p>
                             </div>
                             <span @class([
                                 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
@@ -407,8 +403,6 @@
                 $inquiryStats = [
                     ['label' => 'Assigned', 'value' => $agentInquiryStatistics['total_inquiries'], 'icon' => 'message-square', 'tone' => 'indigo'],
                     ['label' => 'New', 'value' => $agentInquiryStatistics['new_inquiries'], 'icon' => 'mail', 'tone' => 'amber'],
-                    ['label' => 'In Progress', 'value' => $agentInquiryStatistics['in_progress_inquiries'], 'icon' => 'activity', 'tone' => 'sky'],
-                    ['label' => 'Closed', 'value' => $agentInquiryStatistics['closed_inquiries'], 'icon' => 'check-circle', 'tone' => 'emerald'],
                 ];
                 $primaryInquiryStat = $inquiryStats[0];
                 $secondaryInquiryStats = array_slice($inquiryStats, 1);
@@ -418,7 +412,7 @@
                     <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A7A40]">Inquiry activity</p>
                     <h3 class="mt-1 font-[&quot;Plus_Jakarta_Sans&quot;,sans-serif] text-base font-semibold text-[#0F172A]">Your assigned inquiries</h3>
                 </div>
-                <div class="grid gap-3 p-4 md:grid-cols-[minmax(12rem,0.78fr)_minmax(0,2fr)] sm:p-5">
+                <div class="grid gap-3 p-4 md:grid-cols-2 sm:p-5">
                     <article data-kpi-card="metric" data-agent-tone="gold" class="relative flex min-h-[144px] flex-col justify-between overflow-hidden rounded-xl border border-[#E6D9BC] bg-[#FBF8F1] p-5 shadow-sm shadow-slate-900/[0.03]">
                         <span class="absolute inset-y-0 left-0 w-1 bg-[#C6A15B]" aria-hidden="true"></span>
                         <div class="flex items-start justify-between gap-4 pl-1">
@@ -435,7 +429,7 @@
                             </span>
                         </div>
                     </article>
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-3">
                         @foreach ($secondaryInquiryStats as $stat)
                             @php
                                 $tone = $agentMetricTones[$stat['label']] ?? $stat['tone'] ?? 'indigo';

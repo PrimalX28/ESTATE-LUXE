@@ -718,6 +718,11 @@ class InquiryFeatureTest extends TestCase
         ]);
 
         $this->actingAs($admin)
+            ->withSession([
+                'active_role_id' => $admin->roles()
+                    ->where('roles.name', 'Admin')
+                    ->value('roles.id'),
+            ])
             ->patch(route('role.inquiries.status.update', ['roleSlug' => 'admin', 'id' => $inquiry->id]), [
                 'status' => 'waiting_for_customer',
             ])
