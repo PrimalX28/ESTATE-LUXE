@@ -121,6 +121,113 @@ class AppointmentService
         );
     }
 
+    /**
+     * @return array{
+     *     window_start: Carbon,
+     *     window_end: Carbon,
+     *     business_hours: string,
+     *     days: list<array{
+     *         date: Carbon,
+     *         appointments: Collection,
+     *         slots: list<array{
+     *             start: Carbon,
+     *             end: Carbon,
+     *             status: string,
+     *             appointments: Collection
+     *         }>
+     *     }>,
+     *     summary: array{
+     *         total_appointments: int,
+     *         confirmed_appointments: int,
+     *         booked_time_slots: int,
+     *         available_time_slots: int
+     *     }
+     * }
+     */
+    public function getAgentSchedule(User $agent): array
+    {
+        $windowStart = Carbon::today();
+        $windowEnd = $windowStart->copy()->addDays(7);
+        $appointments = $this->appointmentRepository->getAgentScheduleAppointments(
+            (int) $agent->getKey(),
+            $windowStart,
+            $windowEnd
+        );
+        $visibleAppointments = $appointments->filter(
+            static fn (Appointment $appointment): bool => $appointment->scheduled_at !== null
+                && $appointment->scheduled_at->greaterThanOrEqualTo($windowStart)
+        )->values();
+        $days = [];
+
+        for ($offset = 0; $offset < 7; $offset++) {
+            $date = $windowStart->copy()->addDays($offset);
+            if ($date->isSunday()) {
+                continue;
+            }
+
+            $dayAppointments = $visibleAppointments
+                ->filter(static fn (Appointment $appointment): bool => $appointment->scheduled_at !== null
+                    && $appointment->scheduled_at->isSameDay($date))
+                ->values();
+            $slots = [];
+
+            for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
+                $slotStart = $date->copy()->setTime($hour, 0);
+                $slotEnd = $slotStart->copy()->addHour();
+                $slotAppointments = $this->appointmentRepository->getOverlappingAppointments(
+                    $dayAppointments,
+                    $slotStart,
+                    60
+                );
+                $status = $slotAppointments->isNotEmpty()
+                    ? 'booked'
+                    : ($slotStart->isFuture() ? 'available' : 'unavailable');
+
+                $slots[] = [
+                    'start' => $slotStart,
+                    'end' => $slotEnd,
+                    'status' => $status,
+                    'appointments' => $slotAppointments,
+                ];
+            }
+
+            $days[] = [
+                'date' => $date,
+                'appointments' => $dayAppointments,
+                'slots' => $slots,
+            ];
+        }
+
+        $scheduledAppointments = collect($days)->flatMap(
+            static fn (array $day): Collection => $day['appointments']
+        );
+        $scheduledSlots = collect($days)->flatMap(
+            static fn (array $day): array => $day['slots']
+        );
+
+        return [
+            'window_start' => $windowStart,
+            'window_end' => $windowEnd->copy()->subDay(),
+            'business_hours' => Carbon::createFromTime(self::APPOINTMENT_START_HOUR, 0, 0)
+                ->format('g:i A')
+                .'–'
+                .Carbon::createFromTime(self::APPOINTMENT_END_HOUR, 0, 0)->format('g:i A'),
+            'days' => $days,
+            'summary' => [
+                'total_appointments' => $scheduledAppointments->count(),
+                'confirmed_appointments' => $scheduledAppointments
+                    ->where('status', Appointment::STATUS_CONFIRMED)
+                    ->count(),
+                'booked_time_slots' => $scheduledSlots
+                    ->where('status', 'booked')
+                    ->count(),
+                'available_time_slots' => $scheduledSlots
+                    ->where('status', 'available')
+                    ->count(),
+            ],
+        ];
+    }
+
     public function getAgentPendingCustomerRescheduleRequestCount(User $agent): int
     {
         return $this->appointmentRepository->getAgentPendingCustomerRescheduleRequestCount(
@@ -440,6 +547,12 @@ class AppointmentService
             }
 
             $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+            if (! $this->isValidAgentAppointmentSlot($requestedAt, $durationMinutes)) {
+                throw ValidationException::withMessages([
+                    'requested_datetime' => 'Choose an hourly appointment slot from Monday through Saturday that ends by 5:00 PM.',
+                ]);
+            }
+
             if ($this->appointmentRepository->hasScheduleConflict(
                 (int) $agent->getKey(),
                 $requestedAt,
@@ -1109,6 +1222,12 @@ class AppointmentService
             }
 
             $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+            if (! $this->isValidAgentAppointmentSlot($proposedAt, $durationMinutes)) {
+                throw ValidationException::withMessages([
+                    'proposed_datetime' => 'Choose an hourly appointment slot from Monday through Saturday that ends by 5:00 PM.',
+                ]);
+            }
+
             if ($this->appointmentRepository->hasScheduleConflict(
                 (int) $activeAgent->getKey(),
                 $proposedAt,
@@ -1370,6 +1489,12 @@ class AppointmentService
                 }
 
                 $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+                if (! $this->isValidAgentAppointmentSlot($counterAt, $durationMinutes)) {
+                    throw ValidationException::withMessages([
+                        'counter_datetime' => 'Choose an hourly appointment slot from Monday through Saturday that ends by 5:00 PM.',
+                    ]);
+                }
+
                 if ($this->appointmentRepository->hasScheduleConflict(
                     (int) $agent->getKey(),
                     $counterAt,
@@ -1434,6 +1559,132 @@ class AppointmentService
                 (int) $appointment->getKey()
             );
         });
+    }
+
+    /**
+     * @return array{
+     *     slots: list<array{time: string, label: string, available: bool, reason: string|null}>,
+     *     message: string|null
+     * }
+     */
+    public function getAgentRescheduleSlots(
+        User $agent,
+        int $appointmentId,
+        string $date,
+        ?int $customerProposalId = null
+    ): array {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($agent, 'Agent')
+            && (bool) $agent->is_active,
+            403
+        );
+
+        $appointment = $this->appointmentRepository->findAgentAppointment(
+            (int) $agent->getKey(),
+            $appointmentId
+        );
+        $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+
+        if ($customerProposalId === null) {
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_LEGACY_PENDING,
+                Appointment::STATUS_ASSIGNED,
+                Appointment::STATUS_PENDING_CONFIRMATION,
+                Appointment::STATUS_REQUESTED,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only assigned or pending appointment requests can receive an alternative time.',
+                ]);
+            }
+
+            if ($appointment->proposals->contains(
+                static fn (AppointmentProposal $proposal): bool =>
+                    $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+                    && $proposal->status === AppointmentProposal::STATUS_PENDING
+            )) {
+                throw ValidationException::withMessages([
+                    'proposed_datetime' => 'This appointment already has a proposal awaiting the Customer.',
+                ]);
+            }
+        } else {
+            if (! in_array($appointment->status, [
+                Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_RESCHEDULED,
+            ], true) || $appointment->scheduled_at === null || ! $appointment->scheduled_at->isFuture()) {
+                throw ValidationException::withMessages([
+                    'status' => 'This appointment is no longer eligible for rescheduling.',
+                ]);
+            }
+
+            if ($appointment->assignedAgentId() !== (int) $agent->getKey()) {
+                abort(403);
+            }
+
+            $customerRequest = $appointment->proposals->first(
+                static fn (AppointmentProposal $proposal): bool =>
+                    (int) $proposal->getKey() === $customerProposalId
+                    && $proposal->direction === AppointmentProposal::DIRECTION_CUSTOMER
+                    && $proposal->status === AppointmentProposal::STATUS_PENDING
+            );
+            if ($customerRequest === null) {
+                throw ValidationException::withMessages([
+                    'proposal_id' => 'This Customer reschedule request is no longer active.',
+                ]);
+            }
+
+            if ($appointment->proposals->contains(
+                static fn (AppointmentProposal $proposal): bool =>
+                    $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+                    && $proposal->status === AppointmentProposal::STATUS_PENDING
+            )) {
+                throw ValidationException::withMessages([
+                    'counter_datetime' => 'An Agent counter-proposal is already awaiting the Customer.',
+                ]);
+            }
+        }
+
+        $day = Carbon::parse($date)->startOfDay();
+        if ($day->isSunday()) {
+            return [
+                'slots' => [],
+                'message' => 'Appointment times are available Monday through Saturday.',
+            ];
+        }
+
+        $slots = [];
+        for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
+            $scheduledAt = $day->copy()->setTime($hour, 0);
+            if (! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)) {
+                continue;
+            }
+
+            $reason = null;
+            if (! $scheduledAt->isFuture()) {
+                $reason = 'past';
+            } elseif ($this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $scheduledAt,
+                $durationMinutes,
+                $appointmentId
+            )) {
+                $reason = 'booked';
+            }
+
+            $slots[] = [
+                'time' => $scheduledAt->format('H:i'),
+                'label' => $scheduledAt->format('g:i A').' - '
+                    .$scheduledAt->copy()->addMinutes($durationMinutes)->format('g:i A'),
+                'available' => $reason === null,
+                'reason' => $reason,
+            ];
+        }
+
+        return [
+            'slots' => $slots,
+            'message' => collect($slots)->contains(
+                static fn (array $slot): bool => $slot['available']
+            ) ? null : 'No available appointment times for this date. Please choose another date.',
+        ];
     }
 
     private function buildUpdateRemarks(
@@ -1794,6 +2045,122 @@ class AppointmentService
             'message' => collect($slots)->contains(
                 static fn (array $slot): bool => $slot['available']
             ) ? null : 'No available time slots for this date. Please choose another date.',
+        ];
+    }
+
+    /**
+     * @return array{
+     *     slots: list<array{time: string, label: string, available: bool, reason: string|null}>,
+     *     message: string|null
+     * }
+     */
+    public function getCustomerRescheduleSlots(
+        User $customer,
+        int $appointmentId,
+        string $date
+    ): array {
+        abort_unless(
+            AdminDashboardAccess::hasActiveRole($customer, CustomerRole::NAME),
+            403
+        );
+
+        $appointment = $this->appointmentRepository->findCustomerAppointment(
+            (int) $customer->getKey(),
+            $appointmentId
+        );
+        $this->ensureCustomerAppointmentPropertyAvailable($appointment);
+
+        if (! in_array($appointment->status, [
+            Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_RESCHEDULED,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Only confirmed or rescheduled appointments can be rescheduled.',
+            ]);
+        }
+
+        if ($appointment->scheduled_at === null || ! $appointment->scheduled_at->isFuture()) {
+            throw ValidationException::withMessages([
+                'status' => 'The appointment must still be scheduled for a future time.',
+            ]);
+        }
+
+        if ($appointment->proposals->contains(
+            static fn (AppointmentProposal $proposal): bool =>
+                $proposal->direction === AppointmentProposal::DIRECTION_CUSTOMER
+                && $proposal->status === AppointmentProposal::STATUS_PENDING
+        )) {
+            throw ValidationException::withMessages([
+                'requested_datetime' => 'A reschedule request is already awaiting Agent review.',
+            ]);
+        }
+
+        $agentId = $appointment->assignedAgentId();
+        $agent = $agentId === null
+            ? null
+            : $this->appointmentRepository->findActiveAgentForAppointment((int) $agentId);
+
+        if ($agent === null) {
+            return [
+                'slots' => [],
+                'message' => 'An active Agent must be assigned before you can request a new time.',
+            ];
+        }
+
+        if ($appointment->proposals->contains(
+            static fn (AppointmentProposal $proposal): bool =>
+                $proposal->direction === AppointmentProposal::DIRECTION_AGENT
+                && (int) $proposal->proposed_by === (int) $agentId
+                && $proposal->status === AppointmentProposal::STATUS_PENDING
+        )) {
+            throw ValidationException::withMessages([
+                'requested_datetime' => 'An Agent counter-proposal is already awaiting your response.',
+            ]);
+        }
+
+        $day = Carbon::parse($date)->startOfDay();
+        if ($day->isSunday()) {
+            return [
+                'slots' => [],
+                'message' => 'Reschedule times are available Monday through Saturday.',
+            ];
+        }
+
+        $durationMinutes = max(1, (int) ($appointment->duration_minutes ?? 60));
+        $slots = [];
+
+        for ($hour = self::APPOINTMENT_START_HOUR; $hour < self::APPOINTMENT_END_HOUR; $hour++) {
+            $scheduledAt = $day->copy()->setTime($hour, 0);
+            if (! $this->isValidAgentAppointmentSlot($scheduledAt, $durationMinutes)) {
+                continue;
+            }
+
+            $reason = null;
+            if (! $scheduledAt->isFuture()) {
+                $reason = 'past';
+            } elseif ($this->appointmentRepository->hasScheduleConflict(
+                (int) $agent->getKey(),
+                $scheduledAt,
+                $durationMinutes,
+                $appointmentId
+            )) {
+                $reason = 'booked';
+            }
+
+            $slots[] = [
+                'time' => $scheduledAt->format('H:i'),
+                'label' => $scheduledAt->format('g:i A').' - '
+                    .$scheduledAt->copy()->addMinutes($durationMinutes)->format('g:i A'),
+                'available' => $reason === null,
+                'reason' => $reason,
+            ];
+        }
+
+        return [
+            'slots' => $slots,
+            'message' => collect($slots)->contains(
+                static fn (array $slot): bool => $slot['available']
+            ) ? null : 'No available appointment times for this date. Please choose another date.',
         ];
     }
 

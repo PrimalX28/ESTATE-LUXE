@@ -23,6 +23,7 @@ use App\Models\Township;
 use App\Models\User;
 use App\Models\Ward;
 use App\Services\AppointmentService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
@@ -3119,7 +3120,7 @@ class AppointmentManagementTest extends TestCase
             ]), ['reason' => ''])
             ->assertSessionHasErrors('reason');
 
-        $this->assertSame(Appointment::STATUS_PENDING, $appointment->fresh()->status);
+        $this->assertSame(Appointment::STATUS_PENDING_CONFIRMATION, $appointment->fresh()->status);
         $this->assertDatabaseCount('appointment_history', 0);
     }
 
@@ -3132,7 +3133,7 @@ class AppointmentManagementTest extends TestCase
         $appointment = $this->createAssignedAppointment($inquiry, $agent, $admin, [
             'notes' => 'PRIVATE-INTERNAL-NOTE',
         ]);
-        $proposedAt = now()->addDays(5)->setTime(14, 30)->format('Y-m-d\TH:i');
+        $proposedAt = now()->next(Carbon::MONDAY)->addWeek()->setTime(14, 0)->format('Y-m-d\TH:i');
         $route = route('role.agent-appointments.proposals.store', [
             'roleSlug' => 'agent',
             'appointment' => $appointment->id,
@@ -3152,12 +3153,12 @@ class AppointmentManagementTest extends TestCase
         $proposal = AppointmentProposal::query()->where('appointment_id', $appointment->id)->firstOrFail();
         $this->assertSame(AppointmentProposal::STATUS_PENDING, $proposal->status);
         $this->assertSame('Would this time work for you?', $proposal->message);
-        $this->assertSame(Appointment::STATUS_PENDING, $appointment->fresh()->status);
+        $this->assertSame(Appointment::STATUS_PENDING_CONFIRMATION, $appointment->fresh()->status);
         $this->assertDatabaseHas('appointment_history', [
             'appointment_id' => $appointment->id,
             'changed_by' => $agent->id,
-            'previous_status' => Appointment::STATUS_PENDING,
-            'new_status' => Appointment::STATUS_PENDING,
+            'previous_status' => Appointment::STATUS_LEGACY_PENDING,
+            'new_status' => Appointment::STATUS_PENDING_CONFIRMATION,
         ]);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $customer->id,
@@ -3166,7 +3167,7 @@ class AppointmentManagementTest extends TestCase
 
         $this->actingAs($agent)
             ->post($route, [
-                'proposed_datetime' => now()->addDays(6)->setTime(14, 30)->format('Y-m-d\TH:i'),
+                'proposed_datetime' => now()->next(Carbon::MONDAY)->addWeek()->setTime(14, 0)->format('Y-m-d\TH:i'),
             ])
             ->assertSessionHasErrors('proposed_datetime');
 
@@ -3186,6 +3187,108 @@ class AppointmentManagementTest extends TestCase
             ->assertDontSee('PRIVATE-INTERNAL-NOTE');
     }
 
+    public function test_agent_alternative_and_counter_time_forms_offer_only_available_hourly_slots(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $date = now()->next(Carbon::MONDAY)->addWeek();
+        $appointment = $this->createAssignedAppointment(
+            $this->createInquiry($customer),
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $date->copy()->setTime(9, 0),
+                'status' => Appointment::STATUS_ASSIGNED,
+            ]
+        );
+        $this->createAssignedAppointment(
+            $this->createInquiry($otherCustomer),
+            $agent,
+            $admin,
+            ['scheduled_at' => $date->copy()->setTime(10, 0)]
+        );
+        $rescheduleAppointment = $this->createAssignedAppointment(
+            $this->createInquiry($this->createUserWithRole('Customer')),
+            $agent,
+            $admin,
+            [
+                'scheduled_at' => $date->copy()->setTime(11, 0),
+                'status' => Appointment::STATUS_CONFIRMED,
+            ]
+        );
+        $customerRequest = $this->createCustomerRescheduleProposal(
+            $rescheduleAppointment,
+            $rescheduleAppointment->inquiry->customer,
+            $date->copy()->addDay()->setTime(12, 0),
+            'Please change my appointment.'
+        );
+        $this->travelTo($date->copy()->setTime(8, 0));
+
+        $availabilityRoute = route('role.agent-appointments.availability', [
+            'roleSlug' => 'agent',
+            'appointment' => $appointment->id,
+            'date' => $date->toDateString(),
+        ]);
+        $this->actingAs($agent)
+            ->getJson($availabilityRoute)
+            ->assertOk()
+            ->assertJsonPath('slots.0.time', '09:00')
+            ->assertJsonPath('slots.0.available', true)
+            ->assertJsonPath('slots.1.time', '10:00')
+            ->assertJsonPath('slots.1.available', false)
+            ->assertJsonPath('slots.1.reason', 'booked');
+
+        $counterAvailabilityRoute = route('role.agent-appointments.availability', [
+            'roleSlug' => 'agent',
+            'appointment' => $rescheduleAppointment->id,
+            'date' => $date->toDateString(),
+            'proposal_id' => $customerRequest->id,
+        ]);
+        $this->actingAs($agent)
+            ->getJson($counterAvailabilityRoute)
+            ->assertOk()
+            ->assertJsonPath('slots.2.time', '11:00')
+            ->assertJsonPath('slots.2.available', true);
+
+        $this->actingAs($agent)
+            ->get(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('id="appointment-proposed-date"', false)
+            ->assertSee('id="appointment-proposed-slots"', false)
+            ->assertDontSee('type="datetime-local"', false);
+
+        $this->actingAs($agent)
+            ->get(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $rescheduleAppointment->id,
+            ]))
+            ->assertOk()
+            ->assertSee('id="counter-date-'.$customerRequest->id.'"', false)
+            ->assertSee('id="counter-slots-'.$customerRequest->id.'"', false)
+            ->assertDontSee('type="datetime-local"', false);
+
+        $this->actingAs($agent)
+            ->from(route('role.agent-appointments.show', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]))
+            ->post(route('role.agent-appointments.proposals.store', [
+                'roleSlug' => 'agent',
+                'appointment' => $appointment->id,
+            ]), [
+                'proposed_datetime' => $date->copy()->setTime(9, 30)->format('Y-m-d\TH:i'),
+            ])
+            ->assertSessionHasErrors('proposed_datetime');
+
+        $this->assertSame(Appointment::STATUS_ASSIGNED, $appointment->fresh()->status);
+        $this->assertSame(Appointment::STATUS_CONFIRMED, $rescheduleAppointment->fresh()->status);
+    }
+
     public function test_agent_cannot_propose_a_time_that_conflicts_with_another_assignment(): void
     {
         $admin = $this->createUserWithRole('Admin');
@@ -3200,7 +3303,7 @@ class AppointmentManagementTest extends TestCase
             $this->createInquiry($this->createUserWithRole('Customer'), 'Conflicting appointment'),
             $agent,
             $admin,
-            ['scheduled_at' => now()->addDays(5)->setTime(14, 30)]
+            ['scheduled_at' => now()->next(Carbon::MONDAY)->addWeek()->setTime(14, 0)]
         );
 
         $this->actingAs($agent)
@@ -3235,7 +3338,7 @@ class AppointmentManagementTest extends TestCase
             $agent,
             $admin,
             [
-                'scheduled_at' => now()->addDays(5)->setTime(14, 30),
+                'scheduled_at' => now()->next(Carbon::MONDAY)->addWeek()->setTime(14, 0),
                 'status' => Appointment::STATUS_REJECTED,
             ]
         );
@@ -3294,7 +3397,7 @@ class AppointmentManagementTest extends TestCase
                 'roleSlug' => 'agent',
                 'appointment' => $appointment->id,
             ]), [
-                'proposed_datetime' => now()->addDays(5)->setTime(14, 30)->format('Y-m-d\TH:i'),
+                'proposed_datetime' => now()->next(Carbon::MONDAY)->addWeek()->setTime(14, 0)->format('Y-m-d\TH:i'),
             ])
             ->assertForbidden();
 
@@ -3535,7 +3638,7 @@ class AppointmentManagementTest extends TestCase
         $assignment = $appointment->activeAssignment;
         $originalSchedule = $appointment->scheduled_at->copy();
         $requestedAt = now()->addDays(8)->setTime(15, 0, 0);
-        $counterAt = now()->addDays(9)->setTime(11, 0, 0);
+        $counterAt = now()->next(Carbon::MONDAY)->addWeek()->setTime(11, 0, 0);
         $customerProposal = $this->createCustomerRescheduleProposal(
             $appointment,
             $customer,

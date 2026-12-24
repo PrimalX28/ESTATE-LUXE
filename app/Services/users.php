@@ -102,6 +102,10 @@ class users extends common
             ->withCount('roles');
 
         if ($includeDetails) {
+            $query->withCount([
+                'propertyAssignments as assigned_properties_count' => static fn (Builder $assignments) => $assignments
+                    ->whereNull('unassigned_at'),
+            ]);
             $query->with([
                 'createdBy:id,name',
                 'statusHistory.changedBy:id,name',

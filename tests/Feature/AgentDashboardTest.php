@@ -191,6 +191,100 @@ class AgentDashboardTest extends TestCase
         });
     }
 
+    public function test_agent_schedule_is_read_only_scoped_and_uses_a_rolling_seven_day_window(): void
+    {
+        $agent = $this->createAgent('Schedule Owner Agent');
+        $otherAgent = $this->createAgent('Other Schedule Agent');
+        $customer = User::factory()->create(['name' => 'Schedule Customer']);
+        $otherCustomer = User::factory()->create(['name' => 'Private Schedule Customer']);
+        $inquiry = $this->createInquiry($customer, 'Schedule Property Residence');
+        $otherInquiry = $this->createInquiry($otherCustomer, 'Private Schedule Residence');
+        $this->assignInquiry($inquiry, $agent);
+        $this->assignInquiry($otherInquiry, $otherAgent);
+
+        $appointment = $this->createAppointment($inquiry, $agent);
+        $appointment->update([
+            'scheduled_at' => Carbon::parse('2026-12-24 09:51'),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_CONFIRMED,
+        ]);
+        $overlappingCustomer = User::factory()->create(['name' => 'Overlapping Schedule Customer']);
+        $overlappingInquiry = $this->createInquiry(
+            $overlappingCustomer,
+            'Overlapping Schedule Property Residence'
+        );
+        $this->assignInquiry($overlappingInquiry, $agent);
+        $overlappingAppointment = $this->createAppointment($overlappingInquiry, $agent);
+        $overlappingAppointment->update([
+            'scheduled_at' => Carbon::parse('2026-12-24 10:00'),
+            'duration_minutes' => 60,
+            'status' => Appointment::STATUS_ASSIGNED,
+        ]);
+        $otherAppointment = $this->createAppointment($otherInquiry, $otherAgent);
+        $otherAppointment->update([
+            'scheduled_at' => Carbon::parse('2026-12-24 11:00'),
+            'duration_minutes' => 60,
+        ]);
+
+        $roleId = $agent->roles()->where('roles.name', 'Agent')->value('roles.id');
+        $firstWindowDay = Carbon::parse('2026-12-23 10:30');
+
+        $this->travelTo($firstWindowDay, function () use ($agent, $roleId): void {
+            $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
+                ->get(route('role.agent-schedule', ['roleSlug' => 'agent']))
+                ->assertOk()
+                ->assertSee('My Schedule')
+                ->assertSee('Dec 23, 2026')
+                ->assertSee('Dec 29, 2026')
+                ->assertDontSee('Sunday, December 27')
+                ->assertSee('Schedule Customer')
+                ->assertSee('Overlapping Schedule Customer')
+                ->assertSee('Schedule Property Residence')
+                ->assertSee('Overlapping Schedule Property Residence')
+                ->assertSee('9:51 AM–10:51 AM')
+                ->assertSee('10:00 AM–11:00 AM')
+                ->assertSee('Confirmed')
+                ->assertSee('Assigned')
+                ->assertSee('Today')
+                ->assertSee('data-is-today="true"', false)
+                ->assertSee('aria-label="Schedule dates"', false)
+                ->assertSee('data-testid="schedule-date-button"', false)
+                ->assertSee('data-date="2026-12-23"', false)
+                ->assertSee('data-date="2026-12-24"', false)
+                ->assertSee('data-summary="total-appointments"', false)
+                ->assertSee('data-summary="confirmed-appointments"', false)
+                ->assertSee('data-summary="booked-time-slots"', false)
+                ->assertSee('data-summary="available-time-slots"', false)
+                ->assertSee('data-testid="booked-slot-appointment"', false)
+                ->assertSee('data-slot-status="unavailable"', false)
+                ->assertSee('data-slot-status="booked"', false)
+                ->assertSee('data-slot-status="available"', false)
+                ->assertViewHas('schedule', static fn (array $schedule): bool =>
+                    $schedule['summary']['total_appointments'] === 2
+                    && $schedule['summary']['confirmed_appointments'] === 1
+                    && $schedule['summary']['booked_time_slots'] === 2
+                    && $schedule['summary']['available_time_slots'] === 44
+                )
+                ->assertDontSee('Private Schedule Customer')
+                ->assertDontSee('Private Schedule Residence')
+                ->assertDontSee('Create Appointment')
+                ->assertDontSee('name="scheduled_at"', false)
+                ->assertSee(
+                    'href="'.route('role.agent-schedule', ['roleSlug' => 'agent']).'"',
+                    false
+                );
+        });
+
+        $this->travelTo(Carbon::parse('2026-12-24 08:00'), function () use ($agent, $roleId): void {
+            $this->actingAs($agent)->withSession(['active_role_id' => $roleId])
+                ->get(route('role.agent-schedule', ['roleSlug' => 'agent']))
+                ->assertOk()
+                ->assertSee('Dec 24, 2026')
+                ->assertSee('Dec 30, 2026')
+                ->assertDontSee('Sunday, December 27');
+        });
+    }
+
     public function test_agent_cannot_create_appointment_for_another_agents_inquiry(): void
     {
         $agent = $this->createAgent('Unauthorized Appointment Agent');

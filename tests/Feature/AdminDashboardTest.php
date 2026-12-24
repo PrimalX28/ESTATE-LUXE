@@ -13,6 +13,7 @@ use App\Models\Inquiry;
 use App\Models\InquiryAssignment;
 use App\Models\Permission;
 use App\Models\Property;
+use App\Models\PropertyAssignment;
 use App\Models\PropertyCategory;
 use App\Models\PropertyListing;
 use App\Models\PropertyOwner;
@@ -319,6 +320,58 @@ class AdminDashboardTest extends TestCase
         $this->get($this->roleRoute('role.users.edit', 'user-manager', ['user' => $created]))
             ->assertOk()
             ->assertSee('Save changes');
+    }
+
+    public function test_user_management_shows_active_agent_property_count_and_account_source_in_details(): void
+    {
+        $admin = $this->createAdminUser();
+        $agent = User::factory()->create(['account_source' => 'google']);
+        $agentRole = Role::create(['name' => 'Agent', 'guard_name' => 'web']);
+        $agent->assignRole($agentRole);
+        $otherAgent = User::factory()->create();
+        $otherAgent->assignRole($agentRole);
+
+        foreach (range(1, 2) as $index) {
+            $property = $this->createPropertyFixture('approved');
+            PropertyAssignment::query()->create([
+                'property_id' => $property->id,
+                'agent_id' => $agent->id,
+                'assigned_by' => $admin->id,
+                'assigned_at' => now(),
+            ]);
+        }
+
+        $transferredProperty = $this->createPropertyFixture('approved');
+        PropertyAssignment::query()->create([
+            'property_id' => $transferredProperty->id,
+            'agent_id' => $agent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now()->subDay(),
+            'unassigned_at' => now(),
+        ]);
+        PropertyAssignment::query()->create([
+            'property_id' => $transferredProperty->id,
+            'agent_id' => $otherAgent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('role.user-management', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('Property Count')
+            ->assertSee('Account Source');
+
+        $listedAgent = $response->viewData('users')
+            ->getCollection()
+            ->firstWhere('id', $agent->id);
+        $this->assertNotNull($listedAgent);
+        $this->assertSame(2, (int) $listedAgent->assigned_properties_count);
+
+        preg_match('/<thead\b.*?<\/thead>/s', $response->getContent(), $tableHeader);
+        $this->assertArrayHasKey(0, $tableHeader);
+        $this->assertStringNotContainsString('Account Source', $tableHeader[0]);
+        $this->assertStringContainsString('>Google</dd>', $response->getContent());
     }
 
     public function test_user_role_assignments_can_be_cleared(): void

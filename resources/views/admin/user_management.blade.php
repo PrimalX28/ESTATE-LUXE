@@ -461,7 +461,7 @@
                     Account Status
                   </th>
                   <th scope="col" class="py-3.5 px-3 w-[15%] whitespace-nowrap">
-                    Account Source
+                    Property Count
                   </th>
                   <th scope="col" class="py-3.5 px-3 w-[11%] whitespace-nowrap">
                     Registered Date
@@ -518,7 +518,13 @@
                       <x-crud.status-badge :active="$user->is_active" />
                     </td>
                     <td class="py-3.5 px-3 whitespace-nowrap text-xs text-slate-600">
-                      {{ $user->account_source ? \Illuminate\Support\Str::headline($user->account_source) : '—' }}
+                      @if ($user->roles->contains('name', 'Agent'))
+                        <span class="inline-flex min-w-8 items-center justify-center rounded-full border border-[#E8D9B6] bg-[#FBF8EF] px-2 py-1 font-semibold tabular-nums text-[#8A6B2F]">
+                          {{ number_format((int) $user->assigned_properties_count) }}
+                        </span>
+                      @else
+                        <span class="text-slate-400">—</span>
+                      @endif
                     </td>
                     <td class="py-3.5 px-3 whitespace-nowrap text-xs text-slate-600 tabular-nums font-medium">
                       {{ $user->created_at?->format('M j, Y') ?? '—' }}

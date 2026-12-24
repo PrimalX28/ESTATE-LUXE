@@ -143,6 +143,27 @@
             box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.17);
         }
 
+        .customer-appointment-workspace .appointment-time-slot {
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #334155;
+            transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+        }
+
+        .customer-appointment-workspace .appointment-time-slot:not(:disabled):hover,
+        .customer-appointment-workspace .appointment-time-slot[aria-pressed="true"] {
+            border-color: #C6A15B;
+            background: #FAF6ED;
+            color: #725722;
+        }
+
+        .customer-appointment-workspace .appointment-time-slot:disabled {
+            border-color: #E2E8F0;
+            background: #F1F5F9;
+            color: #94A3B8;
+            cursor: not-allowed;
+        }
+
         .customer-workspace .cw-button-danger {
             border-color: #FECDD3;
             background: #FFF1F2;
@@ -486,26 +507,50 @@
                         'roleSlug' => $roleSlug,
                         'appointment' => $appointment->id,
                     ]) }}"
+                    data-reschedule-availability-url="{{ route('role.customer-appointments.reschedule-requests.availability', [
+                        'roleSlug' => $roleSlug,
+                        'appointment' => $appointment->id,
+                    ]) }}"
+                    data-restore-date="{{ old('appointment_request_form') === 'reschedule' ? substr((string) old('requested_datetime'), 0, 10) : '' }}"
+                    data-restore-time="{{ old('appointment_request_form') === 'reschedule' ? substr((string) old('requested_datetime'), 11, 5) : '' }}"
                     class="mt-5 space-y-4"
                 >
                     @csrf
                     <input type="hidden" name="appointment_request_form" value="reschedule">
+                    <input id="requested-datetime" type="hidden" name="requested_datetime">
 
                     <div>
-                        <label for="requested-datetime" class="mb-2 block text-sm font-semibold text-[#0F172A]">
-                            Preferred date and time <span class="text-rose-600" aria-hidden="true">*</span>
+                        <label for="requested-date" class="mb-2 block text-sm font-semibold text-[#0F172A]">
+                            Preferred date <span class="text-rose-600" aria-hidden="true">*</span>
                         </label>
                         <input
-                            id="requested-datetime"
-                            type="datetime-local"
-                            name="requested_datetime"
-                            value="{{ old('appointment_request_form') === 'reschedule' ? old('requested_datetime') : '' }}"
-                            min="{{ now()->format('Y-m-d\TH:i') }}"
+                            id="requested-date"
+                            type="date"
+                            value="{{ old('appointment_request_form') === 'reschedule' ? substr((string) old('requested_datetime'), 0, 10) : '' }}"
+                            min="{{ now()->toDateString() }}"
                             required
                             class="appointment-form-control block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
                         >
                         <x-input-error :messages="$errors->get('requested_datetime')" class="mt-2" />
                     </div>
+
+                    <fieldset>
+                        <legend class="mb-2 block text-sm font-semibold text-[#0F172A]">
+                            Available appointment times ({{ max(1, (int) ($appointment->duration_minutes ?? 60)) }} minutes)
+                            <span class="text-rose-600" aria-hidden="true">*</span>
+                        </legend>
+                        <div
+                            id="reschedule-time-slots"
+                            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                            aria-label="Available appointment times"
+                        ></div>
+                        <p
+                            id="reschedule-availability-message"
+                            class="mt-2 text-sm text-slate-500"
+                            role="status"
+                            aria-live="polite"
+                        >Choose a date to view available time slots.</p>
+                    </fieldset>
 
                     <div>
                         <label for="reschedule-reason" class="mb-2 block text-sm font-semibold text-[#0F172A]">
@@ -982,6 +1027,130 @@
             @if ($showCancellationModal)
                 openModal('appointment-cancellation-modal');
             @endif
+
+            const rescheduleForm = document.querySelector('[data-reschedule-availability-url]');
+            if (rescheduleForm instanceof HTMLFormElement) {
+                const dateInput = rescheduleForm.querySelector('#requested-date');
+                const requestedDateTime = rescheduleForm.querySelector('#requested-datetime');
+                const slotsContainer = rescheduleForm.querySelector('#reschedule-time-slots');
+                const availabilityMessage = rescheduleForm.querySelector('#reschedule-availability-message');
+                let restoreDate = rescheduleForm.dataset.restoreDate || '';
+                let restoreTime = rescheduleForm.dataset.restoreTime || '';
+                let activeRequest;
+
+                const clearSelection = () => {
+                    requestedDateTime.value = '';
+                    slotsContainer.querySelectorAll('button').forEach((button) => {
+                        button.setAttribute('aria-pressed', 'false');
+                    });
+                };
+
+                const loadSlots = async () => {
+                    clearSelection();
+                    slotsContainer.replaceChildren();
+                    if (!dateInput.value) {
+                        availabilityMessage.textContent = 'Choose a date to view available time slots.';
+                        return;
+                    }
+
+                    if (activeRequest) {
+                        activeRequest.abort();
+                    }
+                    activeRequest = new AbortController();
+                    availabilityMessage.textContent = 'Loading available times…';
+
+                    const url = new URL(rescheduleForm.dataset.rescheduleAvailabilityUrl, window.location.origin);
+                    url.searchParams.set('date', dateInput.value);
+
+                    try {
+                        const response = await fetch(url, {
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin',
+                            signal: activeRequest.signal,
+                        });
+                        if (!response.ok) {
+                            throw new Error(`Availability request failed with status ${response.status}.`);
+                        }
+
+                        const availability = await response.json();
+                        if (!Array.isArray(availability.slots)) {
+                            throw new Error('Availability response did not contain a valid slot list.');
+                        }
+
+                        availability.slots.forEach((slot) => {
+                            if (
+                                typeof slot.time !== 'string'
+                                || !/^\d{2}:\d{2}$/.test(slot.time)
+                                || typeof slot.label !== 'string'
+                                || typeof slot.available !== 'boolean'
+                            ) {
+                                throw new Error('Availability response contained an invalid time slot.');
+                            }
+
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'appointment-time-slot rounded-xl px-3 py-2 text-left text-sm font-semibold';
+                            button.disabled = !slot.available;
+                            button.setAttribute('aria-pressed', 'false');
+
+                            const timeLabel = document.createElement('span');
+                            timeLabel.className = 'block';
+                            timeLabel.textContent = slot.label;
+                            const statusLabel = document.createElement('span');
+                            statusLabel.className = 'mt-1 block text-xs font-medium';
+                            statusLabel.textContent = slot.available
+                                ? 'Available'
+                                : slot.reason === 'booked' ? 'Booked' : slot.reason === 'past' ? 'Past' : 'Unavailable';
+                            button.append(timeLabel, statusLabel);
+
+                            button.addEventListener('click', () => {
+                                slotsContainer.querySelectorAll('button').forEach((item) => {
+                                    item.setAttribute('aria-pressed', 'false');
+                                });
+                                button.setAttribute('aria-pressed', 'true');
+                                requestedDateTime.value = `${dateInput.value}T${slot.time}`;
+                                availabilityMessage.textContent = `Selected ${slot.label}.`;
+                            });
+                            slotsContainer.append(button);
+
+                            if (restoreDate === dateInput.value && restoreTime === slot.time && slot.available) {
+                                button.click();
+                                restoreDate = '';
+                                restoreTime = '';
+                            }
+                        });
+
+                        if (!requestedDateTime.value) {
+                            availabilityMessage.textContent = availability.message
+                                || 'Select one of the available appointment times.';
+                        }
+                    } catch (error) {
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+                        console.error('Unable to load reschedule availability.', error);
+                        availabilityMessage.textContent = 'Unable to load availability. Please try again.';
+                    }
+                };
+
+                dateInput.addEventListener('change', () => {
+                    restoreDate = '';
+                    restoreTime = '';
+                    loadSlots();
+                });
+
+                rescheduleForm.addEventListener('submit', (event) => {
+                    if (!dateInput.value || !requestedDateTime.value) {
+                        event.preventDefault();
+                        availabilityMessage.textContent = 'Choose an available appointment time before sending your request.';
+                        dateInput.focus();
+                    }
+                });
+
+                if (dateInput.value) {
+                    loadSlots();
+                }
+            }
         })();
     </script>
 @endsection

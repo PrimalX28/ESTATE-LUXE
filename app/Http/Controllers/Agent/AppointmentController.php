@@ -66,6 +66,16 @@ class AppointmentController extends Controller
         ]);
     }
 
+    public function schedule(Request $request, string $roleSlug): View
+    {
+        $agent = $this->resolveAuthenticatedAgent($request);
+
+        return view('agent.appointments.schedule', [
+            'schedule' => $this->appointmentService->getAgentSchedule($agent),
+            'roleSlug' => $roleSlug,
+        ]);
+    }
+
     public function createFromInquiry(
         Request $request,
         string $roleSlug,
@@ -100,6 +110,27 @@ class AppointmentController extends Controller
                 $inquiry,
                 $validated['date'],
                 (int) $validated['duration_minutes']
+            )
+        );
+    }
+
+    public function appointmentAvailability(
+        Request $request,
+        string $roleSlug,
+        int $appointment
+    ): JsonResponse {
+        $agent = $this->resolveAuthenticatedAgent($request);
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'proposal_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return response()->json(
+            $this->appointmentService->getAgentRescheduleSlots(
+                $agent,
+                $appointment,
+                $validated['date'],
+                isset($validated['proposal_id']) ? (int) $validated['proposal_id'] : null
             )
         );
     }

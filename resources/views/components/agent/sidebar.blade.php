@@ -128,6 +128,28 @@
             </a>
 
             <a
+                href="{{ route('role.agent-schedule', ['roleSlug' => $agentRoleSlug]) }}"
+                @click="sidebarOpen = false"
+                @class([
+                    'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                    'border border-[#C6A15B]/30 bg-[#1E293B] text-white' => request()->routeIs('role.agent-schedule'),
+                    'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! request()->routeIs('role.agent-schedule'),
+                ])
+                @if (request()->routeIs('role.agent-schedule')) aria-current="page" @endif
+                :title="sidebarCollapsed ? 'Schedule' : null"
+            >
+                @if (request()->routeIs('role.agent-schedule'))
+                    <span class="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[#C6A15B]"></span>
+                @endif
+                <x-icon name="calendar-days" @class([
+                    'h-[18px] w-[18px] shrink-0',
+                    'text-[#D2B77E]' => request()->routeIs('role.agent-schedule'),
+                    'text-slate-400 group-hover:text-slate-200' => ! request()->routeIs('role.agent-schedule'),
+                ]) />
+                <span :class="{ 'lg:hidden': sidebarCollapsed }">Schedule</span>
+            </a>
+
+            <a
                 href="{{ route('role.agent-appointments.index', ['roleSlug' => $agentRoleSlug, 'reschedule_requests' => 1]) }}"
                 @click="sidebarOpen = false"
                 @class([

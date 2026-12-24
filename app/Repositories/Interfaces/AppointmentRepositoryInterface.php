@@ -119,6 +119,24 @@ interface AppointmentRepositoryInterface
         ?int $excludeAppointmentId = null
     ): bool;
 
+    public function getAgentScheduleAppointments(
+        int $agentId,
+        CarbonInterface $scheduledAfter,
+        CarbonInterface $scheduledBefore
+    ): Collection;
+
+    public function getOverlappingAppointments(
+        Collection $appointments,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes
+    ): Collection;
+
+    public function hasScheduleConflictWithAppointments(
+        Collection $appointments,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes
+    ): bool;
+
     public function hasPropertyScheduleConflict(
         int $propertyId,
         CarbonInterface $scheduledAt,

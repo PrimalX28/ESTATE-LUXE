@@ -583,6 +583,74 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         return $this->scheduleOverlapsAny($appointments, $requestedStart, $durationMinutes);
     }
 
+    public function getAgentScheduleAppointments(
+        int $agentId,
+        CarbonInterface $scheduledAfter,
+        CarbonInterface $scheduledBefore
+    ): Collection {
+        $appointments = Appointment::query()
+            ->with([
+                'customer:id,name',
+                'inquiry:id,customer_id,property_listing_id',
+                'inquiry.customer:id,name',
+                'inquiry.propertyListing:id,property_id',
+                'inquiry.propertyListing.property:id,title',
+                'property:id,title',
+            ])
+            ->whereNotIn('status', ['cancelled', 'completed', 'rejected', 'no_show'])
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '>=', $scheduledAfter)
+            ->where('scheduled_at', '<', $scheduledBefore)
+            ->orderBy('scheduled_at');
+        $this->scopeAssignedToAgent($appointments, $agentId);
+
+        return $appointments->get([
+            'id',
+            'inquiry_id',
+            'customer_id',
+            'property_id',
+            'scheduled_at',
+            'duration_minutes',
+            'status',
+        ]);
+    }
+
+    public function getOverlappingAppointments(
+        Collection $appointments,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes
+    ): Collection {
+        $requestedStart = CarbonImmutable::instance($scheduledAt);
+
+        return $appointments
+            ->filter(function (Appointment $appointment) use (
+                $requestedStart,
+                $durationMinutes
+            ): bool {
+                return $appointment->scheduled_at !== null
+                    && $appointment->duration_minutes !== null
+                    && $this->schedulesOverlap(
+                        $requestedStart,
+                        $durationMinutes,
+                        CarbonImmutable::instance($appointment->scheduled_at),
+                        (int) $appointment->duration_minutes
+                    );
+            })
+            ->values();
+    }
+
+    public function hasScheduleConflictWithAppointments(
+        Collection $appointments,
+        CarbonInterface $scheduledAt,
+        int $durationMinutes
+    ): bool {
+        return $this->getOverlappingAppointments(
+            $appointments,
+            $scheduledAt,
+            $durationMinutes
+        )->isNotEmpty();
+    }
+
     public function hasPropertyScheduleConflict(
         int $propertyId,
         CarbonInterface $scheduledAt,
@@ -710,19 +778,11 @@ class AppointmentRepository extends BaseRepository implements AppointmentReposit
         CarbonImmutable $requestedStart,
         int $durationMinutes
     ): bool {
-        return $appointments->contains(function (Appointment $appointment) use (
+        return $this->getOverlappingAppointments(
+            $appointments,
             $requestedStart,
             $durationMinutes
-        ): bool {
-            return $appointment->scheduled_at !== null
-                && $appointment->duration_minutes !== null
-                && $this->schedulesOverlap(
-                    $requestedStart,
-                    $durationMinutes,
-                    CarbonImmutable::instance($appointment->scheduled_at),
-                    (int) $appointment->duration_minutes
-                );
-        });
+        )->isNotEmpty();
     }
 
     private function schedulesOverlap(

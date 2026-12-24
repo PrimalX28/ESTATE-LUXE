@@ -280,6 +280,14 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
                 Route::post('/', [CustomerAppointmentController::class, 'storeViewingRequest'])
                     ->name('store');
 
+                Route::get('/{appointment}/reschedule-requests/availability', [
+                    CustomerAppointmentController::class,
+                    'rescheduleAvailability',
+                ])
+                    ->whereNumber('appointment')
+                    ->where('roleSlug', 'customer(?:--[0-9]+)?')
+                    ->name('reschedule-requests.availability');
+
                 Route::get('/', [CustomerAppointmentController::class, 'listing'])
                     ->name('index');
 
@@ -356,6 +364,10 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/agent-appointments', [AgentAppointmentController::class, 'listing'])
             ->name('agent-appointments.index');
 
+        Route::get('/schedule', [AgentAppointmentController::class, 'schedule'])
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-schedule');
+
         Route::get('/agent-appointments/inquiries/{inquiry}/availability', [
             AgentAppointmentController::class,
             'availability',
@@ -363,6 +375,14 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
             ->whereNumber('inquiry')
             ->where('roleSlug', 'agent(?:--[0-9]+)?')
             ->name('agent-appointments.inquiries.availability');
+
+        Route::get('/agent-appointments/{appointment}/availability', [
+            AgentAppointmentController::class,
+            'appointmentAvailability',
+        ])
+            ->whereNumber('appointment')
+            ->where('roleSlug', 'agent(?:--[0-9]+)?')
+            ->name('agent-appointments.availability');
 
         Route::get('/agent-appointments/inquiries/{inquiry}/create', [
             AgentAppointmentController::class,

@@ -678,7 +678,7 @@ class CustomerAppointmentManagementTest extends TestCase
             'customer_id' => $otherCustomer->id,
             'property_id' => $otherProperty->id,
             'appointment_type' => 'property_viewing',
-            'scheduled_at' => $viewingDate->copy()->setTime(10, 0),
+            'scheduled_at' => $viewingDate->copy()->setTime(9, 51),
             'duration_minutes' => 60,
             'status' => Appointment::STATUS_CONFIRMED,
             'created_by' => $otherCustomer->id,
@@ -1619,7 +1619,7 @@ class CustomerAppointmentManagementTest extends TestCase
             'status' => Appointment::STATUS_CONFIRMED,
         ]);
         $assignment = $this->assignAgent($appointment, $agent, $admin);
-        $requestedAt = now()->addDays(8)->setTime(15, 30, 0);
+        $requestedAt = now()->next(Carbon::MONDAY)->addWeek()->setTime(15, 0, 0);
         $showRoute = route('role.customer-appointments.show', [
             'roleSlug' => 'customer',
             'appointment' => $appointment->id,
@@ -1632,6 +1632,9 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('Request a new appointment time')
             ->assertSee('data-appointment-modal-open="appointment-reschedule-modal"', false)
             ->assertSee('id="appointment-reschedule-modal"', false)
+            ->assertSee('id="requested-date"', false)
+            ->assertSee('id="reschedule-time-slots"', false)
+            ->assertDontSee('type="datetime-local"', false)
             ->assertSee('data-appointment-modal-open="appointment-cancellation-modal"', false)
             ->assertSee('id="appointment-cancellation-modal"', false);
 
@@ -1702,6 +1705,71 @@ class CustomerAppointmentManagementTest extends TestCase
             ->assertSee('Requested by you')
             ->assertSee('Waiting for your assigned Agent to review this request.')
             ->assertDontSee('Send Reschedule Request');
+    }
+
+    public function test_customer_reschedule_availability_uses_hourly_slots_and_hides_other_customers_appointments(): void
+    {
+        $admin = $this->createUserWithRole('Admin');
+        $customer = $this->createUserWithRole('Customer');
+        $otherCustomer = $this->createUserWithRole('Customer');
+        $agent = $this->createActiveAgent();
+        $date = now()->next(Carbon::MONDAY);
+        $appointment = $this->createAppointment($this->createInquiry($customer), [
+            'duration_minutes' => 60,
+            'scheduled_at' => $date->copy()->setTime(9, 0),
+            'status' => Appointment::STATUS_CONFIRMED,
+        ]);
+        $this->assignAgent($appointment, $agent, $admin);
+        $bookedAppointment = $this->createAppointment($this->createInquiry($otherCustomer), [
+            'duration_minutes' => 60,
+            'scheduled_at' => $date->copy()->setTime(10, 0),
+            'status' => Appointment::STATUS_ASSIGNED,
+        ]);
+        $this->assignAgent($bookedAppointment, $agent, $admin);
+        $this->travelTo($date->copy()->setTime(8, 0));
+
+        $availabilityRoute = route(
+            'role.customer-appointments.reschedule-requests.availability',
+            ['roleSlug' => 'customer', 'appointment' => $appointment->id]
+        );
+
+        $response = $this->actingAs($customer)
+            ->getJson($availabilityRoute.'?date='.$date->toDateString())
+            ->assertOk()
+            ->assertJsonPath('slots.0.time', '09:00')
+            ->assertJsonPath('slots.0.available', true)
+            ->assertJsonPath('slots.1.time', '10:00')
+            ->assertJsonPath('slots.1.available', false)
+            ->assertJsonPath('slots.1.reason', 'booked')
+            ->assertJsonPath('slots.7.time', '16:00')
+            ->assertJsonPath('slots.7.available', true);
+
+        $this->assertCount(8, $response->json('slots'));
+
+        $sunday = $date->copy()->next(Carbon::SUNDAY);
+        $this->actingAs($customer)
+            ->getJson($availabilityRoute.'?date='.$sunday->toDateString())
+            ->assertOk()
+            ->assertJsonPath('slots', [])
+            ->assertJsonPath('message', 'Reschedule times are available Monday through Saturday.');
+
+        $otherAppointmentRoute = route(
+            'role.customer-appointments.reschedule-requests.availability',
+            ['roleSlug' => 'customer', 'appointment' => $bookedAppointment->id]
+        );
+        $this->actingAs($customer)
+            ->getJson($otherAppointmentRoute.'?date='.$date->toDateString())
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->post(route('role.customer-appointments.reschedule-requests.store', [
+                'roleSlug' => 'customer',
+                'appointment' => $appointment->id,
+            ]), [
+                'requested_datetime' => $date->copy()->setTime(9, 30)->format('Y-m-d\TH:i'),
+                'reason' => 'I need a different time.',
+            ])
+            ->assertSessionHasErrors('requested_datetime');
     }
 
     public function test_customer_cannot_create_a_duplicate_pending_reschedule_request(): void

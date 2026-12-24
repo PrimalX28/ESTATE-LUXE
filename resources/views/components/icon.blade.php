@@ -102,6 +102,9 @@
         @case('calendar-check')
             <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>
             @break
+        @case('calendar-days')
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>
+            @break
         @case('handshake')
             <path d="m11 17 2 2a2 2 0 0 0 3-3l-1-1"/><path d="m14 14 2 2a2 2 0 0 0 3-3l-3-3"/><path d="m7 13 2 2a2 2 0 0 0 3-3l-1-1"/><path d="m10 10 2 2a2 2 0 0 0 3-3L12 6"/><path d="M3 7h4l2 2"/><path d="M21 7h-4l-2 2"/>
             @break

@@ -49,6 +49,27 @@
             margin: 0;
             transform: translate(-50%, -50%);
         }
+
+        .agent-appointment-details .appointment-time-slot {
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #334155;
+            transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+        }
+
+        .agent-appointment-details .appointment-time-slot:not(:disabled):hover,
+        .agent-appointment-details .appointment-time-slot[aria-pressed="true"] {
+            border-color: #C6A15B;
+            background: #FBF8EF;
+            color: #725A2B;
+        }
+
+        .agent-appointment-details .appointment-time-slot:disabled {
+            border-color: #E2E8F0;
+            background: #F1F5F9;
+            color: #94A3B8;
+            cursor: not-allowed;
+        }
     </style>
 @endpush
 
@@ -367,20 +388,36 @@
                     </button>
                 </form>
 
-                <form method="POST" action="{{ route('role.agent-appointments.proposals.store', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}" class="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                <form
+                    method="POST"
+                    action="{{ route('role.agent-appointments.proposals.store', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                    data-agent-availability-url="{{ route('role.agent-appointments.availability', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                    data-restore-date="{{ substr((string) old('proposed_datetime'), 0, 10) }}"
+                    data-restore-time="{{ substr((string) old('proposed_datetime'), 11, 5) }}"
+                    class="agent-reschedule-form rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6"
+                >
                     @csrf
                     <h3 class="text-sm font-bold text-[#0F172A]">Propose an alternative time</h3>
                     <p class="mt-1 text-xs text-slate-500">The requested schedule remains unchanged until the Customer accepts.</p>
-                    <label for="appointment-proposed-datetime" class="mt-4 block text-xs font-semibold text-slate-700">Alternative date and time</label>
+                    <label for="appointment-proposed-date" class="mt-4 block text-xs font-semibold text-slate-700">Alternative date</label>
                     <input
-                        id="appointment-proposed-datetime"
-                        name="proposed_datetime"
-                        type="datetime-local"
-                        min="{{ now()->format('Y-m-d\TH:i') }}"
-                        value="{{ old('proposed_datetime') }}"
+                        id="appointment-proposed-date"
+                        type="date"
+                        min="{{ now()->toDateString() }}"
+                        value="{{ substr((string) old('proposed_datetime'), 0, 10) }}"
                         required
                         class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]"
                     >
+                    <input id="appointment-proposed-datetime" type="hidden" name="proposed_datetime">
+                    <fieldset class="mt-4">
+                        <legend class="mb-2 text-xs font-semibold text-slate-700">
+                            Available times ({{ max(1, (int) ($appointment->duration_minutes ?? 60)) }} minutes)
+                        </legend>
+                        <div id="appointment-proposed-slots" data-agent-slot-container class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+                        <p id="appointment-proposed-availability" data-agent-availability-message class="mt-2 text-xs text-slate-500" role="status" aria-live="polite">
+                            Choose a date to view available time slots.
+                        </p>
+                    </fieldset>
                     @error('proposed_datetime')
                         <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
                     @enderror
@@ -629,7 +666,11 @@
                                                     'appointment' => $appointment->id,
                                                     'proposal' => $proposal->id,
                                                 ]) }}"
-                                                class="space-y-4 p-5 sm:p-6"
+                                                data-agent-availability-url="{{ route('role.agent-appointments.availability', ['roleSlug' => $roleSlug, 'appointment' => $appointment->id]) }}"
+                                                data-proposal-id="{{ $proposal->id }}"
+                                                data-restore-date="{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? substr((string) old('counter_datetime'), 0, 10) : '' }}"
+                                                data-restore-time="{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? substr((string) old('counter_datetime'), 11, 5) : '' }}"
+                                                class="agent-reschedule-form space-y-4 p-5 sm:p-6"
                                             >
                                                 @csrf
                                                 <input type="hidden" name="decision" value="countered">
@@ -638,18 +679,27 @@
                                                     <input type="hidden" name="reschedule_requests" value="1">
                                                 @endif
                                                 <div>
-                                                    <label for="counter-datetime-{{ $proposal->id }}" class="block text-sm font-semibold text-slate-700">
-                                                        Alternative date and time
+                                                    <label for="counter-date-{{ $proposal->id }}" class="block text-sm font-semibold text-slate-700">
+                                                        Alternative date
                                                     </label>
                                                     <input
-                                                        id="counter-datetime-{{ $proposal->id }}"
-                                                        name="counter_datetime"
-                                                        type="datetime-local"
-                                                        min="{{ now()->format('Y-m-d\TH:i') }}"
-                                                        value="{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? old('counter_datetime') : '' }}"
+                                                        id="counter-date-{{ $proposal->id }}"
+                                                        type="date"
+                                                        min="{{ now()->toDateString() }}"
+                                                        value="{{ old('proposal_response_form') === ('counter-'.$proposal->id) ? substr((string) old('counter_datetime'), 0, 10) : '' }}"
                                                         required
                                                         class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-amber-100"
                                                     >
+                                                    <input id="counter-datetime-{{ $proposal->id }}" type="hidden" name="counter_datetime">
+                                                    <fieldset class="mt-4">
+                                                        <legend class="mb-2 text-sm font-semibold text-slate-700">
+                                                            Available times ({{ max(1, (int) ($appointment->duration_minutes ?? 60)) }} minutes)
+                                                        </legend>
+                                                        <div id="counter-slots-{{ $proposal->id }}" data-agent-slot-container class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+                                                        <p id="counter-availability-{{ $proposal->id }}" data-agent-availability-message class="mt-2 text-xs text-slate-500" role="status" aria-live="polite">
+                                                            Choose a date to view available time slots.
+                                                        </p>
+                                                    </fieldset>
                                                     @if (old('proposal_response_form') === ('counter-'.$proposal->id))
                                                         @error('counter_datetime')
                                                             <p class="mt-1 text-sm text-rose-700">{{ $message }}</p>
@@ -800,5 +850,133 @@
             </div>
         </section>
     </div>
+@endsection
+
+@section('scripts')
+    <script>
+        (() => {
+            document.querySelectorAll('.agent-reschedule-form[data-agent-availability-url]').forEach((form) => {
+                const dateInput = form.querySelector('input[type="date"]');
+                const requestedDateTime = form.querySelector('input[name="proposed_datetime"], input[name="counter_datetime"]');
+                const slotsContainer = form.querySelector('[data-agent-slot-container]');
+                const availabilityMessage = form.querySelector('[data-agent-availability-message]');
+                let restoreDate = form.dataset.restoreDate || '';
+                let restoreTime = form.dataset.restoreTime || '';
+                let activeRequest;
+
+                const clearSelection = () => {
+                    requestedDateTime.value = '';
+                    slotsContainer.replaceChildren();
+                };
+
+                const loadSlots = async () => {
+                    clearSelection();
+                    if (!dateInput.value) {
+                        availabilityMessage.textContent = 'Choose a date to view available time slots.';
+                        return;
+                    }
+
+                    if (activeRequest) {
+                        activeRequest.abort();
+                    }
+                    activeRequest = new AbortController();
+                    availabilityMessage.textContent = 'Loading available times…';
+
+                    const url = new URL(form.dataset.agentAvailabilityUrl, window.location.origin);
+                    url.searchParams.set('date', dateInput.value);
+                    if (form.dataset.proposalId) {
+                        url.searchParams.set('proposal_id', form.dataset.proposalId);
+                    }
+
+                    try {
+                        const response = await fetch(url, {
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin',
+                            signal: activeRequest.signal,
+                        });
+                        if (!response.ok) {
+                            throw new Error(`Availability request failed with status ${response.status}.`);
+                        }
+
+                        const availability = await response.json();
+                        if (!Array.isArray(availability.slots)) {
+                            throw new Error('Availability response did not contain a valid slot list.');
+                        }
+
+                        availability.slots.forEach((slot) => {
+                            if (
+                                typeof slot.time !== 'string'
+                                || !/^\d{2}:\d{2}$/.test(slot.time)
+                                || typeof slot.label !== 'string'
+                                || typeof slot.available !== 'boolean'
+                            ) {
+                                throw new Error('Availability response contained an invalid time slot.');
+                            }
+
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'appointment-time-slot rounded-lg px-3 py-2 text-left text-xs font-semibold';
+                            button.disabled = !slot.available;
+                            button.setAttribute('aria-pressed', 'false');
+
+                            const label = document.createElement('span');
+                            label.className = 'block';
+                            label.textContent = slot.label;
+                            const status = document.createElement('span');
+                            status.className = 'mt-1 block text-[10px] font-medium';
+                            status.textContent = slot.available
+                                ? 'Available'
+                                : slot.reason === 'booked' ? 'Booked' : slot.reason === 'past' ? 'Past' : 'Unavailable';
+                            button.append(label, status);
+                            button.addEventListener('click', () => {
+                                slotsContainer.querySelectorAll('button').forEach((item) => {
+                                    item.setAttribute('aria-pressed', 'false');
+                                });
+                                button.setAttribute('aria-pressed', 'true');
+                                requestedDateTime.value = `${dateInput.value}T${slot.time}`;
+                                availabilityMessage.textContent = `Selected ${slot.label}.`;
+                            });
+                            slotsContainer.append(button);
+
+                            if (restoreDate === dateInput.value && restoreTime === slot.time && slot.available) {
+                                button.click();
+                                restoreDate = '';
+                                restoreTime = '';
+                            }
+                        });
+
+                        if (!requestedDateTime.value) {
+                            availabilityMessage.textContent = availability.message
+                                || 'Select one of the available appointment times.';
+                        }
+                    } catch (error) {
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+                        console.error('Unable to load agent appointment availability.', error);
+                        availabilityMessage.textContent = 'Unable to load availability. Please try again.';
+                    }
+                };
+
+                dateInput.addEventListener('change', () => {
+                    restoreDate = '';
+                    restoreTime = '';
+                    loadSlots();
+                });
+
+                form.addEventListener('submit', (event) => {
+                    if (!dateInput.value || !requestedDateTime.value) {
+                        event.preventDefault();
+                        availabilityMessage.textContent = 'Choose an available appointment time before continuing.';
+                        dateInput.focus();
+                    }
+                });
+
+                if (dateInput.value) {
+                    loadSlots();
+                }
+            });
+        })();
+    </script>
 @endsection
 

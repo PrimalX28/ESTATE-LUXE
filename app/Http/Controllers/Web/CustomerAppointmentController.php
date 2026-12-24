@@ -133,6 +133,28 @@ class CustomerAppointmentController extends Controller
         );
     }
 
+    public function rescheduleAvailability(
+        Request $request,
+        string $roleSlug,
+        int $appointment
+    ): JsonResponse {
+        $this->ensureCustomer($request);
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ]);
+
+        $customer = $request->user();
+        abort_unless($customer instanceof User, 403);
+
+        return response()->json(
+            $this->appointmentService->getCustomerRescheduleSlots(
+                $customer,
+                $appointment,
+                $validated['date']
+            )
+        );
+    }
+
     public function cancel(
         CancelCustomerAppointmentRequest $request,
         string $roleSlug,
