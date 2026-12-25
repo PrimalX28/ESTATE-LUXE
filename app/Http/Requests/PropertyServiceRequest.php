@@ -133,6 +133,9 @@ class PropertyServiceRequest extends FormRequest
                 'distinct',
                 Rule::exists('features', 'id')->where('is_active', true),
             ],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'coordinates_cleared' => ['sometimes', 'boolean'],
         ];
 
         if ($this->isInlineAddressSubmission()) {
@@ -440,6 +443,9 @@ class PropertyServiceRequest extends FormRequest
             'unit' => ['nullable', 'string', 'max:50'],
             'address_line' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'coordinates_cleared' => ['sometimes', 'boolean'],
         ];
     }
 

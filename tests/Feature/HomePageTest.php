@@ -365,7 +365,9 @@ class HomePageTest extends TestCase
             ->assertSee('value="rent" selected', false)
             ->assertSee('data-tenure-filter="RENT"', false)
             ->assertSee('<div class="mt-8 pt-5">', false)
-            ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false);
+            ->assertSee('action="'.route('role.properties.index', ['roleSlug' => 'customer']).'#propertiesCatalogGrid"', false)
+            ->assertSee('href="'.url('/properties/map').'"', false)
+            ->assertSee('Map Search');
 
         $this->assertMatchesRegularExpression(
             '/role="tab"\s+aria-selected="true"\s+data-tenure-filter="RENT"/',

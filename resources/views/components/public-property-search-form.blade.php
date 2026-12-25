@@ -1,3 +1,36 @@
+@php
+    $selectedCategory = $categories->first(
+        fn ($category) => (string) $category->id === (string) ($filters['category_id'] ?? '')
+    );
+    $selectedCurrency = (string) ($filters['currency'] ?? '');
+    $minPriceFilter = (string) ($filters['min_price'] ?? '');
+    $maxPriceFilter = (string) ($filters['max_price'] ?? '');
+    $formatFilterPrice = static fn ($value): string => is_numeric($value)
+        ? rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.')
+        : '';
+    $currencyPrefix = $selectedCurrency !== '' ? $selectedCurrency.' ' : '';
+    $priceSummary = 'Price range';
+
+    if ($minPriceFilter !== '' && $maxPriceFilter !== '') {
+        $priceSummary = $currencyPrefix.$formatFilterPrice($minPriceFilter).' - '.$formatFilterPrice($maxPriceFilter);
+    } elseif ($minPriceFilter !== '') {
+        $priceSummary = 'From '.$currencyPrefix.$formatFilterPrice($minPriceFilter);
+    } elseif ($maxPriceFilter !== '') {
+        $priceSummary = 'Up to '.$currencyPrefix.$formatFilterPrice($maxPriceFilter);
+    } elseif ($selectedCurrency !== '') {
+        $priceSummary = $selectedCurrency;
+    }
+
+    $bedBathSummaryParts = [];
+    if (filled($filters['min_bedrooms'] ?? null)) {
+        $bedBathSummaryParts[] = (string) $filters['min_bedrooms'].'+ Beds';
+    }
+    if (filled($filters['min_bathrooms'] ?? null)) {
+        $bedBathSummaryParts[] = (string) $filters['min_bathrooms'].'+ Baths';
+    }
+    $bedBathSummary = $bedBathSummaryParts !== [] ? implode(', ', $bedBathSummaryParts) : 'Beds & Baths';
+@endphp
+
 <form id="catalogFilters" method="GET" action="{{ $action }}" class="mx-auto w-full max-w-[840px] rounded-2xl border border-[#E2E8F0] border-t-[3px] border-t-[#C6A15B] bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] sm:p-4">
     <div class="flex flex-col gap-2.5 sm:flex-row">
         <div class="flex h-12 min-w-0 flex-1 items-stretch rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-3 transition-colors focus-within:border-[#C6A15B] focus-within:ring-2 focus-within:ring-[#C6A15B]/10">
@@ -26,33 +59,49 @@
     <div class="mt-3 flex flex-wrap items-center justify-center gap-2.5">
         <details class="group relative">
             <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
-                Property type
+                <span data-filter-summary="category">{{ $selectedCategory?->name ?? 'Property type' }}</span>
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="absolute left-1/2 top-full z-30 mt-3 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_12px_32px_rgba(15,23,42,0.16)]">
-                <label for="typeSelect" class="mb-2 block text-sm font-semibold text-[#0F172A]">Property type</label>
-                <select id="typeSelect" name="category_id" class="luxury-select h-11 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-3.5 pr-9 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]/20">
-                    <option value="">All Property Types</option>
+                <fieldset>
+                    <legend class="mb-2 block text-sm font-semibold text-[#0F172A]">Property type</legend>
+                    <div class="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
+                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] hover:border-[#C6A15B]">
+                            <input type="radio" name="category_id" value="" @checked((string) ($filters['category_id'] ?? '') === '') class="accent-[#C6A15B]">
+                            <span>All Property Types</span>
+                        </label>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>{{ $category->name }}</option>
+                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] hover:border-[#C6A15B]">
+                            <input type="radio" name="category_id" value="{{ $category->id }}" data-filter-category-label="{{ $category->name }}" @checked((string) ($filters['category_id'] ?? '') === (string) $category->id) class="accent-[#C6A15B]">
+                            <span>{{ $category->name }}</span>
+                        </label>
                     @endforeach
-                </select>
+                    </div>
+                </fieldset>
             </div>
         </details>
 
         <details class="group relative">
             <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
-                Price range
+                <span data-filter-summary="price">{{ $priceSummary }}</span>
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="absolute left-1/2 top-full z-30 mt-3 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_12px_32px_rgba(15,23,42,0.16)]">
-                <label for="currencySelect" class="mb-2 block text-sm font-semibold text-[#0F172A]">Currency</label>
-                <select id="currencySelect" name="currency" class="luxury-select mb-4 h-11 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-3.5 pr-9 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]/20">
-                    <option value="">All Currencies</option>
+                <fieldset class="mb-4">
+                    <legend class="mb-2 block text-sm font-semibold text-[#0F172A]">Currency</legend>
+                    <div class="flex max-h-24 flex-wrap gap-2 overflow-y-auto">
+                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] hover:border-[#C6A15B]">
+                            <input type="radio" name="currency" value="" data-filter-currency-label="" @checked((string) ($filters['currency'] ?? '') === '') class="accent-[#C6A15B]">
+                            <span>All Currencies</span>
+                        </label>
                     @foreach ($currencies as $currency)
-                        <option value="{{ $currency }}" @selected(($filters['currency'] ?? '') === $currency)>{{ $currency }}</option>
+                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] hover:border-[#C6A15B]">
+                            <input type="radio" name="currency" value="{{ $currency }}" data-filter-currency-label="{{ $currency }}" @checked(($filters['currency'] ?? '') === $currency) class="accent-[#C6A15B]">
+                            <span>{{ $currency }}</span>
+                        </label>
                     @endforeach
-                </select>
+                    </div>
+                </fieldset>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="minPriceInput" class="mb-2 block text-sm font-semibold text-[#0F172A]">Minimum price</label>
@@ -68,28 +117,44 @@
 
         <details class="group relative">
             <summary class="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8F9FA] px-4 text-[13px] font-medium text-[#0F172A] transition-colors hover:border-[#C6A15B] hover:bg-[#FDFBF7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A15B]">
-                Beds &amp; Baths
+                <span data-filter-summary="beds-baths">{{ $bedBathSummary }}</span>
                 <svg class="h-4 w-4 text-[#C6A15B] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="absolute left-1/2 top-full z-30 mt-3 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_12px_32px_rgba(15,23,42,0.16)]">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3">
                     <div>
-                        <label for="bedroomsSelect" class="mb-2 block text-sm font-semibold text-[#0F172A]">Bedrooms</label>
-                        <select id="bedroomsSelect" name="min_bedrooms" class="luxury-select h-11 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-3 pr-8 text-sm tabular-nums text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]/20">
-                            <option value="">Any Beds</option>
+                        <fieldset>
+                            <legend class="mb-2 block text-sm font-semibold text-[#0F172A]">Bedrooms</legend>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-2 py-2 text-xs leading-tight text-[#0F172A] hover:border-[#C6A15B]">
+                                    <input type="radio" name="min_bedrooms" value="" @checked((string) ($filters['min_bedrooms'] ?? '') === '') class="accent-[#C6A15B]">
+                                    <span class="min-w-0">Any Beds</span>
+                                </label>
                             @foreach (range(1, 6) as $bedrooms)
-                                <option value="{{ $bedrooms }}" @selected((string) ($filters['min_bedrooms'] ?? '') === (string) $bedrooms)>{{ $bedrooms }}+ Bedrooms</option>
+                                <label class="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-2 py-2 text-xs leading-tight text-[#0F172A] hover:border-[#C6A15B]">
+                                    <input type="radio" name="min_bedrooms" value="{{ $bedrooms }}" @checked((string) ($filters['min_bedrooms'] ?? '') === (string) $bedrooms) class="accent-[#C6A15B]">
+                                    <span class="min-w-0">{{ $bedrooms }}+ Bedrooms</span>
+                                </label>
                             @endforeach
-                        </select>
+                            </div>
+                        </fieldset>
                     </div>
                     <div>
-                        <label for="bathroomsSelect" class="mb-2 block text-sm font-semibold text-[#0F172A]">Bathrooms</label>
-                        <select id="bathroomsSelect" name="min_bathrooms" class="luxury-select h-11 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-3 pr-8 text-sm tabular-nums text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-1 focus:ring-[#C6A15B]/20">
-                            <option value="">Any Baths</option>
+                        <fieldset>
+                            <legend class="mb-2 block text-sm font-semibold text-[#0F172A]">Bathrooms</legend>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-2 py-2 text-xs leading-tight text-[#0F172A] hover:border-[#C6A15B]">
+                                    <input type="radio" name="min_bathrooms" value="" @checked((string) ($filters['min_bathrooms'] ?? '') === '') class="accent-[#C6A15B]">
+                                    <span class="min-w-0">Any Baths</span>
+                                </label>
                             @foreach (range(1, 5) as $bathrooms)
-                                <option value="{{ $bathrooms }}" @selected((string) ($filters['min_bathrooms'] ?? '') === (string) $bathrooms)>{{ $bathrooms }}+ Bathrooms</option>
+                                <label class="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-2 py-2 text-xs leading-tight text-[#0F172A] hover:border-[#C6A15B]">
+                                    <input type="radio" name="min_bathrooms" value="{{ $bathrooms }}" @checked((string) ($filters['min_bathrooms'] ?? '') === (string) $bathrooms) class="accent-[#C6A15B]">
+                                    <span class="min-w-0">{{ $bathrooms }}+ Bathrooms</span>
+                                </label>
                             @endforeach
-                        </select>
+                            </div>
+                        </fieldset>
                     </div>
                 </div>
             </div>
@@ -106,3 +171,67 @@
         </div>
     @endif
 </form>
+
+<script>
+    document.querySelectorAll('#catalogFilters').forEach((form) => {
+        const summary = (name) => form.querySelector(`[data-filter-summary="${name}"]`);
+        const selectedRadio = (name) => form.querySelector(`input[name="${name}"]:checked`);
+        const priceFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+
+        const updateFilterSummaries = () => {
+            const category = selectedRadio('category_id');
+            const categorySummary = summary('category');
+            if (categorySummary) {
+                categorySummary.textContent = category && category.dataset.filterCategoryLabel
+                    ? category.dataset.filterCategoryLabel
+                    : 'Property type';
+            }
+
+            const currency = selectedRadio('currency');
+            const currencyLabel = currency ? currency.dataset.filterCurrencyLabel : '';
+            const minimum = form.querySelector('[name="min_price"]').value;
+            const maximum = form.querySelector('[name="max_price"]').value;
+            const formatPrice = (value) => {
+                const numericValue = Number(value);
+                return value !== '' && Number.isFinite(numericValue)
+                    ? priceFormatter.format(numericValue)
+                    : '';
+            };
+            const pricePrefix = currencyLabel ? `${currencyLabel} ` : '';
+            let priceLabel = 'Price range';
+
+            if (minimum !== '' && maximum !== '') {
+                priceLabel = `${pricePrefix}${formatPrice(minimum)} - ${formatPrice(maximum)}`;
+            } else if (minimum !== '') {
+                priceLabel = `From ${pricePrefix}${formatPrice(minimum)}`;
+            } else if (maximum !== '') {
+                priceLabel = `Up to ${pricePrefix}${formatPrice(maximum)}`;
+            } else if (currencyLabel) {
+                priceLabel = currencyLabel;
+            }
+
+            const priceSummary = summary('price');
+            if (priceSummary) {
+                priceSummary.textContent = priceLabel;
+            }
+
+            const bedParts = [];
+            const bedrooms = selectedRadio('min_bedrooms');
+            const bathrooms = selectedRadio('min_bathrooms');
+            if (bedrooms && bedrooms.value !== '') {
+                bedParts.push(`${bedrooms.value}+ Beds`);
+            }
+            if (bathrooms && bathrooms.value !== '') {
+                bedParts.push(`${bathrooms.value}+ Baths`);
+            }
+            const bedBathSummary = summary('beds-baths');
+            if (bedBathSummary) {
+                bedBathSummary.textContent = bedParts.length ? bedParts.join(', ') : 'Beds & Baths';
+            }
+        };
+
+        form.addEventListener('change', updateFilterSummaries);
+        form.addEventListener('input', updateFilterSummaries);
+        updateFilterSummaries();
+    });
+</script>

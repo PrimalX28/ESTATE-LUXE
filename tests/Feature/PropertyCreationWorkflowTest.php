@@ -37,6 +37,283 @@ class PropertyCreationWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_location_picker_coordinate_inputs_are_editable_and_sync_the_map_marker(): void
+    {
+        $this->createUserWithRoles('Agent');
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->get(route('role.add-property', ['roleSlug' => 'admin']))
+            ->assertOk()
+            ->assertSee('name="latitude" type="number" step="any" min="-90" max="90"', false)
+            ->assertSee('name="longitude" type="number" step="any" min="-180" max="180"', false)
+            ->assertSee("latitudeInput.addEventListener('input', syncMarkerFromInputs)", false)
+            ->assertSee("longitudeInput.addEventListener('input', syncMarkerFromInputs)", false)
+            ->assertSee("lat < -90 || lat > 90 || lng < -180 || lng > 180", false)
+            ->assertSee("search.addEventListener('keydown'", false)
+            ->assertSee('event.preventDefault();', false)
+            ->assertSee("search.dispatchEvent(new Event('input', { bubbles: true }))", false);
+    }
+
+    public function test_agent_can_create_property_with_optional_map_coordinates(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $payload = $this->validPayload();
+        $address = Address::query()->findOrFail($payload['address_id']);
+        unset($payload['address_id']);
+        $payload = array_replace($payload, $this->locationFieldsFor($address), [
+            'latitude' => '16.8661000',
+            'longitude' => '96.1951000',
+        ]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->post(route('properties.store'), $payload)
+            ->assertRedirect();
+
+        $property = Property::query()->where('title', $payload['title'])->firstOrFail();
+        $this->assertSame('16.8661000', $property->address->latitude);
+        $this->assertSame('96.1951000', $property->address->longitude);
+    }
+
+    public function test_property_coordinate_validation_rejects_out_of_range_values(): void
+    {
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $payload = $this->validPayload();
+        $address = Address::query()->findOrFail($payload['address_id']);
+        unset($payload['address_id']);
+        $payload = array_replace($payload, $this->locationFieldsFor($address), [
+            'latitude' => '90.01',
+            'longitude' => '181',
+        ]);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->from(route('role.add-property', ['roleSlug' => 'agent']))
+            ->post(route('properties.store'), $payload)
+            ->assertSessionHasErrors(['latitude', 'longitude']);
+    }
+
+    public function test_property_coordinate_update_persists_values_and_omitted_values_are_preserved(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $address = $property->address;
+        $address->update(['latitude' => '16.8000000', 'longitude' => '96.1000000']);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_replace($this->updatePayload($property), [
+                'latitude' => '16.8661000',
+                'longitude' => '96.1951000',
+            ]))
+            ->assertRedirect();
+
+        $this->assertSame('16.8661000', $address->fresh()->latitude);
+        $this->assertSame('96.1951000', $address->fresh()->longitude);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $this->updatePayload($property))
+            ->assertRedirect();
+
+        $this->assertSame('16.8661000', $address->fresh()->latitude);
+        $this->assertSame('96.1951000', $address->fresh()->longitude);
+    }
+
+    public function test_assigned_agent_can_complete_missing_property_coordinates(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($admin);
+        $this->assignProperty($property, $agent, $admin);
+
+        $this->assertNull($property->address->latitude);
+        $this->assertNull($property->address->longitude);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_replace($this->updatePayload($property), [
+                'latitude' => '16.8661000',
+                'longitude' => '96.1951000',
+            ]))
+            ->assertRedirect();
+
+        $this->assertSame('16.8661000', $property->address->fresh()->latitude);
+        $this->assertSame('96.1951000', $property->address->fresh()->longitude);
+    }
+
+    public function test_blank_coordinate_inputs_preserve_existing_coordinates_unless_explicitly_cleared(): void
+    {
+        [$admin, $adminRole] = $this->createUserWithRoles('Admin');
+        $property = $this->createProperty($admin);
+        $address = $property->address;
+        $address->update(['latitude' => '16.8000000', 'longitude' => '96.1000000']);
+        $basePayload = array_replace($this->updatePayload($property), [
+            'latitude' => '',
+            'longitude' => '',
+        ]);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), $basePayload)
+            ->assertRedirect();
+        $this->assertSame('16.8000000', $address->fresh()->latitude);
+        $this->assertSame('96.1000000', $address->fresh()->longitude);
+
+        $this->actingAs($admin)
+            ->withSession(['active_role_id' => $adminRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_replace($basePayload, [
+                'coordinates_cleared' => '1',
+            ]))
+            ->assertRedirect();
+        $this->assertNull($address->fresh()->latitude);
+        $this->assertNull($address->fresh()->longitude);
+    }
+
+    public function test_unassigned_agent_cannot_modify_property_coordinates(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        [$agent, $agentRole] = $this->createUserWithRoles('Agent');
+        $property = $this->createProperty($admin);
+        $property->address->update(['latitude' => '16.8000000', 'longitude' => '96.1000000']);
+
+        $this->actingAs($agent)
+            ->withSession(['active_role_id' => $agentRole->id])
+            ->put(route('properties.update', ['id' => $property->id]), array_replace($this->updatePayload($property), [
+                'latitude' => '17',
+                'longitude' => '97',
+            ]))
+            ->assertForbidden();
+
+        $this->assertSame('16.8000000', $property->address->fresh()->latitude);
+        $this->assertSame('96.1000000', $property->address->fresh()->longitude);
+    }
+
+    public function test_public_map_search_applies_type_listing_price_bed_bath_and_location_filters(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        $target = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing');
+        $rent = $this->createPublicMapProperty($admin, 'Condominium', 'rent', 250000, 3, 2, 'Hlaing');
+        $otherType = $this->createPublicMapProperty($admin, 'Warehouse', 'sale', 250000, 3, 2, 'Hlaing');
+        $otherPrice = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 500000, 3, 2, 'Hlaing');
+        $otherBedrooms = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 1, 1, 'Kamayut');
+
+        $baseUrl = route('properties.map.data');
+        $this->getJson($baseUrl.'?property_types%5B%5D=Condominium')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $target->id])
+            ->assertJsonMissing(['id' => $otherType->id]);
+        $this->getJson($baseUrl.'?purpose=rent')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $rent->id])
+            ->assertJsonMissing(['id' => $target->id]);
+        $this->getJson($baseUrl.'?min_price=200000&max_price=300000')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $target->id])
+            ->assertJsonMissing(['id' => $otherPrice->id]);
+        $this->getJson($baseUrl.'?bedrooms=3&bathrooms=2')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $target->id])
+            ->assertJsonMissing(['id' => $otherBedrooms->id]);
+        $this->getJson($baseUrl.'?location=Hlaing')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $target->id])
+            ->assertJsonMissing(['id' => $otherBedrooms->id]);
+    }
+
+    public function test_public_map_combined_filters_and_reset_return_only_publicly_eligible_properties(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        $match = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing');
+        $otherEligible = $this->createPublicMapProperty($admin, 'Villa', 'rent', 400000, 4, 3, 'Kamayut');
+        $pending = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'pending');
+        $unavailable = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'reserved');
+        $invalidCoordinates = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', null, null);
+
+        $this->getJson(route('properties.map.data').'?purpose=sale&min_price=200000&max_price=300000&property_types%5B%5D=Condominium&bedrooms=3&bathrooms=2&location=Hlaing&north=17&south=16&east=97&west=95')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $match->id)
+            ->assertJsonPath('0.property_type', 'Condominium')
+            ->assertJsonPath('0.purpose', 'sale')
+            ->assertJsonPath('0.bedrooms', 3)
+            ->assertJsonPath('0.bathrooms', '2.0')
+            ->assertJsonPath('0.detail_url', route('role.properties.show', ['roleSlug' => 'customer', 'property' => $match->id]));
+
+        $this->getJson(route('properties.map.data'))
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonFragment(['id' => $match->id])
+            ->assertJsonFragment(['id' => $otherEligible->id])
+            ->assertJsonMissing(['id' => $pending->id])
+            ->assertJsonMissing(['id' => $unavailable->id])
+            ->assertJsonMissing(['id' => $invalidCoordinates->id]);
+    }
+
+    public function test_public_map_bounds_include_all_four_edges_and_exclude_outside_properties(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        $inside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '95');
+        $northEdge = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '20', '95');
+        $southEdge = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '10', '95');
+        $eastEdge = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '100');
+        $westEdge = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '90');
+        $northOutside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '20.0001', '95');
+        $southOutside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '9.9999', '95');
+        $eastOutside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '100.0001');
+        $westOutside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '89.9999');
+
+        $response = $this->getJson(route('properties.map.data').'?north=20&south=10&east=100&west=90');
+
+        $response->assertOk()->assertJsonCount(5);
+        foreach ([$inside, $northEdge, $southEdge, $eastEdge, $westEdge] as $property) {
+            $response->assertJsonFragment(['id' => $property->id]);
+        }
+        foreach ([$northOutside, $southOutside, $eastOutside, $westOutside] as $property) {
+            $response->assertJsonMissing(['id' => $property->id]);
+        }
+    }
+
+    public function test_public_map_bounds_support_crossing_the_international_date_line(): void
+    {
+        [$admin] = $this->createUserWithRoles('Admin');
+        $insideEast = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '179.5');
+        $insideWest = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '-179.5');
+        $outside = $this->createPublicMapProperty($admin, 'Condominium', 'sale', 250000, 3, 2, 'Hlaing', 'approved', 'available', '15', '0');
+
+        $this->getJson(route('properties.map.data').'?north=20&south=10&east=-170&west=170')
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonFragment(['id' => $insideEast->id])
+            ->assertJsonFragment(['id' => $insideWest->id])
+            ->assertJsonMissing(['id' => $outside->id]);
+    }
+
+    public function test_public_map_search_rejects_invalid_filter_values(): void
+    {
+        $this->getJson(route('properties.map.data').'?min_price=300000&max_price=200000')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['max_price']);
+
+        $this->getJson(route('properties.map.data').'?bedrooms=999')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['bedrooms']);
+
+        $this->getJson(route('properties.map.data').'?north=91&south=0&east=181&west=90')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['north', 'east']);
+
+        $this->getJson(route('properties.map.data').'?north=17')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['south', 'east', 'west']);
+
+        $this->getJson(route('properties.map.data').'?north=20&south=10&east=100&west=90')
+            ->assertOk()
+            ->assertJsonCount(0);
+    }
+
     public function test_active_features_render_in_the_add_form_and_are_saved_with_the_property(): void
     {
         [$admin, $adminRole] = $this->createUserWithRoles('Admin');
@@ -2929,7 +3206,9 @@ class PropertyCreationWorkflowTest extends TestCase
             ->get(route('role.property-management', ['roleSlug' => 'admin']))
             ->assertOk()
             ->assertSee($unassigned->title)
-            ->assertSee($assigned->title);
+            ->assertSee($assigned->title)
+            ->assertSee('Map location needed')
+            ->assertSee('#existing-address-location-heading', false);
     }
 
     public function test_property_detail_back_link_returns_to_history_with_management_fallback(): void
@@ -3084,6 +3363,48 @@ class PropertyCreationWorkflowTest extends TestCase
             'township_id' => $township->id,
             'ward_id' => $ward->id,
         ];
+    }
+
+    private function createPublicMapProperty(
+        User $creator,
+        string $typeName,
+        string $purpose,
+        float $price,
+        int $bedrooms,
+        float $bathrooms,
+        string $townshipName,
+        string $approvalStatus = 'approved',
+        string $listingStatus = 'available',
+        ?string $latitude = '16.8661000',
+        ?string $longitude = '96.1951000',
+    ): Property {
+        $property = $this->createProperty($creator);
+        $type = PropertyType::query()->create([
+            'property_category_id' => $property->category_id,
+            'name' => $typeName,
+            'slug' => Str::slug($typeName).'-'.Str::lower(Str::random(5)),
+            'is_active' => true,
+        ]);
+        $property->update([
+            'property_type_id' => $type->id,
+            'bedrooms' => $bedrooms,
+            'bathrooms' => $bathrooms,
+            'approval_status' => $approvalStatus,
+            'reviewed_at' => $approvalStatus === 'approved' ? now() : null,
+        ]);
+        $property->address->ward->township->update(['name' => $townshipName]);
+        $property->address->update([
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+        ]);
+        $property->listings()->create([
+            'purpose' => $purpose,
+            'price' => $price,
+            'currency' => 'MMK',
+            'listing_status' => $listingStatus,
+        ]);
+
+        return $property->fresh(['address', 'propertyType', 'listings']);
     }
 
     private function createAddress(string $suffix): Address

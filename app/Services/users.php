@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserStatusHistory;
 use App\Repositories\UserRepository;
+use App\Services\AuditLogService;
 use App\Support\AdminDashboardAccess;
 use App\Support\CustomerRole;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -18,11 +19,16 @@ use Closure;
 class users extends common
 {
     protected UserRepository $userRepository;
+    private readonly AuditLogService $auditLogService;
 
-    public function __construct(UserRepository $userRepository)
+    public function __construct(
+        UserRepository $userRepository,
+        AuditLogService $auditLogService
+    )
     {
         parent::__construct($userRepository);
         $this->userRepository = $userRepository;
+        $this->auditLogService = $auditLogService;
     }
 
     // Role-specific logic, not CRUD
@@ -253,8 +259,21 @@ class users extends common
                 ->get();
 
             $user->syncRoles($roleModels);
+            $user->load('roles');
 
-            return $user->load('roles');
+            $this->auditLogService->record(
+                action: 'user.created',
+                auditable: $user,
+                newValues: [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'account_source' => $user->account_source,
+                    'roles' => $roleModels->pluck('name')->sort()->values()->all(),
+                ]
+            );
+
+            return $user;
         });
     }
 
@@ -266,11 +285,25 @@ class users extends common
                 ->lockForUpdate()
                 ->findOrFail($user->getKey());
 
+            $oldProfile = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+            ];
+            $oldRoleNames = $user->roles()
+                ->where('roles.guard_name', 'web')
+                ->pluck('roles.name')
+                ->sort()
+                ->values()
+                ->all();
+
             $roles = $data['roles'] ?? [];
 
             unset($data['roles'], $data['roles_present']);
 
-            if (blank($data['password'] ?? null)) {
+            $passwordWasProvided = filled($data['password'] ?? null);
+
+            if (! $passwordWasProvided) {
                 unset($data['password']);
             }
 
@@ -347,7 +380,45 @@ class users extends common
             $user->update($data);
             $user->syncRoles($roleModels);
 
-            return $user->refresh()->load('roles');
+            $user = $user->refresh()->load('roles');
+            $newProfile = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+            ];
+            $newRoleNames = $user->roles
+                ->pluck('name')
+                ->sort()
+                ->values()
+                ->all();
+
+            if ($oldProfile !== $newProfile) {
+                $this->auditLogService->record(
+                    action: 'user.updated',
+                    auditable: $user,
+                    oldValues: $oldProfile,
+                    newValues: $newProfile
+                );
+            }
+
+            if ($oldRoleNames !== $newRoleNames) {
+                $this->auditLogService->record(
+                    action: 'user.roles_changed',
+                    auditable: $user,
+                    oldValues: ['roles' => $oldRoleNames],
+                    newValues: ['roles' => $newRoleNames]
+                );
+            }
+
+            if ($passwordWasProvided) {
+                $this->auditLogService->record(
+                    action: 'user.password_changed',
+                    auditable: $user,
+                    newValues: ['password_changed' => true]
+                );
+            }
+
+            return $user;
         });
     }
 
@@ -398,6 +469,13 @@ class users extends common
                 ]);
             }
 
+            $oldRoleNames = $user->roles()
+                ->where('roles.guard_name', 'web')
+                ->pluck('roles.name')
+                ->sort()
+                ->values()
+                ->all();
+
             $roles = $user->roles()
                 ->where('roles.guard_name', 'web')
                 ->get()
@@ -405,8 +483,24 @@ class users extends common
                 ->push($agentRole);
 
             $user->syncRoles($roles);
+            $user = $user->refresh()->load('roles');
+            $newRoleNames = $user->roles
+                ->pluck('name')
+                ->sort()
+                ->values()
+                ->all();
 
-            return $user->refresh()->load('roles');
+            if ($oldRoleNames !== $newRoleNames) {
+                $this->auditLogService->record(
+                    action: 'user.promoted_to_agent',
+                    auditable: $user,
+                    actor: $actor,
+                    oldValues: ['roles' => $oldRoleNames],
+                    newValues: ['roles' => $newRoleNames]
+                );
+            }
+
+            return $user;
         });
     }
 
@@ -542,6 +636,22 @@ class users extends common
                 'change_source' => $changeSource,
                 'reason' => $reason,
             ]);
+
+            $this->auditLogService->record(
+                action: 'user.status_changed',
+                auditable: $user,
+                actor: $actor,
+                oldValues: [
+                    'is_active' => $oldStatus,
+                    'change_source' => null,
+                    'reason' => null,
+                ],
+                newValues: [
+                    'is_active' => $isActive,
+                    'change_source' => $changeSource,
+                    'reason' => $reason,
+                ]
+            );
 
             return $user->refresh();
         });

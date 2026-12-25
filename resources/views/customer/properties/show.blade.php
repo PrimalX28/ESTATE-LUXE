@@ -369,6 +369,7 @@
             font-weight: 700;
             letter-spacing: -0.035em;
             color: var(--el-navy);
+            overflow-wrap: anywhere;
         }
 
         .customer-property .cpd-location {

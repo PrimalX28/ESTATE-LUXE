@@ -349,6 +349,64 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
         return $query->latest()->paginate($perPage)->withQueryString();
     }
 
+    public function getMapProperties(array $filters = []): EloquentCollection
+    {
+        $query = $this->availableCatalogQuery($filters);
+        $this->applyPublicPropertyFilters($query, $filters);
+
+        $propertyTypes = array_values(array_filter(
+            $filters['property_types'] ?? [],
+            static fn ($type): bool => is_string($type) && $type !== ''
+        ));
+        if ($propertyTypes !== []) {
+            $query->whereHas('propertyType', function (Builder $typeQuery) use ($propertyTypes): void {
+                $typeQuery->whereIn('name', $propertyTypes);
+            });
+        }
+
+        if (isset($filters['bedrooms_exact'])) {
+            $query->where('bedrooms', (int) $filters['bedrooms_exact']);
+        }
+
+        return $query
+            ->with('propertyType:id,name')
+            ->whereHas('address', function (Builder $addressQuery) use ($filters): void {
+                $addressQuery
+                    ->whereNotNull('latitude')
+                    ->whereNotNull('longitude')
+                    ->whereBetween('latitude', [-90, 90])
+                    ->whereBetween('longitude', [-180, 180]);
+
+                if (
+                    isset($filters['north'], $filters['south'], $filters['east'], $filters['west'])
+                    && $filters['north'] !== ''
+                    && $filters['south'] !== ''
+                    && $filters['east'] !== ''
+                    && $filters['west'] !== ''
+                ) {
+                    $addressQuery->whereBetween('latitude', [
+                        (float) $filters['south'],
+                        (float) $filters['north'],
+                    ]);
+
+                    if ((float) $filters['west'] <= (float) $filters['east']) {
+                        $addressQuery->whereBetween('longitude', [
+                            (float) $filters['west'],
+                            (float) $filters['east'],
+                        ]);
+                    } else {
+                        $addressQuery->where(function (Builder $longitudeQuery) use ($filters): void {
+                            $longitudeQuery
+                                ->where('longitude', '>=', (float) $filters['west'])
+                                ->orWhere('longitude', '<=', (float) $filters['east']);
+                        });
+                    }
+                }
+            })
+            ->latest()
+            ->get();
+    }
+
     /**
      * @return Collection<int, string>
      */
@@ -421,7 +479,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
         return $query->with([
             'category:id,name',
-            'address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code',
+            'address:id,ward_id,block,building_name,house_number,street_name,unit,address_line,postal_code,latitude,longitude',
             'address.ward:id,township_id,name',
             'address.ward.township:id,district_id,name',
             'address.ward.township.district:id,state_region_id,name',

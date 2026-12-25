@@ -947,7 +947,7 @@ class PropertyController extends Controller
             'category:id,name',
             'propertyType:id,name',
             'owner:id,name',
-            'address:id,address_line',
+            'address:id,address_line,latitude,longitude',
             'creator:id,name',
             'listings',
             'approvalHistories.reviewer:id,name',
@@ -1000,6 +1000,8 @@ class PropertyController extends Controller
                 'code' => $property->property_code,
                 'title' => $property->title,
                 'address' => $property->address?->address_line ?? '',
+                'has_coordinates' => $property->address?->latitude !== null
+                    && $property->address?->longitude !== null,
                 'category' => $property->category?->name ?? '',
                 'type' => $property->propertyType?->name ?? '',
                 'listings' => $listings,

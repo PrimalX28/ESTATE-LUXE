@@ -9,20 +9,26 @@ use App\Contracts\UserInterface;
 use App\Events\UserRegistered;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\DB;
 
 class RegistrationService extends Common
 {
     protected $userRepository;
+    private readonly AuditLogService $auditLogService;
 
     protected int $verificationExpiry = 60; // minutes
 
     protected int $resendCooldown = 45; // seconds
 
-    public function __construct(UserInterface $userRepository)
+    public function __construct(
+        UserInterface $userRepository,
+        AuditLogService $auditLogService
+    )
     {
         parent::__construct($userRepository);
 
         $this->userRepository = $userRepository;
+        $this->auditLogService = $auditLogService;
     }
 
 
@@ -104,18 +110,34 @@ class RegistrationService extends Common
         }
 
         // Create the account only after successful OTP verification.
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $email,
-            'password' => $data['password'],
-            'account_source' => 'web',
-        ]);
-        CustomerRole::assignTo($user);
+        $user = DB::transaction(function () use ($data, $email): User {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $email,
+                'password' => $data['password'],
+                'account_source' => 'web',
+            ]);
+            CustomerRole::assignTo($user);
 
-        // email_verified_at is deliberately set after OTP verification.
-        $user->forceFill([
-            'email_verified_at' => now(),
-        ])->save();
+            // email_verified_at is deliberately set after OTP verification.
+            $user->forceFill([
+                'email_verified_at' => now(),
+            ])->save();
+
+            $this->auditLogService->record(
+                action: 'user.created',
+                auditable: $user,
+                newValues: [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'account_source' => $user->account_source,
+                    'roles' => $user->roles()->pluck('name')->sort()->values()->all(),
+                    'email_verified' => true,
+                ]
+            );
+
+            return $user;
+        });
 
         Redis::del($key);
         Redis::del($attemptKey);
@@ -226,17 +248,32 @@ class RegistrationService extends Common
         Redis::del("register:{$email}");
 
         // 1️⃣ Create user
-        $user = $this->userRepository->create([
-            'name' => trim(implode(' ', array_filter([
-                $data['first_name'],
-                $data['middle_name'] ?? null,
-                $data['last_name'],
-            ], static fn ($part): bool => is_string($part) && trim($part) !== ''))),
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'account_source' => 'api',
-        ]);
-        CustomerRole::assignTo($user);
+        $user = DB::transaction(function () use ($data): User {
+            $user = $this->userRepository->create([
+                'name' => trim(implode(' ', array_filter([
+                    $data['first_name'],
+                    $data['middle_name'] ?? null,
+                    $data['last_name'],
+                ], static fn ($part): bool => is_string($part) && trim($part) !== ''))),
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'account_source' => 'api',
+            ]);
+            CustomerRole::assignTo($user);
+
+            $this->auditLogService->record(
+                action: 'user.created',
+                auditable: $user,
+                newValues: [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'account_source' => $user->account_source,
+                    'roles' => $user->roles()->pluck('name')->sort()->values()->all(),
+                ]
+            );
+
+            return $user;
+        });
 
         // Handle image
         if (! empty($data['image'])) {

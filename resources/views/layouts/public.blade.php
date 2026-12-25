@@ -16,6 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
     <link rel="icon" type="image/webp" href="{{ asset('images/estate_luxe_logo.webp') }}?v=2">
 </head>
 <body class="min-h-screen bg-white pt-[76px] font-sans text-slate-900 antialiased">
@@ -41,5 +42,6 @@
     </div>
 @include('components.toast-notifications')
 @include('components.property-card-gallery-script')
+@stack('scripts')
 </body>
 </html>

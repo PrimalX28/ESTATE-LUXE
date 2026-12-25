@@ -614,7 +614,24 @@ class CustomerPropertyCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Filtered Rental Residence')
             ->assertDontSee('Filtered Sale Residence')
-            ->assertSee('name="min_price"', false);
+            ->assertSee('name="min_price"', false)
+            ->assertSee('type="radio" name="category_id" value="'.$matching->category_id.'" data-filter-category-label=', false)
+            ->assertSee(
+                'data-filter-category-label="'.PropertyCategory::query()->findOrFail($matching->category_id)->name.'" checked',
+                false
+            )
+            ->assertSee('type="radio" name="currency" value="MMK" data-filter-currency-label="MMK" checked', false)
+            ->assertSee('type="radio" name="min_bedrooms" value="4" checked', false)
+            ->assertSee('type="radio" name="min_bathrooms" value="3" checked', false)
+            ->assertSee('data-filter-summary="price">MMK 400,000 - 500,000</span>', false)
+            ->assertSee('data-filter-summary="beds-baths">4+ Beds, 3+ Baths</span>', false)
+            ->assertSee('href="'.url('/properties/map').'"', false)
+            ->assertDontSee('href="'.url('/properties/map').'" aria-current="page"', false)
+            ->assertSee('Map Search')
+            ->assertSee(
+                'data-filter-summary="category">'.PropertyCategory::query()->findOrFail($matching->category_id)->name.'</span>',
+                false
+            );
     }
 
     public function test_catalog_returns_validation_feedback_for_invalid_price_and_filter_combinations(): void

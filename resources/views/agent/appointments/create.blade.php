@@ -265,7 +265,19 @@
                         button.addEventListener('click', () => {
                             scheduledAtInput.value = `${date}T${slot.time}`;
                             slotsElement.querySelectorAll('button').forEach((candidate) => {
-                                candidate.setAttribute('aria-pressed', String(candidate === button));
+                                const isSelected = candidate === button;
+                                candidate.setAttribute('aria-pressed', String(isSelected));
+                                if (candidate.disabled) return;
+
+                                candidate.classList.toggle('border-[#E2E8F0]', !isSelected);
+                                candidate.classList.toggle('bg-white', !isSelected);
+                                candidate.classList.toggle('hover:-translate-y-0.5', !isSelected);
+                                candidate.classList.toggle('hover:border-[#C6A15B]', !isSelected);
+                                candidate.classList.toggle('hover:bg-amber-50', !isSelected);
+                                candidate.classList.toggle('hover:shadow-sm', !isSelected);
+                                candidate.classList.toggle('border-[#A88748]', isSelected);
+                                candidate.classList.toggle('bg-[#C6A15B]', isSelected);
+                                candidate.classList.toggle('shadow-inner', isSelected);
                             });
                             setStatus(`${slot.label} selected. Duration: ${duration} minutes.`);
                         });

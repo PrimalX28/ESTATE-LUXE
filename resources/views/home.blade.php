@@ -645,8 +645,8 @@
 
     <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1240px] px-4 sm:px-8">
       @include('components.public-property-search-form', [
-        'action' => route('home') . '#propertiesCatalogGrid',
-        'resetUrl' => route('home') . '#properties',
+        'action' => route('role.properties.index', ['roleSlug' => 'customer']) . '#propertiesCatalogGrid',
+        'resetUrl' => route('role.properties.index', ['roleSlug' => 'customer']),
       ])
     </section>
 

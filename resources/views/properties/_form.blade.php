@@ -215,6 +215,11 @@
             @endif
         </div>
     @if ($property && ($canAddInlineAddress ?? false))
+        @include('properties._location_picker', [
+            'pickerId' => 'existing-address-location',
+            'initialLatitude' => old('latitude', $currentAddress?->latitude),
+            'initialLongitude' => old('longitude', $currentAddress?->longitude),
+        ])
         </fieldset>
 
         <fieldset id="new-address-fields" class="surface-card min-w-0 p-5 sm:col-span-2" disabled hidden>
@@ -280,6 +285,12 @@
                 </div>
             </div>
 
+            @include('properties._location_picker', [
+                'pickerId' => 'new-address-location',
+                'initialLatitude' => old('latitude'),
+                'initialLongitude' => old('longitude'),
+            ])
+
             <div class="mt-6 border-t border-semantic-border pt-5">
                 <h4 class="text-sm font-semibold text-semantic-text-primary">Address Details</h4>
                 <p class="mt-1 text-xs text-semantic-text-muted">Enter the available street and building details. Fields are optional.</p>
@@ -316,6 +327,14 @@
         <p id="new-address-phase-notice" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2" role="status" aria-live="polite">
             Enter the full location and address details for the new property address.
         </p>
+    @endif
+
+    @if ($property && ! ($canAddInlineAddress ?? false))
+        @include('properties._location_picker', [
+            'pickerId' => 'existing-address-location',
+            'initialLatitude' => old('latitude', $currentAddress?->latitude),
+            'initialLongitude' => old('longitude', $currentAddress?->longitude),
+        ])
     @endif
 
     {{-- Title --}}

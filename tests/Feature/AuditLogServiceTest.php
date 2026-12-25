@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\users;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,170 @@ use Tests\TestCase;
 class AuditLogServiceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_user_creation_logs_safe_creation_values(): void
+    {
+        $actor = User::factory()->create();
+        $role = Role::create(['name' => 'Audit Customer', 'guard_name' => 'web']);
+        $this->actingAs($actor);
+
+        $user = app(users::class)->createForAdministration([
+            'name' => 'Created Audit User',
+            'email' => 'created-audit@example.test',
+            'password' => 'plain-password',
+            'roles_present' => '1',
+            'roles' => [$role->id],
+        ]);
+
+        $audit = AuditLog::query()
+            ->where('action', 'user.created')
+            ->where('auditable_id', $user->id)
+            ->firstOrFail();
+
+        $this->assertSame('Created Audit User', $audit->new_values['name']);
+        $this->assertSame('created-audit@example.test', $audit->new_values['email']);
+        $this->assertSame('admin', $audit->new_values['account_source']);
+        $this->assertSame(['Audit Customer'], $audit->new_values['roles']);
+        $this->assertArrayNotHasKey('password', $audit->new_values);
+        $this->assertStringNotContainsString('plain-password', json_encode($audit->new_values));
+    }
+
+    public function test_admin_user_update_and_no_op_behave_differently(): void
+    {
+        $actor = User::factory()->create();
+        $role = Role::create(['name' => 'Audit Role', 'guard_name' => 'web']);
+        $target = User::factory()->create([
+            'name' => 'Before Audit Name',
+            'email' => 'before-audit@example.test',
+            'phone' => null,
+        ]);
+        $this->actingAs($actor);
+
+        app(users::class)->updateForAdministration($target, [
+            'name' => 'After Audit Name',
+            'email' => 'after-audit@example.test',
+            'phone' => '+95 912345678',
+            'password' => null,
+            'roles_present' => '1',
+            'roles' => [$role->id],
+        ]);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'user.updated',
+            'auditable_type' => $target->getMorphClass(),
+            'auditable_id' => $target->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'user.roles_changed',
+            'auditable_type' => $target->getMorphClass(),
+            'auditable_id' => $target->id,
+        ]);
+
+        $countBeforeNoOp = AuditLog::query()
+            ->where('auditable_type', $target->getMorphClass())
+            ->where('auditable_id', $target->id)
+            ->count();
+
+        app(users::class)->updateForAdministration($target->fresh(), [
+            'name' => 'After Audit Name',
+            'email' => 'after-audit@example.test',
+            'phone' => '+95 912345678',
+            'password' => null,
+            'roles_present' => '1',
+            'roles' => [$role->id],
+        ]);
+
+        $this->assertSame(
+            $countBeforeNoOp,
+            AuditLog::query()
+                ->where('auditable_type', $target->getMorphClass())
+                ->where('auditable_id', $target->id)
+                ->count()
+        );
+    }
+
+    public function test_status_change_is_logged_but_status_no_op_is_not(): void
+    {
+        $actor = User::factory()->create();
+        $target = User::factory()->create(['is_active' => true]);
+
+        app(users::class)->changeStatusForAdministration(
+            $target,
+            $actor,
+            false,
+            'Audit status test'
+        );
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'user.status_changed',
+            'auditable_type' => $target->getMorphClass(),
+            'auditable_id' => $target->id,
+            'user_id' => $actor->id,
+        ]);
+
+        $countBeforeNoOp = AuditLog::query()
+            ->where('auditable_type', $target->getMorphClass())
+            ->where('auditable_id', $target->id)
+            ->count();
+
+        app(users::class)->changeStatusForAdministration(
+            $target->fresh(),
+            $actor,
+            false,
+            'This should not create another audit'
+        );
+
+        $this->assertSame(
+            $countBeforeNoOp,
+            AuditLog::query()
+                ->where('auditable_type', $target->getMorphClass())
+                ->where('auditable_id', $target->id)
+                ->count()
+        );
+    }
+
+    public function test_profile_update_logs_changes_and_ignores_no_op(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Profile Before',
+            'email' => 'profile-before@example.test',
+            'phone' => null,
+        ]);
+        $this->actingAs($user);
+
+        $this->patch('/profile', [
+            'name' => 'Profile After',
+            'email' => 'profile-after@example.test',
+            'phone' => '+95 911111111',
+        ])->assertSessionHasNoErrors();
+
+        $audit = AuditLog::query()
+            ->where('action', 'user.profile_updated')
+            ->where('auditable_id', $user->id)
+            ->firstOrFail();
+
+        $this->assertSame('Profile Before', $audit->old_values['name']);
+        $this->assertSame('Profile After', $audit->new_values['name']);
+
+        $countBeforeNoOp = AuditLog::query()
+            ->where('action', 'user.profile_updated')
+            ->where('auditable_id', $user->id)
+            ->count();
+
+        $this->patch('/profile', [
+            'name' => 'Profile After',
+            'email' => 'profile-after@example.test',
+            'phone' => '+95 911111111',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            $countBeforeNoOp,
+            AuditLog::query()
+                ->where('action', 'user.profile_updated')
+                ->where('auditable_id', $user->id)
+                ->count()
+        );
+    }
 
     public function test_it_records_audit_values_and_uses_the_authenticated_actor(): void
     {

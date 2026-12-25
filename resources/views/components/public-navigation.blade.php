@@ -104,7 +104,8 @@
 
     #navPill [aria-current="page"]:not(#openRegisterBtn) {
       color: #9A7A40;
-      background: rgba(255, 255, 255, 0.78);
+      background: #FFFFFF;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.14);
     }
 
     #mainHeader[data-homepage="true"] #navPill [aria-current="page"]:not(#openRegisterBtn),
@@ -170,12 +171,15 @@
 
       @auth
         @if ($isCustomerNavigation)
-          <nav aria-label="Public navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
+          <nav aria-label="Public navigation" class="hidden xl:flex items-center gap-1 rounded-full p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
             <a href="{{ route('home') }}" data-nav-filter="ALL" @if(request()->routeIs('home')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Home
             </a>
             <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Properties
+            </a>
+            <a href="{{ url('/properties/map') }}" @if(request()->is('properties/map')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+              Map Search
             </a>
             <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
               Find Agent
@@ -323,12 +327,15 @@
         @endif
       @else
         <!-- Guest Desktop Navigation -->
-        <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1 rounded-full bg-primary/[0.03] p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
+        <nav aria-label="Primary Navigation" class="hidden xl:flex items-center gap-1 rounded-full p-1 text-[11px] font-medium tracking-[0.12em] uppercase">
           <a href="{{ route('home') }}" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Home
           </a>
           <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Properties
+          </a>
+          <a href="{{ url('/properties/map') }}" @if(request()->is('properties/map')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
+            Map Search
           </a>
           <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="nav-item rounded-full px-3 py-2 hover:bg-white/80 hover:text-accent transition-colors">
             Find Agent
@@ -394,6 +401,9 @@
               </a>
               <a href="{{ route('role.properties.index', ['roleSlug' => \App\Support\AdminDashboardAccess::slugFor($navbarActiveRole)]) }}" @if(request()->routeIs('role.properties.*')) aria-current="page" @endif class="mobile-nav-link py-3">
                 Properties
+              </a>
+              <a href="{{ url('/properties/map') }}" @if(request()->is('properties/map')) aria-current="page" @endif class="mobile-nav-link py-3">
+                Map Search
               </a>
               <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="mobile-nav-link py-3">
                 Find Agent
@@ -517,6 +527,9 @@
           </a>
           <a href="{{ route('home') }}#discover" data-nav-filter="ALL" class="mobile-nav-link py-2 border-b border-hairline/70">
             Properties
+          </a>
+          <a href="{{ url('/properties/map') }}" @if(request()->is('properties/map')) aria-current="page" @endif class="mobile-nav-link py-2 border-b border-hairline/70">
+            Map Search
           </a>
           <a href="{{ route('agents.index') }}" @if(request()->routeIs('agents.*')) aria-current="page" @endif class="mobile-nav-link py-2 border-b border-hairline/70">
             Find Agent

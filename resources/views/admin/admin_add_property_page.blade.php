@@ -4,6 +4,8 @@
 @section('description', 'Register a new property in the ESTATE LUXE system.')
 
 @push('head')
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Google Fonts: Plus Jakarta Sans (Headings) & Inter (Body / Inputs) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -462,6 +464,11 @@
                     @endforeach
                   </div>
                 </details>
+                @include('properties._location_picker', [
+                    'pickerId' => 'new-property-location',
+                    'initialLatitude' => old('latitude'),
+                    'initialLongitude' => old('longitude'),
+                ])
               </div>
             </section>
 

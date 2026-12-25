@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Throwable;
 
 class PropertyService extends Common
@@ -174,6 +175,11 @@ class PropertyService extends Common
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator
     {
         return $this->propertyRepository->getAvailableCatalog($filters, $perPage);
+    }
+
+    public function getMapProperties(array $filters = []): EloquentCollection
+    {
+        return $this->propertyRepository->getMapProperties($filters);
     }
 
     /**
@@ -481,6 +487,7 @@ class PropertyService extends Common
             'listing_status',
         ]);
         $featureIds = Arr::pull($data, 'features', []);
+        Arr::pull($data, 'coordinates_cleared');
         unset(
             $data['purpose'],
             $data['price'],
@@ -675,6 +682,10 @@ class PropertyService extends Common
         $submittedMediaIds = Arr::pull($data, 'media_ids');
         $submittedPositions = Arr::pull($data, 'positions', []);
         $featureIds = Arr::pull($data, 'features');
+        $coordinatesSubmitted = array_key_exists('latitude', $data) || array_key_exists('longitude', $data);
+        $latitude = Arr::pull($data, 'latitude');
+        $longitude = Arr::pull($data, 'longitude');
+        $coordinatesCleared = (bool) Arr::pull($data, 'coordinates_cleared', false);
         if ($featureIds !== null) {
             $featureIds = array_values(array_filter(
                 $featureIds,
@@ -719,6 +730,10 @@ class PropertyService extends Common
                 $galleryOrder,
                 $featureIds,
                 $user,
+                $latitude,
+                $longitude,
+                $coordinatesSubmitted,
+                $coordinatesCleared,
                 &$storedImagePaths
             ) {
                 $property = $this->propertyRepository
@@ -769,7 +784,20 @@ class PropertyService extends Common
                     && array_key_exists('ward_id', $data);
 
                 if ($usesInlineAddress) {
+                    $data['latitude'] = $latitude !== '' ? $latitude : null;
+                    $data['longitude'] = $longitude !== '' ? $longitude : null;
                     $this->persistInlineAddress($data);
+                } elseif ($coordinatesSubmitted && (
+                    ($latitude !== null && $latitude !== '' && $longitude !== null && $longitude !== '')
+                    || $coordinatesCleared
+                )) {
+                    $address = Address::query()->find($property->address_id);
+                    if ($address) {
+                        $address->update([
+                            'latitude' => $coordinatesCleared ? null : $latitude,
+                            'longitude' => $coordinatesCleared ? null : $longitude,
+                        ]);
+                    }
                 }
 
                 $significantFields = [
@@ -1058,6 +1086,8 @@ class PropertyService extends Common
             'unit',
             'address_line',
             'postal_code',
+            'latitude',
+            'longitude',
         ]));
         $data['address_id'] = $address->getKey();
 
@@ -1074,6 +1104,8 @@ class PropertyService extends Common
             'unit',
             'address_line',
             'postal_code',
+            'latitude',
+            'longitude',
         ] as $inlineField) {
             unset($data[$inlineField]);
         }

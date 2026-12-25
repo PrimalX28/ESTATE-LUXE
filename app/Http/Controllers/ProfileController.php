@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\DeactivateAccountRequest;
 use App\Models\User;
+use App\Services\AuditLogService;
 use App\Support\AdminDashboardAccess;
 use App\Services\AccountDeactivationService;
 use App\Traits\HasMedia;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,6 +25,8 @@ class ProfileController extends Controller
 {
     use AuthorizesRequests;
     use HasMedia;
+
+    public function __construct(private AuditLogService $auditLogService) {}
 
     /**
      * Display the user's profile form.
@@ -68,13 +72,40 @@ class ProfileController extends Controller
 
         $this->authorize('update', $request->user());
 
-        $request->user()->fill($request->validated());
+        DB::transaction(function () use ($request): void {
+            $user = $request->user();
+            $oldValues = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'email_verified' => $user->email_verified_at !== null,
+            ];
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+            $user->fill($request->validated());
 
-        $request->user()->save();
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+
+            if (! $user->isDirty()) {
+                return;
+            }
+
+            $user->save();
+            $newValues = [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'email_verified' => $user->email_verified_at !== null,
+            ];
+
+            $this->auditLogService->record(
+                action: 'user.profile_updated',
+                auditable: $user,
+                oldValues: $oldValues,
+                newValues: $newValues
+            );
+        });
 
         return Redirect::to($this->profileUrl($roleSlug))->with('status', 'profile-updated');
     }

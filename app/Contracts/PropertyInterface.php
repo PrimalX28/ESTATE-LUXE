@@ -75,6 +75,13 @@ interface PropertyInterface extends BaseInterface
     public function getAvailableCatalog(array $filters = [], int $perPage = 9): LengthAwarePaginator;
 
     /**
+     * Publicly visible properties that have coordinates for map display.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Property>
+     */
+    public function getMapProperties(array $filters = []): \Illuminate\Database\Eloquent\Collection;
+
+    /**
      * Currencies currently used by approved properties with available listings.
      *
      * @return Collection<int, string>

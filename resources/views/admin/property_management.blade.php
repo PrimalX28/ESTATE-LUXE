@@ -712,6 +712,14 @@
                                 <p class="max-w-[240px] truncate text-sm font-semibold text-[#0F172A]">{{ $property->title }}</p>
                                 <p class="mt-1 truncate text-xs text-[#64748B]">{{ $property->property_code ?: 'No property code' }}</p>
                                 <p class="mt-1 max-w-[250px] truncate text-xs text-[#64748B]">{{ $property->address?->address_line ?? 'Address not provided' }}</p>
+                                @if (blank($property->address?->latitude) || blank($property->address?->longitude))
+                                  <span class="mt-1 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Map location needed</span>
+                                  @can('update', $property)
+                                    <a href="{{ route('properties.edit', ['id' => $property->id]) }}#existing-address-location-heading" class="ml-1 text-[10px] font-semibold text-blue-700 underline">Set location</a>
+                                  @endcan
+                                @else
+                                  <span class="mt-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Map location set</span>
+                                @endif
                               </div>
                             </div>
                           </td>
@@ -827,6 +835,15 @@
                         <div class="min-w-0">
                           <dt class="text-[#64748B]">Address</dt>
                           <dd class="mt-1 truncate font-medium text-[#0F172A]">{{ $property->address?->address_line ?? 'Address not provided' }}</dd>
+                          @if (blank($property->address?->latitude) || blank($property->address?->longitude))
+                            <dd class="mt-1 text-xs font-semibold text-amber-800">Map location needed
+                              @can('update', $property)
+                                <a href="{{ route('properties.edit', ['id' => $property->id]) }}#existing-address-location-heading" class="ml-1 text-blue-700 underline">Set location</a>
+                              @endcan
+                            </dd>
+                          @else
+                            <dd class="mt-1 text-xs font-semibold text-emerald-700">Map location set</dd>
+                          @endif
                         </div>
                         <div class="min-w-0">
                           <dt class="text-[#64748B]">Listing Purpose / Availability</dt>
@@ -1905,6 +1922,10 @@
                       </button>
                     </div>
                     <p class="text-[11px] text-semantic-text-muted truncate mt-0.5" title="${p.address}">${p.address}</p>
+                    ${p.has_coordinates
+                      ? `<span class="mt-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Map location set</span>`
+                      : `<span class="mt-1 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Map location needed</span>
+                         ${canEdit ? `<a href="${propertyEditUrlTemplate.replace("__PROPERTY_ID__", encodeURIComponent(String(p.id)))}#existing-address-location-heading" class="ml-1 text-[10px] font-semibold text-blue-700 underline">Set location</a>` : ""}`}
                   </div>
                 </div>
               </td>

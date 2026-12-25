@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\AppointmentController;
 use App\Http\Controllers\Agent\AppointmentController as AgentAppointmentController;
 use App\Http\Controllers\Web\AgencySettingController;
 use App\Http\Controllers\Web\PublicAgentController;
+use App\Http\Controllers\Web\PublicMapSearchController;
 use App\Services\PropertyService;
 use App\Models\Appointment;
 
@@ -75,6 +76,11 @@ Route::get('/public/properties/{property}/images/{media}', [PublicPropertyImageC
     ->whereNumber('property')
     ->whereNumber('media')
     ->name('public.properties.images.show');
+
+Route::get('/properties/map', PublicMapSearchController::class)
+    ->name('properties.map');
+Route::get('/properties/map/data', [PublicMapSearchController::class, 'data'])
+    ->name('properties.map.data');
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'active.account', 'verified', 'share.active.role', 'can:access-admin-dashboard'])

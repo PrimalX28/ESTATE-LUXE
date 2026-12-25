@@ -19,21 +19,184 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
         #inquiry-customer-reply-modal {
-            width: min(42rem, calc(100vw - 2rem));
+            width: min(48rem, calc(100vw - 2rem));
             max-width: calc(100vw - 2rem);
             max-height: calc(100dvh - 2rem);
             margin: auto;
+            overflow-y: auto;
             padding: 0;
-            border: 1px solid #E2E8F0;
-            border-radius: 0.9rem;
-            background: #FFFFFF;
-            color: #0F172A;
-            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+            border: 1px solid #E8E0D2;
+            border-top: 3px solid #C6A15B;
+            border-radius: 1.4rem;
+            background: linear-gradient(145deg, #FFFEFC 0%, #FFFFFF 72%);
+            color: #172033;
+            box-shadow: 0 32px 90px rgba(15, 23, 42, 0.26);
         }
 
         #inquiry-customer-reply-modal::backdrop {
-            background: rgba(15, 23, 42, 0.58);
-            backdrop-filter: blur(3px);
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(6px);
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: clamp(1.35rem, 4vw, 2.5rem) clamp(1.35rem, 4vw, 2.5rem) 0;
+            border: 0;
+            background: transparent;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-eyebrow {
+            margin: 0 0 0.45rem;
+            color: #94723D;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.19em;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-title {
+            margin: 0;
+            color: #172033;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(1.45rem, 3vw, 1.8rem);
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-description {
+            margin: 0.4rem 0 0;
+            color: #6B788B;
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-close {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            min-height: 40px;
+            flex: 0 0 40px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 1px solid #E8E0D2;
+            border-radius: 999px;
+            background: #FAF8F4;
+            color: #172033;
+            font-size: 1.4rem;
+            line-height: 1;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-close:hover {
+            border-color: rgba(198, 161, 91, 0.55);
+            background: #F3EBDD;
+            color: #806332;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-close:focus-visible,
+        #inquiry-customer-reply-modal .reply-modal-action:focus-visible {
+            outline: 3px solid rgba(198, 161, 91, 0.48);
+            outline-offset: 2px;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-form {
+            display: grid;
+            gap: 1rem;
+            margin: 0;
+            padding: 1rem clamp(1.35rem, 4vw, 2.5rem) clamp(1.35rem, 4vw, 2.5rem);
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-label {
+            display: block;
+            margin-bottom: 0.55rem;
+            color: #394354;
+            font-size: 0.69rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-control {
+            display: block;
+            width: 100%;
+            min-height: 3.25rem;
+            padding: 0.85rem 0.95rem;
+            border: 1px solid #E7E1D7;
+            border-radius: 0.85rem;
+            background: #FFFFFF;
+            color: #172033;
+            font: inherit;
+            font-size: 0.92rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+            transition: border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-control[readonly] {
+            background: #F8F6F1;
+            color: #6B788B;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-control:focus {
+            outline: none;
+            border-color: #B9965C;
+            box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.16);
+        }
+
+        #inquiry-customer-reply-modal textarea.reply-modal-control {
+            min-height: 14rem;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 0.2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #EEE7DB;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-action {
+            display: inline-flex;
+            min-height: 2.85rem;
+            align-items: center;
+            justify-content: center;
+            padding: 0.65rem 1rem;
+            border: 1px solid #E7E1D7;
+            border-radius: 0.8rem;
+            background: #FFFFFF;
+            color: #172033;
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.35;
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-action:hover {
+            border-color: #C6A15B;
+            background: #FAF8F4;
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-submit {
+            border-color: #172033;
+            background: #172033;
+            color: #FFFFFF;
+            box-shadow: 0 6px 14px rgba(23, 32, 51, 0.12);
+        }
+
+        #inquiry-customer-reply-modal .reply-modal-submit:hover {
+            border-color: #263650;
+            background: #263650;
+            color: #FFFFFF;
         }
 
         .inquiry-management-page .inquiry-kpi-summary > [data-kpi-tone] {
@@ -700,16 +863,17 @@
             aria-labelledby="inquiry-customer-reply-heading"
             aria-describedby="inquiry-customer-reply-description"
         >
-            <div class="border-b border-[#E2E8F0] px-5 py-4 sm:px-6">
+            <div class="reply-modal-header">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h2 id="inquiry-customer-reply-heading" class="font-heading text-lg font-semibold text-[#0F172A]">Reply to customer</h2>
-                        <p id="inquiry-customer-reply-description" class="mt-1 text-sm text-[#64748B]">Send an email directly to the customer.</p>
+                        <p class="reply-modal-eyebrow">Estate Luxe · Customer Correspondence</p>
+                        <h2 id="inquiry-customer-reply-heading" class="reply-modal-title">Reply to customer</h2>
+                        <p id="inquiry-customer-reply-description" class="reply-modal-description">Send an email directly to the customer.</p>
                     </div>
                     <button
                         type="button"
                         data-customer-reply-close
-                        class="rounded-md px-2 py-1 text-2xl leading-none text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A]"
+                        class="reply-modal-close"
                         aria-label="Close email form"
                     >&times;</button>
                 </div>
@@ -722,19 +886,19 @@
                     'roleSlug' => request()->route('roleSlug'),
                     'id' => '__INQUIRY_ID__',
                 ]) }}"
-                class="space-y-4 p-5 sm:p-6"
+                class="reply-modal-form"
             >
                 @csrf
                 <input type="hidden" name="email_reply_form" value="1">
                 <input type="hidden" name="reply_inquiry_id" id="customer-reply-inquiry-id">
 
                 <div>
-                    <label for="customer-reply-to" class="mb-1.5 block text-sm font-medium text-[#0F172A]">To</label>
+                    <label for="customer-reply-to" class="reply-modal-label">To</label>
                     <input
                         id="customer-reply-to"
                         type="email"
                         readonly
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] px-3 py-2.5 text-sm text-[#475569]"
+                        class="reply-modal-control"
                     >
                     @if (old('email_reply_form') === '1')
                         <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
@@ -742,14 +906,14 @@
                 </div>
 
                 <div>
-                    <label for="customer-reply-subject" class="mb-1.5 block text-sm font-medium text-[#0F172A]">Subject</label>
+                    <label for="customer-reply-subject" class="reply-modal-label">Subject</label>
                     <input
                         id="customer-reply-subject"
                         name="subject"
                         type="text"
                         maxlength="255"
                         required
-                        class="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20"
+                        class="reply-modal-control"
                     >
                     @if (old('email_reply_form') === '1')
                         <x-input-error :messages="$errors->get('subject')" class="mt-1.5" />
@@ -757,31 +921,31 @@
                 </div>
 
                 <div>
-                    <label for="customer-reply-message" class="mb-1.5 block text-sm font-medium text-[#0F172A]">Message</label>
+                    <label for="customer-reply-message" class="reply-modal-label">Message</label>
                     <textarea
                         id="customer-reply-message"
                         name="message"
                         rows="17"
                         maxlength="5000"
                         required
-                        class="w-full resize-y rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm leading-6 text-[#0F172A] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20"
+                        class="reply-modal-control"
                     ></textarea>
                     @if (old('email_reply_form') === '1')
                         <x-input-error :messages="$errors->get('message')" class="mt-1.5" />
                     @endif
                 </div>
 
-                <div class="flex flex-wrap justify-end gap-3 border-t border-[#E2E8F0] pt-4">
+                <div class="reply-modal-actions">
                     <button
                         type="button"
                         data-customer-reply-close
-                        class="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0F172A] transition hover:bg-slate-50"
+                        class="reply-modal-action"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
-                        class="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1E293B]"
+                        class="reply-modal-action reply-modal-submit"
                     >
                         Send email
                     </button>
