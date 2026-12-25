@@ -157,7 +157,11 @@
         }
 
         .map-mobile-price-title {
-            display: none;
+            display: block;
+            margin-bottom: 10px;
+            color: #0f172a;
+            font-size: 16px;
+            font-weight: 800;
         }
 
         .map-mobile-price-track {
@@ -177,7 +181,36 @@
         }
 
         .map-mobile-price-track input[type="range"] {
-            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 18px;
+            margin: 0;
+            appearance: none;
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .map-mobile-price-track input[type="range"]::-webkit-slider-thumb {
+            width: 18px;
+            height: 18px;
+            appearance: none;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: #334155;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+            pointer-events: auto;
+        }
+
+        .map-mobile-price-track input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: #334155;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+            pointer-events: auto;
         }
 
         .map-mobile-price-labels {
@@ -191,6 +224,7 @@
 
         .map-mobile-price-labels [data-mobile-price-min-label],
         .map-mobile-price-labels [data-mobile-price-mid-label],
+        .map-mobile-price-labels [data-mobile-price-max-thumb-label],
         .map-mobile-price-labels [data-mobile-price-max-label] {
             position: absolute;
             top: 0;
@@ -202,7 +236,8 @@
             transform: none;
         }
 
-        .map-mobile-price-labels [data-mobile-price-mid-label] {
+        .map-mobile-price-labels [data-mobile-price-mid-label],
+        .map-mobile-price-labels [data-mobile-price-max-thumb-label] {
             transform: translateX(-50%);
         }
 
@@ -878,6 +913,7 @@
 
             .map-mobile-price-labels [data-mobile-price-min-label],
             .map-mobile-price-labels [data-mobile-price-mid-label],
+            .map-mobile-price-labels [data-mobile-price-max-thumb-label],
             .map-mobile-price-labels [data-mobile-price-max-label] {
                 position: absolute;
                 top: 0;
@@ -888,7 +924,8 @@
                 left: 0;
             }
 
-            .map-mobile-price-labels [data-mobile-price-mid-label] {
+            .map-mobile-price-labels [data-mobile-price-mid-label],
+            .map-mobile-price-labels [data-mobile-price-max-thumb-label] {
                 transform: translateX(-50%);
             }
 
@@ -1321,21 +1358,18 @@
                 <div class="map-mobile-price-control">
                     <p class="map-mobile-price-title">Price range</p>
                     <div class="map-mobile-price-track">
-                        <input data-mobile-price-min type="range" min="0" max="20000000" step="100000" value="0" aria-label="Minimum price">
-                        <input data-mobile-price-max type="range" min="0" max="20000000" step="100000" value="20000000" aria-label="Maximum price">
+                        <input data-mobile-price-min type="range" min="0" max="20000" step="100" value="0" aria-label="Minimum price">
+                        <input data-mobile-price-max type="range" min="0" max="20000" step="100" value="20000" aria-label="Maximum price">
                     </div>
                     <div class="map-mobile-price-labels">
                         <span data-mobile-price-min-label>0</span>
-                        <span data-mobile-price-mid-label hidden></span>
-                        <span data-mobile-price-max-label>20M</span>
+                        <span data-mobile-price-mid-label></span>
+                        <span data-mobile-price-max-thumb-label></span>
+                        <span data-mobile-price-max-label>20K+</span>
                     </div>
                 </div>
-                <div class="map-mobile-price-inputs mt-3">
-                    <div class="grid grid-cols-2 gap-3">
-                        <input name="min_price" type="number" min="0" placeholder="Minimum" class="w-full rounded-xl border-slate-200 text-sm focus:border-accent focus:ring-accent">
-                        <input name="max_price" type="number" min="0" placeholder="Maximum" class="w-full rounded-xl border-slate-200 text-sm focus:border-accent focus:ring-accent">
-                    </div>
-                </div>
+                <input name="min_price" type="hidden" value="0">
+                <input name="max_price" type="hidden" value="">
 
                 <fieldset class="map-mobile-property-types mt-5">
                     <legend class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">Property type</legend>
@@ -1699,6 +1733,7 @@
             const mobileMinLabel = document.querySelector('[data-mobile-price-min-label]');
             const mobileMaxLabel = document.querySelector('[data-mobile-price-max-label]');
             const mobileMidLabel = document.querySelector('[data-mobile-price-mid-label]');
+            const mobileMaxThumbLabel = document.querySelector('[data-mobile-price-max-thumb-label]');
             const launcherMinLabel = document.querySelector('[data-mobile-launcher-min]');
             const launcherMaxLabel = document.querySelector('[data-mobile-launcher-max]');
             const minPriceInput = form.elements.min_price;
@@ -1722,6 +1757,7 @@
             let filterOpener = null;
             let activeMapRequest = null;
             let programmaticMapFit = false;
+            let mobilePriceRangeConfigured = false;
             let mobilePreviewCloseTimer = null;
             let mobilePreviewOpener = null;
 
@@ -1753,46 +1789,41 @@
             }
 
             function syncMobilePriceLabels() {
-                const minValue = mobileMinRange.value;
-                const maxValue = mobileMaxRange.value;
-                mobileMinLabel.textContent = formatPriceCompact(minValue);
-                mobileMaxLabel.textContent = formatPriceCompact(maxValue);
-                mobileMidLabel.hidden = false;
-                mobileMidLabel.textContent = formatPriceCompact(minValue);
+                const minValue = Number(mobileMinRange.value);
+                const maxValue = Number(mobileMaxRange.value);
                 const rangeMaximum = Number(mobileMaxRange.max);
-                const rangePercent = rangeMaximum > 0 ? (Number(minValue) / rangeMaximum) * 100 : 0;
-                mobileMidLabel.style.left = Math.min(100, Math.max(0, rangePercent)) + '%';
-                launcherMinLabel.textContent = formatPriceCompact(minValue);
-                launcherMaxLabel.textContent = formatPriceCompact(maxValue);
+                const minPercent = rangeMaximum > 0 ? (minValue / rangeMaximum) * 100 : 0;
+                const maxPercent = rangeMaximum > 0 ? (maxValue / rangeMaximum) * 100 : 0;
+
+                mobileMinLabel.textContent = '0';
+                mobileMaxLabel.textContent = '20K+';
+                mobileMidLabel.style.left = Math.min(100, Math.max(0, minPercent)) + '%';
+                mobileMidLabel.textContent = formatPriceCompact(minValue * 1000);
+                mobileMidLabel.hidden = minValue <= 0;
+                mobileMaxThumbLabel.style.left = Math.min(100, Math.max(0, maxPercent)) + '%';
+                mobileMaxThumbLabel.textContent = maxValue >= rangeMaximum ? '' : formatPriceCompact(maxValue * 1000);
+                launcherMinLabel.textContent = minValue > 0 ? formatPriceCompact(minValue * 1000) : '0';
+                launcherMaxLabel.textContent = maxValue >= rangeMaximum ? '20K+' : formatPriceCompact(maxValue * 1000);
             }
 
             function configureMobilePriceRange(properties) {
-                const prices = (properties || [])
-                    .map(function (property) { return Number(String(property.price || '').replace(/,/g, '')); })
-                    .filter(Number.isFinite)
-                    .filter(function (price) { return price >= 0; });
-                if (!prices.length) return;
-
-                const maximum = Math.max.apply(null, prices);
-                const magnitude = Math.pow(10, Math.max(0, Math.floor(Math.log10(maximum)) - 2));
-                const step = Math.max(1, magnitude);
-                const rangeMaximum = Math.ceil(maximum / step) * step;
-
-                mobileMinRange.step = String(step);
-                mobileMaxRange.step = String(step);
-                mobileMinRange.max = String(rangeMaximum);
-                mobileMaxRange.max = String(rangeMaximum);
-
-                if (Number(mobileMaxRange.value) > rangeMaximum) {
-                    mobileMaxRange.value = String(rangeMaximum);
-                    if (maxPriceInput.value) maxPriceInput.value = String(rangeMaximum);
-                }
+                mobilePriceRangeConfigured = true;
+                mobileMinRange.min = '0';
+                mobileMinRange.max = '20000';
+                mobileMaxRange.min = '0';
+                mobileMaxRange.max = '20000';
+                mobileMinRange.step = '100';
+                mobileMaxRange.step = '100';
                 syncMobileRangesFromInputs();
             }
 
             function syncMobileRangesFromInputs() {
-                mobileMinRange.value = minPriceInput.value || '0';
-                mobileMaxRange.value = maxPriceInput.value || mobileMaxRange.max;
+                mobileMinRange.value = minPriceInput.value ? String(Number(minPriceInput.value) / 1000) : '0';
+                mobileMaxRange.value = maxPriceInput.value ? String(Number(maxPriceInput.value) / 1000) : mobileMaxRange.max;
+                minPriceInput.value = String(Number(mobileMinRange.value) * 1000);
+                maxPriceInput.value = Number(mobileMaxRange.value) >= Number(mobileMaxRange.max)
+                    ? ''
+                    : String(Number(mobileMaxRange.value) * 1000);
                 syncMobilePriceLabels();
             }
 
@@ -1800,7 +1831,7 @@
                 if (Number(mobileMinRange.value) > Number(mobileMaxRange.value)) {
                     mobileMinRange.value = mobileMaxRange.value;
                 }
-                minPriceInput.value = mobileMinRange.value;
+                minPriceInput.value = String(Number(mobileMinRange.value) * 1000);
                 minPriceInput.dispatchEvent(new Event('input', { bubbles: true }));
                 syncMobilePriceLabels();
             });
@@ -1808,19 +1839,23 @@
                 if (Number(mobileMaxRange.value) < Number(mobileMinRange.value)) {
                     mobileMaxRange.value = mobileMinRange.value;
                 }
-                maxPriceInput.value = mobileMaxRange.value;
+                maxPriceInput.value = Number(mobileMaxRange.value) >= Number(mobileMaxRange.max)
+                    ? ''
+                    : String(Number(mobileMaxRange.value) * 1000);
                 maxPriceInput.dispatchEvent(new Event('input', { bubbles: true }));
                 syncMobilePriceLabels();
             });
             minPriceInput.addEventListener('input', function () {
                 if (minPriceInput.value !== '') {
-                    mobileMinRange.value = minPriceInput.value;
+                    mobileMinRange.value = String(Number(minPriceInput.value) / 1000);
                 }
                 syncMobilePriceLabels();
             });
             maxPriceInput.addEventListener('input', function () {
                 if (maxPriceInput.value !== '') {
-                    mobileMaxRange.value = maxPriceInput.value;
+                    mobileMaxRange.value = String(Number(maxPriceInput.value) / 1000);
+                } else {
+                    mobileMaxRange.value = mobileMaxRange.max;
                 }
                 syncMobilePriceLabels();
             });
