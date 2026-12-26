@@ -128,6 +128,37 @@
                     </div>
                 </div>
                 </div>
+
+                <div class="rounded-xl border border-dashed border-luxe-border bg-luxe-bg/50 p-4">
+                    <div class="flex flex-col items-start gap-4 sm:flex-row">
+                        <div id="homeBackgroundPreviewContainer" class="h-32 w-full max-w-56 shrink-0 overflow-hidden rounded-lg border border-luxe-border bg-luxe-card sm:w-56">
+                            @if ($setting->home_background_image_path)
+                                <img
+                                    id="homeBackgroundPreview"
+                                    src="{{ route('agency.home-background-image') }}"
+                                    alt="Current home page background"
+                                    class="h-full w-full object-cover"
+                                >
+                            @else
+                                <div id="homeBackgroundPreviewPlaceholder" class="flex h-full w-full items-center justify-center px-3 text-center text-xs text-luxe-muted">
+                                    No background image selected
+                                </div>
+                            @endif
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <label for="home_background_image" class="field-label">Home Page Background Image</label>
+                            <input
+                                id="home_background_image"
+                                name="home_background_image"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="input-control file:mr-4 file:rounded-md file:border-0 file:bg-luxe-primary file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white"
+                            >
+                            <p class="mt-1.5 text-xs leading-5 text-luxe-muted">Upload a JPG, PNG, or WebP image up to 5 MB. This replaces only the home page hero background.</p>
+                            <x-input-error :messages="$errors->get('home_background_image')" />
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -213,6 +244,27 @@
                     <label for="postal_code" class="field-label">Postal Code</label>
                     <input id="postal_code" name="postal_code" type="text" maxlength="20" value="{{ old('postal_code', $address->postal_code) }}" class="input-control min-h-11 @error('postal_code') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
                     <x-input-error :messages="$errors->get('postal_code')" />
+                </div>
+                <div>
+                    <label for="latitude" class="field-label">Latitude</label>
+                    <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" value="{{ old('latitude', $address->latitude) }}" class="input-control min-h-11 @error('latitude') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('latitude')" />
+                </div>
+                <div>
+                    <label for="longitude" class="field-label">Longitude</label>
+                    <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" value="{{ old('longitude', $address->longitude) }}" class="input-control min-h-11 @error('longitude') border-red-400 focus:border-red-500 focus:ring-red-100 @enderror">
+                    <x-input-error :messages="$errors->get('longitude')" />
+                </div>
+                <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
+                    <a
+                        href="https://www.google.com/maps"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-11 items-center justify-center rounded-lg border border-luxe-border bg-luxe-card px-4 text-sm font-semibold text-luxe-primary hover:bg-luxe-bg"
+                    >
+                        Set location in Google Maps
+                    </a>
+                    <p class="text-xs leading-5 text-luxe-muted">In Google Maps, right-click your agency location and copy its coordinates into Latitude and Longitude.</p>
                 </div>
 
                 <div>
@@ -406,4 +458,46 @@
         </div>
     </form>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('home_background_image');
+        const container = document.getElementById('homeBackgroundPreviewContainer');
+
+        if (! input || ! container) {
+            return;
+        }
+
+        let previewUrl = null;
+
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (! file) {
+                return;
+            }
+
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+
+            previewUrl = URL.createObjectURL(file);
+            container.querySelectorAll(':scope > *').forEach((element) => element.remove());
+
+            const preview = document.createElement('img');
+            preview.id = 'homeBackgroundPreview';
+            preview.src = previewUrl;
+            preview.alt = 'Selected home page background preview';
+            preview.className = 'h-full w-full object-cover';
+            container.appendChild(preview);
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+        });
+    });
+</script>
 @endsection

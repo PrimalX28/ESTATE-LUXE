@@ -31,7 +31,7 @@
         .agent-directory .ad-hero-inner {
             max-width: 1280px;
             margin-inline: auto;
-            padding: 0 24px;
+            padding: 150px 24px 0;
         }
 
         .agent-directory .ad-kicker {
@@ -470,6 +470,10 @@
         }
 
         @media (max-width: 640px) {
+            .agent-directory .ad-hero-inner {
+                padding-top: 125px;
+            }
+
             .agent-directory .ad-hero {
                 min-height: 320px;
             }
@@ -526,7 +530,11 @@
 
     <main class="agent-directory">
         <section class="ad-hero">
-            <div class="ad-hero-inner" aria-hidden="true"></div>
+            <div class="ad-hero-inner">
+                <p class="ad-kicker">ESTATE LUXE ADVISORS</p>
+                <h1 class="ad-title">Find Your Property Expert</h1>
+                <p class="ad-subtitle">Connect with active Estate Luxe property professionals for buying, renting, and selling guidance.</p>
+            </div>
         </section>
 
         <div class="ad-filter">
@@ -552,14 +560,6 @@
         </div>
 
         <section class="ad-content">
-            <header class="ad-intro">
-                <p class="ad-kicker">ESTATE LUXE ADVISORS</p>
-                <h1 class="ad-title">Find Your Property Expert</h1>
-                <p class="ad-subtitle">
-                    Connect with active Estate Luxe property professionals for buying, renting, and selling guidance.
-                </p>
-            </header>
-
             @if ($guestEmailSearchAttempt)
                 <div class="mb-6 max-w-xl rounded-xl border border-amber-300/50 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
                     Email search is available after Customer login.

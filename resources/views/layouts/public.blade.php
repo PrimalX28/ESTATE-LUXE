@@ -19,7 +19,7 @@
     @stack('head')
     <link rel="icon" type="image/webp" href="{{ asset('images/estate_luxe_logo.webp') }}?v=2">
 </head>
-<body class="min-h-screen bg-white pt-[76px] font-sans text-slate-900 antialiased">
+<body class="min-h-screen bg-white {{ request()->routeIs('agents.*') ? '' : 'pt-[76px]' }} font-sans text-slate-900 antialiased">
     <div class="flex min-h-screen flex-col">
         @include('components.public-navigation')
         @include('components.notification-detail-modal')

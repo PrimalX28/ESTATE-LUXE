@@ -542,7 +542,7 @@
       <!-- Full-bleed architectural imagery with fallback graphic -->
       <div class="absolute inset-0 z-0">
         <img
-          src="{{ asset('images/home-hero-main.avif') }}"
+          src="{{ $agencySetting?->home_background_image_path ? route('agency.home-background-image') : asset('images/home-hero-main.avif') }}"
           alt="Minimalist architectural residence framed in glass, stone, and twilight"
           class="w-full h-full object-cover object-center opacity-75"
           onerror="this.style.display='none'; document.getElementById('heroFallbackGraphic').classList.remove('hidden');"
@@ -957,6 +957,33 @@
             <p class="mt-8 pt-5 border-t border-hairline text-xs text-muted leading-relaxed">
               Stone, timber, lime, and daylight—evaluated without decorative excess.
             </p>
+
+            @php
+              $agencyCoordinates = $agencySetting?->address?->latitude !== null
+                  && $agencySetting?->address?->longitude !== null
+                  ? trim((string) $agencySetting->address->latitude).','.trim((string) $agencySetting->address->longitude)
+                  : null;
+            @endphp
+            @if ($agencyCoordinates)
+              <div class="mt-6 overflow-hidden rounded-sm border border-hairline bg-canvas">
+                <iframe
+                  title="Estate Luxe agency location"
+                  src="https://www.google.com/maps?q={{ urlencode($agencyCoordinates) }}&z=15&output=embed"
+                  class="h-64 w-full border-0"
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  allowfullscreen
+                ></iframe>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query={{ urlencode($agencyCoordinates) }}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block border-t border-hairline px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-primary hover:text-accent"
+                >
+                  Open agency location in Google Maps
+                </a>
+              </div>
+            @endif
           </div>
         </div>
       </div>

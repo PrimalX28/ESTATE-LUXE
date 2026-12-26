@@ -85,9 +85,13 @@ class AgencySettingController extends Controller
         $attributes = $request->validated();
         $profileImage = $attributes['profile_image'] ?? null;
         unset($attributes['profile_image']);
+        $homeBackgroundImage = $attributes['home_background_image'] ?? null;
+        unset($attributes['home_background_image']);
 
         $previousImagePath = $setting->profile_image_path;
         $newImagePath = null;
+        $previousHomeBackgroundPath = $setting->home_background_image_path;
+        $newHomeBackgroundPath = null;
 
         if ($profileImage instanceof UploadedFile) {
             $newImagePath = $profileImage->store('agency-profile', 'private');
@@ -99,6 +103,16 @@ class AgencySettingController extends Controller
             $attributes['profile_image_path'] = $newImagePath;
         }
 
+        if ($homeBackgroundImage instanceof UploadedFile) {
+            $newHomeBackgroundPath = $homeBackgroundImage->store('agency-home-background', 'private');
+
+            if (! is_string($newHomeBackgroundPath)) {
+                throw new RuntimeException('Unable to store the home background image.');
+            }
+
+            $attributes['home_background_image_path'] = $newHomeBackgroundPath;
+        }
+
         $disk = Storage::disk('private');
 
         try {
@@ -107,6 +121,13 @@ class AgencySettingController extends Controller
             if ($newImagePath !== null && $disk->exists($newImagePath) && ! $disk->delete($newImagePath)) {
                 throw new RuntimeException(
                     'Unable to clean up the agency profile image after settings could not be saved.',
+                    0,
+                    $exception
+                );
+            }
+            if ($newHomeBackgroundPath !== null && $disk->exists($newHomeBackgroundPath) && ! $disk->delete($newHomeBackgroundPath)) {
+                throw new RuntimeException(
+                    'Unable to clean up the home background image after settings could not be saved.',
                     0,
                     $exception
                 );
@@ -123,6 +144,16 @@ class AgencySettingController extends Controller
             && ! $disk->delete($previousImagePath)
         ) {
             throw new RuntimeException('Unable to remove the previous agency profile image.');
+        }
+
+        if (
+            $newHomeBackgroundPath !== null
+            && $previousHomeBackgroundPath !== null
+            && $previousHomeBackgroundPath !== $newHomeBackgroundPath
+            && $disk->exists($previousHomeBackgroundPath)
+            && ! $disk->delete($previousHomeBackgroundPath)
+        ) {
+            throw new RuntimeException('Unable to remove the previous home background image.');
         }
 
         return redirect()

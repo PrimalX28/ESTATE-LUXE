@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\ConsultationRequestController;
 use App\Http\Controllers\Web\PropertyMandateSubmissionController;
 use App\Http\Controllers\Web\PublicAgentImageController;
 use App\Http\Controllers\Web\AgencyProfileImageController;
+use App\Http\Controllers\Web\AgencyHomeBackgroundImageController;
 use App\Http\Controllers\Web\PublicPropertyImageController;
 use App\Http\Controllers\Web\CustomerWorkspaceController;
 use App\Http\Controllers\Web\CustomerAppointmentController;
@@ -66,6 +67,8 @@ Route::get('/public/agents/{agent}/images/{media}', [PublicAgentImageController:
     ->name('public.agents.images.show');
 Route::get('/agency/profile-image', AgencyProfileImageController::class)
     ->name('agency.profile-image');
+Route::get('/agency/home-background-image', AgencyHomeBackgroundImageController::class)
+    ->name('agency.home-background-image');
 Route::post('/consultation-requests', [ConsultationRequestController::class, 'store'])
     ->name('consultation-requests.store')
     ->middleware('throttle:10,1');

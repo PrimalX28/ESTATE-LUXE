@@ -33,6 +33,8 @@ class AgencySettingRepository implements AgencySettingInterface
             'address_line',
             'unit',
             'postal_code',
+            'latitude',
+            'longitude',
         ];
         $addressAttributes = Arr::only($attributes, $addressFields);
         $attributes = Arr::except($attributes, [

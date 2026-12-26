@@ -40,6 +40,7 @@ class UpdateAgencySettingRequest extends FormRequest
         return [
             'agency_name' => ['required', 'string', 'max:255'],
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'home_background_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => [
                 'nullable',
@@ -52,6 +53,8 @@ class UpdateAgencySettingRequest extends FormRequest
             'address_line' => ['required', 'string', 'max:255'],
             'unit' => ['nullable', 'string', 'max:50'],
             'postal_code' => ['nullable', 'string', 'max:20'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'country_id' => [
                 'required',
                 'integer',
