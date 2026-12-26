@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\Web\AppNotificationController;
+use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\CustomerPropertyController;
 use App\Http\Controllers\Web\PublicHomeController;
@@ -154,6 +155,13 @@ Route::middleware(['auth', 'active.account', 'resolve.role.dashboard', 'share.ac
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])
+            ->middleware('can:view audit logs')
+            ->name('audit-logs.index');
+        Route::get('/audit-logs/actors', [AuditLogController::class, 'actors'])
+            ->middleware('can:view audit logs')
+            ->name('audit-logs.actors');
 
         Route::post('/profile/image', [ProfileController::class, 'updateImage'])->name('profile.image.update');
 

@@ -645,11 +645,59 @@
 
     <section id="properties" aria-label="Property Search and Filters" class="relative z-20 mx-auto -mt-7 w-full max-w-[1240px] px-4 sm:px-8">
       @include('components.public-property-search-form', [
-        'action' => route('role.properties.index', ['roleSlug' => 'customer']) . '#propertiesCatalogGrid',
-        'resetUrl' => route('role.properties.index', ['roleSlug' => 'customer']),
+        'action' => route('home') . '#propertiesCatalogGrid',
+        'resetUrl' => route('home'),
       ])
     </section>
 
+    @if ($hasActiveSearchFilters)
+    <section id="filteredProperties" class="bg-canvas py-12 sm:py-16" aria-labelledby="filteredPropertiesHeading">
+      <div class="arch-container">
+        <div class="max-w-2xl">
+          <h2 id="filteredPropertiesHeading" class="font-display text-3xl font-semibold tracking-[-0.025em] text-primary sm:text-4xl">
+            Matching properties
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            Properties that match the filters selected above.
+          </p>
+        </div>
+
+        <div id="propertiesCatalogGrid" class="arch-portfolio-grid scroll-mt-28 mt-7">
+          @foreach ($catalogCards as $catalogIndex => $property)
+            <x-property-card
+              class="arch-card"
+              data-catalog-card
+              data-purposes="{{ implode(',', $property['purposes']) }}"
+              :title="$property['title']"
+              :location="$propertyLocation($property)"
+              :category="$property['category'] ?? null"
+              :image="$property['image'] ?? ($property['images'][0] ?? null)"
+              :images="$property['images'] ?? []"
+              :featured="(bool) ($property['is_featured'] ?? false)"
+              :bedrooms="$property['bedrooms'] ?? null"
+              :bathrooms="$property['bathrooms'] ?? null"
+              :land-area="$property['land_area'] ?? null"
+              :land-area-unit="$property['land_area_unit'] ?? null"
+              :floor-area="$property['floor_area'] ?? null"
+              :floor-area-unit="$property['floor_area_unit'] ?? null"
+              :listings="$property['listings']"
+              :favorite-url="$property['favorite_url'] ?? null"
+              :unfavorite-url="$property['unfavorite_url'] ?? null"
+              :is-favorite="$property['is_favorite'] ?? false"
+              :favorite-login-url="$isCustomer ? null : route('login')"
+              :view-url="route('role.properties.show', ['roleSlug' => 'customer', 'property' => $property['property_id']])"
+            />
+          @endforeach
+
+          @if ($catalogCards->isEmpty())
+            <div class="col-span-1 md:col-span-2 bg-surface border border-hairline p-8 sm:p-10 text-center">
+              <p class="font-display text-lg font-medium text-primary">No properties match your search criteria.</p>
+            </div>
+          @endif
+        </div>
+      </div>
+    </section>
+    @else
     @php
       $futureProjects = [
         [
@@ -717,7 +765,9 @@
         </div>
       </div>
     </section>
+    @endif
 
+    @if (! $hasActiveSearchFilters)
     <!-- =====================================================================
          3. MINIMALIST ASYMMETRIC ARCHITECTURAL PORTFOLIO ("DISCOVER PROPERTIES")
          Equal-height grid plates, uniform 16:10 framing, aligned footers, and
@@ -827,6 +877,7 @@
         </div>
       </div>
     </section>
+    @endif
 
     <!-- =====================================================================
          4. CONCISE ARCHITECTURAL CURATION SECTION ("ABOUT US")

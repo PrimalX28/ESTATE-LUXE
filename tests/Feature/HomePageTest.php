@@ -363,16 +363,14 @@ class HomePageTest extends TestCase
             ->assertSee('Rent Residence')
             ->assertDontSee('Sale Residence')
             ->assertSee('value="rent" selected', false)
-            ->assertSee('data-tenure-filter="RENT"', false)
-            ->assertSee('<div class="mt-8 pt-5">', false)
-            ->assertSee('action="'.route('role.properties.index', ['roleSlug' => 'customer']).'#propertiesCatalogGrid"', false)
+            ->assertSee('action="'.route('home').'#propertiesCatalogGrid"', false)
+            ->assertSee('id="filteredProperties"', false)
+            ->assertSee('Matching properties', false)
+            ->assertSee('id="propertiesCatalogGrid"', false)
+            ->assertDontSee('id="futureProjects"', false)
+            ->assertDontSee('Future projects', false)
             ->assertSee('href="'.url('/properties/map').'"', false)
             ->assertSee('Map Search');
-
-        $this->assertMatchesRegularExpression(
-            '/role="tab"\s+aria-selected="true"\s+data-tenure-filter="RENT"/',
-            $response->getContent()
-        );
     }
 
     public function test_homepage_shows_only_the_six_newest_properties(): void

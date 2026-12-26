@@ -364,7 +364,7 @@
 
         .customer-property .cpd-title {
             margin: 0;
-            font-size: clamp(2rem, 3vw, 2.75rem);
+            font-size: clamp(1.65rem, 1.95vw, 1.75rem);
             line-height: 1.08;
             font-weight: 700;
             letter-spacing: -0.035em;
@@ -1740,7 +1740,7 @@
             }
 
             .customer-property .cpd-title {
-                font-size: 1.85rem;
+                font-size: 1.65rem;
             }
 
             .customer-property .cpd-agent-bar {

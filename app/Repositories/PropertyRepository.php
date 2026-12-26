@@ -116,7 +116,7 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
 
         $this->applyPublicPropertyFilters($query, $filters);
 
-        $properties = $query
+        $propertiesQuery = $query
             ->with([
                 'category:id,name',
                 'address:id,ward_id',
@@ -141,9 +141,15 @@ class PropertyRepository extends BaseRepository implements PropertyInterface
                 },
             ])
             ->orderByDesc($this->model->getQualifiedCreatedAtColumn())
-            ->orderByDesc($this->model->getQualifiedKeyName())
-            ->limit(6)
-            ->get();
+            ->orderByDesc($this->model->getQualifiedKeyName());
+
+        $hasActiveFilters = collect($filters)->contains(
+            static fn ($value): bool => $value !== '' && $value !== null
+        );
+        if (! $hasActiveFilters) {
+            $propertiesQuery->limit(6);
+        }
+        $properties = $propertiesQuery->get();
 
         $toPropertyFields = function (Property $property): array {
             $township = $property->address?->ward?->township;

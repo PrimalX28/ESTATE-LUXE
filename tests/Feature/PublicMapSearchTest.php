@@ -24,6 +24,7 @@ class PublicMapSearchTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('public.properties.map');
         $response->assertSee('Map Search');
+        $response->assertDontSee('User management and role-based access control.', false);
         $response->assertSee('property-map', false);
         $response->assertSee('name="purpose"', false);
         $response->assertSee('value="sale">For sale</option>', false);
@@ -35,6 +36,8 @@ class PublicMapSearchTest extends TestCase
         $response->assertSee("vectorBasemapLayer('arcgis/imagery/standard'", false);
         $response->assertSee("vectorBasemapLayer('arcgis/imagery'", false);
         $response->assertSee("'https://tile.openstreetmap.org/{z}/{x}/{y}.png'", false);
+        $response->assertSee('.tile.openstreetmap.org/', false);
+        $response->assertDontSee('basemaps.cartocdn.com', false);
         $response->assertSee('const standardGroup = L.layerGroup', false);
         $response->assertSee('map.removeLayer(activeBaseGroup)', false);
         $response->assertSee('activeBaseGroup = nextGroup', false);

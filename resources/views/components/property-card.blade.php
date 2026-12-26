@@ -550,9 +550,9 @@
         overflow-wrap: anywhere;
         color: #0F172A;
         font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
-        font-size: clamp(1rem, 1.8vw, 1.15rem);
+        font-size: clamp(0.8125rem, 1.15vw, 0.9375rem);
         font-weight: 700;
-        line-height: 1.3;
+        line-height: 1.22;
     }
 
     .estate-property-card__title-row {

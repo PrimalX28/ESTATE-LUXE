@@ -9,6 +9,7 @@
     $isInquiryManagementActive = request()->routeIs('role.inquiries.*');
     $isAppointmentManagementActive = request()->routeIs('role.appointments.index', 'role.appointments.show');
     $isSettingsActive = request()->routeIs('role.settings.*');
+    $isAuditLogsActive = request()->routeIs('role.audit-logs.index');
     $eligibleRoles = collect($availableRoles ?? [])->filter(
         fn ($role): bool => in_array($role->name, ['Admin', 'Agent', \App\Support\CustomerRole::NAME], true)
     );
@@ -230,6 +231,31 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
                         <span :class="{ 'lg:hidden': sidebarCollapsed }">Users</span>
+                    </a>
+                </li>
+            @endcan
+
+            @can('view audit logs')
+                <li>
+                    <a
+                        href="{{ route('role.audit-logs.index') }}"
+                        @click="sidebarOpen = false"
+                        @class([
+                            'nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                            'bg-[#1E293B] text-white font-medium border-l-2 border-[#C6A15B]' => $isAuditLogsActive,
+                            'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white' => ! $isAuditLogsActive,
+                        ])
+                        aria-label="Audit Logs"
+                        @if ($isAuditLogsActive) aria-current="page" @endif
+                    >
+                        <svg @class([
+                            'w-4 h-4 shrink-0',
+                            'text-[#C6A15B]' => $isAuditLogsActive,
+                            'text-slate-400' => ! $isAuditLogsActive,
+                        ]) fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M9 8h6M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+                        </svg>
+                        <span :class="{ 'lg:hidden': sidebarCollapsed }">Audit Logs</span>
                     </a>
                 </li>
             @endcan

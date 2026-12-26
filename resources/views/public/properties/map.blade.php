@@ -3,6 +3,7 @@
 @section('title', 'Map Search')
 
 @section('public-footer')
+    <div hidden aria-hidden="true"></div>
 @endsection
 
 @push('head')
@@ -126,23 +127,120 @@
         }
 
         .map-property-popup {
-            width: 240px;
+            width: 280px;
             overflow: hidden;
+            color: #0F172A;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
+            line-height: 1.15;
         }
 
         .map-property-popup img {
             width: 100%;
-            height: 132px;
+            height: 150px;
             object-fit: cover;
-            border-radius: 10px;
             background: #e2e8f0;
+        }
+
+        .map-property-popup__body {
+            padding: 8px 12px;
+        }
+
+        .map-property-popup__category {
+            margin: 0 0 3px;
+            color: #C6A15B;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .map-property-popup__title {
+            margin: 0;
+            color: #0F172A;
+            font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.18;
+        }
+
+        .map-property-popup__facts,
+        .map-property-popup .popup-location {
+            color: #64748B;
+            font-size: 12px;
+        }
+
+        .map-property-popup__facts {
+            margin: 4px 0 0;
+        }
+
+        .map-property-popup__price {
+            margin: 5px 0 0;
+            color: #0F172A;
+            font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+            font-size: 15px;
+            font-weight: 700;
         }
 
         .map-property-popup .popup-location {
             display: -webkit-box;
             overflow: hidden;
             -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
+            -webkit-line-clamp: 1;
+            margin: 4px 0 0;
+            line-height: 1.2;
+        }
+
+        .map-search-shell .leaflet-container .map-property-popup__link,
+        .map-property-popup__link {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 5px;
+            border-radius: 8px;
+            border: 1px solid #D8C6A0;
+            background: #FBF8F1;
+            padding: 0 16px;
+            color: #8A6A32;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+
+        .map-search-shell .leaflet-container .map-property-popup__link:hover,
+        .map-property-popup__link:hover {
+            background: #F4EBD8;
+            color: #8A6A32;
+        }
+
+        .map-search-shell .leaflet-popup-content-wrapper {
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+        }
+
+        .map-search-shell .leaflet-popup-content {
+            margin: 0;
+        }
+
+        .map-search-shell .leaflet-popup-tip {
+            background: #FFFFFF;
+        }
+
+        .map-search-shell .leaflet-container a.leaflet-popup-close-button {
+            top: 8px;
+            right: 8px;
+            z-index: 5;
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #0F172A;
+            font-size: 20px;
+            line-height: 26px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
         }
 
         .map-mobile-price-inputs {
@@ -395,16 +493,16 @@
             position: absolute;
             top: 62px;
             right: 0;
-            width: 330px;
+            width: 360px;
             max-width: calc(100vw - 24px);
-            padding: 10px;
-            border-radius: 16px;
+            padding: 12px;
+            border-radius: 18px;
         }
 
         #map-layer-panel {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
+            gap: 10px;
         }
 
         #map-layer-panel.hidden {
@@ -416,12 +514,17 @@
             min-width: 0;
             flex-direction: column;
             align-items: stretch;
-            gap: 6px;
+            gap: 7px;
             padding: 0;
             border: 0;
             border-radius: 11px;
             background: transparent;
             text-align: center;
+        }
+
+        .map-style-option > span:last-child {
+            font-size: 13px;
+            line-height: 1.1;
         }
 
         .map-style-option.is-selected {
@@ -434,10 +537,10 @@
         }
 
         .map-style-preview {
-            height: 50px;
+            height: 58px;
             width: 100%;
             border: 2px solid transparent;
-            border-radius: 9px;
+            border-radius: 11px;
             background-color: #dbe3e1;
             background-position: center;
             background-size: cover;
@@ -450,17 +553,34 @@
         }
 
         .map-style-preview.standard {
+            background-color: #edf1e8;
             background-image:
-                linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,.18)),
-                url('https://tile.openstreetmap.org/12/3141/2028.png');
+                linear-gradient(28deg, transparent 43%, #ffffff 44%, #ffffff 48%, transparent 49%),
+                linear-gradient(118deg, transparent 57%, #d8dde1 58%, #d8dde1 61%, transparent 62%),
+                linear-gradient(145deg, transparent 34%, #ffffff 35%, #ffffff 39%, transparent 40%),
+                linear-gradient(90deg, rgba(157, 193, 195, 0.45) 0 14%, transparent 14%),
+                linear-gradient(135deg, #edf1e8 0 48%, #dfe8d7 48% 100%);
+            background-position: center;
+            background-size: cover;
         }
 
         .map-style-preview.satellite {
-            background-image: linear-gradient(135deg, #49664c, #9b9c63 30%, #415e72 31%, #54754d 54%, #b2a77a 55%, #345744);
+            background-color: #39513a;
+            background-image:
+                radial-gradient(circle at 20% 25%, rgba(170, 174, 117, 0.75) 0 8%, transparent 9%),
+                radial-gradient(circle at 78% 18%, rgba(104, 129, 78, 0.9) 0 15%, transparent 16%),
+                radial-gradient(circle at 58% 78%, rgba(151, 152, 96, 0.7) 0 12%, transparent 13%),
+                linear-gradient(135deg, #315342 0%, #71805a 38%, #3e5741 64%, #263e34 100%);
         }
 
         .map-style-preview.hybrid {
-            background-image: linear-gradient(32deg, transparent 43%, rgba(255,255,255,.9) 44%, rgba(255,255,255,.9) 46%, transparent 47%), linear-gradient(132deg, transparent 58%, rgba(255,220,120,.95) 59%, rgba(255,220,120,.95) 61%, transparent 62%), linear-gradient(135deg, #49664c, #9b9c63 30%, #415e72 31%, #54754d 54%, #b2a77a 55%, #345744);
+            background-color: #31483d;
+            background-image:
+                linear-gradient(28deg, transparent 43%, #f5d64a 44%, #f5d64a 47%, transparent 48%),
+                linear-gradient(118deg, transparent 57%, rgba(255,255,255,.95) 58%, rgba(255,255,255,.95) 61%, transparent 62%),
+                radial-gradient(circle at 20% 20%, rgba(125, 140, 91, 0.95) 0 18%, transparent 19%),
+                radial-gradient(circle at 78% 78%, rgba(93, 115, 76, 0.95) 0 20%, transparent 21%),
+                linear-gradient(135deg, #4d6548 0%, #263d35 100%);
         }
 
         .map-mobile-filter-toggle,
@@ -1266,10 +1386,12 @@
                 justify-content: center;
                 margin-top: 10px;
                 border-radius: 11px;
-                background: #0f172a;
-                color: #fff;
+                border: 1px solid #D8C6A0;
+                background: #FBF8F1;
+                color: #8A6A32;
                 font-size: 13px;
                 font-weight: 800;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
             }
 
             .map-search-shell.has-mobile-preview .leaflet-top.leaflet-left {
@@ -1278,7 +1400,7 @@
             }
 
             .map-property-popup {
-                width: min(240px, calc(100vw - 64px));
+                width: min(280px, calc(100vw - 64px));
                 max-height: min(55vh, 380px);
                 overflow-x: hidden;
                 overflow-y: auto;
@@ -1358,14 +1480,14 @@
                 <div class="map-mobile-price-control">
                     <p class="map-mobile-price-title">Price range</p>
                     <div class="map-mobile-price-track">
-                        <input data-mobile-price-min type="range" min="0" max="20000" step="100" value="0" aria-label="Minimum price">
-                        <input data-mobile-price-max type="range" min="0" max="20000" step="100" value="20000" aria-label="Maximum price">
+                        <input data-mobile-price-min type="range" min="0" max="20000000" step="100000" value="0" aria-label="Minimum price">
+                        <input data-mobile-price-max type="range" min="0" max="20000000" step="100000" value="20000000" aria-label="Maximum price">
                     </div>
                     <div class="map-mobile-price-labels">
                         <span data-mobile-price-min-label>0</span>
                         <span data-mobile-price-mid-label></span>
                         <span data-mobile-price-max-thumb-label></span>
-                        <span data-mobile-price-max-label>20K+</span>
+                        <span data-mobile-price-max-label>20M</span>
                     </div>
                 </div>
                 <input name="min_price" type="hidden" value="0">
@@ -1540,22 +1662,22 @@
                 });
             });
 
-            const standardTileFallbackSubdomains = ['a', 'b', 'c', 'd'];
-            const standardTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const standardTileFallbackSubdomains = ['a', 'b', 'c'];
+            const standardTileLayer = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
                 maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             });
             standardTileLayer.on('tileerror', function (event) {
                 const tile = event.tile;
                 const coords = event.coords;
                 if (!tile || !coords) return;
                 if (tile.dataset.fallbackTried === 'true') {
-                    showMapLayerMessage('Some map tiles could not be loaded. Check your connection and map provider configuration.');
+                    showMapLayerMessage('Some standard map tiles could not be loaded. Check your connection.');
                     return;
                 }
                 tile.dataset.fallbackTried = 'true';
                 const subdomain = standardTileFallbackSubdomains[Math.abs(coords.x + coords.y) % standardTileFallbackSubdomains.length];
-                tile.src = 'https://' + subdomain + '.basemaps.cartocdn.com/light_all/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
+                tile.src = 'https://' + subdomain + '.tile.openstreetmap.fr/osmfr/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
             });
             const standardGroup = L.layerGroup([standardTileLayer]).addTo(map);
             const arcgisApiKey = @json($arcgisApiKey ?? null);
@@ -1796,34 +1918,43 @@
                 const maxPercent = rangeMaximum > 0 ? (maxValue / rangeMaximum) * 100 : 0;
 
                 mobileMinLabel.textContent = '0';
-                mobileMaxLabel.textContent = '20K+';
+                mobileMaxLabel.textContent = formatPriceCompact(rangeMaximum);
                 mobileMidLabel.style.left = Math.min(100, Math.max(0, minPercent)) + '%';
-                mobileMidLabel.textContent = formatPriceCompact(minValue * 1000);
+                mobileMidLabel.textContent = formatPriceCompact(minValue);
                 mobileMidLabel.hidden = minValue <= 0;
                 mobileMaxThumbLabel.style.left = Math.min(100, Math.max(0, maxPercent)) + '%';
-                mobileMaxThumbLabel.textContent = maxValue >= rangeMaximum ? '' : formatPriceCompact(maxValue * 1000);
-                launcherMinLabel.textContent = minValue > 0 ? formatPriceCompact(minValue * 1000) : '0';
-                launcherMaxLabel.textContent = maxValue >= rangeMaximum ? '20K+' : formatPriceCompact(maxValue * 1000);
+                mobileMaxThumbLabel.textContent = maxValue >= rangeMaximum ? '' : formatPriceCompact(maxValue);
+                launcherMinLabel.textContent = minValue > 0 ? formatPriceCompact(minValue) : '0';
+                launcherMaxLabel.textContent = maxValue >= rangeMaximum ? formatPriceCompact(rangeMaximum) : formatPriceCompact(maxValue);
             }
 
             function configureMobilePriceRange(properties) {
                 mobilePriceRangeConfigured = true;
+                const prices = (properties || []).map(function (property) {
+                    return Number(String(property.price || '').replace(/[^0-9.-]/g, '')) || 0;
+                });
+                const highestPropertyPrice = prices.length ? Math.max(...prices) : 0;
+                const fallbackMaximum = 20000000;
+                const step = highestPropertyPrice >= 100000000 ? 1000000 : 100000;
+                const rangeMaximum = highestPropertyPrice > 0
+                    ? Math.ceil(highestPropertyPrice / step) * step
+                    : fallbackMaximum;
                 mobileMinRange.min = '0';
-                mobileMinRange.max = '20000';
+                mobileMinRange.max = String(rangeMaximum);
                 mobileMaxRange.min = '0';
-                mobileMaxRange.max = '20000';
-                mobileMinRange.step = '100';
-                mobileMaxRange.step = '100';
+                mobileMaxRange.max = String(rangeMaximum);
+                mobileMinRange.step = String(step);
+                mobileMaxRange.step = String(step);
                 syncMobileRangesFromInputs();
             }
 
             function syncMobileRangesFromInputs() {
-                mobileMinRange.value = minPriceInput.value ? String(Number(minPriceInput.value) / 1000) : '0';
-                mobileMaxRange.value = maxPriceInput.value ? String(Number(maxPriceInput.value) / 1000) : mobileMaxRange.max;
-                minPriceInput.value = String(Number(mobileMinRange.value) * 1000);
+                mobileMinRange.value = minPriceInput.value ? String(Number(minPriceInput.value)) : '0';
+                mobileMaxRange.value = maxPriceInput.value ? String(Number(maxPriceInput.value)) : mobileMaxRange.max;
+                minPriceInput.value = String(Number(mobileMinRange.value));
                 maxPriceInput.value = Number(mobileMaxRange.value) >= Number(mobileMaxRange.max)
                     ? ''
-                    : String(Number(mobileMaxRange.value) * 1000);
+                    : String(Number(mobileMaxRange.value));
                 syncMobilePriceLabels();
             }
 
@@ -1831,7 +1962,7 @@
                 if (Number(mobileMinRange.value) > Number(mobileMaxRange.value)) {
                     mobileMinRange.value = mobileMaxRange.value;
                 }
-                minPriceInput.value = String(Number(mobileMinRange.value) * 1000);
+                minPriceInput.value = String(Number(mobileMinRange.value));
                 minPriceInput.dispatchEvent(new Event('input', { bubbles: true }));
                 syncMobilePriceLabels();
             });
@@ -1841,19 +1972,19 @@
                 }
                 maxPriceInput.value = Number(mobileMaxRange.value) >= Number(mobileMaxRange.max)
                     ? ''
-                    : String(Number(mobileMaxRange.value) * 1000);
+                    : String(Number(mobileMaxRange.value));
                 maxPriceInput.dispatchEvent(new Event('input', { bubbles: true }));
                 syncMobilePriceLabels();
             });
             minPriceInput.addEventListener('input', function () {
                 if (minPriceInput.value !== '') {
-                    mobileMinRange.value = String(Number(minPriceInput.value) / 1000);
+                    mobileMinRange.value = String(Number(minPriceInput.value));
                 }
                 syncMobilePriceLabels();
             });
             maxPriceInput.addEventListener('input', function () {
                 if (maxPriceInput.value !== '') {
-                    mobileMaxRange.value = String(Number(maxPriceInput.value) / 1000);
+                    mobileMaxRange.value = String(Number(maxPriceInput.value));
                 } else {
                     mobileMaxRange.value = mobileMaxRange.max;
                 }
@@ -2155,43 +2286,53 @@
                             popup.appendChild(image);
                         }
 
+                        const body = document.createElement('div');
+                        body.className = 'map-property-popup__body';
+
+                        if (property.property_type) {
+                            const category = document.createElement('p');
+                            category.className = 'map-property-popup__category';
+                            category.textContent = property.property_type;
+                            body.appendChild(category);
+                        }
+
                         const title = document.createElement('p');
-                        title.className = 'mt-2 text-sm font-semibold text-slate-900';
+                        title.className = 'map-property-popup__title';
                         title.textContent = property.title;
-                        popup.appendChild(title);
+                        body.appendChild(title);
 
                         const detailsText = [
-                            property.property_type,
                             property.purpose ? (property.purpose === 'rent' ? 'For Rent' : 'For Sale') : null,
                             property.bedrooms !== null ? property.bedrooms + ' bed' : null,
                             property.bathrooms !== null ? property.bathrooms + ' bath' : null
                         ].filter(Boolean).join(' · ');
                         if (detailsText) {
                             const propertyDetails = document.createElement('p');
-                            propertyDetails.className = 'mt-1 text-xs text-slate-600';
+                            propertyDetails.className = 'map-property-popup__facts';
                             propertyDetails.textContent = detailsText;
-                            popup.appendChild(propertyDetails);
+                            body.appendChild(propertyDetails);
                         }
 
                         if (property.price) {
                             const price = document.createElement('p');
-                            price.className = 'mt-1 text-sm font-semibold text-accent';
+                            price.className = 'map-property-popup__price';
                             price.textContent = [property.currency, property.price].filter(Boolean).join(' ');
-                            popup.appendChild(price);
+                            body.appendChild(price);
                         }
 
                         if (property.location) {
                             const location = document.createElement('p');
-                            location.className = 'popup-location mt-1 text-xs text-slate-500';
+                            location.className = 'popup-location';
                             location.textContent = property.location;
-                            popup.appendChild(location);
+                            body.appendChild(location);
                         }
 
                         const details = document.createElement('a');
                         details.href = property.detail_url;
-                        details.className = 'mt-3 inline-flex rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white';
+                        details.className = 'map-property-popup__link';
                         details.textContent = 'View Details';
-                        popup.appendChild(details);
+                        body.appendChild(details);
+                        popup.appendChild(body);
 
                         const numericPrice = Number(String(property.price || '').replace(/,/g, ''));
                         const marker = L.marker([property.latitude, property.longitude]);
@@ -2201,7 +2342,11 @@
                         });
                         markers.addLayer(
                             marker.bindPopup(popup, {
-                                maxWidth: 260
+                                maxWidth: 280,
+                                keepInView: true,
+                                autoPan: true,
+                                autoPanPaddingTopLeft: L.point(20, 170),
+                                autoPanPaddingBottomRight: L.point(20, 20)
                             })
                         );
                     });
